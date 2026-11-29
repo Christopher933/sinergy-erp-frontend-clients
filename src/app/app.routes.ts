@@ -179,6 +179,11 @@ export const routes: Routes = [
             .then(m => m.QUOTATIONS_ROUTES),
       },
       {
+        path: 'planner',
+        loadChildren: () =>
+          import('./features/planner/planner.routes').then((m) => m.PLANNER_ROUTES),
+      },
+      {
         path: 'warehouse-control',
         loadChildren: () =>
           import('./features/warehouse-control/warehouse-control.routes')

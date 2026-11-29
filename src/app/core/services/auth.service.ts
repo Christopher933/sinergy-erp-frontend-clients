@@ -562,6 +562,7 @@
         { path: '/vendors', permissions: ['vendors:ViewMenu', 'Vendor:ViewMenu', 'vendors:Read', 'Vendor:Read'] },
         { path: '/sales-orders', permissions: ['salesOrders:Read', 'sales_orders:read', 'sales_orders:ViewMenu'] },
         { path: '/quotations', permissions: ['Quotation:Read', 'Quotation:ViewMenu', 'quotation:Read', 'quotation:ViewMenu'] },
+        { path: '/planner', permissions: ['Planner:Read', 'Planner:ViewMenu', 'planner:Read', 'planner:ViewMenu'] },
         { path: '/warehouse-control', permissions: ['WarehouseControl:Read', 'WarehouseControl:ViewMenu', 'warehousecontrol:Read', 'warehousecontrol:ViewMenu'] },
         {
           path: '/logistics',

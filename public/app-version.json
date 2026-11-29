@@ -1,18 +1,12 @@
 {
-  "version": "0.0.217",
-  "buildId": "0.0.217-1795837458042",
-  "builtAt": "2026-11-28T03:44:18.042Z",
+  "version": "0.0.218",
+  "buildId": "0.0.218-1795990883501",
+  "builtAt": "2026-11-29T22:21:23.501Z",
   "channel": "full",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Choferes, flota, calendario y viajes filtran por sucursal: entra la principal y el viaje se ve si esa sucursal es origen o destino.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
-    },
-    {
-      "scope": "frontend",
-      "message": "En choferes se ve si están en una ruta o disponibles, con el folio del viaje.",
+      "message": "El planificador semanal acomoda las órdenes de envío por día y orden de armado, y queda prendido en Verdulería.",
       "module": "logistics",
       "moduleLabel": "Logística"
     }

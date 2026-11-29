@@ -1,0 +1,126 @@
+<section class="planner">
+  <header class="planner__bar">
+    <h1>Planificador</h1>
+    <div class="planner__nav">
+      <button type="button" class="icon-btn" (click)="prevWeek()" aria-label="Semana anterior">
+        <lucide-icon [img]="ChevronLeft" class="w-5 h-5"></lucide-icon>
+      </button>
+      <span class="planner__range">{{ weekLabel() }}</span>
+      <button type="button" class="icon-btn" (click)="nextWeek()" aria-label="Semana siguiente">
+        <lucide-icon [img]="ChevronRight" class="w-5 h-5"></lucide-icon>
+      </button>
+    </div>
+    <div class="planner__actions">
+      @if (saving()) {
+        <span class="planner__saving">Guardando…</span>
+      }
+      <button type="button" class="today-btn" (click)="goToday()">Hoy</button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="planner__state">
+      <app-spinner size="sm" />
+    </div>
+  } @else if (error()) {
+    <div class="planner__state">
+      <p>{{ error() }}</p>
+      <button type="button" class="today-btn" (click)="retry()">Reintentar</button>
+    </div>
+  } @else {
+    <div class="planner__board" cdkDropListGroup [attr.data-tick]="renderTick()">
+      <section class="column column--inbox">
+        <header class="column__head">
+          <div>
+            <p class="column__kicker">Bandeja</p>
+            <h2>Sin acomodar</h2>
+          </div>
+          <span class="column__count">{{ inboxItems.length }}</span>
+        </header>
+        <div
+          class="column__list"
+          cdkDropList
+          id="planner-inbox"
+          [cdkDropListData]="inboxItems"
+          [cdkDropListDisabled]="!canUpdate() || saving()"
+          (cdkDropListDropped)="drop($event, null)"
+        >
+          @for (card of inboxItems; track card.sales_order_id) {
+            <article class="order-card" cdkDrag [cdkDragDisabled]="!canUpdate() || saving()">
+              <div class="order-card__top">
+                <div class="order-card__who">
+                  <p class="order-card__name">{{ card.customer_name }}</p>
+                  @if (card.city) {
+                    <p class="order-card__city">{{ card.city }}</p>
+                  }
+                </div>
+              </div>
+              <p class="order-card__folio">{{ card.folio }}</p>
+              <div class="order-card__meta">
+                <span [class]="statusClass(card.general_status)">{{ card.general_status }}</span>
+                <span class="order-card__date">{{ tentativeLabel(card) }}</span>
+              </div>
+              @if (card.route_code || card.route_name) {
+                <p class="order-card__route">{{ card.route_code || card.route_name }}</p>
+              }
+            </article>
+          }
+          @if (!inboxItems.length) {
+            <p class="column__empty">Sin órdenes esta semana</p>
+          }
+        </div>
+        @if (outsideCount() > 0) {
+          <p class="column__outside">
+            {{ outsideCount() }}
+            {{ outsideCount() === 1 ? 'orden fuera de esta semana' : 'órdenes fuera de esta semana' }}
+          </p>
+        }
+      </section>
+
+      @for (day of days; track day.date) {
+        <section class="column" [class.column--today]="day.date === today()">
+          <header class="column__head">
+            <div>
+              <p class="column__kicker">{{ weekday(day.date) }}</p>
+              <h2>{{ dayNum(day.date) }}</h2>
+            </div>
+            <span class="column__count">{{ day.items.length }}</span>
+          </header>
+          <div
+            class="column__list"
+            cdkDropList
+            [id]="'planner-' + day.date"
+            [cdkDropListData]="day.items"
+            [cdkDropListDisabled]="!canUpdate() || saving()"
+            (cdkDropListDropped)="drop($event, day.date)"
+          >
+            @for (card of day.items; track card.sales_order_id; let i = $index) {
+              <article class="order-card" cdkDrag [cdkDragDisabled]="!canUpdate() || saving()">
+                <div class="order-card__top">
+                  <span class="order-card__seq">{{ i + 1 }}</span>
+                  <div class="order-card__who">
+                    <p class="order-card__name">{{ card.customer_name }}</p>
+                    @if (card.city) {
+                      <p class="order-card__city">{{ card.city }}</p>
+                    }
+                  </div>
+                </div>
+                <p class="order-card__folio">{{ card.folio }}</p>
+                <div class="order-card__meta">
+                  <span [class]="statusClass(card.general_status)">{{ card.general_status }}</span>
+                  <span class="order-card__date">{{ tentativeLabel(card) }}</span>
+                </div>
+                @if (card.route_code || card.route_name) {
+                  <p class="order-card__route">{{ card.route_code || card.route_name }}</p>
+                }
+              </article>
+            }
+            @if (!day.items.length) {
+              <p class="column__empty">Sin órdenes</p>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+</section>
