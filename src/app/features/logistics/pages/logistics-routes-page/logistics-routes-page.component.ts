@@ -5,7 +5,6 @@ import { LogisticsRoutesPanelComponent } from '../../components/logistics-routes
   selector: 'app-logistics-routes-page',
   standalone: true,
   imports: [LogisticsRoutesPanelComponent],
-  template: `<div class="page"><app-logistics-routes-panel /></div>`,
-  styles: [`.page { max-width: 880px; margin: 0 auto; padding: 20px; }`],
+  template: `<app-logistics-routes-panel />`,
 })
 export class LogisticsRoutesPageComponent {}

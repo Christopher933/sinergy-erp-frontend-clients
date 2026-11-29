@@ -9,6 +9,20 @@ export interface LogisticsRoute {
   code: string;
   description?: string | null;
   is_active: boolean;
+  customer_count?: number;
+}
+
+export interface RouteCustomer {
+  id: number;
+  name: string;
+  company_name?: string | null;
+  city?: string | null;
+}
+
+export interface RouteCustomerSearch extends RouteCustomer {
+  default_route_id?: string | null;
+  route_name?: string | null;
+  route_code?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -31,5 +45,22 @@ export class LogisticsRouteService {
 
   deactivate(id: string): Observable<LogisticsRoute> {
     return this.http.delete<LogisticsRoute>(`${this.baseUrl}/${id}`);
+  }
+
+  customers(routeId: string): Observable<RouteCustomer[]> {
+    return this.http.get<RouteCustomer[]>(`${this.baseUrl}/${routeId}/customers`);
+  }
+
+  searchCustomers(search: string): Observable<RouteCustomerSearch[]> {
+    return this.http.get<RouteCustomerSearch[]>(`${this.baseUrl}/assignable-customers`, {
+      params: { search },
+    });
+  }
+
+  assignCustomerRoute(customerId: number, routeId: string | null): Observable<{ id: number; default_route_id: string | null }> {
+    return this.http.put<{ id: number; default_route_id: string | null }>(
+      `${environment.api}/tenant/customers/${customerId}/default-route`,
+      { route_id: routeId },
+    );
   }
 }

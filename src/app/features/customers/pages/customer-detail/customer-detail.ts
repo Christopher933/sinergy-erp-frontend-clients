@@ -97,7 +97,7 @@ export class CustomerDetail implements OnInit, OnDestroy {
   error = signal<any>(null);
   /** Persona adicional en detalle: colapsable (mismo criterio que el modal). */
   additionalPersonExpanded = signal(false);
-  activeInfoTab = signal<'customer' | 'credit' | 'price-lists' | 'fiscal' | 'registration'>('customer');
+  activeInfoTab = signal<'customer' | 'credit' | 'price-lists' | 'fiscal' | 'route' | 'registration'>('customer');
   statuses = signal<CustomerStatus[]>([]);
   statusUpdating = signal(false);
   infoTabs: TabItem[] = [
@@ -105,9 +105,11 @@ export class CustomerDetail implements OnInit, OnDestroy {
     { id: 'credit', title: 'Credito' },
     { id: 'price-lists', title: 'Listas de precio' },
     { id: 'fiscal', title: 'Información Fiscal' },
+    { id: 'route', title: 'Ruta' },
     { id: 'registration', title: 'Registro' }
   ];
   invoicePrefSaving = signal(false);
+  routeSaving = signal(false);
   satConstanciaUploading = signal(false);
   customerId: number | null = null;
   routesEnabled = signal(false);
@@ -157,6 +159,32 @@ export class CustomerDetail implements OnInit, OnDestroy {
       });
   }
 
+  saveRoute(routeId: string): void {
+    const customer = this.customer();
+    if (!customer || this.routeSaving()) return;
+    const next = routeId || null;
+    this.routeSaving.set(true);
+    this.customerService.setDefaultRoute(customer.id, next).subscribe({
+      next: () => {
+        this.customer.update((current) => (current ? { ...current, default_route_id: next } : current));
+        this.routeSaving.set(false);
+        this.interceptorService.openSnackbar({
+          type: 'success',
+          title: 'Éxito',
+          message: 'Se guardó la ruta del cliente',
+        });
+      },
+      error: () => {
+        this.routeSaving.set(false);
+        this.interceptorService.openSnackbar({
+          type: 'error',
+          title: 'Error',
+          message: 'No se pudo guardar la ruta',
+        });
+      },
+    });
+  }
+
   get showRealEstateSection(): boolean {
     return !isMadereriaZonaNorte(this.authService.user_info?.tenant_id);
   }
@@ -186,7 +214,7 @@ export class CustomerDetail implements OnInit, OnDestroy {
     });
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((query) => {
       const tab = query.get('tab');
-      if (tab === 'credit' || tab === 'price-lists' || tab === 'fiscal' || tab === 'customer' || tab === 'registration') {
+      if (tab === 'credit' || tab === 'price-lists' || tab === 'fiscal' || tab === 'route' || tab === 'customer' || tab === 'registration') {
         this.activeInfoTab.set(tab);
       }
     });
@@ -406,7 +434,7 @@ export class CustomerDetail implements OnInit, OnDestroy {
   }
 
   setActiveInfoTab(tab: string): void {
-    if (tab === 'customer' || tab === 'credit' || tab === 'price-lists' || tab === 'fiscal' || tab === 'registration') {
+    if (tab === 'customer' || tab === 'credit' || tab === 'price-lists' || tab === 'fiscal' || tab === 'route' || tab === 'registration') {
       this.activeInfoTab.set(tab);
     }
   }

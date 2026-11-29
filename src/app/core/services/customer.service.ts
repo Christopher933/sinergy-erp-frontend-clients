@@ -163,6 +163,13 @@ export class CustomerService {
     return this.http.get(`${this.api}/tenant/customers/${id}`, { params });
   }
 
+  setDefaultRoute(id: number | string, routeId: string | null): Observable<{ id: number; default_route_id: string | null }> {
+    return this.http.put<{ id: number; default_route_id: string | null }>(
+      `${this.api}/tenant/customers/${id}/default-route`,
+      { route_id: routeId },
+    );
+  }
+
   getCustomerSalesStats(id: string): Observable<CustomerSalesStats> {
     return this.http.get<CustomerSalesStats>(`${this.api}/tenant/customers/${id}/sales-stats`);
   }

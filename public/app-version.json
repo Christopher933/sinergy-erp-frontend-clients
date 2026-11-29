@@ -1,18 +1,12 @@
 {
-  "version": "0.0.219",
-  "buildId": "0.0.219-1795991858587",
-  "builtAt": "2026-11-29T22:37:38.587Z",
+  "version": "0.0.220",
+  "buildId": "0.0.220-1795995506708",
+  "builtAt": "2026-11-29T23:38:26.708Z",
   "channel": "full",
   "changes": [
     {
-      "scope": "backend",
-      "message": "La migración de transferencias copia los permisos de inventario sin duplicarlos.",
-      "module": "inventory",
-      "moduleLabel": "Inventario"
-    },
-    {
       "scope": "frontend",
-      "message": "El planificador muestra la semana en una sola franja, sin huecos entre los días.",
+      "message": "En logística las rutas se listan y se asignan al cliente, y las órdenes de envío entran al planificador en su fecha de entrega.",
       "module": "logistics",
       "moduleLabel": "Logística"
     }
