@@ -94,6 +94,21 @@
     }
   }
 
+  &:has(app-planner-board) {
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+
+    > app-planner-board {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+  }
+
   &:has(app-logistics-shell) {
     padding: 0;
     overflow: hidden;

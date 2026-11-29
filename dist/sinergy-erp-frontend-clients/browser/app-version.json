@@ -1,12 +1,18 @@
 {
-  "version": "0.0.218",
-  "buildId": "0.0.218-1795990883501",
-  "builtAt": "2026-11-29T22:21:23.501Z",
+  "version": "0.0.219",
+  "buildId": "0.0.219-1795991858587",
+  "builtAt": "2026-11-29T22:37:38.587Z",
   "channel": "full",
   "changes": [
     {
+      "scope": "backend",
+      "message": "La migración de transferencias copia los permisos de inventario sin duplicarlos.",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
+    },
+    {
       "scope": "frontend",
-      "message": "El planificador semanal acomoda las órdenes de envío por día y orden de armado, y queda prendido en Verdulería.",
+      "message": "El planificador muestra la semana en una sola franja, sin huecos entre los días.",
       "module": "logistics",
       "moduleLabel": "Logística"
     }

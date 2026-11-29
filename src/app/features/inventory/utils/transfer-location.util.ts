@@ -79,10 +79,20 @@ export function isSameFiscal(a: TransferLocationView, b: TransferLocationView): 
   return null;
 }
 
+const FISCAL_SKIP = new Set(['DE', 'DEL', 'LA', 'LAS', 'LOS', 'Y', 'SA', 'CV', 'S', 'A', 'C', 'THE']);
+
+/** Clave corta de la razón social: letras iniciales del RFC, o iniciales del nombre (MZN). */
 export function shortFiscalLabel(view: TransferLocationView): string {
-  const letters = view.rfc.replace(/[^A-Za-zÑñ]/g, '');
-  if (letters) return letters.toUpperCase();
-  return view.fiscalName || '—';
+  const key = view.rfc.trim().toUpperCase().match(/^[A-ZÑ&]{3,4}/)?.[0];
+  if (key) return key;
+  const initials = view.fiscalName
+    .toUpperCase()
+    .split(/[^A-ZÑ&]+/)
+    .filter((word) => word && !FISCAL_SKIP.has(word))
+    .slice(0, 4)
+    .map((word) => word[0])
+    .join('');
+  return initials || '—';
 }
 
 export function fiscalOptionLabel(fiscal: { razon_social?: string; rfc?: string }): string {

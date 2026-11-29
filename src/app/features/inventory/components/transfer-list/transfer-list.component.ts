@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { InventoryTransferService } from '../../services/inventory-transfer.service';
 import { InventoryService } from '../../services/inventory.service';
-import { InventoryTransfer, TransferFilters } from '../../models/inventory-transfer.model';
+import { InventoryTransfer, TransferFilters, TransferProductSummary } from '../../models/inventory-transfer.model';
 import {
   InventoryLocationFiscal,
   InventoryLocationBranch,
@@ -14,7 +14,7 @@ import { DatatableWrapperComponent } from '../../../../core/components/datatable
 import { IDatatableConfig, IPaginationEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { TransferDetailDialogComponent } from '../transfer-detail-dialog/transfer-detail-dialog.component';
 import { CreateTransferDialogComponent } from '../create-transfer-dialog/create-transfer-dialog.component';
-import { formatApiDate } from '../../../../core/utils/api-datetime.util';
+import { formatCompactBusinessDate } from '../../../../core/utils/api-datetime.util';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PERMISSIONS } from '../../../../core/config/permissions.config';
 import { transferStatusLabel, transferStatusTone } from '../../utils/transfer-status.util';
@@ -24,10 +24,10 @@ import { FilterClearButtonComponent } from '../../../../core/components/filter-c
 import { ToastService } from '../../../../core/services/toast.service';
 import {
   TransferLocationView,
-  branchLine,
   fiscalOptionLabel,
   fromTransferWarehouse,
   isSameFiscal,
+  shortFiscalLabel,
 } from '../../utils/transfer-location.util';
 
 @Component({
@@ -47,7 +47,9 @@ export class TransferListComponent implements OnInit {
   @ViewChild('tableTemplate') tableTemplate!: TemplateRef<unknown>;
 
   readonly ListFilter = ListFilter;
-  readonly branchLine = branchLine;
+
+  productHover = signal<{ top: number; left: number; products: TransferProductSummary[] } | null>(null);
+  private productHideTimer: ReturnType<typeof setTimeout> | null = null;
 
   searchTerm = signal('');
   sourceFiscalId = signal('');
@@ -92,9 +94,9 @@ export class TransferListComponent implements OnInit {
     rows: [],
     columns: [
       { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: false, width: 120 },
-      { name: 'Producto', prop: 'product_name', sortable: false, canAutoResize: true, width: 220 },
-      { name: 'Ruta', prop: 'route', sortable: false, canAutoResize: true, width: 280 },
-      { name: 'Estado', prop: 'status', sortable: false, canAutoResize: false, width: 130 },
+      { name: 'Producto', prop: 'product_name', sortable: false, canAutoResize: true, width: 200 },
+      { name: 'Ruta', prop: 'route', sortable: false, canAutoResize: true, width: 260 },
+      { name: 'Estado', prop: 'status', sortable: false, canAutoResize: false, width: 168 },
       { name: 'Fecha', prop: 'created_at', sortable: false, canAutoResize: false, width: 110 },
     ],
     externalPaging: true,
@@ -348,7 +350,7 @@ export class TransferListComponent implements OnInit {
   }
 
   formatDate(dateString: string): string {
-    return formatApiDate(dateString, 'date');
+    return formatCompactBusinessDate(dateString);
   }
 
   fiscalLabel(fiscal: InventoryLocationFiscal): string {
@@ -375,29 +377,63 @@ export class TransferListComponent implements OnInit {
     return isSameFiscal(this.sourceView(transfer), this.destView(transfer));
   }
 
+  hasManyProducts(item: InventoryTransfer): boolean {
+    return this.productCount(item) > 1;
+  }
+
+  productCount(item: InventoryTransfer): number {
+    return item.products?.length || item.products_count || 0;
+  }
+
+  branchName(view: TransferLocationView): string {
+    return view.branchCode || '—';
+  }
+
+  fiscalShort(view: TransferLocationView): string {
+    return shortFiscalLabel(view);
+  }
+
+  showProductList(event: MouseEvent, item: InventoryTransfer): void {
+    const products = item.products ?? [];
+    if (products.length < 2) return;
+    if (this.productHideTimer) clearTimeout(this.productHideTimer);
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const width = 352;
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 12));
+    const height = Math.min(products.length, 8) * 44 + 40;
+    const below = rect.bottom + 6;
+    const top = below + height > window.innerHeight - 8 ? Math.max(8, rect.top - height - 6) : below;
+    this.productHover.set({ top, left, products });
+  }
+
+  hideProductList(): void {
+    if (this.productHideTimer) clearTimeout(this.productHideTimer);
+    this.productHideTimer = setTimeout(() => this.productHover.set(null), 140);
+  }
+
+  keepProductList(): void {
+    if (this.productHideTimer) clearTimeout(this.productHideTimer);
+  }
+
+  productLine(product: TransferProductSummary): string {
+    const qty = `${this.formatQty(product.quantity)} ${product.uom_name || ''}`.trim();
+    return [qty, product.product_sku].filter(Boolean).join(' · ');
+  }
+
   productTitle(item: InventoryTransfer): string {
     const products = item.products ?? [];
-    if (products.length > 1) return `${products.length} productos`;
     return products[0]?.product_name || item.product_name || '—';
   }
 
   productSubtitle(item: InventoryTransfer): string {
     const products = item.products ?? [];
-    if (products.length > 1) return products.map((product) => product.product_name).join(', ');
     return products[0]?.product_sku || item.product_sku || '';
   }
 
   quantityLabel(item: InventoryTransfer): string {
     const products = item.products ?? [];
-    if (products.length > 1) {
-      const preview = products
-        .slice(0, 2)
-        .map((product) => `${this.formatQty(product.quantity)} ${product.uom_name}`)
-        .join(' · ');
-      return products.length > 2 ? `${preview} +${products.length - 2}` : preview;
-    }
     const uom = item.uom_name || products[0]?.uom_name || '';
-    return `${this.formatQty(item.total_quantity)} ${uom}`.trim();
+    return `${this.formatQty(item.total_quantity || products[0]?.quantity)} ${uom}`.trim();
   }
 
   private formatQty(value: string | number | undefined): string {

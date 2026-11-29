@@ -190,20 +190,35 @@
     </button>
   </td>
   <td>
-    <div class="trf-product">
-      <span class="transfer-product truncate">{{ productTitle(item) }}</span>
-      <span class="transfer-product-sku truncate">{{ quantityLabel(item) }} · {{ productSubtitle(item) }}</span>
+    @if (hasManyProducts(item)) {
+      <span
+        class="trf-products-count"
+        (mouseenter)="showProductList($event, item)"
+        (mouseleave)="hideProductList()">
+        {{ productCount(item) }} productos
+      </span>
+    } @else {
+      <div class="trf-product">
+        <span class="transfer-product truncate">{{ productTitle(item) }}</span>
+        <span class="transfer-product-sku truncate">{{ quantityLabel(item) }} · {{ productSubtitle(item) }}</span>
+      </div>
+    }
+  </td>
+  <td>
+    <div class="trf-route">
+      <div class="trf-stop">
+        <span class="trf-stop__branch truncate" [title]="branchName(sourceView(item))">{{ branchName(sourceView(item)) }}</span>
+        <span class="trf-stop__fiscal" [title]="sourceView(item).fiscalName">{{ fiscalShort(sourceView(item)) }}</span>
+      </div>
+      <span class="trf-route__arrow" aria-hidden="true">→</span>
+      <div class="trf-stop">
+        <span class="trf-stop__branch truncate" [title]="branchName(destView(item))">{{ branchName(destView(item)) }}</span>
+        <span class="trf-stop__fiscal" [title]="destView(item).fiscalName">{{ fiscalShort(destView(item)) }}</span>
+      </div>
     </div>
   </td>
   <td>
-    <span class="trf-route">
-      <span class="truncate">{{ branchLine(sourceView(item)) }}</span>
-      <span class="trf-route__arrow" aria-hidden="true">→</span>
-      <span class="truncate">{{ branchLine(destView(item)) }}</span>
-    </span>
-  </td>
-  <td>
-    <span class="trf-state" [class]="'trf-state trf-state--' + statusTone(item.status)">
+    <span class="transfer-status" [class]="'transfer-status transfer-status--' + statusTone(item.status)">
       {{ statusLabel(item.status) }}
     </span>
   </td>
@@ -211,3 +226,22 @@
     <span class="trf-date">{{ formatDate(item.created_at) }}</span>
   </td>
 </ng-template>
+
+@if (productHover(); as hover) {
+  <div
+    class="trf-products-pop"
+    [style.top.px]="hover.top"
+    [style.left.px]="hover.left"
+    (mouseenter)="keepProductList()"
+    (mouseleave)="hideProductList()">
+    <p class="trf-products-pop__title">{{ hover.products.length }} productos</p>
+    <ul>
+      @for (product of hover.products; track product.product_id + product.uom_id) {
+        <li>
+          <span class="trf-products-pop__name">{{ product.product_name }}</span>
+          <span class="trf-products-pop__meta">{{ productLine(product) }}</span>
+        </li>
+      }
+    </ul>
+  </div>
+}
