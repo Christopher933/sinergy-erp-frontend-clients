@@ -1,12 +1,18 @@
 {
-  "version": "0.0.220",
-  "buildId": "0.0.220-1795995506708",
-  "builtAt": "2026-11-29T23:38:26.708Z",
+  "version": "0.0.221",
+  "buildId": "0.0.221-1795998085529",
+  "builtAt": "2026-11-30T00:21:25.529Z",
   "channel": "full",
   "changes": [
     {
       "scope": "frontend",
-      "message": "En logística las rutas se listan y se asignan al cliente, y las órdenes de envío entran al planificador en su fecha de entrega.",
+      "message": "En logística el catálogo de rutas separa el alta, la lista y los clientes de cada ruta.",
+      "module": "logistics",
+      "moduleLabel": "Logística"
+    },
+    {
+      "scope": "frontend",
+      "message": "En el planificador el número de orden de la tarjeta va en una bolita, separado del nombre.",
       "module": "logistics",
       "moduleLabel": "Logística"
     }

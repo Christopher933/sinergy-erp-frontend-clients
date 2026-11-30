@@ -1,105 +1,164 @@
-<section class="routes">
-  <aside class="routes__list">
-    <header class="routes__head">
+<div class="logistics-page routes">
+  <header class="logistics-page__header">
+    <div class="logistics-page__titles">
       <h2>Rutas</h2>
-      <p>Nombre de la ruta de reparto. El código se arma solo si lo dejas vacío.</p>
-    </header>
+      <p>Rutas de reparto y los clientes que las usan. También se asignan en la ficha del cliente, pestaña Ruta.</p>
+    </div>
+    <div class="logistics-page__actions">
+      <button type="button" class="page-create-btn" (click)="startCreate()">Nueva ruta</button>
+    </div>
+  </header>
 
-    <form class="routes__draft" (ngSubmit)="create()">
-      <input [(ngModel)]="draft.name" name="name" placeholder="Nombre" required />
-      <input [(ngModel)]="draft.code" name="code" placeholder="Código" />
-      <button type="submit" [disabled]="saving || !draft.name.trim()">Agregar</button>
-    </form>
-
-    @if (loading) {
-      <p class="routes__muted">Cargando rutas…</p>
-    } @else if (!routes.length) {
-      <p class="routes__muted">Todavía no hay rutas.</p>
-    } @else {
-      <ul>
-        @for (route of routes; track route.id) {
-          <li [class.is-on]="route.id === selectedId" [class.is-off]="!route.is_active">
-            <button type="button" class="routes__pick" (click)="select(route)">
-              <span class="routes__name">{{ route.name }}</span>
-              <span class="routes__code">{{ route.code }}</span>
-              <span class="routes__count">{{ route.customer_count || 0 }}</span>
-            </button>
-            <button type="button" class="routes__toggle" (click)="toggle(route, $event)">
-              {{ route.is_active ? 'Activa' : 'Inactiva' }}
-            </button>
-          </li>
-        }
-      </ul>
-    }
-  </aside>
-
-  <section class="routes__detail">
-    @if (!selected) {
-      <p class="routes__muted">Elige una ruta para ver sus clientes.</p>
-    } @else {
-      <header class="routes__head">
-        <h2>{{ selected.name }}</h2>
-        <p>
-          Clientes con esta ruta habitual. También se asigna en la ficha del cliente, pestaña Ruta,
-          junto a Información fiscal.
-        </p>
-      </header>
-
-      <label class="routes__search">
-        <span>Asignar cliente</span>
-        <input
-          [ngModel]="search"
-          (ngModelChange)="onSearch($event)"
-          name="search"
-          placeholder="Nombre, empresa o RFC"
-        />
+  @if (composing) {
+    <form class="routes-create" (ngSubmit)="create()">
+      <label>
+        <span>Nombre</span>
+        <input class="logistics-field" [(ngModel)]="draft.name" name="name" placeholder="Centro" required />
       </label>
+      <label>
+        <span>Código</span>
+        <input class="logistics-field" [(ngModel)]="draft.code" name="code" placeholder="Se arma solo" maxlength="40" />
+      </label>
+      <div class="routes-create__actions">
+        <button type="button" class="routes-create__cancel" (click)="cancelCreate()">Cancelar</button>
+        <button type="submit" class="page-create-btn" [disabled]="saving || !draft.name.trim()">
+          {{ saving ? 'Creando…' : 'Crear' }}
+        </button>
+      </div>
+    </form>
+  }
 
-      @if (searching) {
-        <p class="routes__muted">Buscando…</p>
-      } @else if (matches.length) {
-        <ul class="routes__matches">
-          @for (customer of matches; track customer.id) {
+  <div class="routes-board">
+    <aside class="routes-catalog">
+      <p class="routes-catalog__label">Creadas</p>
+      @if (loading) {
+        <p class="routes-empty">Cargando rutas…</p>
+      } @else if (!routes.length) {
+        <p class="routes-empty">Todavía no hay rutas. Crea la primera arriba.</p>
+      } @else {
+        <ul>
+          @for (route of routes; track route.id) {
             <li>
-              <div>
-                <strong>{{ customer.name }}</strong>
-                @if (customer.city) {
-                  <span>{{ customer.city }}</span>
-                }
-                @if (customer.route_code && customer.default_route_id !== selectedId) {
-                  <small>Hoy en {{ customer.route_code }}</small>
-                }
-              </div>
               <button
                 type="button"
-                [disabled]="customer.default_route_id === selectedId"
-                (click)="assign(customer)"
+                class="route-row"
+                [class.is-on]="route.id === selectedId"
+                [class.is-off]="!route.is_active"
+                (click)="select(route)"
               >
-                {{ customer.default_route_id === selectedId ? 'Ya está' : 'Asignar' }}
+                <span class="route-row__main">
+                  <span class="route-row__name">{{ route.name }}</span>
+                  <span class="route-row__meta">{{ route.customer_count || 0 }} clientes</span>
+                </span>
+                <span class="dt-folio-badge">{{ route.code }}</span>
+                <span
+                  class="dt-status-pill"
+                  [class.dt-status-pill--success]="route.is_active"
+                  [class.dt-status-pill--warning]="!route.is_active"
+                  (click)="toggle(route, $event)"
+                >
+                  {{ route.is_active ? 'Activa' : 'Inactiva' }}
+                </span>
               </button>
             </li>
           }
         </ul>
       }
+    </aside>
 
-      <h3>En esta ruta</h3>
-      @if (!customers.length) {
-        <p class="routes__muted">Ningún cliente tiene esta ruta.</p>
+    <section class="route-detail">
+      @if (!selected) {
+        <p class="routes-empty routes-empty--center">Elige una ruta para ver sus clientes.</p>
       } @else {
-        <ul class="routes__assigned">
-          @for (customer of customers; track customer.id) {
-            <li>
-              <a [routerLink]="['/customers', customer.id]" [queryParams]="{ tab: 'route' }">
-                <strong>{{ customer.name }}</strong>
-                @if (customer.city) {
-                  <span>{{ customer.city }}</span>
+        <header class="route-detail__head">
+          <div class="route-detail__title">
+            <h3>{{ selected.name }}</h3>
+            <p>{{ customers.length }} en esta ruta</p>
+          </div>
+          <span class="dt-folio-badge">{{ selected.code }}</span>
+          <span
+            class="dt-status-pill"
+            [class.dt-status-pill--success]="selected.is_active"
+            [class.dt-status-pill--warning]="!selected.is_active"
+          >
+            {{ selected.is_active ? 'Activa' : 'Inactiva' }}
+          </span>
+        </header>
+
+        <div class="route-detail__assign">
+          <input
+            class="logistics-field"
+            type="search"
+            [ngModel]="search"
+            (ngModelChange)="onSearch($event)"
+            name="search"
+            placeholder="Asignar cliente: nombre, empresa o RFC"
+            aria-label="Asignar cliente"
+            autocomplete="off"
+          />
+          @if (searching || matches.length) {
+            <ul class="route-suggest">
+              @if (searching) {
+                <li class="route-suggest__hint">Buscando…</li>
+              } @else {
+                @for (customer of matches; track customer.id) {
+                  <li>
+                    <span class="route-avatar" aria-hidden="true">{{ initialOf(customer.name) }}</span>
+                    <span class="route-suggest__who">
+                      <strong>{{ customer.name }}</strong>
+                      <small>
+                        @if (customer.city) {
+                          {{ customer.city }}
+                        }
+                        @if (customer.route_code && customer.default_route_id !== selectedId) {
+                          · Hoy en {{ customer.route_code }}
+                        }
+                      </small>
+                    </span>
+                    <button
+                      type="button"
+                      class="route-assign"
+                      [disabled]="customer.default_route_id === selectedId"
+                      (click)="assign(customer)"
+                    >
+                      {{ customer.default_route_id === selectedId ? 'Ya está' : 'Asignar' }}
+                    </button>
+                  </li>
                 }
-              </a>
-              <button type="button" (click)="clear(customer)">Quitar</button>
-            </li>
+              }
+            </ul>
           }
-        </ul>
+        </div>
+
+        <div class="route-table">
+          <div class="route-table__head">
+            <span>Cliente</span>
+            <span>Ciudad</span>
+            <span></span>
+          </div>
+          @if (customersLoading) {
+            <p class="routes-empty">Cargando clientes…</p>
+          } @else if (!customers.length) {
+            <p class="routes-empty">Ningún cliente tiene esta ruta. Búscalo arriba para asignarla.</p>
+          } @else {
+            @for (customer of customers; track customer.id) {
+              <div class="route-table__row">
+                <a [routerLink]="['/customers', customer.id]" [queryParams]="{ tab: 'route' }">
+                  <span class="route-avatar" aria-hidden="true">{{ initialOf(customer.name) }}</span>
+                  <span class="route-table__who">
+                    <strong>{{ customer.name }}</strong>
+                    @if (customer.company_name && customer.company_name !== customer.name) {
+                      <small>{{ customer.company_name }}</small>
+                    }
+                  </span>
+                </a>
+                <span class="route-table__city">{{ customer.city || '—' }}</span>
+                <button type="button" class="route-remove" (click)="clear(customer)">Quitar</button>
+              </div>
+            }
+          }
+        </div>
       }
-    }
-  </section>
-</section>
+    </section>
+  </div>
+</div>

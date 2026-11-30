@@ -199,17 +199,23 @@
 .order-card__sub {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
 }
 
 .order-card__seq {
   flex: 0 0 auto;
-  width: 14px;
-  font-size: 0.6875rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 0.625rem;
   font-weight: 700;
-  color: #6b7280;
-  text-align: right;
+  line-height: 1;
 }
 
 .order-card__name {
@@ -239,7 +245,7 @@
 }
 
 .order-card__sub {
-  padding-left: 18px;
+  padding-left: 22px;
   flex-wrap: wrap;
 }
 

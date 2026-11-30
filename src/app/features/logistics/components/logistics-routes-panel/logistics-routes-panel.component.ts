@@ -22,8 +22,10 @@ export class LogisticsRoutesPanelComponent implements OnInit {
   customers: RouteCustomer[] = [];
   matches: RouteCustomerSearch[] = [];
   loading = true;
+  customersLoading = false;
   saving = false;
   searching = false;
+  composing = false;
   selectedId = '';
   search = '';
   draft = { name: '', code: '' };
@@ -63,11 +65,26 @@ export class LogisticsRoutesPanelComponent implements OnInit {
     });
   }
 
+  startCreate(): void {
+    this.composing = true;
+    this.draft = { name: '', code: '' };
+  }
+
+  cancelCreate(): void {
+    this.composing = false;
+    this.draft = { name: '', code: '' };
+  }
+
   select(route: LogisticsRoute): void {
     this.selectedId = route.id;
     this.matches = [];
     this.search = '';
     this.loadCustomers();
+  }
+
+  initialOf(name: string): string {
+    const letter = (name || '').trim().charAt(0);
+    return letter ? letter.toUpperCase() : '·';
   }
 
   create(): void {
@@ -78,6 +95,7 @@ export class LogisticsRoutesPanelComponent implements OnInit {
     this.routesApi.create({ name, code }).subscribe({
       next: (route) => {
         this.draft = { name: '', code: '' };
+        this.composing = false;
         this.saving = false;
         this.selectedId = route.id;
         this.toast.success('Ruta creada');
@@ -159,15 +177,19 @@ export class LogisticsRoutesPanelComponent implements OnInit {
   private loadCustomers(): void {
     if (!this.selectedId) {
       this.customers = [];
+      this.customersLoading = false;
       return;
     }
+    this.customersLoading = true;
     this.routesApi.customers(this.selectedId).subscribe({
       next: (rows) => {
         this.customers = rows || [];
+        this.customersLoading = false;
         this.cdr.detectChanges();
       },
       error: () => {
         this.customers = [];
+        this.customersLoading = false;
         this.cdr.detectChanges();
       },
     });
