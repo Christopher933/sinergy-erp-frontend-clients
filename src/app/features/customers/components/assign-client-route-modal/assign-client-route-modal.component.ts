@@ -57,8 +57,8 @@ export class AssignClientRouteModalComponent {
 
   createRoute(): void {
     const name = this.draft.name.trim();
-    const code = this.draft.code.trim();
-    if (!name || !code || this.creating) return;
+    const code = (this.draft.code.trim() || codeFromName(name)).slice(0, 40);
+    if (!name || this.creating) return;
     this.creating = true;
     this.routesApi.create({ name, code }).subscribe({
       next: (route) => {
@@ -110,4 +110,13 @@ export class AssignClientRouteModalComponent {
   cancel(): void {
     this.dialogRef.close(null);
   }
+}
+
+function codeFromName(name: string): string {
+  const code = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '')
+    .toUpperCase();
+  return code || 'RUTA';
 }

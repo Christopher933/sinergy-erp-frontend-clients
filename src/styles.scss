@@ -362,6 +362,16 @@ main,
   border-radius: 16px !important;
 }
 
+.cdk-overlay-pane.assign-route-dialog .mat-mdc-dialog-container,
+.mat-mdc-dialog-panel.assign-route-dialog .mat-mdc-dialog-container,
+.cdk-overlay-pane.assign-route-dialog .mat-mdc-dialog-surface,
+.mat-mdc-dialog-panel.assign-route-dialog .mat-mdc-dialog-surface {
+  padding: 0 !important;
+  overflow: hidden !important;
+  border-radius: 10px !important;
+  background: #fff;
+}
+
 /* Modales editar / agregar línea de OC */
 .cdk-overlay-pane.po-line-dialog-panel .mat-mdc-dialog-container,
 .mat-mdc-dialog-panel.po-line-dialog-panel .mat-mdc-dialog-container {
@@ -432,8 +442,6 @@ main,
   max-height: min(94dvh, calc(100dvh - 1.5rem)) !important;
 }
 
-.cdk-overlay-pane.order-detail-dialog-container:has(app-sales-order-detail-dialog),
-.mat-mdc-dialog-panel.order-detail-dialog-container:has(app-sales-order-detail-dialog),
 .cdk-overlay-pane.order-detail-dialog-container:has(app-order-detail-dialog),
 .mat-mdc-dialog-panel.order-detail-dialog-container:has(app-order-detail-dialog),
 .cdk-overlay-pane.order-detail-dialog-container:has(app-quotation-detail-dialog),
@@ -444,13 +452,13 @@ main,
   max-height: calc(100dvh - 0.75rem) !important;
 }
 
-/* 27" 1440p y más ancho: el detalle de OV no sigue creciendo. */
-@media (min-width: 1800px) {
-  .cdk-overlay-pane.order-detail-dialog-container:has(app-sales-order-detail-dialog),
-  .mat-mdc-dialog-panel.order-detail-dialog-container:has(app-sales-order-detail-dialog) {
-    width: min(1560px, calc(100vw - 2rem)) !important;
-    max-width: min(1560px, calc(100vw - 2rem)) !important;
-  }
+/* OV: 95% en una pantalla 1920×1080. En un monitor más grande no pasa de ese tamaño. */
+.cdk-overlay-pane.order-detail-dialog-container:has(app-sales-order-detail-dialog),
+.mat-mdc-dialog-panel.order-detail-dialog-container:has(app-sales-order-detail-dialog) {
+  width: min(1824px, 95vw) !important;
+  max-width: min(1824px, 95vw) !important;
+  height: min(1026px, 95dvh) !important;
+  max-height: min(1026px, 95dvh) !important;
 }
 
 .mat-mdc-dialog-container:has(.order-detail-dialog) {
@@ -1043,8 +1051,6 @@ main,
     max-height: calc(100% - 1.5rem) !important;
   }
 
-  .cdk-overlay-pane.order-detail-dialog-container:has(app-sales-order-detail-dialog),
-  .mat-mdc-dialog-panel.order-detail-dialog-container:has(app-sales-order-detail-dialog),
   .cdk-overlay-pane.order-detail-dialog-container:has(app-order-detail-dialog),
   .mat-mdc-dialog-panel.order-detail-dialog-container:has(app-order-detail-dialog),
   .cdk-overlay-pane.order-detail-dialog-container:has(app-quotation-detail-dialog),
@@ -1055,12 +1061,12 @@ main,
     max-height: calc(100% - 0.75rem) !important;
   }
 
-  @media (min-width: 1800px) {
-    .cdk-overlay-pane.order-detail-dialog-container:has(app-sales-order-detail-dialog),
-    .mat-mdc-dialog-panel.order-detail-dialog-container:has(app-sales-order-detail-dialog) {
-      width: min(1560px, calc(100% - 2rem)) !important;
-      max-width: min(1560px, calc(100% - 2rem)) !important;
-    }
+  .cdk-overlay-pane.order-detail-dialog-container:has(app-sales-order-detail-dialog),
+  .mat-mdc-dialog-panel.order-detail-dialog-container:has(app-sales-order-detail-dialog) {
+    width: min(1824px, 95%) !important;
+    max-width: min(1824px, 95%) !important;
+    height: min(1026px, 95%) !important;
+    max-height: min(1026px, 95%) !important;
   }
 
   .cdk-overlay-popover {

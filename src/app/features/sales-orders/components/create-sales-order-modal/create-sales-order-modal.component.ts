@@ -292,8 +292,10 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
   openAssignRoute(): void {
     const customerId = this.form.get('customer_id')?.value;
     const ref = this.dialog.open(AssignClientRouteModalComponent, {
-      width: '460px',
+      width: '440px',
       maxWidth: '95vw',
+      panelClass: 'assign-route-dialog',
+      autoFocus: false,
       data: {
         customerId,
         routes: this.creationSettings.routes,

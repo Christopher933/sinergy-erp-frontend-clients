@@ -581,8 +581,10 @@ export class SalesOrderDetailDialogComponent {
     this.salesOrderService.getCreationSettings().subscribe((settings) => {
       this.dialog
         .open(AssignClientRouteModalComponent, {
-          width: '460px',
+          width: '440px',
           maxWidth: '95vw',
+          panelClass: 'assign-route-dialog',
+          autoFocus: false,
           data: {
             customerId: order.customer_id,
             routes: settings.routes,

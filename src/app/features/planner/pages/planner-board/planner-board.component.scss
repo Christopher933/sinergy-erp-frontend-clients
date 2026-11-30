@@ -99,7 +99,7 @@
 
 .column {
   flex: 1 1 0;
-  min-width: 148px;
+  min-width: 156px;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -112,8 +112,9 @@
 }
 
 .column--inbox {
-  flex: 1.15 1 0;
-  min-width: 168px;
+  flex: 0.55 1 0;
+  min-width: 112px;
+  max-width: 140px;
   background: #fbfcfe;
 }
 
@@ -318,6 +319,11 @@
 
 @media (max-width: 1023px) {
   .column {
-    min-width: 132px;
+    min-width: 140px;
+  }
+
+  .column--inbox {
+    min-width: 104px;
+    max-width: 124px;
   }
 }

@@ -1,38 +1,44 @@
-<div class="route-modal">
-  <header>
-    <h2>Ruta{{ data.customerName ? ' · ' + data.customerName : '' }}</h2>
-    <button type="button" (click)="cancel()" aria-label="Cerrar">×</button>
+<div class="route-dialog">
+  <header class="route-dialog__header">
+    <h2>Ruta</h2>
+    <button type="button" class="route-dialog__close" (click)="cancel()" aria-label="Cerrar">
+      <i class="fi fi-rr-cross-small"></i>
+    </button>
   </header>
 
-  <label class="field">
-    <span>Ruta</span>
-    <select [(ngModel)]="selectedId">
-      <option value="">Selecciona una ruta</option>
-      @for (route of routes; track route.id) {
-        <option [value]="route.id">{{ route.name }} · {{ route.code }}</option>
-      }
-    </select>
-  </label>
-
-  @if (data.customerId) {
-    <label class="check">
-      <input type="checkbox" [(ngModel)]="saveAsDefault" />
-      <span>Guardar como ruta habitual del cliente</span>
+  <div class="route-dialog__body">
+    <label class="route-field">
+      <span>Ruta</span>
+      <select [(ngModel)]="selectedId">
+        <option value="">Selecciona una ruta</option>
+        @for (route of routes; track route.id) {
+          <option [value]="route.id">{{ route.name }} · {{ route.code }}</option>
+        }
+      </select>
     </label>
-  }
 
-  <div class="quick">
-    <p>Si no existe, créala aquí.</p>
-    <div>
-      <input [(ngModel)]="draft.name" placeholder="Nombre" />
-      <input [(ngModel)]="draft.code" placeholder="Código" />
-      <button type="button" (click)="createRoute()" [disabled]="creating">Crear</button>
+    @if (data.customerId) {
+      <label class="route-check">
+        <input type="checkbox" [(ngModel)]="saveAsDefault" />
+        <span>Guardar como ruta habitual del cliente</span>
+      </label>
+    }
+
+    <div class="route-create">
+      <p>Si no existe, créala aquí. El código se arma solo si lo dejas vacío.</p>
+      <div class="route-create__row">
+        <input [(ngModel)]="draft.name" placeholder="Nombre" aria-label="Nombre de la ruta" />
+        <input [(ngModel)]="draft.code" placeholder="Código" maxlength="40" aria-label="Código" />
+        <button type="button" (click)="createRoute()" [disabled]="creating || !draft.name.trim()">
+          {{ creating ? 'Creando…' : 'Crear' }}
+        </button>
+      </div>
     </div>
   </div>
 
-  <footer>
-    <button type="button" class="ghost" (click)="cancel()">Cancelar</button>
-    <button type="button" (click)="confirm()" [disabled]="!selectedId || saving">
+  <footer class="route-dialog__footer">
+    <button type="button" class="route-dialog__cancel" (click)="cancel()">Cancelar</button>
+    <button type="button" class="route-dialog__save" (click)="confirm()" [disabled]="!selectedId || saving">
       {{ saving ? 'Guardando…' : 'Usar ruta' }}
     </button>
   </footer>
