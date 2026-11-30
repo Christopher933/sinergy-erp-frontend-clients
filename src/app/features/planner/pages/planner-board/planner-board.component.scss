@@ -112,9 +112,6 @@
 }
 
 .column--inbox {
-  flex: 0.55 1 0;
-  min-width: 112px;
-  max-width: 140px;
   background: #fbfcfe;
 }
 
@@ -320,10 +317,5 @@
 @media (max-width: 1023px) {
   .column {
     min-width: 140px;
-  }
-
-  .column--inbox {
-    min-width: 104px;
-    max-width: 124px;
   }
 }
