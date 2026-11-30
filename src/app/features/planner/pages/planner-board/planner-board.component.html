@@ -41,15 +41,19 @@
           (cdkDropListDropped)="drop($event, null)"
         >
           @for (card of inboxItems; track card.sales_order_id) {
-            <article class="order-card" cdkDrag [cdkDragDisabled]="!canUpdate() || saving()">
+            <article
+              class="order-card"
+              cdkDrag
+              [cdkDragDisabled]="!canUpdate() || saving()"
+              (cdkDragStarted)="onDragStarted()"
+              (cdkDragEnded)="onDragEnded()"
+              (click)="openCardMenu($event, card, card.planned_date || card.tentative_date)"
+            >
               <div class="order-card__line">
                 <p class="order-card__name">{{ card.customer_name }}</p>
-                <span class="order-card__folio">{{ card.folio }}</span>
               </div>
               <div class="order-card__sub">
-                @if (card.city) {
-                  <span class="order-card__city">{{ card.city }}</span>
-                }
+                <span class="dt-folio-badge" title="Número de orden">{{ card.folio }}</span>
                 @if (card.route_code) {
                   <span class="order-card__route">{{ card.route_code }}</span>
                 }
@@ -79,16 +83,20 @@
             (cdkDropListDropped)="drop($event, day.date)"
           >
             @for (card of day.items; track card.sales_order_id; let i = $index) {
-              <article class="order-card" cdkDrag [cdkDragDisabled]="!canUpdate() || saving()">
+              <article
+                class="order-card"
+                cdkDrag
+                [cdkDragDisabled]="!canUpdate() || saving()"
+                (cdkDragStarted)="onDragStarted()"
+                (cdkDragEnded)="onDragEnded()"
+                (click)="openCardMenu($event, card, day.date)"
+              >
                 <div class="order-card__line">
                   <span class="order-card__seq">{{ i + 1 }}</span>
                   <p class="order-card__name">{{ card.customer_name }}</p>
-                  <span class="order-card__folio">{{ card.folio }}</span>
                 </div>
                 <div class="order-card__sub">
-                  @if (card.city) {
-                    <span class="order-card__city">{{ card.city }}</span>
-                  }
+                  <span class="dt-folio-badge" title="Número de orden">{{ card.folio }}</span>
                   @if (card.route_code) {
                     <span class="order-card__route">{{ card.route_code }}</span>
                   }
@@ -99,6 +107,25 @@
             }
           </div>
         </section>
+      }
+    </div>
+  }
+
+  @if (cardMenu(); as menu) {
+    <div class="planner-menu" role="menu" [style.left.px]="menu.x" [style.top.px]="menu.y">
+      <button type="button" role="menuitem" (click)="openCustomer(menu.card)">
+        <lucide-icon [img]="ExternalLink" [size]="15"></lucide-icon>
+        Ir al cliente
+      </button>
+      <button type="button" role="menuitem" (click)="openOrder(menu.card)">
+        <lucide-icon [img]="FileText" [size]="15"></lucide-icon>
+        Ver detalle de la orden
+      </button>
+      @if (canUpdate() && menu.currentDate) {
+        <button type="button" role="menuitem" (click)="askMoveNextWeek(menu.card, menu.currentDate)">
+          <lucide-icon [img]="CalendarDays" [size]="15"></lucide-icon>
+          Mover a la semana siguiente
+        </button>
       }
     </div>
   }

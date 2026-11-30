@@ -1,10 +1,15 @@
 import { CdkDragDrop, CdkDropList, CdkDropListGroup, CdkDrag, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
-import { Component, OnInit, signal } from '@angular/core';
-import { LucideAngularModule, ChevronLeft, ChevronRight } from 'lucide-angular';
+import { Component, HostListener, OnInit, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
+import { LucideAngularModule, ChevronLeft, ChevronRight, CalendarDays, ExternalLink, FileText } from 'lucide-angular';
+import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { formatCompactBusinessDate } from '../../../../core/utils/api-datetime.util';
+import { SalesOrderDetailDialogComponent } from '../../../sales-orders/components/sales-order-detail-dialog/sales-order-detail-dialog.component';
+import { PlannerMoveWeekDialogComponent } from '../../components/planner-move-week-dialog/planner-move-week-dialog.component';
 import { PLANNER_PERMISSIONS } from '../../config/permissions.config';
 import { PlannerCard, PlannerPlacementUpdate } from '../../models/planner.model';
 import { PlannerService } from '../../services/planner.service';
@@ -15,11 +20,19 @@ import {
   mondayOf,
   todayIso,
   weekdayLabel,
+  weekdayName,
 } from '../../utils/planner-week.util';
 
 interface DayColumn {
   date: string;
   items: PlannerCard[];
+}
+
+interface CardMenu {
+  card: PlannerCard;
+  currentDate: string | null;
+  x: number;
+  y: number;
 }
 
 @Component({
@@ -32,7 +45,11 @@ interface DayColumn {
 export class PlannerBoardComponent implements OnInit {
   readonly ChevronLeft = ChevronLeft;
   readonly ChevronRight = ChevronRight;
+  readonly ExternalLink = ExternalLink;
+  readonly FileText = FileText;
+  readonly CalendarDays = CalendarDays;
   readonly canUpdate = signal(false);
+  readonly cardMenu = signal<CardMenu | null>(null);
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -46,11 +63,14 @@ export class PlannerBoardComponent implements OnInit {
   days: DayColumn[] = [];
   private weekStart = mondayOf(todayIso());
   private loadSeq = 0;
+  private pointerDragged = false;
 
   constructor(
     private readonly planner: PlannerService,
     private readonly auth: AuthService,
     private readonly toast: ToastService,
+    private readonly dialog: MatDialog,
+    private readonly router: Router,
   ) {
     this.canUpdate.set(this.auth.hasPermission(PLANNER_PERMISSIONS.update));
   }
@@ -106,6 +126,79 @@ export class PlannerBoardComponent implements OnInit {
 
   retry(): void {
     this.load();
+  }
+
+  onDragStarted(): void {
+    this.pointerDragged = true;
+    this.cardMenu.set(null);
+  }
+
+  onDragEnded(): void {
+    setTimeout(() => {
+      this.pointerDragged = false;
+    });
+  }
+
+  openCardMenu(event: MouseEvent, card: PlannerCard, currentDate: string | null): void {
+    if (this.pointerDragged) return;
+    const menuWidth = 240;
+    const menuHeight = this.canUpdate() && currentDate ? 124 : 84;
+    const pad = 8;
+    let x = event.clientX;
+    let y = event.clientY;
+    if (x + menuWidth > window.innerWidth - pad) x = window.innerWidth - menuWidth - pad;
+    if (y + menuHeight > window.innerHeight - pad) y = event.clientY - menuHeight;
+    this.cardMenu.set({
+      card,
+      currentDate,
+      x: Math.max(pad, x),
+      y: Math.max(pad, y),
+    });
+  }
+
+  openCustomer(card: PlannerCard): void {
+    this.cardMenu.set(null);
+    const url = this.router.serializeUrl(
+      this.router.createUrlTree(['/customers', 'detail', card.customer_id]),
+    );
+    window.open(url, '_blank', 'noopener');
+  }
+
+  openOrder(card: PlannerCard): void {
+    this.cardMenu.set(null);
+    this.dialog.open(SalesOrderDetailDialogComponent, {
+      ...ORDER_DETAIL_DIALOG_OPTIONS,
+      data: { orderId: card.sales_order_id },
+    });
+  }
+
+  askMoveNextWeek(card: PlannerCard, currentDate: string): void {
+    this.cardMenu.set(null);
+    if (!this.canUpdate()) return;
+    const target = addDays(currentDate, 7);
+    const dayLabel = `${weekdayName(target)} ${formatCompactBusinessDate(target)}`;
+    this.dialog
+      .open(PlannerMoveWeekDialogComponent, {
+        width: '380px',
+        autoFocus: false,
+        data: { folio: card.folio, customerName: card.customer_name, dayLabel },
+      })
+      .afterClosed()
+      .subscribe((confirm) => {
+        if (confirm) this.moveToDate(card, target);
+      });
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('.planner-menu, .order-card')) return;
+    this.cardMenu.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.cardMenu.set(null);
   }
 
   drop(event: CdkDragDrop<PlannerCard[]>, plannedDate: string | null): void {
@@ -193,6 +286,34 @@ export class PlannerBoardComponent implements OnInit {
         this.load();
       },
     });
+  }
+
+  private moveToDate(card: PlannerCard, target: string): void {
+    this.removeCard(card);
+    card.planned_date = target;
+    this.saving.set(true);
+    this.planner
+      .savePlacements([{ sales_order_id: card.sales_order_id, planned_date: target, sort_order: 1000 }])
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.toast.success(`Quedó el ${weekdayName(target)} ${formatCompactBusinessDate(target)}`);
+        },
+        error: () => {
+          this.saving.set(false);
+          this.toast.error('No se pudo mover la orden.');
+          this.load();
+        },
+      });
+  }
+
+  private removeCard(card: PlannerCard): void {
+    this.inboxItems = this.inboxItems.filter((item) => item.sales_order_id !== card.sales_order_id);
+    this.days = this.days.map((day) => ({
+      ...day,
+      items: day.items.filter((item) => item.sales_order_id !== card.sales_order_id),
+    }));
+    this.renderTick.update((value) => value + 1);
   }
 
   private dateOf(items: PlannerCard[], containerId?: string): string | null {

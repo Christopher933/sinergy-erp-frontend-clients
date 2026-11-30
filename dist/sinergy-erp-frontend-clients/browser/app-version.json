@@ -1,18 +1,12 @@
 {
-  "version": "0.0.221",
-  "buildId": "0.0.221-1795998085529",
-  "builtAt": "2026-11-30T00:21:25.529Z",
+  "version": "0.0.222",
+  "buildId": "0.0.222-1796001679917",
+  "builtAt": "2026-11-30T01:21:19.917Z",
   "channel": "full",
   "changes": [
     {
       "scope": "frontend",
-      "message": "En logística el catálogo de rutas separa el alta, la lista y los clientes de cada ruta.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
-    },
-    {
-      "scope": "frontend",
-      "message": "En el planificador el número de orden de la tarjeta va en una bolita, separado del nombre.",
+      "message": "En el planificador la tarjeta muestra el folio de la orden y la ruta, y el clic abre cliente, detalle o mover a la semana siguiente.",
       "module": "logistics",
       "moduleLabel": "Logística"
     }

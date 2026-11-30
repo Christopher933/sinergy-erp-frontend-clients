@@ -143,7 +143,7 @@
           } @else {
             @for (customer of customers; track customer.id) {
               <div class="route-table__row">
-                <a [routerLink]="['/customers', customer.id]" [queryParams]="{ tab: 'route' }">
+                <a [routerLink]="['/customers', 'detail', customer.id]" [queryParams]="{ tab: 'route' }">
                   <span class="route-avatar" aria-hidden="true">{{ initialOf(customer.name) }}</span>
                   <span class="route-table__who">
                     <strong>{{ customer.name }}</strong>

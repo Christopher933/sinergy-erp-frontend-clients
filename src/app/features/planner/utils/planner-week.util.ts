@@ -2,6 +2,7 @@ import { BUSINESS_TIME_ZONE } from '../../../core/utils/api-datetime.util';
 
 const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'] as const;
 const WEEKDAYS = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'] as const;
+const WEEKDAYS_LONG = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const;
 
 export function todayIso(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -39,6 +40,10 @@ export function mondayOf(iso: string): string {
 
 export function weekdayLabel(iso: string): string {
   return WEEKDAYS[parseIso(iso).getDay()];
+}
+
+export function weekdayName(iso: string): string {
+  return WEEKDAYS_LONG[parseIso(iso).getDay()];
 }
 
 export function dayNumber(iso: string): number {

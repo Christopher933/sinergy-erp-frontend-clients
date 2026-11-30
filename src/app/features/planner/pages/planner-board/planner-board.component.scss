@@ -230,8 +230,6 @@
   text-overflow: ellipsis;
 }
 
-.order-card__folio,
-.order-card__city,
 .order-card__route,
 .order-card__date {
   flex: 0 1 auto;
@@ -253,11 +251,48 @@
   padding-left: 0;
 }
 
-.order-card .dt-status-pill {
+.order-card .dt-status-pill,
+.order-card .dt-folio-badge {
   height: 16px;
-  padding: 0 0.3rem;
+  padding: 0 0.35rem;
   border-radius: 4px;
   font-size: 0.625rem;
+}
+
+.planner-menu {
+  position: fixed;
+  z-index: 40;
+  min-width: 228px;
+  padding: 4px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+.planner-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #1f2937;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.planner-menu button:hover {
+  background: #f3f4f6;
+}
+
+.planner-menu lucide-icon {
+  color: #6b7280;
 }
 
 .order-card__route {
