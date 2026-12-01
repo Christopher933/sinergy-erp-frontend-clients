@@ -9,73 +9,24 @@
           }
         </div>
 
-        <div class="filter-bar wc-toolbar__filters" role="search" aria-label="Filtros de Mesa de Control">
-          <div class="filter-bar__container">
-            <div class="filter-bar__field">
-              <input
-                type="search"
-                class="filter-bar__input"
-                [formControl]="searchControl"
-                placeholder="Buscar folio o cliente" />
-            </div>
-            @if (showBranchCombo()) {
-              <div class="filter-bar__field">
-                <select class="filter-bar__select" [formControl]="branchControl" aria-label="Sucursal">
-                  @if (view() === 'admin') {
-                    <option value="">Todas las sucursales</option>
-                  }
-                  @for (branch of branchOptions(); track branch.id) {
-                    <option [value]="branch.id">{{ branchLabel(branch) }}</option>
-                  }
-                </select>
-              </div>
+        @if (view() === 'admin') {
+          <div class="wc-day" aria-label="Día de armado">
+            <button type="button" (click)="shiftDay(-1)" aria-label="Día anterior">‹</button>
+            <strong>{{ dayLabel() }}</strong>
+            <button type="button" (click)="shiftDay(1)" aria-label="Día siguiente">›</button>
+            @if (!isSelectedToday()) {
+              <button type="button" class="wc-day__today" (click)="goTodayDay()">Hoy</button>
             }
-            <div class="filter-bar__field filter-bar__field--actions">
-              <app-filter-clear-button [active]="hasActiveFilters" (clear)="clearFilters()"></app-filter-clear-button>
-              <button
-                type="button"
-                class="filter-bar__refresh-button"
-                [disabled]="loading()"
-                (click)="loadBoard()"
-                title="Actualizar"
-                aria-label="Actualizar tablero">
-                <svg
-                  class="filter-bar__refresh-icon"
-                  [class.filter-bar__refresh-icon--spin]="loading()"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  aria-hidden="true">
-                  <path d="M20 12A8 8 0 1 1 12 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
-                  <path d="M20 4V9H15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </button>
-            </div>
           </div>
-        </div>
+        }
 
         <div class="wc-toolbar__end">
-          @if (view() === 'admin') {
-            <div class="wc-toggle" role="tablist" aria-label="Sección de la mesa">
-              <button
-                type="button"
-                class="wc-toggle__btn"
-                role="tab"
-                [class.wc-toggle__btn--on]="adminPane() === 'desk'"
-                [attr.aria-selected]="adminPane() === 'desk'"
-                (click)="setAdminPane('desk')">
-                Mesa
-              </button>
-              <button
-                type="button"
-                class="wc-toggle__btn"
-                role="tab"
-                [class.wc-toggle__btn--on]="adminPane() === 'progress'"
-                [attr.aria-selected]="adminPane() === 'progress'"
-                (click)="setAdminPane('progress')">
-                Avance
-              </button>
-            </div>
+          @if (showBranchCombo()) {
+            <select class="wc-branch" [formControl]="branchControl" aria-label="Sucursal">
+              @for (branch of branchOptions(); track branch.id) {
+                <option [value]="branch.id">{{ branchLabel(branch) }}</option>
+              }
+            </select>
           }
           @if (canSwitchView()) {
             <div class="wc-toggle" role="group" aria-label="Vista">
@@ -101,66 +52,20 @@
               Configurar
             </a>
           }
+          @if (view() === 'admin') {
+            <button
+              type="button"
+              class="page-export-btn wc-queue-btn"
+              [class.wc-queue-btn--on]="queueOpen()"
+              (click)="toggleQueue()">
+              Órdenes en cola
+              <strong>{{ selectedQueue().length }}</strong>
+            </button>
+          }
         </div>
       </div>
 
-      @if (view() === 'admin') {
-        <div class="wc-status-strip" role="group" aria-label="Día y estatus">
-          <div class="wc-day" aria-label="Día de entrega">
-            <button type="button" (click)="shiftDay(-1)" aria-label="Día anterior">‹</button>
-            <strong>{{ dayLabel() }}</strong>
-            <button type="button" (click)="shiftDay(1)" aria-label="Día siguiente">›</button>
-            @if (!isSelectedToday()) {
-              <button type="button" class="wc-day__today" (click)="goTodayDay()">Hoy</button>
-            }
-          </div>
-          <div class="wc-status-group">
-            <button
-              type="button"
-              class="wc-chip"
-              [class.wc-chip--active]="!deskFilter()"
-              matTooltip="Todas las órdenes del día elegido."
-              matTooltipClass="wc-status-tooltip"
-              matTooltipPosition="above"
-              (click)="showAllJobs()">
-              Día <strong>{{ dayJobs().length }}</strong>
-            </button>
-            @for (row of statusRows; track row.key) {
-              <button
-                type="button"
-                class="wc-chip"
-                [class]="'wc-chip wc-chip--' + row.fill"
-                [class.wc-chip--active]="isKpiActive(row.key)"
-                [matTooltip]="statusChipTip(row.key)"
-                matTooltipClass="wc-status-tooltip"
-                matTooltipPosition="above"
-                (click)="filterByStatus(row.key)">
-                {{ row.label }} <strong>{{ deskCount(row.key) }}</strong>
-              </button>
-            }
-          </div>
-          <div class="wc-status-group">
-            <button
-              type="button"
-              class="wc-chip wc-chip--sky"
-              [class.wc-chip--active]="queueOpen()"
-              matTooltip="Creada PEPS del día: inventario seleccionado y todavía sin tarima."
-              matTooltipClass="wc-status-tooltip"
-              matTooltipPosition="above"
-              (click)="toggleQueue()">
-              Seleccionadas <strong>{{ selectedQueue().length }}</strong>
-            </button>
-            <span class="wc-chip wc-chip--static">
-              Piso {{ statValue('positions_free') }}/{{ statValue('positions_occupied') }}
-            </span>
-            @if (statValue('with_shortage') > 0) {
-              <span class="wc-chip wc-chip--rose">
-                Faltante <strong>{{ statValue('with_shortage') }}</strong>
-              </span>
-            }
-          </div>
-        </div>
-      } @else if (view() === 'warehouse') {
+      @if (view() === 'warehouse') {
         <div class="wc-filters">
           <div class="wc-filter-row">
             <span class="wc-filter-label">Estado</span>
@@ -222,14 +127,6 @@
         <div class="wc-loading" aria-live="polite">
           <app-spinner></app-spinner>
         </div>
-      } @else if (view() === 'admin' && adminPane() === 'progress') {
-        <app-warehouse-control-progress
-          [jobs]="dayJobs()"
-          [queue]="selectedQueue()"
-          [stats]="stats()"
-          [statusLabel]="activeStageLabel()"
-          (jobSelected)="openJob($event)">
-        </app-warehouse-control-progress>
       } @else {
         <div
           class="wc-layout"
@@ -238,9 +135,10 @@
           <section class="wc-floor-card">
             <header class="wc-floor-head">
               <h3>Mapa de piso</h3>
-              <div class="wc-legend">
-                <span class="wc-wh wc-wh--frio">Frío</span>
-                <span class="wc-wh wc-wh--seco">Seco</span>
+              <div class="wc-floor-counts">
+                <span class="wc-floor-counts__item wc-floor-counts__item--idle"><b>{{ floorCounts().idle }}</b> sin empezar</span>
+                <span class="wc-floor-counts__item wc-floor-counts__item--working"><b>{{ floorCounts().working }}</b> armando</span>
+                <span class="wc-floor-counts__item wc-floor-counts__item--ready"><b>{{ floorCounts().ready }}</b> listas</span>
               </div>
             </header>
 
@@ -272,25 +170,18 @@
                     <button
                       type="button"
                       class="wc-bay"
-                      [class.wc-bay--occupied]="pos.occupied"
-                      [class.wc-bay--created]="cellDesk(cell) === 'created'"
-                      [class.wc-bay--peps]="cellDesk(cell) === 'peps'"
-                      [class.wc-bay--selecting]="cellDesk(cell) === 'selecting'"
-                      [class.wc-bay--ready]="cellDesk(cell) === 'ready'"
-                      [class.wc-bay--truck]="cellDesk(cell) === 'truck'"
+                      [class.wc-bay--occupied]="!!dayCellJob(cell)"
+                      [class.wc-bay--idle]="cellPhase(cell) === 'idle'"
+                      [class.wc-bay--working]="cellPhase(cell) === 'working'"
+                      [class.wc-bay--ready]="cellPhase(cell) === 'ready'"
                       [class.wc-bay--focus]="bayFocused(cell)"
                       [class.wc-bay--dim]="bayDimmed(cell)"
-                      [disabled]="view() === 'warehouse' || !pos.occupied"
+                      [disabled]="view() === 'warehouse' || !dayCellJob(cell)"
                       (click)="onCellClick(cell)">
                       <span class="wc-bay__code">{{ pos.code }}</span>
-                      @if (cellJob(cell); as job) {
-                        <span class="dt-folio-badge dt-folio-badge--odv">{{ job.folio || job.id.slice(0, 8) }}</span>
+                      @if (dayCellJob(cell); as job) {
+                        <span class="wc-bay__folio">{{ job.folio || job.id.slice(0, 8) }}</span>
                         <span class="wc-bay__customer" [title]="customerName(job)">{{ customerName(job) }}</span>
-                        <div class="wc-bay__chips">
-                          @for (task of jobTasks(job); track task.id) {
-                            <span [class]="warehouseKindClass(task)">{{ taskChip(task) }}</span>
-                          }
-                        </div>
                       } @else {
                         <span class="wc-bay__free">Libre</span>
                         @if (pos.name) {
@@ -311,7 +202,7 @@
               <div class="wc-section-head">
                 <div>
                 <h3>{{ listTitle() }}</h3>
-                <p>{{ visibleJobs().length }} {{ visibleJobs().length === 1 ? 'orden' : 'órdenes' }}</p>
+                <p>{{ assembledJobs().length }} {{ assembledJobs().length === 1 ? 'orden' : 'órdenes' }}</p>
                 </div>
               </div>
               <div class="wc-table-wrap">
@@ -327,7 +218,7 @@
                     </tr>
                   </thead>
                   <tbody>
-                    @for (job of visibleJobs(); track job.id) {
+                    @for (job of assembledJobs(); track job.id) {
                       <tr (click)="openJob(job.id)">
                         <td>
                           <span class="dt-folio-badge dt-folio-badge--odv">{{ job.folio || job.id.slice(0, 8) }}</span>
@@ -378,7 +269,7 @@
                       </tr>
                     } @empty {
                       <tr class="wc-table__empty">
-                        <td colspan="6">{{ loading() ? 'Cargando…' : 'Sin órdenes en mesa con estos filtros.' }}</td>
+                        <td colspan="6">{{ loading() ? 'Cargando…' : 'Nada armado este día.' }}</td>
                       </tr>
                     }
                   </tbody>
@@ -449,12 +340,12 @@
       }
 
       @if (queueOpen() && view() === 'admin') {
-        <button type="button" class="wc-drawer-backdrop" aria-label="Cerrar seleccionadas" (click)="closeQueue()"></button>
-        <aside class="wc-drawer" role="dialog" aria-label="Seleccionadas">
+        <button type="button" class="wc-drawer-backdrop" aria-label="Cerrar órdenes en cola" (click)="closeQueue()"></button>
+        <aside class="wc-drawer" role="dialog" aria-label="Órdenes en cola">
           <div class="wc-section-head">
             <div>
-              <h3>Seleccionadas</h3>
-              <p>{{ selectedQueue().length }} del {{ dayLabel() }} sin tarima</p>
+              <h3>Órdenes en cola</h3>
+              <p>{{ selectedQueue().length }} del {{ dayLabel() }}, todavía sin tarima</p>
             </div>
             <button type="button" class="wc-drawer__close" (click)="closeQueue()" aria-label="Cerrar">×</button>
           </div>

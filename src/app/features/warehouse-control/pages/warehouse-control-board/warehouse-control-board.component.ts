@@ -4,22 +4,22 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
+import { Subject, takeUntil } from 'rxjs';
 import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
-import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { BranchService } from '../../../settings/services/branch.service';
 import { AddToShippingDialogComponent } from '../../components/add-to-shipping-dialog/add-to-shipping-dialog.component';
 import { WarehouseControlDetailPanelComponent } from '../../components/warehouse-control-detail-panel/warehouse-control-detail-panel.component';
-import { WarehouseControlProgressComponent } from '../../components/warehouse-control-progress/warehouse-control-progress.component';
 import { WarehousePickLinesDialogComponent } from '../../components/warehouse-pick-lines-dialog/warehouse-pick-lines-dialog.component';
 import { WAREHOUSE_CONTROL_PERMISSIONS } from '../../config/permissions.config';
 import {
   AssignedWarehouse,
   allTasksClosed,
+  bayPhase,
   jobCustomerName,
+  BayPhase,
   DeskOrderStatus,
   deskOrderStatus,
   DESK_ORDER_STATUS_LABEL,
@@ -67,10 +67,8 @@ interface PickRow {
     ReactiveFormsModule,
     RouterLink,
     EmptyStageComponent,
-    FilterClearButtonComponent,
     SpinnerComponent,
     MatTooltipModule,
-    WarehouseControlProgressComponent,
   ],
   templateUrl: './warehouse-control-board.component.html',
   styleUrl: './warehouse-control-board.component.scss',
@@ -118,7 +116,19 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     if (!filter) return rows;
     return rows.filter((job) => deskOrderStatus(job) === filter);
   });
-  selectedQueue = computed(() => this.dayJobs().filter((job) => deskOrderStatus(job) === 'peps'));
+  selectedQueue = computed(() =>
+    this.dayJobs().filter((job) => !job.position?.id && !job.position?.code && bayPhase(job) !== 'ready'),
+  );
+  assembledJobs = computed(() => this.dayJobs().filter((job) => bayPhase(job) === 'ready'));
+  floorCounts = computed(() => {
+    const counts = { idle: 0, working: 0, ready: 0 };
+    for (const cell of this.floorGrid().cells) {
+      const job = this.dayCellJob(cell);
+      if (!job) continue;
+      counts[bayPhase(job)] += 1;
+    }
+    return counts;
+  });
   deskCounts = computed(() => {
     const counts: Record<DeskOrderStatus, number> = {
       created: 0,
@@ -197,9 +207,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   branchOptions = computed<WarehouseControlBillingBranch[]>(() =>
     this.view() === 'warehouse' ? this.billingBranches() : this.branches()
   );
-  showBranchCombo = computed(
-    () => this.view() === 'admin' || this.branchOptions().length > 1
-  );
+  showBranchCombo = computed(() => this.branchOptions().length > 1);
   scopeChip = computed(() => {
     const label =
       this.scopeLabel() ||
@@ -279,10 +287,6 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
       this.openJob(jobId);
     }
 
-    this.searchControl.valueChanges
-      .pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroy$))
-      .subscribe(() => this.loadBoard());
-
     this.branchControl.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((branchId) => {
       writeCachedWarehouseControlBranchId(branchId);
       this.loadBoard();
@@ -319,7 +323,6 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     this.warehouseControlService
       .getBoard({
         billing_branch_id: this.branchControl.value || undefined,
-        search: this.searchControl.value.trim() || undefined,
         view: this.view(),
         page: 1,
         limit: 200,
@@ -578,9 +581,19 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   }
 
   listTitle(): string {
-    const filter = this.deskFilter();
-    if (!filter) return 'Órdenes del día';
-    return DESK_ORDER_STATUS_LABEL[filter];
+    return 'Armadas del día';
+  }
+
+  dayCellJob(cell: FloorCell): WarehouseControlJob | null {
+    const job = this.cellJob(cell);
+    if (!job || deskOrderStatus(job) === 'created') return null;
+    if (jobIso(job) !== this.selectedDay()) return null;
+    return job;
+  }
+
+  cellPhase(cell: FloorCell): BayPhase | '' {
+    const job = this.dayCellJob(cell);
+    return job ? bayPhase(job) : '';
   }
 
   filterByStatus(status: DeskOrderStatus): void {
@@ -682,7 +695,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
 
   onCellClick(cell: FloorCell): void {
     if (this.view() === 'warehouse') return;
-    const job = this.cellJob(cell);
+    const job = this.dayCellJob(cell);
     if (job?.id) this.openJob(job.id);
   }
 
@@ -820,7 +833,7 @@ function boardDayLabel(iso: string): string {
 }
 
 function jobIso(job: WarehouseControlJob): string {
-  const raw = job.expected_delivery_date || '';
+  const raw = job.desk_date || job.expected_delivery_date || '';
   const text = String(raw);
   const match = text.match(/^(\d{4}-\d{2}-\d{2})/);
   return match?.[1] || '';

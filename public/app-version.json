@@ -1,18 +1,12 @@
 {
-  "version": "0.0.230",
-  "buildId": "0.0.230-1796106490555",
-  "builtAt": "2026-12-01T06:28:10.555Z",
+  "version": "0.0.231",
+  "buildId": "0.0.231-1796114850419",
+  "builtAt": "2026-12-01T08:47:30.419Z",
   "channel": "full",
   "changes": [
     {
       "scope": "frontend",
-      "message": "En Mesa de Control el armado de la tarima abre un modal al centro, partido en Frío y Seco, con el paso y los números de surtido arriba.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
-    },
-    {
-      "scope": "frontend",
-      "message": "En Mesa de Control solo entra Creada PEPS. El mapa lleva el título dentro de las tarimas y la búsqueda queda a la derecha.",
+      "message": "La mesa de control es por día: órdenes en cola, tarimas azul amarillo o verde, y abajo las armadas. Lo que no se armó de un día anterior suelta la tarima.",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
     }

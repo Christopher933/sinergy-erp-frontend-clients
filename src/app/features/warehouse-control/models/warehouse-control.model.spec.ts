@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bayPhase,
   buildAssemblyColumns,
   buildAssemblySteps,
   deskOrderStatus,
@@ -70,6 +71,32 @@ describe('deskOrderStatus', () => {
   it('lista para entrega y en camino usan los nombres nuevos', () => {
     expect(deskOrderStatus({ sales_order: { general_status: 'Lista para entrega' } })).toBe('ready');
     expect(deskOrderStatus({ sales_order: { general_status: 'En Camino' } })).toBe('truck');
+  });
+});
+
+describe('color de la tarima', () => {
+  it('azul si está en tarima y nadie ha empezado', () => {
+    expect(
+      bayPhase({
+        status: 'picking',
+        sales_order: { general_status: 'En Selección' },
+        tasks: [{ status: 'pending' }],
+      }),
+    ).toBe('idle');
+  });
+
+  it('amarillo cuando un almacén ya surte', () => {
+    expect(
+      bayPhase({
+        status: 'picking',
+        sales_order: { general_status: 'En Selección' },
+        tasks: [{ status: 'in_progress' }],
+      }),
+    ).toBe('working');
+  });
+
+  it('verde cuando ya está lista para el camión', () => {
+    expect(bayPhase({ status: 'assembled', sales_order: { general_status: 'Lista para envío' } })).toBe('ready');
   });
 });
 

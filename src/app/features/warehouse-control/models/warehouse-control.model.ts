@@ -99,6 +99,8 @@ export interface WarehouseControlJob {
   sales_order_id?: string;
   sales_order?: { id?: string; general_status?: string; folio?: string };
   expected_delivery_date?: string | null;
+  /** Día del planificador: placement, o la fecha tentativa si no está acomodada. */
+  desk_date?: string | null;
   notes?: string | null;
   created_at?: string;
   customer?: WarehouseControlCustomerSummary;
@@ -252,6 +254,25 @@ export const DESK_ORDER_STATUS_TOOLTIP: Record<DeskOrderStatus, string> = {
   ready: 'El pedido ya está armado y listo para subirse a una unidad. No se puede regresar.',
   truck: 'Ya se subió a una unidad. No se puede regresar.',
 };
+
+export type BayPhase = 'idle' | 'working' | 'ready';
+
+/** Azul: en tarima y nadie ha empezado. Amarillo: se está armando. Verde: lista para el camión. */
+export function bayPhase(job: {
+  status?: string | null;
+  sales_order?: { general_status?: string | null } | null;
+  tasks?: Array<{ status?: string | null }> | null;
+  pick_tasks?: Array<{ status?: string | null }> | null;
+}): BayPhase {
+  const desk = deskOrderStatus(job);
+  if (desk === 'ready' || desk === 'truck' || job.status === 'assembled') return 'ready';
+  const tasks = [...(job.tasks ?? []), ...(job.pick_tasks ?? [])].filter(
+    (task) => task.status !== 'cancelled',
+  );
+  const started = tasks.some((task) => !!task.status && task.status !== 'pending');
+  if (started || job.status === 'assembling' || job.status === 'waiting_assembly') return 'working';
+  return 'idle';
+}
 
 export function deskOrderStatus(job: {
   status?: string | null;
