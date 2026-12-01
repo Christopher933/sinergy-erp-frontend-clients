@@ -97,7 +97,7 @@ export interface WarehouseControlJob {
   status: WarehouseControlJobStatus | string;
   has_shortage?: boolean;
   sales_order_id?: string;
-  sales_order?: { id?: string; general_status?: string; folio?: string };
+  sales_order?: { id?: string; general_status?: string; folio?: string; total?: number | string | null };
   expected_delivery_date?: string | null;
   /** Día del planificador: placement, o la fecha tentativa si no está acomodada. */
   desk_date?: string | null;

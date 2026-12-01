@@ -1313,8 +1313,8 @@
   .wc-qcard {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 14px 14px 12px;
+    gap: 6px;
+    padding: 12px 12px 10px;
     border: 1px solid #e6ebf2;
     border-radius: 12px;
     background: #fff;
@@ -1339,11 +1339,31 @@
     color: #64748b;
   }
 
+  .wc-qcard__identity {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+  }
+
   .wc-qcard__name {
     margin: 0;
-    font-size: 0.95rem;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.92rem;
     font-weight: 600;
     line-height: 1.3;
+    color: #0f172a;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wc-qcard__total {
+    flex-shrink: 0;
+    font-size: 0.82rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
     color: #0f172a;
   }
 
@@ -1364,25 +1384,29 @@
   .wc-qcard__actions {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-top: 4px;
-    padding-top: 10px;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 2px;
+    padding-top: 8px;
     border-top: 1px solid #f1f5f9;
   }
 
   .wc-qcard__next,
   .wc-qcard__assign {
     box-sizing: border-box;
-    height: 32px;
-    border-radius: 8px;
+    height: 26px;
+    min-height: 26px;
+    max-height: 26px;
+    border-radius: 6px;
     font: inherit;
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     font-weight: 600;
     line-height: 1;
   }
 
   .wc-qcard__next {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
+    padding: 0 10px;
     border: 0;
     background: #4f46e5;
     color: #fff;
@@ -1395,8 +1419,9 @@
   }
 
   .wc-qcard__assign {
-    flex: 0 0 7.5rem;
-    padding: 0 1.5rem 0 0.7rem;
+    flex: 0 0 6.25rem;
+    width: 6.25rem;
+    padding: 0 1.25rem 0 0.5rem;
     border: 1px solid #e2e8f0;
     background-color: #fff;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");

@@ -506,6 +506,17 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     return jobCustomerName(job);
   }
 
+  orderTotal(job: WarehouseControlJob): string {
+    const amount = Number(job.sales_order?.total);
+    if (!Number.isFinite(amount)) return '';
+    return new Intl.NumberFormat('es-MX', {
+      style: 'currency',
+      currency: 'MXN',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  }
+
   warehouseLabel(task: WarehouseControlTask): string {
     return warehouseNameOf(task);
   }

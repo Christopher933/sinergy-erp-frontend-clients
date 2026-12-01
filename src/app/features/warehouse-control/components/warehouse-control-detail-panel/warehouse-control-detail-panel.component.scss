@@ -259,24 +259,24 @@
 .wc-drawer__body {
   flex: 1;
   overflow: auto;
-  padding: 0;
-  background: #fff;
+  padding: 12px;
+  background: #f4f6f8;
 }
 
 .wc-cols {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
   align-items: start;
   min-height: 0;
 }
 
 .wc-col {
   min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e6ebf2;
+  border-radius: 12px;
   background: #fff;
-
-  & + & {
-    border-left: 1px solid #e5e7eb;
-  }
 
   &--frio .wc-col__head {
     box-shadow: inset 3px 0 0 #2563eb;
@@ -364,9 +364,6 @@
   }
 
   thead th {
-    position: sticky;
-    top: 104px;
-    z-index: 1;
     height: 24px;
     background: #f8fafc;
     font-size: 10px;
@@ -529,9 +526,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .wc-col + .wc-col {
-    border-left: 0;
-    border-top: 8px solid #f1f5f9;
+  .wc-cols {
+    grid-template-columns: 1fr;
   }
 }
 

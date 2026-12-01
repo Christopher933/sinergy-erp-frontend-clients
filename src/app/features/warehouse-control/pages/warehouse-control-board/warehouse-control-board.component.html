@@ -361,7 +361,12 @@
                     matTooltipClass="wc-status-tooltip"
                     matTooltipPosition="above">{{ deskLabel(job) }}</span>
                 </div>
-                <h4 class="wc-qcard__name">{{ customerName(job) }}</h4>
+                <div class="wc-qcard__identity">
+                  <h4 class="wc-qcard__name">{{ customerName(job) }}</h4>
+                  @if (orderTotal(job)) {
+                    <span class="wc-qcard__total">{{ orderTotal(job) }}</span>
+                  }
+                </div>
                 <div class="wc-qcard__meta">
                   @for (task of jobTasks(job); track task.id) {
                     <span [class]="warehouseKindClass(task)">{{ taskChip(task) }}</span>

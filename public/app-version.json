@@ -1,12 +1,12 @@
 {
-  "version": "0.0.233",
-  "buildId": "0.0.233-1796117599430",
-  "builtAt": "2026-12-01T09:33:19.430Z",
+  "version": "0.0.234",
+  "buildId": "0.0.234-1796118457539",
+  "builtAt": "2026-12-01T09:47:37.539Z",
   "channel": "full",
   "changes": [
     {
       "scope": "frontend",
-      "message": "En órdenes en cola cada orden es una tarjeta: cliente aparte y los botones al pie.",
+      "message": "En la cola el total va en la tarjeta y Siguiente libre queda chico. En el armado, Frío y Seco van separados y sin la franja de faltantes.",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
     }

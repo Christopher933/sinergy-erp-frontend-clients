@@ -50,30 +50,6 @@
       }
     </ol>
 
-    @if (missing().length) {
-      <div class="wc-alert" [class.wc-alert--open]="missingOpen()">
-        <button
-          type="button"
-          class="wc-alert__bar"
-          [class.wc-alert__bar--static]="missing().length < 2"
-          [attr.aria-expanded]="missing().length > 1 ? missingOpen() : null"
-          (click)="toggleMissing()">
-          <span class="wc-alert__count">{{ missing().length }} {{ missing().length === 1 ? 'faltante' : 'faltantes' }}</span>
-          <span class="wc-alert__preview">{{ missingPreview() }}</span>
-          @if (missing().length > 1) {
-            <span class="wc-alert__more">{{ missingOpen() ? 'Ocultar' : 'Ver' }}</span>
-          }
-        </button>
-        @if (missingOpen()) {
-          <ul class="wc-alert__list">
-            @for (item of missing(); track $index) {
-              <li>{{ item.product_name || 'Producto' }} <em>{{ item.warehouse_name || 'Almacén' }}</em></li>
-            }
-          </ul>
-        }
-      </div>
-    }
-
     <div class="wc-drawer__body">
       @if (columns().length) {
         <div class="wc-cols">
