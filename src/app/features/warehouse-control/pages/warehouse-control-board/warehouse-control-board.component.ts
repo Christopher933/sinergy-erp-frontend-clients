@@ -638,13 +638,6 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     return job ? deskOrderStatus(job) : '';
   }
 
-  bayOtherDay(cell: FloorCell): boolean {
-    const job = this.cellJob(cell);
-    if (!job) return false;
-    const iso = jobIso(job);
-    return !!iso && iso !== this.selectedDay();
-  }
-
   clearFilters(): void {
     this.searchControl.setValue('', { emitEvent: false });
     this.deskFilter.set('');

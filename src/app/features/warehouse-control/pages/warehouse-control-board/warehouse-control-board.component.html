@@ -289,13 +289,9 @@
                       [class.wc-bay--selecting]="cellDesk(cell) === 'selecting'"
                       [class.wc-bay--ready]="cellDesk(cell) === 'ready'"
                       [class.wc-bay--truck]="cellDesk(cell) === 'truck'"
-                      [class.wc-bay--other-day]="bayOtherDay(cell)"
                       [class.wc-bay--focus]="bayFocused(cell)"
                       [class.wc-bay--dim]="bayDimmed(cell)"
                       [disabled]="view() === 'warehouse' || !pos.occupied"
-                      [matTooltip]="cellJob(cell) ? deskTip(cellJob(cell)!) : ''"
-                      matTooltipClass="wc-status-tooltip"
-                        matTooltipPosition="above"
                       (click)="onCellClick(cell)">
                       <span class="wc-bay__code">{{ pos.code }}</span>
                       @if (cellJob(cell); as job) {
