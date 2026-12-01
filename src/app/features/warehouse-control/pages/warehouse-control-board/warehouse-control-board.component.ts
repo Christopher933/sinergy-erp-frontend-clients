@@ -106,6 +106,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     const rows: WarehouseControlJob[] = [];
     for (const job of [...this.jobs(), ...this.queue()]) {
       if (!job?.id || seen.has(job.id) || jobIso(job) !== day) continue;
+      if (deskOrderStatus(job) === 'created') continue;
       seen.add(job.id);
       rows.push(job);
     }
@@ -220,7 +221,6 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     label: string;
     fill: string;
   }> = [
-    { key: 'created', label: DESK_ORDER_STATUS_LABEL.created, fill: 'slate' },
     { key: 'peps', label: DESK_ORDER_STATUS_LABEL.peps, fill: 'sky' },
     { key: 'selecting', label: DESK_ORDER_STATUS_LABEL.selecting, fill: 'amber' },
     { key: 'ready', label: DESK_ORDER_STATUS_LABEL.ready, fill: 'emerald' },
@@ -360,12 +360,10 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   openJob(jobId: string): void {
     this.dialog
       .open(WarehouseControlDetailPanelComponent, {
-        width: '760px',
-        maxWidth: '100vw',
-        height: '100vh',
-        maxHeight: '100vh',
-        position: { right: '0', top: '0' },
-        panelClass: 'warehouse-control-side-panel',
+        width: '1080px',
+        maxWidth: 'calc(100vw - 1.5rem)',
+        maxHeight: '88dvh',
+        panelClass: 'warehouse-control-progress-modal',
         autoFocus: false,
         data: {
           jobId,
@@ -693,12 +691,16 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   }
 
   private applyBoard(board: WarehouseControlBoardResponse): void {
-    const jobs = board.jobs ?? [];
+    const jobs = (board.jobs ?? []).filter((job) => deskOrderStatus(job) !== 'created');
     const byId = new Map(jobs.map((job) => [job.id, job]));
     this.stats.set(board.stats ?? { ...EMPTY_WAREHOUSE_CONTROL_STATS });
     this.jobs.set(jobs);
     this.positions.set(
       (board.positions ?? []).map((position) => {
+        const raw = position.job?.id ? byId.get(position.job.id) ?? position.job : null;
+        if (raw && deskOrderStatus(raw) === 'created') {
+          return { ...position, occupied: false, job: null };
+        }
         const full = position.job?.id ? byId.get(position.job.id) : undefined;
         if (!full) return position;
         return {
@@ -713,7 +715,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
         };
       })
     );
-    this.queue.set(board.queue ?? []);
+    this.queue.set((board.queue ?? []).filter((job) => deskOrderStatus(job) !== 'created'));
     if (board.scope_label) {
       this.scopeLabel.set(board.scope_label);
     }

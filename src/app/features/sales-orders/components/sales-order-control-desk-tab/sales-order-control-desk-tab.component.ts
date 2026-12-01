@@ -29,7 +29,7 @@ export class SalesOrderControlDeskTabComponent {
   canSend(): boolean {
     if (this.order.sales_order_type === 'POS' || this.order.sale_scope === 'services') return false;
     if (this.order.requires_selection_assembly && this.order.control_desk?.job_id) return false;
-    return this.order.general_status === 'Creada' || this.order.general_status === 'En Selección';
+    return this.order.general_status === 'Creada PEPS';
   }
 
   canRemove(): boolean {

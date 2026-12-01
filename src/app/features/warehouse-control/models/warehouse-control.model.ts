@@ -422,7 +422,7 @@ export type WarehouseKind = 'frio' | 'seco' | 'other';
 export function warehouseKindFromLabel(value?: string | null): WarehouseKind {
   const raw = String(value ?? '').toLowerCase();
   if (/(fr[ií]o|cold)/.test(raw)) return 'frio';
-  if (/seco|dry/.test(raw)) return 'seco';
+  if (/sec[oa]s?|dry/.test(raw)) return 'seco';
   return 'other';
 }
 
@@ -435,6 +435,254 @@ export function warehouseKindLabel(task: WarehouseControlTask): string {
   if (kind === 'frio') return 'Frío';
   if (kind === 'seco') return 'Seco';
   return warehouseNameOf(task);
+}
+
+export type AssemblyStage = 'pending' | 'in_progress' | 'picked' | 'short';
+
+export const ASSEMBLY_STAGE_LABEL: Record<AssemblyStage, string> = {
+  pending: 'Pendiente',
+  in_progress: 'En surtido',
+  picked: 'Surtido',
+  short: 'Faltante',
+};
+
+export const ASSEMBLY_STAGE_TIP: Record<AssemblyStage, string> = {
+  pending: 'Este almacén todavía no empieza a surtir.',
+  in_progress: 'Ya están sacando producto de este almacén.',
+  picked: 'Este almacén ya cerró su lista.',
+  short: 'Cerró con producto que no alcanzó.',
+};
+
+export interface AssemblyLineView {
+  id: string;
+  name: string;
+  sku: string;
+  ordered: number;
+  picked: number;
+  remaining: number;
+  shortage: boolean;
+}
+
+export interface AssemblyBlockView {
+  warehouseId?: string;
+  warehouseName: string;
+  kind: WarehouseKind;
+  stage: AssemblyStage;
+  stageLabel: string;
+  productsDone: number;
+  productsTotal: number;
+  piecesPicked: number;
+  piecesOrdered: number;
+  lines: AssemblyLineView[];
+}
+
+export interface AssemblyColumnView {
+  kind: WarehouseKind;
+  title: string;
+  blocks: AssemblyBlockView[];
+  stage: AssemblyStage;
+  stageLabel: string;
+  productsDone: number;
+  productsTotal: number;
+  piecesPicked: number;
+  piecesOrdered: number;
+}
+
+export interface AssemblyStepView {
+  key: string;
+  label: string;
+  detail: string;
+  state: 'done' | 'current' | 'todo';
+  tip: string;
+}
+
+export interface AssemblyLaneStep {
+  label: string;
+  state: 'done' | 'current' | 'todo';
+}
+
+export function assemblyStageOf(statuses: Array<string | null | undefined>): AssemblyStage {
+  const list = statuses.filter((status): status is string => !!status);
+  if (!list.length) return 'pending';
+  if (list.some((status) => status === 'in_progress')) return 'in_progress';
+  const closed = list.filter((status) => isTaskClosed(status)).length;
+  if (closed > 0 && closed < list.length) return 'in_progress';
+  if (closed === 0) return 'pending';
+  if (list.some((status) => status === 'short')) return 'short';
+  return 'picked';
+}
+
+function assemblyLineDone(line: WarehouseControlTaskLine, taskStatus?: string | null): boolean {
+  if (taskStatus === 'picked') return true;
+  const ordered = taskLineOrderedQty(line);
+  const picked = taskLinePickedQty(line);
+  return ordered > 0 && picked + 0.0001 >= ordered;
+}
+
+function assemblyLineShortage(line: WarehouseControlTaskLine, taskStatus?: string | null): boolean {
+  const explicit = line.quantity_base_short;
+  if (explicit != null && explicit !== '' && toWarehouseControlNumber(explicit) > 0) return true;
+  if (taskStatus !== 'short') return false;
+  return Math.max(0, taskLineOrderedQty(line) - taskLinePickedQty(line)) > 0;
+}
+
+function columnFromBlocks(
+  kind: WarehouseKind,
+  title: string,
+  blocks: AssemblyBlockView[],
+): AssemblyColumnView {
+  const stage = assemblyStageOf(blocks.map((block) => block.stage));
+  return {
+    kind,
+    title,
+    blocks,
+    stage,
+    stageLabel: ASSEMBLY_STAGE_LABEL[stage],
+    productsDone: blocks.reduce((sum, block) => sum + block.productsDone, 0),
+    productsTotal: blocks.reduce((sum, block) => sum + block.productsTotal, 0),
+    piecesPicked: blocks.reduce((sum, block) => sum + block.piecesPicked, 0),
+    piecesOrdered: blocks.reduce((sum, block) => sum + block.piecesOrdered, 0),
+  };
+}
+
+/** Frío a la izquierda y Seco a la derecha. El avance es lo surtido, no lo que falta. */
+export function buildAssemblyColumns(tasks: WarehouseControlTask[] | undefined): AssemblyColumnView[] {
+  const groups = new Map<string, WarehouseControlTask[]>();
+  for (const task of tasks ?? []) {
+    const key = task.warehouse_id || task.warehouse?.id || warehouseNameOf(task);
+    const list = groups.get(key) ?? [];
+    list.push(task);
+    groups.set(key, list);
+  }
+
+  const blocks: AssemblyBlockView[] = [...groups.values()].map((groupTasks) => {
+    const first = groupTasks[0];
+    const lines: AssemblyLineView[] = [];
+    let productsDone = 0;
+    let piecesPicked = 0;
+    let piecesOrdered = 0;
+    for (const task of groupTasks) {
+      for (const [index, line] of (task.lines ?? []).entries()) {
+        const ordered = taskLineOrderedQty(line);
+        const picked = taskLinePickedQty(line);
+        if (assemblyLineDone(line, task.status)) productsDone += 1;
+        piecesOrdered += ordered;
+        piecesPicked += picked;
+        lines.push({
+          id: line.id || `${task.id}-${index}`,
+          name: line.product_name || '—',
+          sku: line.product_sku || '',
+          ordered,
+          picked,
+          remaining: Math.max(0, ordered - picked),
+          shortage: assemblyLineShortage(line, task.status),
+        });
+      }
+    }
+    const stage = assemblyStageOf(groupTasks.map((task) => task.status));
+    return {
+      warehouseId: first.warehouse_id || first.warehouse?.id,
+      warehouseName: warehouseNameOf(first),
+      kind: warehouseKindOf(first),
+      stage,
+      stageLabel: ASSEMBLY_STAGE_LABEL[stage],
+      productsDone,
+      productsTotal: lines.length,
+      piecesPicked,
+      piecesOrdered,
+      lines,
+    };
+  });
+
+  const columns: AssemblyColumnView[] = [];
+  const frio = blocks.filter((block) => block.kind === 'frio');
+  const seco = blocks.filter((block) => block.kind === 'seco');
+  if (frio.length) columns.push(columnFromBlocks('frio', 'Frío', frio));
+  if (seco.length) columns.push(columnFromBlocks('seco', 'Seco', seco));
+  for (const block of blocks.filter((item) => item.kind === 'other')) {
+    columns.push(columnFromBlocks('other', block.warehouseName, [block]));
+  }
+  return columns;
+}
+
+export function assemblyLane(stage: AssemblyStage): AssemblyLaneStep[] {
+  const last = stage === 'short' ? 'Faltante' : 'Surtido';
+  if (stage === 'pending') {
+    return [
+      { label: 'Pendiente', state: 'current' },
+      { label: 'En surtido', state: 'todo' },
+      { label: last, state: 'todo' },
+    ];
+  }
+  if (stage === 'in_progress') {
+    return [
+      { label: 'Pendiente', state: 'done' },
+      { label: 'En surtido', state: 'current' },
+      { label: last, state: 'todo' },
+    ];
+  }
+  return [
+    { label: 'Pendiente', state: 'done' },
+    { label: 'En surtido', state: 'done' },
+    { label: last, state: stage === 'short' ? 'current' : 'done' },
+  ];
+}
+
+export function buildAssemblySteps(job: {
+  status?: string | null;
+  sales_order?: { general_status?: string | null } | null;
+  position?: { id?: string; code?: string } | null;
+  position_id?: string | null;
+  tasks?: WarehouseControlTask[];
+} | null): AssemblyStepView[] {
+  const groups = new Map<string, WarehouseControlTask[]>();
+  for (const task of job?.tasks ?? []) {
+    const key = task.warehouse_id || task.warehouse?.id || warehouseNameOf(task);
+    const list = groups.get(key) ?? [];
+    list.push(task);
+    groups.set(key, list);
+  }
+  const total = groups.size;
+  let done = 0;
+  for (const group of groups.values()) {
+    if (group.length && group.every((task) => isTaskClosed(task.status))) done += 1;
+  }
+  const onPallet = !!(job?.position?.id || job?.position?.code || job?.position_id);
+  const warehousesDone = total > 0 && done === total;
+  const desk = job ? deskOrderStatus(job) : 'created';
+  const ready = desk === 'ready' || desk === 'truck' || job?.status === 'assembled';
+  const onTruck = desk === 'truck';
+
+  return [
+    {
+      key: 'pallet',
+      label: 'En tarima',
+      detail: onPallet ? job?.position?.code || 'Asignada' : 'Sin tarima',
+      state: onPallet ? 'done' : 'current',
+      tip: 'La orden ya tiene una posición en el piso.',
+    },
+    {
+      key: 'pick',
+      label: 'Surtido',
+      detail: `${done}/${total || 0}`,
+      state: !onPallet ? 'todo' : warehousesDone || ready ? 'done' : 'current',
+      tip: 'Almacenes que ya cerraron su lista.',
+    },
+    {
+      key: 'pack',
+      label: 'Armado',
+      detail: ready ? 'Armado' : warehousesDone ? 'En armado' : 'Espera surtido',
+      state: ready ? 'done' : warehousesDone ? 'current' : 'todo',
+      tip: 'Se arma el pedido cuando todos los almacenes cerraron.',
+    },
+    {
+      key: 'ship',
+      label: 'Lista para envío',
+      detail: onTruck ? 'En camión' : ready ? 'Lista' : 'Pendiente',
+      state: onTruck ? 'done' : ready ? 'current' : 'todo',
+      tip: 'Ya se puede subir a una unidad.',
+    },
+  ];
 }
 
 function firstNonEmpty(...values: Array<string | null | undefined>): string {

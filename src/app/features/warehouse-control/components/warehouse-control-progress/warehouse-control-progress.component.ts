@@ -163,7 +163,6 @@ export class WarehouseControlProgressComponent {
       counts[deskOrderStatus(job)] += 1;
     }
     const steps: Array<{ key: DeskOrderStatus; label: string; tone: string; tip: string }> = [
-      { key: 'created', label: DESK_ORDER_STATUS_LABEL.created, tone: 'slate', tip: DESK_ORDER_STATUS_TOOLTIP.created },
       { key: 'peps', label: DESK_ORDER_STATUS_LABEL.peps, tone: 'sky', tip: DESK_ORDER_STATUS_TOOLTIP.peps },
       { key: 'selecting', label: DESK_ORDER_STATUS_LABEL.selecting, tone: 'amber', tip: DESK_ORDER_STATUS_TOOLTIP.selecting },
       { key: 'ready', label: DESK_ORDER_STATUS_LABEL.ready, tone: 'emerald', tip: DESK_ORDER_STATUS_TOOLTIP.ready },

@@ -9,21 +9,17 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { WAREHOUSE_CONTROL_PERMISSIONS } from '../../config/permissions.config';
 import {
   allTasksClosed,
+  assemblyLane,
+  ASSEMBLY_STAGE_TIP,
+  buildAssemblyColumns,
+  buildAssemblySteps,
   deskOrderStatus,
   DESK_ORDER_STATUS_LABEL,
   DESK_ORDER_STATUS_TOOLTIP,
   jobCustomerName,
-  isTaskClosed,
-  taskLineOrderedQty,
-  taskLinePickedQty,
-  taskLineShortQty,
-  taskProgress,
-  warehouseControlTaskStatusLabel,
-  warehouseNameOf,
+  AssemblyStage,
   WarehouseControlJob,
   WarehouseControlPosition,
-  WarehouseControlTask,
-  WarehouseControlTaskLine,
   WarehouseControlView,
 } from '../../models/warehouse-control.model';
 import { WarehouseControlService } from '../../services/warehouse-control.service';
@@ -34,12 +30,6 @@ export interface WarehouseControlDetailPanelData {
   view?: WarehouseControlView;
   hasPositions?: boolean;
   billingBranchId?: string;
-}
-
-interface WarehouseTaskGroup {
-  warehouseName: string;
-  warehouseId?: string;
-  tasks: WarehouseControlTask[];
 }
 
 @Component({
@@ -67,23 +57,8 @@ export class WarehouseControlDetailPanelComponent implements OnInit {
         this.authService.hasPermission(WAREHOUSE_CONTROL_PERMISSIONS.update))
   );
 
-  taskGroups = computed<WarehouseTaskGroup[]>(() => {
-    const groups = new Map<string, WarehouseTaskGroup>();
-    for (const task of this.job()?.tasks ?? []) {
-      const key = task.warehouse_id || task.warehouse?.id || warehouseNameOf(task);
-      const existing = groups.get(key);
-      if (existing) {
-        existing.tasks.push(task);
-      } else {
-        groups.set(key, {
-          warehouseName: warehouseNameOf(task),
-          warehouseId: task.warehouse_id || task.warehouse?.id,
-          tasks: [task],
-        });
-      }
-    }
-    return [...groups.values()];
-  });
+  columns = computed(() => buildAssemblyColumns(this.job()?.tasks));
+  orderSteps = computed(() => buildAssemblySteps(this.job()));
 
   missing = computed(() => this.job()?.missing ?? []);
   allClosed = computed(() => allTasksClosed(this.job()?.tasks));
@@ -188,30 +163,12 @@ export class WarehouseControlDetailPanelComponent implements OnInit {
     }
   }
 
-  taskStatusLabel(status?: string | null): string {
-    return warehouseControlTaskStatusLabel(status);
+  lane(stage: AssemblyStage) {
+    return assemblyLane(stage);
   }
 
-  taskChip(task: WarehouseControlTask): string {
-    const progress = taskProgress(task);
-    return `${progress.closed}/${progress.total}`;
-  }
-
-  groupProgress(group: WarehouseTaskGroup): { closed: number; total: number; pct: number } {
-    let closed = 0;
-    let total = 0;
-    for (const task of group.tasks) {
-      const progress = taskProgress(task);
-      closed += progress.closed;
-      total += progress.total;
-    }
-    return { closed, total, pct: total > 0 ? Math.round((closed / total) * 100) : 0 };
-  }
-
-  warehousesDoneLabel(): string {
-    const groups = this.taskGroups();
-    const done = groups.filter((group) => group.tasks.every((task) => isTaskClosed(task.status))).length;
-    return `${done}/${groups.length} almacenes`;
+  stageTip(stage: AssemblyStage): string {
+    return ASSEMBLY_STAGE_TIP[stage];
   }
 
   formatQty(value: number | string | null | undefined): string {
@@ -219,26 +176,6 @@ export class WarehouseControlDetailPanelComponent implements OnInit {
     const n = typeof value === 'number' ? value : Number(value);
     if (!Number.isFinite(n)) return String(value);
     return new Intl.NumberFormat('es-MX', { maximumFractionDigits: 4 }).format(n);
-  }
-
-  orderedQty(line: WarehouseControlTaskLine): string {
-    return this.formatQty(taskLineOrderedQty(line));
-  }
-
-  pickedQty(line: WarehouseControlTaskLine): string {
-    return this.formatQty(taskLinePickedQty(line));
-  }
-
-  shortQty(line: WarehouseControlTaskLine): string {
-    return this.formatQty(taskLineShortQty(line));
-  }
-
-  isShortLine(line: WarehouseControlTaskLine): boolean {
-    return taskLineShortQty(line) > 0;
-  }
-
-  isClosed(status?: string | null): boolean {
-    return isTaskClosed(status);
   }
 
   missingLabel(item: { product_name?: string; warehouse_name?: string }): string {

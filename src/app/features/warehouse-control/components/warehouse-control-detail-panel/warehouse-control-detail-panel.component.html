@@ -30,14 +30,25 @@
         <strong [title]="branchLabel()">{{ branchLabel() }}</strong>
       </div>
       <div>
-        <span>Piso</span>
+        <span>Tarima</span>
         <strong>{{ o.position?.code || 'Sin posición' }}</strong>
       </div>
-      <div>
-        <span>Avance</span>
-        <strong>{{ warehousesDoneLabel() }}</strong>
-      </div>
     </div>
+
+    <ol class="wc-steps">
+      @for (step of orderSteps(); track step.key) {
+        <li
+          class="wc-step"
+          [class.wc-step--done]="step.state === 'done'"
+          [class.wc-step--current]="step.state === 'current'"
+          [matTooltip]="step.tip"
+          matTooltipClass="wc-status-tooltip"
+          matTooltipPosition="above">
+          <span class="wc-step__label">{{ step.label }}</span>
+          <strong>{{ step.detail }}</strong>
+        </li>
+      }
+    </ol>
 
     @if (missing().length) {
       <div class="wc-alert" [class.wc-alert--open]="missingOpen()">
@@ -64,53 +75,94 @@
     }
 
     <div class="wc-drawer__body">
-      @for (group of taskGroups(); track group.warehouseId || group.warehouseName) {
-        <section class="wc-wh">
-          <header class="wc-wh__head">
-            <strong>{{ group.warehouseName }}</strong>
-            <span>
-              @for (task of group.tasks; track task.id) {
-                {{ taskChip(task) }} · {{ taskStatusLabel(task.status) }}
-              }
-            </span>
-            <b>{{ groupProgress(group).pct }}%</b>
-          </header>
-          <div class="wc-wh__bar" aria-hidden="true">
-            <div [style.width.%]="groupProgress(group).pct"></div>
-          </div>
-          <table>
-            <colgroup>
-              <col />
-              <col class="wc-col-sku" />
-              <col class="wc-col-qty" />
-              <col class="wc-col-qty" />
-              <col class="wc-col-qty" />
-            </colgroup>
-            <thead>
-              <tr>
-                <th>Producto</th>
-                <th>SKU</th>
-                <th class="wc-num">Pedida</th>
-                <th class="wc-num">Surtida</th>
-                <th class="wc-num">Faltante</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (task of group.tasks; track task.id) {
-                @for (line of task.lines || []; track line.id || $index) {
-                  <tr [class.is-short]="isShortLine(line) || task.status === 'short'">
-                    <td class="wc-name" [title]="line.product_name || '—'">{{ line.product_name || '—' }}</td>
-                    <td class="wc-sku" [title]="line.product_sku || ''">{{ line.product_sku || '—' }}</td>
-                    <td class="wc-num">{{ orderedQty(line) }}</td>
-                    <td class="wc-num">{{ pickedQty(line) }}</td>
-                    <td class="wc-num" [class.is-warn]="isShortLine(line)">{{ shortQty(line) }}</td>
-                  </tr>
+      @if (columns().length) {
+        <div class="wc-cols">
+          @for (col of columns(); track col.kind + col.title) {
+            <section
+              class="wc-col"
+              [class.wc-col--frio]="col.kind === 'frio'"
+              [class.wc-col--seco]="col.kind === 'seco'"
+              [class.wc-col--other]="col.kind === 'other'">
+              <header class="wc-col__head">
+                <div class="wc-col__title">
+                  <strong>{{ col.title }}</strong>
+                  @if (col.blocks.length === 1) {
+                    <span>{{ col.blocks[0].warehouseName }}</span>
+                  }
+                  <em
+                    class="wc-stage"
+                    [class.wc-stage--pending]="col.stage === 'pending'"
+                    [class.wc-stage--in_progress]="col.stage === 'in_progress'"
+                    [class.wc-stage--picked]="col.stage === 'picked'"
+                    [class.wc-stage--short]="col.stage === 'short'"
+                    [matTooltip]="stageTip(col.stage)"
+                    matTooltipClass="wc-status-tooltip"
+                    matTooltipPosition="above">{{ col.stageLabel }}</em>
+                </div>
+                <div class="wc-col__nums">
+                  <div>
+                    <b>{{ col.productsDone }}/{{ col.productsTotal }}</b>
+                    <small>productos</small>
+                  </div>
+                  <div>
+                    <b>{{ formatQty(col.piecesPicked) }}/{{ formatQty(col.piecesOrdered) }}</b>
+                    <small>piezas</small>
+                  </div>
+                </div>
+                <ol class="wc-lane">
+                  @for (mark of lane(col.stage); track mark.label) {
+                    <li [class]="'wc-lane__step wc-lane__step--' + mark.state">{{ mark.label }}</li>
+                  }
+                </ol>
+              </header>
+              @for (block of col.blocks; track block.warehouseId || block.warehouseName) {
+                @if (col.blocks.length > 1) {
+                  <div class="wc-block__head">
+                    <strong>{{ block.warehouseName }}</strong>
+                    <span>{{ block.stageLabel }}</span>
+                    <b>{{ block.productsDone }}/{{ block.productsTotal }}</b>
+                  </div>
                 }
+                <table>
+                  <colgroup>
+                    <col />
+                    <col class="wc-col-qty" />
+                    <col class="wc-col-qty" />
+                    <col class="wc-col-qty" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>Producto</th>
+                      <th class="wc-num">Pedida</th>
+                      <th class="wc-num">Surtida</th>
+                      <th class="wc-num">Falta</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (line of block.lines; track line.id) {
+                      <tr [class.is-short]="line.shortage">
+                        <td class="wc-name">
+                          <span [title]="line.name">{{ line.name }}</span>
+                          @if (line.sku) {
+                            <small [title]="line.sku">{{ line.sku }}</small>
+                          }
+                        </td>
+                        <td class="wc-num">{{ formatQty(line.ordered) }}</td>
+                        <td class="wc-num">{{ formatQty(line.picked) }}</td>
+                        <td class="wc-num" [class.is-warn]="line.shortage">{{ formatQty(line.remaining) }}</td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td class="wc-name" colspan="4">Sin productos</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
               }
-            </tbody>
-          </table>
-        </section>
-      } @empty {
+            </section>
+          }
+        </div>
+      } @else {
         <p class="wc-drawer__empty">Sin tareas de almacén</p>
       }
 

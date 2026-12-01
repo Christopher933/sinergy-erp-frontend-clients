@@ -236,24 +236,13 @@
           [class.wc-layout--wh]="view() === 'warehouse'"
           [class.wc-layout--busy]="loading()">
           <section class="wc-floor-card">
-            <div class="wc-section-head">
-              <div>
-                <h3>Mapa de piso</h3>
-                <p>
-                  @if (!branchControl.value) {
-                    Elige sucursal para pintar el mapa
-                  } @else if (view() === 'warehouse') {
-                    Destino del bulto · {{ selectedBranchName() }}
-                  } @else {
-                    {{ selectedBranchName() || 'Sucursal' }} · click en una celda ocupada
-                  }
-                </p>
-              </div>
+            <header class="wc-floor-head">
+              <h3>Mapa de piso</h3>
               <div class="wc-legend">
                 <span class="wc-wh wc-wh--frio">Frío</span>
                 <span class="wc-wh wc-wh--seco">Seco</span>
               </div>
-            </div>
+            </header>
 
             @if (!branchControl.value) {
               <app-empty-stage

@@ -2,11 +2,13 @@
   @if (order.sales_order_type === 'POS' || order.sale_scope === 'services') {
     <p>Esta orden no pasa por Mesa de Control.</p>
   } @else if (!order.requires_selection_assembly || !order.control_desk?.job_id) {
-    <p>Todavía no está en la cola. Enviarla la deja en <strong>Por surtir</strong>, sin posición, hasta que le asignen piso.</p>
     @if (canSend()) {
+      <p>El inventario ya está seleccionado. Enviarla la deja en la cola, sin tarima.</p>
       <button type="button" [disabled]="acting()" (click)="send(true)">
         {{ acting() ? 'Enviando…' : 'Enviar a Mesa de Control' }}
       </button>
+    } @else {
+      <p>Solo una orden Creada PEPS puede entrar a Mesa de Control. Falta seleccionar el inventario.</p>
     }
   } @else {
     <dl>

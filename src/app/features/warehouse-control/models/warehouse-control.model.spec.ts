@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildAssemblyColumns,
+  buildAssemblySteps,
   deskOrderStatus,
   matchesPickPosition,
   matchesPickStatus,
   resolveWarehouseControlView,
   salesQtyToBase,
+  WarehouseControlTask,
 } from './warehouse-control.model';
 
 describe('resolveWarehouseControlView', () => {
@@ -67,5 +70,44 @@ describe('deskOrderStatus', () => {
   it('lista para entrega y en camino usan los nombres nuevos', () => {
     expect(deskOrderStatus({ sales_order: { general_status: 'Lista para entrega' } })).toBe('ready');
     expect(deskOrderStatus({ sales_order: { general_status: 'En Camino' } })).toBe('truck');
+  });
+});
+
+describe('armado por almacén', () => {
+  const tasks: WarehouseControlTask[] = [
+    {
+      id: 'cold',
+      status: 'pending',
+      warehouse_name: 'Almacén Frío',
+      lines: [{ id: 'l1', product_name: 'Lechuga', quantity: 7, quantity_picked: 0 }],
+    },
+    {
+      id: 'dry',
+      status: 'pending',
+      warehouse_name: 'Bodega Seca',
+      lines: [{ id: 'l2', product_name: 'Camote', quantity: 8, quantity_picked: 0 }],
+    },
+  ];
+
+  it('pone Frío a la izquierda y no cuenta como surtido lo que falta', () => {
+    const columns = buildAssemblyColumns(tasks);
+    expect(columns.map((column) => column.title)).toEqual(['Frío', 'Seco']);
+    expect(columns[0].stageLabel).toBe('Pendiente');
+    expect(columns[0].productsDone).toBe(0);
+    expect(columns[0].productsTotal).toBe(1);
+    expect(columns[0].piecesOrdered).toBe(7);
+    expect(columns[1].piecesOrdered).toBe(8);
+  });
+
+  it('el surtido de la tarima muestra almacenes cerrados sobre el total', () => {
+    const steps = buildAssemblySteps({
+      status: 'picking',
+      sales_order: { general_status: 'En Selección' },
+      position: { id: 'p1', code: 'A2' },
+      tasks,
+    });
+    expect(steps.find((step) => step.key === 'pallet')?.state).toBe('done');
+    expect(steps.find((step) => step.key === 'pick')).toMatchObject({ detail: '0/2', state: 'current' });
+    expect(steps.find((step) => step.key === 'pack')?.state).toBe('todo');
   });
 });
