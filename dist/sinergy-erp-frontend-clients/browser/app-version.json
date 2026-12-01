@@ -1,12 +1,18 @@
 {
-  "version": "0.0.226",
-  "buildId": "0.0.226-1796065896888",
-  "builtAt": "2026-11-30T19:11:36.888Z",
+  "version": "0.0.227",
+  "buildId": "0.0.227-1796088933021",
+  "builtAt": "2026-12-01T01:35:33.021Z",
   "channel": "full",
   "changes": [
     {
       "scope": "frontend",
-      "message": "En el planificador Sin acomodar y los días tienen el mismo ancho.",
+      "message": "En la tarjeta del viaje ya no sale el id; se ve cuántas entregas lleva y la ruta.",
+      "module": "logistics",
+      "moduleLabel": "Logística"
+    },
+    {
+      "scope": "frontend",
+      "message": "Al mover una orden a la semana siguiente se elige el día en el calendario de esa semana.",
       "module": "logistics",
       "moduleLabel": "Logística"
     }

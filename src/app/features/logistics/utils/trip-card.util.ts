@@ -61,6 +61,12 @@ function uniqueLabels(values: Array<string | null | undefined>): string[] {
   return [...new Set(values.map((value) => value?.trim()).filter((value): value is string => !!value))];
 }
 
+function deliveryHeadline(stopCount: number, transferCount: number): string {
+  if (stopCount > 0) return stopCount === 1 ? '1 entrega' : `${stopCount} entregas`;
+  if (transferCount > 0) return transferCount === 1 ? '1 traslado' : `${transferCount} traslados`;
+  return 'Sin entregas';
+}
+
 export function shippingRouteLabels(shipping: ShippingListItem | null | undefined): {
   origin: string;
   destination: string;
@@ -107,6 +113,7 @@ export function buildTripCard(shipping: ShippingListItem): TripCardModel {
   if (trailerPlate) unit = `${unit} · ${trailerPlate}`;
 
   const stopCount = stops.length;
+  const transfers = shipping.transfers ?? [];
   const clientsLabel = names.length > 1 ? `${names.length} clientes` : '';
   const customerLine = names.length === 1 ? names[0] : clientsLabel || 'Sin cliente';
   const rawFolio = shipping.short_id?.trim() || shipping.id.slice(0, 8);
@@ -115,7 +122,14 @@ export function buildTripCard(shipping: ShippingListItem): TripCardModel {
   const distanceLabel = kmValue === '—' ? 'Sin km' : `${kmValue} km`;
   const driverLine = shipping.driver_name?.trim() || 'Sin chofer';
   const when = dateParts(shipping.shipping_date);
-  const meta = [folio, clientsLabel, unit, driverLine, distanceLabel].filter(Boolean);
+  const transferDestinations = uniqueLabels(
+    transfers.map(
+      (transfer) => transfer.destination_branch_name || transfer.destination_warehouse_name,
+    ),
+  );
+  const routeSummary = (names.length ? names : transferDestinations).join(' · ');
+  const headline = deliveryHeadline(stopCount, transfers.length);
+  const meta = [routeSummary, unit, driverLine, distanceLabel].filter(Boolean);
 
   return {
     id: shipping.id,
@@ -123,7 +137,7 @@ export function buildTripCard(shipping: ShippingListItem): TripCardModel {
     status: String(shipping.status || '—'),
     tone: tripTone(shipping.status),
     origin,
-    destination,
+    destination: headline,
     customerLine,
     clientsLabel,
     routeLine: `${origin} → ${destination}`,

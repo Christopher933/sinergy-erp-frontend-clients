@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shippingRouteLabels } from './trip-card.util';
+import { buildTripCard, shippingRouteLabels } from './trip-card.util';
 import { ShippingListItem } from '../models/shipping.model';
 
 function shipping(partial: Partial<ShippingListItem>): ShippingListItem {
@@ -40,5 +40,28 @@ describe('shippingRouteLabels', () => {
     );
     expect(labels.origin).toBe('Norte');
     expect(labels.destination).toBe('Cliente Uno');
+  });
+});
+
+describe('buildTripCard', () => {
+  it('muestra las entregas y la ruta, sin el id del viaje', () => {
+    const card = buildTripCard(
+      shipping({
+        id: 'n06dbc226-aaaa-bbbb-cccc-ddddeeeeffff',
+        origin_billing_branch_name: 'TIJ-1',
+        truck_placa: 'ABC-123',
+        driver_name: 'Rodolfo',
+        distance_km: 13.3,
+        stops: [
+          { stop_sequence: 1, customer_name: '58 Restaurant', sales_order_id: 'ov-1' },
+          { stop_sequence: 2, customer_name: 'Nutrimeals', sales_order_id: 'ov-2' },
+        ],
+      }),
+    );
+
+    expect(card.destination).toBe('2 entregas');
+    expect(card.metaLine).toContain('58 Restaurant · Nutrimeals');
+    expect(card.metaLine).not.toContain('n06dbc226');
+    expect(card.metaLine).not.toContain('#');
   });
 });

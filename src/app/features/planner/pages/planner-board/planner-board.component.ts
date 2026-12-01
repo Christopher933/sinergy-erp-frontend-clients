@@ -176,16 +176,21 @@ export class PlannerBoardComponent implements OnInit {
     this.cardMenu.set(null);
     if (!this.canUpdate()) return;
     const target = addDays(currentDate, 7);
-    const dayLabel = `${weekdayName(target)} ${formatCompactBusinessDate(target)}`;
     this.dialog
       .open(PlannerMoveWeekDialogComponent, {
-        width: '380px',
+        width: '440px',
         autoFocus: false,
-        data: { folio: card.folio, customerName: card.customer_name, dayLabel },
+        panelClass: 'planner-move-week-dialog',
+        data: {
+          folio: card.folio,
+          customerName: card.customer_name,
+          weekStart: mondayOf(target),
+          initialDate: target,
+        },
       })
       .afterClosed()
-      .subscribe((confirm) => {
-        if (confirm) this.moveToDate(card, target);
+      .subscribe((date: string | undefined) => {
+        if (date) this.moveToDate(card, date);
       });
   }
 

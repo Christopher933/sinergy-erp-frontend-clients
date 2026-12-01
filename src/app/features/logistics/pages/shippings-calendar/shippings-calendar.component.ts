@@ -177,8 +177,8 @@ export class ShippingsCalendarComponent implements OnInit, OnChanges, OnDestroy 
   private eventTitle(s: ShippingListItem): { title: string; hint: string } {
     const card = buildTripCard(s);
     return {
-      title: `${card.folio} · ${card.destination}`,
-      hint: `${card.routeLine} · ${card.unitLine} · ${card.driverLine} · ${card.status}`,
+      title: `${card.origin} · ${card.destination}`,
+      hint: [card.metaLine, card.status].filter(Boolean).join(' · '),
     };
   }
 
