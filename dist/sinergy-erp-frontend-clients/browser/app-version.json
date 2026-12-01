@@ -1,12 +1,12 @@
 {
-  "version": "0.0.231",
-  "buildId": "0.0.231-1796114850419",
-  "builtAt": "2026-12-01T08:47:30.419Z",
+  "version": "0.0.232",
+  "buildId": "0.0.232-1796117147833",
+  "builtAt": "2026-12-01T09:25:47.833Z",
   "channel": "full",
   "changes": [
     {
       "scope": "frontend",
-      "message": "La mesa de control es por día: órdenes en cola, tarimas azul amarillo o verde, y abajo las armadas. Lo que no se armó de un día anterior suelta la tarima.",
+      "message": "El panel de órdenes en cola separa el título y la lista del borde.",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
     }
