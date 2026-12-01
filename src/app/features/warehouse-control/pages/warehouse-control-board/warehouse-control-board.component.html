@@ -351,44 +351,42 @@
           </div>
           <div class="wc-stack">
             @for (job of selectedQueue(); track job.id) {
-              <article class="wc-ticket" (click)="openJob(job.id)">
-                <div class="wc-ticket__line">
-                  <span class="dt-folio-badge dt-folio-badge--odv">{{ job.folio || job.id.slice(0, 8) }}</span>
-                  <span class="wc-ticket__name">{{ customerName(job) }}</span>
+              <article class="wc-qcard" (click)="openJob(job.id)">
+                <div class="wc-qcard__top">
+                  <span class="wc-qcard__folio">{{ job.folio || job.id.slice(0, 8) }}</span>
                   <span
                     class="dt-status-pill"
                     [ngClass]="statusPillClass(job)"
                     [matTooltip]="deskTip(job)"
                     matTooltipClass="wc-status-tooltip"
                     matTooltipPosition="above">{{ deskLabel(job) }}</span>
+                </div>
+                <h4 class="wc-qcard__name">{{ customerName(job) }}</h4>
+                <div class="wc-qcard__meta">
+                  @for (task of jobTasks(job); track task.id) {
+                    <span [class]="warehouseKindClass(task)">{{ taskChip(task) }}</span>
+                  }
                   @if (job.has_shortage) {
                     <span class="wc-short">Faltante</span>
                   }
                 </div>
-                <div class="wc-ticket__line wc-ticket__line--sub">
-                  <div class="wc-ticket__chips">
-                    @for (task of jobTasks(job); track task.id) {
-                      <span [class]="warehouseKindClass(task)">{{ taskChip(task) }}</span>
+                <div class="wc-qcard__actions" (click)="$event.stopPropagation()">
+                  <button
+                    type="button"
+                    class="wc-qcard__next"
+                    [disabled]="acting() || !freePositions().length"
+                    (click)="assignNextFree(job.id, $event)">
+                    Siguiente libre
+                  </button>
+                  <select
+                    class="wc-qcard__assign"
+                    [disabled]="acting() || !freePositions().length"
+                    (change)="assignPosition(job.id, $any($event.target).value, $event); $any($event.target).value = ''">
+                    <option value="">Asignar</option>
+                    @for (pos of freePositions(); track pos.id) {
+                      <option [value]="pos.id">{{ pos.code }}</option>
                     }
-                  </div>
-                  <div class="wc-ticket__actions" (click)="$event.stopPropagation()">
-                    <button
-                      type="button"
-                      class="wc-ctrl wc-ctrl--primary"
-                      [disabled]="acting() || !freePositions().length"
-                      (click)="assignNextFree(job.id, $event)">
-                      Siguiente libre
-                    </button>
-                    <select
-                      class="wc-assign-select"
-                      [disabled]="acting() || !freePositions().length"
-                      (change)="assignPosition(job.id, $any($event.target).value, $event); $any($event.target).value = ''">
-                      <option value="">Asignar</option>
-                      @for (pos of freePositions(); track pos.id) {
-                        <option [value]="pos.id">{{ pos.code }}</option>
-                      }
-                    </select>
-                  </div>
+                  </select>
                 </div>
               </article>
             } @empty {

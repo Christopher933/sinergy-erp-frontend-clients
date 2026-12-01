@@ -1,12 +1,12 @@
 {
-  "version": "0.0.232",
-  "buildId": "0.0.232-1796117147833",
-  "builtAt": "2026-12-01T09:25:47.833Z",
+  "version": "0.0.233",
+  "buildId": "0.0.233-1796117599430",
+  "builtAt": "2026-12-01T09:33:19.430Z",
   "channel": "full",
   "changes": [
     {
       "scope": "frontend",
-      "message": "El panel de órdenes en cola separa el título y la lista del borde.",
+      "message": "En órdenes en cola cada orden es una tarjeta: cliente aparte y los botones al pie.",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
     }
