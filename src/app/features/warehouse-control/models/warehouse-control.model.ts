@@ -138,6 +138,11 @@ export interface WarehouseControlWarehouseStats {
 
 export interface WarehouseControlStats {
   in_desk?: number;
+  created?: number;
+  created_peps?: number;
+  selecting?: number;
+  ready_to_ship?: number;
+  on_truck?: number;
   released?: number;
   picking?: number;
   waiting_assembly?: number;
@@ -226,6 +231,44 @@ export const WAREHOUSE_CONTROL_JOB_STATUS_TOOLTIP: Record<string, string> = {
   queue: 'En la cola, sin posición. Pasa a picking al asignarle piso.',
   today: 'Armadas hoy. Desde aquí se agregan a un viaje en Creado.',
 };
+
+export type DeskOrderStatus = 'created' | 'peps' | 'selecting' | 'ready' | 'truck';
+
+export const DESK_ORDER_STATUS_LABEL: Record<DeskOrderStatus, string> = {
+  created: 'Creada',
+  peps: 'Creada PEPS',
+  selecting: 'En selección',
+  ready: 'Lista para envío',
+  truck: 'En camión',
+};
+
+export const DESK_ORDER_STATUS_TOOLTIP: Record<DeskOrderStatus, string> = {
+  created:
+    'La orden está creada, pero algún producto no tiene inventario seleccionado. Si se quita una selección, vuelve aquí.',
+  peps:
+    'Todos los productos quedaron seleccionados por PEPS: primero en entrar, primero en salir. Todavía no está en una tarima.',
+  selecting:
+    'Ya está en una tarima y se está armando. Para editarla hay que quitarla de la tarima; vuelve a Creada PEPS.',
+  ready: 'El pedido ya está armado y listo para subirse a una unidad. No se puede regresar.',
+  truck: 'Ya se subió a una unidad. No se puede regresar.',
+};
+
+export function deskOrderStatus(job: {
+  status?: string | null;
+  sales_order?: { general_status?: string | null } | null;
+  position?: { id?: string } | null;
+  position_id?: string | null;
+}): DeskOrderStatus {
+  const status = job.sales_order?.general_status || '';
+  const hasPosition = !!(job.position?.id || job.position_id);
+  if (status === 'En camión' || status === 'En Camino') return 'truck';
+  if (status === 'Lista para envío' || status === 'Lista para entrega' || job.status === 'assembled') {
+    return 'ready';
+  }
+  if (status === 'Creada PEPS' || status === 'En Selección') return hasPosition ? 'selecting' : 'peps';
+  if (hasPosition) return 'selecting';
+  return 'created';
+}
 
 export function warehouseControlJobStatusTooltip(status?: string | null): string {
   if (!status) return '';

@@ -454,10 +454,13 @@ export class SalesOrderListComponent implements OnInit, OnDestroy {
     const base = 'dt-status-pill';
     switch (status) {
       case 'Creada': return `${base} dt-status-pill--info`;
+      case 'Creada PEPS': return `${base} dt-status-pill--info`;
       case 'En Selección': return `${base} dt-status-pill--warning`;
-      case 'Lista para entrega': return `${base} dt-status-pill--sky`;
+      case 'Lista para entrega':
+      case 'Lista para envío': return `${base} dt-status-pill--sky`;
       case 'Surtida': return `${base} dt-status-pill--success`;
-      case 'En Camino': return `${base} dt-status-pill--sky`;
+      case 'En Camino':
+      case 'En camión': return `${base} dt-status-pill--sky`;
       case 'Cancelada': return `${base} dt-status-pill--danger`;
       default: return `${base} dt-status-pill--neutral`;
     }

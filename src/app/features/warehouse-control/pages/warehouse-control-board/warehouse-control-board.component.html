@@ -105,33 +105,51 @@
       </div>
 
       @if (view() === 'admin') {
-        <div class="wc-status-strip" role="group" aria-label="Filtros por estado">
+        <div class="wc-status-strip" role="group" aria-label="Día y estatus">
+          <div class="wc-day" aria-label="Día de entrega">
+            <button type="button" (click)="shiftDay(-1)" aria-label="Día anterior">‹</button>
+            <strong>{{ dayLabel() }}</strong>
+            <button type="button" (click)="shiftDay(1)" aria-label="Día siguiente">›</button>
+            @if (!isSelectedToday()) {
+              <button type="button" class="wc-day__today" (click)="goTodayDay()">Hoy</button>
+            }
+          </div>
           <div class="wc-status-group">
             <button
               type="button"
               class="wc-chip"
-              [class.wc-chip--active]="!statusControl.value"
-              matTooltip="Estos estados son de Mesa de Control. La OV sigue en En Selección hasta que corroboras."
+              [class.wc-chip--active]="!deskFilter()"
+              matTooltip="Todas las órdenes del día elegido."
               matTooltipClass="wc-status-tooltip"
               matTooltipPosition="above"
               (click)="showAllJobs()">
-              En mesa <strong>{{ statValue('in_desk') }}</strong>
+              Día <strong>{{ dayJobs().length }}</strong>
             </button>
             @for (row of statusRows; track row.key) {
               <button
                 type="button"
                 class="wc-chip"
                 [class]="'wc-chip wc-chip--' + row.fill"
-                [class.wc-chip--active]="isKpiActive(row.status)"
-                [matTooltip]="statusTooltip(row.status)"
+                [class.wc-chip--active]="isKpiActive(row.key)"
+                [matTooltip]="statusChipTip(row.key)"
                 matTooltipClass="wc-status-tooltip"
                 matTooltipPosition="above"
-                (click)="filterByStatus(row.status)">
-                {{ row.label }} <strong>{{ statValue(row.key) }}</strong>
+                (click)="filterByStatus(row.key)">
+                {{ row.label }} <strong>{{ deskCount(row.key) }}</strong>
               </button>
             }
           </div>
           <div class="wc-status-group">
+            <button
+              type="button"
+              class="wc-chip wc-chip--sky"
+              [class.wc-chip--active]="queueOpen()"
+              matTooltip="Creada PEPS del día: inventario seleccionado y todavía sin tarima."
+              matTooltipClass="wc-status-tooltip"
+              matTooltipPosition="above"
+              (click)="toggleQueue()">
+              Seleccionadas <strong>{{ selectedQueue().length }}</strong>
+            </button>
             <span class="wc-chip wc-chip--static">
               Piso {{ statValue('positions_free') }}/{{ statValue('positions_occupied') }}
             </span>
@@ -206,8 +224,8 @@
         </div>
       } @else if (view() === 'admin' && adminPane() === 'progress') {
         <app-warehouse-control-progress
-          [jobs]="jobs()"
-          [queue]="queue()"
+          [jobs]="dayJobs()"
+          [queue]="selectedQueue()"
           [stats]="stats()"
           [statusLabel]="activeStageLabel()"
           (jobSelected)="openJob($event)">
@@ -232,13 +250,6 @@
                 </p>
               </div>
               <div class="wc-legend">
-                @for (item of statusLegend; track item.status) {
-                  <span [matTooltip]="statusTooltip(item.status)" matTooltipClass="wc-status-tooltip"
-                        matTooltipPosition="above">
-                    <i class="wc-dot" [class]="'wc-dot wc-dot--' + item.dot"></i>
-                    {{ item.label }}
-                  </span>
-                }
                 <span class="wc-wh wc-wh--frio">Frío</span>
                 <span class="wc-wh wc-wh--seco">Seco</span>
               </div>
@@ -273,15 +284,16 @@
                       type="button"
                       class="wc-bay"
                       [class.wc-bay--occupied]="pos.occupied"
-                      [class.wc-bay--released]="cellJob(cell)?.status === 'released'"
-                      [class.wc-bay--picking]="cellJob(cell)?.status === 'picking'"
-                      [class.wc-bay--waiting_assembly]="cellJob(cell)?.status === 'waiting_assembly'"
-                      [class.wc-bay--assembling]="cellJob(cell)?.status === 'assembling'"
-                      [class.wc-bay--assembled]="cellJob(cell)?.status === 'assembled'"
+                      [class.wc-bay--created]="cellDesk(cell) === 'created'"
+                      [class.wc-bay--peps]="cellDesk(cell) === 'peps'"
+                      [class.wc-bay--selecting]="cellDesk(cell) === 'selecting'"
+                      [class.wc-bay--ready]="cellDesk(cell) === 'ready'"
+                      [class.wc-bay--truck]="cellDesk(cell) === 'truck'"
+                      [class.wc-bay--other-day]="bayOtherDay(cell)"
                       [class.wc-bay--focus]="bayFocused(cell)"
                       [class.wc-bay--dim]="bayDimmed(cell)"
                       [disabled]="view() === 'warehouse' || !pos.occupied"
-                      [matTooltip]="cellJob(cell) ? statusTooltip(cellJob(cell)?.status) : ''"
+                      [matTooltip]="cellJob(cell) ? deskTip(cellJob(cell)!) : ''"
                       matTooltipClass="wc-status-tooltip"
                         matTooltipPosition="above"
                       (click)="onCellClick(cell)">
@@ -310,71 +322,11 @@
           </section>
 
           @if (view() === 'admin') {
-            <section class="wc-side-card">
-              <div class="wc-section-head">
-                <div>
-                  <h3>Cola sin posición</h3>
-                  <p>{{ queue().length }} órdenes esperando piso</p>
-                </div>
-              </div>
-              <div class="wc-stack">
-                @for (job of queue(); track job.id) {
-                  <article class="wc-ticket" (click)="openJob(job.id)">
-                    <div class="wc-ticket__line">
-                      <span class="dt-folio-badge dt-folio-badge--odv">{{ job.folio || job.id.slice(0, 8) }}</span>
-                      <span class="wc-ticket__name">{{ customerName(job) }}</span>
-                      <span
-                        class="dt-status-pill"
-                        [ngClass]="statusPillClass(job.status)"
-                        [matTooltip]="statusTooltip(job.status)"
-                        matTooltipClass="wc-status-tooltip"
-                        matTooltipPosition="above">{{ jobStatusLabel(job.status) }}</span>
-                      @if (job.has_shortage) {
-                        <span class="wc-short">Faltante</span>
-                      }
-                    </div>
-                    <div class="wc-ticket__line wc-ticket__line--sub">
-                      <div class="wc-ticket__chips">
-                        @for (task of jobTasks(job); track task.id) {
-                          <span [class]="warehouseKindClass(task)">{{ taskChip(task) }}</span>
-                        }
-                      </div>
-                      <div class="wc-ticket__actions" (click)="$event.stopPropagation()">
-                        <button
-                          type="button"
-                          class="wc-ctrl wc-ctrl--primary"
-                          [disabled]="acting() || !freePositions().length"
-                          (click)="assignNextFree(job.id, $event)">
-                          Siguiente libre
-                        </button>
-                        <select
-                          class="wc-assign-select"
-                          [disabled]="acting() || !freePositions().length"
-                          (change)="assignPosition(job.id, $any($event.target).value, $event); $any($event.target).value = ''">
-                          <option value="">Asignar</option>
-                          @for (pos of freePositions(); track pos.id) {
-                            <option [value]="pos.id">{{ pos.code }}</option>
-                          }
-                        </select>
-                      </div>
-                    </div>
-                  </article>
-                } @empty {
-                  <app-empty-stage
-                    icon="fi fi-rr-check"
-                    message="Nada en cola"
-                    sub_message="Las OV sin posición aparecen aquí para asignar piso."
-                    [params]="emptyParams">
-                  </app-empty-stage>
-                }
-              </div>
-            </section>
-
             <section class="wc-jobs-card">
               <div class="wc-section-head">
                 <div>
                 <h3>{{ listTitle() }}</h3>
-                <p>{{ jobs().length }} {{ jobs().length === 1 ? 'orden' : 'órdenes' }}</p>
+                <p>{{ visibleJobs().length }} {{ visibleJobs().length === 1 ? 'orden' : 'órdenes' }}</p>
                 </div>
               </div>
               <div class="wc-table-wrap">
@@ -390,7 +342,7 @@
                     </tr>
                   </thead>
                   <tbody>
-                    @for (job of jobs(); track job.id) {
+                    @for (job of visibleJobs(); track job.id) {
                       <tr (click)="openJob(job.id)">
                         <td>
                           <span class="dt-folio-badge dt-folio-badge--odv">{{ job.folio || job.id.slice(0, 8) }}</span>
@@ -404,10 +356,10 @@
                         <td>
                           <span
                             class="dt-status-pill"
-                            [ngClass]="statusPillClass(job.status)"
-                            [matTooltip]="statusTooltip(job.status)"
+                            [ngClass]="statusPillClass(job)"
+                            [matTooltip]="deskTip(job)"
                             matTooltipClass="wc-status-tooltip"
-                        matTooltipPosition="above">{{ jobStatusLabel(job.status) }}</span>
+                        matTooltipPosition="above">{{ deskLabel(job) }}</span>
                         </td>
                         <td>{{ positionCode(job) }}</td>
                         <td>
@@ -487,10 +439,10 @@
                       </span>
                       <span
                         class="dt-status-pill"
-                        [ngClass]="statusPillClass(row.job.status)"
-                        [matTooltip]="statusTooltip(row.job.status)"
+                        [ngClass]="statusPillClass(row.job)"
+                        [matTooltip]="deskTip(row.job)"
                         matTooltipClass="wc-status-tooltip"
-                        matTooltipPosition="above">{{ jobStatusLabel(row.job.status) }}</span>
+                        matTooltipPosition="above">{{ deskLabel(row.job) }}</span>
                       @if (row.task.status === 'short' || row.job.has_shortage) {
                         <span class="wc-short">Faltante</span>
                       }
@@ -509,6 +461,70 @@
             </section>
           }
         </div>
+      }
+
+      @if (queueOpen() && view() === 'admin') {
+        <button type="button" class="wc-drawer-backdrop" aria-label="Cerrar seleccionadas" (click)="closeQueue()"></button>
+        <aside class="wc-drawer" role="dialog" aria-label="Seleccionadas">
+          <div class="wc-section-head">
+            <div>
+              <h3>Seleccionadas</h3>
+              <p>{{ selectedQueue().length }} del {{ dayLabel() }} sin tarima</p>
+            </div>
+            <button type="button" class="wc-drawer__close" (click)="closeQueue()" aria-label="Cerrar">×</button>
+          </div>
+          <div class="wc-stack">
+            @for (job of selectedQueue(); track job.id) {
+              <article class="wc-ticket" (click)="openJob(job.id)">
+                <div class="wc-ticket__line">
+                  <span class="dt-folio-badge dt-folio-badge--odv">{{ job.folio || job.id.slice(0, 8) }}</span>
+                  <span class="wc-ticket__name">{{ customerName(job) }}</span>
+                  <span
+                    class="dt-status-pill"
+                    [ngClass]="statusPillClass(job)"
+                    [matTooltip]="deskTip(job)"
+                    matTooltipClass="wc-status-tooltip"
+                    matTooltipPosition="above">{{ deskLabel(job) }}</span>
+                  @if (job.has_shortage) {
+                    <span class="wc-short">Faltante</span>
+                  }
+                </div>
+                <div class="wc-ticket__line wc-ticket__line--sub">
+                  <div class="wc-ticket__chips">
+                    @for (task of jobTasks(job); track task.id) {
+                      <span [class]="warehouseKindClass(task)">{{ taskChip(task) }}</span>
+                    }
+                  </div>
+                  <div class="wc-ticket__actions" (click)="$event.stopPropagation()">
+                    <button
+                      type="button"
+                      class="wc-ctrl wc-ctrl--primary"
+                      [disabled]="acting() || !freePositions().length"
+                      (click)="assignNextFree(job.id, $event)">
+                      Siguiente libre
+                    </button>
+                    <select
+                      class="wc-assign-select"
+                      [disabled]="acting() || !freePositions().length"
+                      (change)="assignPosition(job.id, $any($event.target).value, $event); $any($event.target).value = ''">
+                      <option value="">Asignar</option>
+                      @for (pos of freePositions(); track pos.id) {
+                        <option [value]="pos.id">{{ pos.code }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+              </article>
+            } @empty {
+              <app-empty-stage
+                icon="fi fi-rr-check"
+                message="Nada seleccionado"
+                sub_message="Las órdenes con inventario seleccionado y sin tarima aparecen aquí."
+                [params]="emptyParams">
+              </app-empty-stage>
+            }
+          </div>
+        </aside>
       }
     </div>
   </div>

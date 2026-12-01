@@ -124,6 +124,11 @@
 
     <div class="wc-drawer__footer">
       <button type="button" class="page-export-btn" (click)="close()">Cerrar</button>
+      @if (canClearPosition()) {
+        <button type="button" class="page-export-btn" [disabled]="acting()" (click)="clearPosition()">
+          Quitar de la tarima
+        </button>
+      }
       @if (canAssign()) {
         <select class="wc-drawer__select" [(ngModel)]="selectedPositionId" [disabled]="acting()">
           <option value="">Posición…</option>

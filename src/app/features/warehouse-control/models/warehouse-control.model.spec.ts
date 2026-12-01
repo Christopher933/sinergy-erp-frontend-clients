@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  deskOrderStatus,
   matchesPickPosition,
   matchesPickStatus,
   resolveWarehouseControlView,
@@ -46,5 +47,25 @@ describe('salesQtyToBase', () => {
 
   it('deja igual cuando pedido y base coinciden', () => {
     expect(salesQtyToBase({ id: 'l1', quantity: 8, quantity_base_ordered: 8 }, 8)).toBe(8);
+  });
+});
+
+describe('deskOrderStatus', () => {
+  it('la orden sin tarima y en selección se lee como Creada PEPS', () => {
+    expect(deskOrderStatus({ sales_order: { general_status: 'En Selección' } })).toBe('peps');
+  });
+
+  it('con tarima queda en selección', () => {
+    expect(
+      deskOrderStatus({
+        sales_order: { general_status: 'En Selección' },
+        position: { id: 'p1' },
+      }),
+    ).toBe('selecting');
+  });
+
+  it('lista para entrega y en camino usan los nombres nuevos', () => {
+    expect(deskOrderStatus({ sales_order: { general_status: 'Lista para entrega' } })).toBe('ready');
+    expect(deskOrderStatus({ sales_order: { general_status: 'En Camino' } })).toBe('truck');
   });
 });

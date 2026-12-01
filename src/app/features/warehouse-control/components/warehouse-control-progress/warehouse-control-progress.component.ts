@@ -4,6 +4,10 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import {
   isTaskClosed,
   jobCustomerName,
+  DeskOrderStatus,
+  deskOrderStatus,
+  DESK_ORDER_STATUS_LABEL,
+  DESK_ORDER_STATUS_TOOLTIP,
   taskProgress,
   warehouseControlJobStatusLabel,
   warehouseControlJobStatusTooltip,
@@ -145,16 +149,29 @@ export class WarehouseControlProgressComponent {
   readyCount = computed(() => this.stat('assembling'));
 
   funnel = computed(() => {
-    const steps = [
-      { key: 'queue' as const, label: 'Por surtir', tone: 'slate' },
-      { key: 'picking' as const, label: 'Picking', tone: 'amber' },
-      { key: 'assembling' as const, label: 'Armando', tone: 'violet' },
-      { key: 'assembled' as const, label: 'Armadas', tone: 'emerald' },
-      { key: 'assembled_today' as const, label: 'Armadas hoy', tone: 'sky' },
+    const counts: Record<DeskOrderStatus, number> = {
+      created: 0,
+      peps: 0,
+      selecting: 0,
+      ready: 0,
+      truck: 0,
+    };
+    const seen = new Set<string>();
+    for (const job of [...this.queue(), ...this.jobs()]) {
+      if (!job?.id || seen.has(job.id)) continue;
+      seen.add(job.id);
+      counts[deskOrderStatus(job)] += 1;
+    }
+    const steps: Array<{ key: DeskOrderStatus; label: string; tone: string; tip: string }> = [
+      { key: 'created', label: DESK_ORDER_STATUS_LABEL.created, tone: 'slate', tip: DESK_ORDER_STATUS_TOOLTIP.created },
+      { key: 'peps', label: DESK_ORDER_STATUS_LABEL.peps, tone: 'sky', tip: DESK_ORDER_STATUS_TOOLTIP.peps },
+      { key: 'selecting', label: DESK_ORDER_STATUS_LABEL.selecting, tone: 'amber', tip: DESK_ORDER_STATUS_TOOLTIP.selecting },
+      { key: 'ready', label: DESK_ORDER_STATUS_LABEL.ready, tone: 'emerald', tip: DESK_ORDER_STATUS_TOOLTIP.ready },
+      { key: 'truck', label: DESK_ORDER_STATUS_LABEL.truck, tone: 'violet', tip: DESK_ORDER_STATUS_TOOLTIP.truck },
     ];
-    const max = Math.max(1, ...steps.map((step) => this.stat(step.key)));
+    const max = Math.max(1, ...steps.map((step) => counts[step.key]));
     return steps.map((step) => {
-      const value = this.stat(step.key);
+      const value = counts[step.key];
       return {
         ...step,
         value,

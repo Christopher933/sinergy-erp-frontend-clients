@@ -20,6 +20,10 @@ import {
   AssignedWarehouse,
   allTasksClosed,
   jobCustomerName,
+  DeskOrderStatus,
+  deskOrderStatus,
+  DESK_ORDER_STATUS_LABEL,
+  DESK_ORDER_STATUS_TOOLTIP,
   EMPTY_WAREHOUSE_CONTROL_STATS,
   matchesPickPosition,
   matchesPickStatus,
@@ -29,8 +33,6 @@ import {
   taskLineSalesOrderedQty,
   taskProgress,
   WarehousePickStatusFilter,
-  warehouseControlJobStatusLabel,
-  warehouseControlJobStatusTooltip,
   warehouseKindFromLabel,
   warehouseKindLabel as warehouseKindLabelOf,
   warehouseKindOf,
@@ -90,12 +92,43 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   assignedWarehouses = signal<AssignedWarehouse[]>([]);
   pickStatusFilter = signal<WarehousePickStatusFilter>('all');
   pickPositionFilter = signal('all');
+  deskFilter = signal<DeskOrderStatus | ''>('');
+  selectedDay = signal(boardTodayIso());
+  queueOpen = signal(false);
 
   searchControl = new FormControl('', { nonNullable: true });
   branchControl = new FormControl('', { nonNullable: true });
-  statusControl = new FormControl('', { nonNullable: true });
 
   floorGrid = computed(() => this.buildFloorGrid(this.positions()));
+  dayJobs = computed(() => {
+    const day = this.selectedDay();
+    const seen = new Set<string>();
+    const rows: WarehouseControlJob[] = [];
+    for (const job of [...this.jobs(), ...this.queue()]) {
+      if (!job?.id || seen.has(job.id) || jobIso(job) !== day) continue;
+      seen.add(job.id);
+      rows.push(job);
+    }
+    return rows;
+  });
+  visibleJobs = computed(() => {
+    const filter = this.deskFilter();
+    const rows = this.dayJobs();
+    if (!filter) return rows;
+    return rows.filter((job) => deskOrderStatus(job) === filter);
+  });
+  selectedQueue = computed(() => this.dayJobs().filter((job) => deskOrderStatus(job) === 'peps'));
+  deskCounts = computed(() => {
+    const counts: Record<DeskOrderStatus, number> = {
+      created: 0,
+      peps: 0,
+      selecting: 0,
+      ready: 0,
+      truck: 0,
+    };
+    for (const job of this.dayJobs()) counts[deskOrderStatus(job)] += 1;
+    return counts;
+  });
   pickRows = computed<PickRow[]>(() => {
     const rows: PickRow[] = [];
     for (const job of this.jobs()) {
@@ -183,23 +216,15 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   );
 
   readonly statusRows: Array<{
-    key: keyof WarehouseControlStats;
+    key: DeskOrderStatus;
     label: string;
     fill: string;
-    status: string;
   }> = [
-    { key: 'queue', label: 'Por surtir', fill: 'slate', status: 'queue' },
-    { key: 'picking', label: 'Picking', fill: 'amber', status: 'picking' },
-    { key: 'assembling', label: 'Armando', fill: 'violet', status: 'assembling' },
-    { key: 'assembled', label: 'Armadas', fill: 'emerald', status: 'assembled' },
-    { key: 'assembled_today', label: 'Hoy', fill: 'slate', status: 'today' },
-  ];
-
-  readonly statusLegend: Array<{ status: string; label: string; dot: string }> = [
-    { status: 'released', label: 'Por surtir', dot: 'released' },
-    { status: 'picking', label: 'Picking', dot: 'picking' },
-    { status: 'assembling', label: 'Armando', dot: 'assembling' },
-    { status: 'assembled', label: 'Armada', dot: 'assembled' },
+    { key: 'created', label: DESK_ORDER_STATUS_LABEL.created, fill: 'slate' },
+    { key: 'peps', label: DESK_ORDER_STATUS_LABEL.peps, fill: 'sky' },
+    { key: 'selecting', label: DESK_ORDER_STATUS_LABEL.selecting, fill: 'amber' },
+    { key: 'ready', label: DESK_ORDER_STATUS_LABEL.ready, fill: 'emerald' },
+    { key: 'truck', label: DESK_ORDER_STATUS_LABEL.truck, fill: 'violet' },
   ];
 
   readonly emptyParams = { icon_size: 28, width: 56, height: 56, row_gap: 10 };
@@ -262,7 +287,6 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
       writeCachedWarehouseControlBranchId(branchId);
       this.loadBoard();
     });
-    this.statusControl.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => this.loadBoard());
   }
 
   ngOnDestroy(): void {
@@ -281,10 +305,9 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
         }));
         this.branches.set(list);
         const current = this.branchControl.value;
-        if (current && list.length && !list.some((branch) => branch.id === current)) {
-          this.branchControl.setValue('', { emitEvent: false });
-          writeCachedWarehouseControlBranchId('');
-          this.loadBoard();
+        const currentOk = !!current && list.some((branch) => branch.id === current);
+        if (!currentOk && list[0]) {
+          this.branchControl.setValue(list[0].id);
         }
       },
       error: () => this.branches.set([]),
@@ -297,7 +320,6 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
       .getBoard({
         billing_branch_id: this.branchControl.value || undefined,
         search: this.searchControl.value.trim() || undefined,
-        stage: this.statusControl.value || undefined,
         view: this.view(),
         page: 1,
         limit: 200,
@@ -366,7 +388,12 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   }
 
   canAddToShipping(job: WarehouseControlJob): boolean {
-    return job.status === 'assembled' || job.sales_order?.general_status === 'Lista para entrega';
+    const orderStatus = job.sales_order?.general_status;
+    return (
+      job.status === 'assembled' ||
+      orderStatus === 'Lista para entrega' ||
+      orderStatus === 'Lista para envío'
+    );
   }
 
   markAssembled(job: WarehouseControlJob, event?: Event): void {
@@ -460,8 +487,8 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   }
 
   activeStageLabel(): string {
-    const value = this.statusControl.value;
-    return this.statusRows.find((row) => row.status === value)?.label || '';
+    const filter = this.deskFilter();
+    return filter ? DESK_ORDER_STATUS_LABEL[filter] : '';
   }
 
   pickSummary(task: WarehouseControlTask): string {
@@ -476,14 +503,6 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
 
   customerName(job: WarehouseControlJob): string {
     return jobCustomerName(job);
-  }
-
-  jobStatusLabel(status?: string | null): string {
-    return warehouseControlJobStatusLabel(status);
-  }
-
-  statusTooltip(status?: string | null): string {
-    return warehouseControlJobStatusTooltip(status);
   }
 
   warehouseLabel(task: WarehouseControlTask): string {
@@ -518,7 +537,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   }
 
   get hasActiveFilters(): boolean {
-    return !!(this.searchControl.value.trim() || this.statusControl.value);
+    return !!(this.searchControl.value.trim() || this.deskFilter());
   }
 
   hasBoardData(): boolean {
@@ -545,51 +564,90 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     return { closed, total, pct: total > 0 ? Math.round((closed / total) * 100) : 0 };
   }
 
-  statusPillClass(status?: string | null): string {
-    switch (status) {
-      case 'picking':
-        return 'dt-status-pill--warning';
-      case 'waiting_assembly':
-        return 'dt-status-pill--sky';
-      case 'assembling':
+  statusPillClass(job: WarehouseControlJob): string {
+    switch (deskOrderStatus(job)) {
+      case 'peps':
         return 'dt-status-pill--info';
-      case 'assembled':
+      case 'selecting':
+        return 'dt-status-pill--warning';
+      case 'ready':
         return 'dt-status-pill--success';
+      case 'truck':
+        return 'dt-status-pill--sky';
       default:
         return 'dt-status-pill--neutral';
     }
   }
 
   listTitle(): string {
-    switch (this.statusControl.value) {
-      case 'queue':
-        return 'Por surtir';
-      case 'picking':
-        return 'En picking';
-      case 'assembling':
-        return 'Armando';
-      case 'assembled':
-        return 'Armadas';
-      case 'today':
-        return 'Armadas hoy';
-      default:
-        return 'Órdenes en mesa';
-    }
+    const filter = this.deskFilter();
+    if (!filter) return 'Órdenes del día';
+    return DESK_ORDER_STATUS_LABEL[filter];
   }
 
-  filterByStatus(status: string): void {
-    const next = this.statusControl.value === status ? '' : status;
-    this.statusControl.setValue(next);
+  filterByStatus(status: DeskOrderStatus): void {
+    this.deskFilter.set(this.deskFilter() === status ? '' : status);
   }
 
   showAllJobs(): void {
-    if (!this.statusControl.value) return;
-    this.statusControl.setValue('');
+    this.deskFilter.set('');
+  }
+
+  deskCount(key: DeskOrderStatus): number {
+    return this.deskCounts()[key] || 0;
+  }
+
+  deskLabel(job: WarehouseControlJob): string {
+    return DESK_ORDER_STATUS_LABEL[deskOrderStatus(job)];
+  }
+
+  deskTip(job: WarehouseControlJob): string {
+    return DESK_ORDER_STATUS_TOOLTIP[deskOrderStatus(job)];
+  }
+
+  statusChipTip(key: DeskOrderStatus): string {
+    return DESK_ORDER_STATUS_TOOLTIP[key];
+  }
+
+  dayLabel(): string {
+    return boardDayLabel(this.selectedDay());
+  }
+
+  shiftDay(days: number): void {
+    this.selectedDay.set(shiftIso(this.selectedDay(), days));
+  }
+
+  goTodayDay(): void {
+    this.selectedDay.set(boardTodayIso());
+  }
+
+  isSelectedToday(): boolean {
+    return this.selectedDay() === boardTodayIso();
+  }
+
+  toggleQueue(): void {
+    this.queueOpen.update((open) => !open);
+  }
+
+  closeQueue(): void {
+    this.queueOpen.set(false);
+  }
+
+  cellDesk(cell: FloorCell): string {
+    const job = this.cellJob(cell);
+    return job ? deskOrderStatus(job) : '';
+  }
+
+  bayOtherDay(cell: FloorCell): boolean {
+    const job = this.cellJob(cell);
+    if (!job) return false;
+    const iso = jobIso(job);
+    return !!iso && iso !== this.selectedDay();
   }
 
   clearFilters(): void {
     this.searchControl.setValue('', { emitEvent: false });
-    this.statusControl.setValue('', { emitEvent: false });
+    this.deskFilter.set('');
     this.loadBoard();
   }
 
@@ -600,8 +658,8 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     return new Intl.NumberFormat('es-MX', { maximumFractionDigits: 2 }).format(n);
   }
 
-  isKpiActive(status: string): boolean {
-    return !!status && this.statusControl.value === status;
+  isKpiActive(status: DeskOrderStatus): boolean {
+    return this.deskFilter() === status;
   }
 
   cellJob(cell: FloorCell): WarehouseControlJob | null {
@@ -719,7 +777,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     return { columns: maxCol + 1, cells };
   }
 
-  private runAction(factory: () => ReturnType<WarehouseControlService['assemble']>, success: string): void {
+  private runAction(factory: () => ReturnType<WarehouseControlService['corroborate']>, success: string): void {
     if (this.acting()) return;
     this.acting.set(true);
     factory().subscribe({
@@ -734,4 +792,41 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
       },
     });
   }
+}
+
+const BOARD_MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const;
+const BOARD_DAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'] as const;
+
+function boardTodayIso(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Tijuana',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+function shiftIso(iso: string, days: number): string {
+  const [year, month, day] = iso.split('-').map(Number);
+  const date = new Date(year, (month || 1) - 1, day || 1);
+  date.setDate(date.getDate() + days);
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function boardDayLabel(iso: string): string {
+  const [year, month, day] = iso.split('-').map(Number);
+  const date = new Date(year, (month || 1) - 1, day || 1);
+  const weekday = BOARD_DAYS[date.getDay()] || '';
+  const monthName = BOARD_MONTHS[date.getMonth()] || '';
+  return `${weekday} ${date.getDate()} ${monthName}`;
+}
+
+function jobIso(job: WarehouseControlJob): string {
+  const raw = job.expected_delivery_date || '';
+  const text = String(raw);
+  const match = text.match(/^(\d{4}-\d{2}-\d{2})/);
+  return match?.[1] || '';
 }

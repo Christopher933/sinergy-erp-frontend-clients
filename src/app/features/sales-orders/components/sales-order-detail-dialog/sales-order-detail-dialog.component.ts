@@ -237,7 +237,7 @@ export class SalesOrderDetailDialogComponent {
       return order.can_edit_lines;
     }
     const status = order.general_status ?? order.status ?? '';
-    if (status !== 'Creada' && status !== 'En Selección') {
+    if (status !== 'Creada' && status !== 'Creada PEPS' && status !== 'En Selección') {
       return false;
     }
     return !this.isControlDeskPickingStarted(order);
@@ -572,7 +572,7 @@ export class SalesOrderDetailDialogComponent {
 
   canEditLogistics(): boolean {
     const status = this.order()?.general_status;
-    return !!status && status !== 'Cancelada' && status !== 'En Camino';
+    return !!status && status !== 'Cancelada' && status !== 'En Camino' && status !== 'En camión';
   }
 
   reassignRoute(): void {
@@ -1132,8 +1132,8 @@ export class SalesOrderDetailDialogComponent {
   getStatusBadgeClass(): string {
     const status = this.order()?.general_status ?? this.order()?.status ?? '';
     if (status === 'Surtida') return 'status-badge--success';
-    if (status === 'Lista para entrega' || status === 'En Camino') return 'status-badge--sky';
-    if (status === 'Creada') return 'status-badge--info';
+    if (status === 'Lista para entrega' || status === 'Lista para envío' || status === 'En Camino' || status === 'En camión') return 'status-badge--sky';
+    if (status === 'Creada' || status === 'Creada PEPS') return 'status-badge--info';
     if (status === 'En Selección') return 'status-badge--warning';
     if (status === 'Cancelada') return 'status-badge--danger';
     return 'status-badge--neutral';

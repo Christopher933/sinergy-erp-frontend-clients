@@ -46,13 +46,13 @@
     <section class="wc-pace__card">
       <header>
         <h4>Dónde está cada pedido</h4>
-        <p>Del liberado al armado. El número es de toda la mesa.</p>
+        <p>Del día elegido. Pasa el cursor sobre el nombre para ver qué significa.</p>
       </header>
       <ol class="wc-funnel">
         @for (step of funnel(); track step.key) {
           <li>
             <div class="wc-funnel__label">
-              <span>{{ step.label }}</span>
+              <span [matTooltip]="step.tip" matTooltipClass="wc-status-tooltip" matTooltipPosition="above">{{ step.label }}</span>
               <strong>{{ step.value }}</strong>
             </div>
             <div class="wc-funnel__track">

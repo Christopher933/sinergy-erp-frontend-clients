@@ -9,14 +9,15 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { WAREHOUSE_CONTROL_PERMISSIONS } from '../../config/permissions.config';
 import {
   allTasksClosed,
+  deskOrderStatus,
+  DESK_ORDER_STATUS_LABEL,
+  DESK_ORDER_STATUS_TOOLTIP,
   jobCustomerName,
   isTaskClosed,
   taskLineOrderedQty,
   taskLinePickedQty,
   taskLineShortQty,
   taskProgress,
-  warehouseControlJobStatusLabel,
-  warehouseControlJobStatusTooltip,
   warehouseControlTaskStatusLabel,
   warehouseNameOf,
   WarehouseControlJob,
@@ -92,6 +93,12 @@ export class WarehouseControlDetailPanelComponent implements OnInit {
   );
 
   canAssign = computed(() => this.canManageDesk() && !this.hasPosition());
+  canClearPosition = computed(() => {
+    const job = this.job();
+    if (!this.canManageDesk() || !job || !this.hasPosition()) return false;
+    if (deskOrderStatus(job) !== 'selecting') return false;
+    return (job.tasks ?? []).every((task) => task.status === 'pending' || task.status === 'cancelled');
+  });
   canAssemble = computed(() => {
     if (!this.canManageDesk() || !this.allClosed()) return false;
     const status = this.job()?.status;
@@ -156,23 +163,26 @@ export class WarehouseControlDetailPanelComponent implements OnInit {
   }
 
   jobStatusLabel(): string {
-    return warehouseControlJobStatusLabel(this.job()?.status);
+    const job = this.job();
+    return job ? DESK_ORDER_STATUS_LABEL[deskOrderStatus(job)] : '—';
   }
 
   statusTooltip(): string {
-    return warehouseControlJobStatusTooltip(this.job()?.status);
+    const job = this.job();
+    return job ? DESK_ORDER_STATUS_TOOLTIP[deskOrderStatus(job)] : '';
   }
 
   statusPillClass(status?: string | null): string {
-    switch (status) {
-      case 'picking':
-        return 'dt-status-pill--warning';
-      case 'waiting_assembly':
-        return 'dt-status-pill--sky';
-      case 'assembling':
+    const job = this.job();
+    switch (job ? deskOrderStatus(job) : status) {
+      case 'peps':
         return 'dt-status-pill--info';
-      case 'assembled':
+      case 'selecting':
+        return 'dt-status-pill--warning';
+      case 'ready':
         return 'dt-status-pill--success';
+      case 'truck':
+        return 'dt-status-pill--sky';
       default:
         return 'dt-status-pill--neutral';
     }
@@ -251,6 +261,13 @@ export class WarehouseControlDetailPanelComponent implements OnInit {
 
   close(): void {
     this.dialogRef.close(this.changed);
+  }
+
+  clearPosition(): void {
+    this.run(
+      () => this.warehouseControlService.clearPosition(this.data.jobId),
+      'Volvió a Creada PEPS',
+    );
   }
 
   assignNextFree(): void {

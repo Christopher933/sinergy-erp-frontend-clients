@@ -8,10 +8,13 @@ import {
 
 export type SalesOrderStatus =
   | 'Creada'
+  | 'Creada PEPS'
   | 'En Selección'
   | 'Lista para entrega'
+  | 'Lista para envío'
   | 'Surtida'
   | 'En Camino'
+  | 'En camión'
   | 'Cancelada';
 export type SalesPaymentStatus = 'Pendiente' | 'Pagado';
 export type SalesOrderType = 'POS' | 'MANUAL';

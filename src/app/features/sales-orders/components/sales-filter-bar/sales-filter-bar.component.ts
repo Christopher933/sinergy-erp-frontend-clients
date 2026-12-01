@@ -81,9 +81,12 @@ export class SalesFilterBarComponent implements OnInit, OnChanges, OnDestroy {
 
   statusOptions: { label: string; value: string }[] = [
     { label: 'Creada', value: 'Creada' },
-    { label: 'En Selección', value: 'En Selección' },
+    { label: 'Creada PEPS', value: 'Creada PEPS' },
+    { label: 'En selección', value: 'En Selección' },
+    { label: 'Lista para envío', value: 'Lista para envío' },
     { label: 'Lista para entrega', value: 'Lista para entrega' },
     { label: 'Surtida', value: 'Surtida' },
+    { label: 'En camión', value: 'En camión' },
     { label: 'En Camino', value: 'En Camino' },
     { label: 'Cancelada', value: 'Cancelada' }
   ];

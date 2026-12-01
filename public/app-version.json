@@ -1,20 +1,14 @@
 {
-  "version": "0.0.227",
-  "buildId": "0.0.227-1796088933021",
-  "builtAt": "2026-12-01T01:35:33.021Z",
+  "version": "0.0.228",
+  "buildId": "0.0.228-1796102399063",
+  "builtAt": "2026-12-01T05:19:59.063Z",
   "channel": "full",
   "changes": [
     {
       "scope": "frontend",
-      "message": "En la tarjeta del viaje ya no sale el id; se ve cuántas entregas lleva y la ruta.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
-    },
-    {
-      "scope": "frontend",
-      "message": "Al mover una orden a la semana siguiente se elige el día en el calendario de esa semana.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "message": "En Mesa de Control la sucursal se elige sola, las tarimas ocupan el ancho y Seleccionadas abre la cola del día. La orden queda Creada, Creada PEPS, En selección, Lista para envío o En camión.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
     }
   ]
 }

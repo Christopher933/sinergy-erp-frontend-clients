@@ -51,6 +51,12 @@ export class WarehouseControlService {
       .pipe(map((raw) => this.normalizeJob(this.unwrapRecord(raw))));
   }
 
+  clearPosition(jobId: string): Observable<WarehouseControlJob> {
+    return this.http
+      .post<unknown>(`${this.baseUrl}/${jobId}/clear-position`, {})
+      .pipe(map((raw) => this.normalizeJob(this.unwrapRecord(raw))));
+  }
+
   assignPosition(jobId: string, payload?: AssignPositionPayload): Observable<WarehouseControlJob> {
     return this.http
       .post<unknown>(`${this.baseUrl}/${jobId}/assign-position`, payload ?? {})
