@@ -1,0 +1,433 @@
+// =============================================================================
+// Diálogos de contratos (registrar pago, editar cuota, abonos, documentos…)
+// Spec de modal: radio 14px, sombra suave, header 56px con cerrar fantasma de 32px,
+// cuerpo 16px 20px, etiquetas arriba, campos de 34px, 2 columnas (1 en celular),
+// 16px en celular (sin zoom de iOS), footer fijo y pantalla completa bajo 640px.
+//
+// Uso: `@use '../../styles/contract-dialog';` en el .scss del diálogo y marcado:
+//   <div class="cdlg">
+//     <header class="cdlg__head">
+//       <div class="cdlg__heading"><h2 class="cdlg__title">…</h2><p class="cdlg__sub">…</p></div>
+//       <button type="button" class="cdlg__close" aria-label="Cerrar">×</button>
+//     </header>
+//     <div class="cdlg__body">
+//       <div class="cdlg__summary">…</div>             (opcional: datos de la cuota)
+//       <div class="cdlg__grid">
+//         <div class="cdlg__field">…</div>
+//         <div class="cdlg__field cdlg__field--wide">…</div>
+//       </div>
+//     </div>
+//     <footer class="cdlg__foot">…botones…</footer>
+//   </div>
+// =============================================================================
+
+:host {
+  display: block;
+  --cdlg-border: #e5e7eb;
+  --cdlg-soft: #f1f5f9;
+  --cdlg-ink: #0f172a;
+  --cdlg-body: #334155;
+  --cdlg-muted: #64748b;
+  --cdlg-faint: #94a3b8;
+  --cdlg-accent: #2563eb;
+}
+
+// Superficie del MatDialog que contiene un .cdlg (radio y sombra del spec).
+::ng-deep .mat-mdc-dialog-surface:has(.cdlg) {
+  border-radius: 14px !important;
+  box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.35) !important;
+  overflow: hidden !important;
+}
+
+.cdlg {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 96vw);
+  // Si el diálogo se abre con `width` fijo (p. ej. 520px), se ajusta a ese ancho.
+  max-width: 100%;
+  max-height: 90dvh;
+  background: #fff;
+  color: var(--cdlg-body);
+
+  &--sm {
+    width: min(440px, 96vw);
+  }
+
+  &--lg {
+    width: min(720px, 96vw);
+  }
+}
+
+.cdlg__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-shrink: 0;
+  min-height: 56px;
+  padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--cdlg-border);
+}
+
+.cdlg__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+}
+
+.cdlg__title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--cdlg-ink);
+}
+
+.cdlg__sub {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--cdlg-muted);
+
+  strong {
+    color: var(--cdlg-ink);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.cdlg__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cdlg-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+
+  &:hover {
+    background: var(--cdlg-soft);
+    color: var(--cdlg-ink);
+  }
+}
+
+.cdlg__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+.cdlg__intro {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--cdlg-muted);
+}
+
+// Datos de solo lectura (monto, vencimiento, estado) en una franja suave.
+.cdlg__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.9rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--cdlg-border);
+  border-radius: 10px;
+  background: #f8fafc;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  span {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--cdlg-faint);
+  }
+
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--cdlg-ink);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.cdlg__note {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #eff6ff;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #1e40af;
+
+  &--warn {
+    border-color: #fde68a;
+    background: #fffbeb;
+    color: #92400e;
+  }
+}
+
+.cdlg__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 0.85rem;
+  align-items: start;
+}
+
+.cdlg__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+
+  &--wide {
+    grid-column: 1 / -1;
+  }
+
+  > label,
+  .cdlg__label {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #374151;
+  }
+}
+
+.cdlg__hint {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--cdlg-muted);
+
+  &--ok {
+    color: #047857;
+  }
+
+  &--info {
+    color: var(--cdlg-accent);
+  }
+
+  &--error {
+    color: #dc2626;
+  }
+}
+
+// Controles nativos dentro del diálogo.
+.cdlg input:not([type='checkbox']):not([type='radio']):not([type='file']):not(#x-none),
+.cdlg select:not(#x-none) {
+  width: 100%;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 0.7rem !important;
+  border: 1px solid var(--cdlg-border) !important;
+  border-radius: 8px !important;
+  background-color: #fff;
+  color: var(--cdlg-ink);
+  font-size: 0.84rem !important;
+  box-shadow: none;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.cdlg textarea:not(#x-none) {
+  width: 100%;
+  min-height: 76px;
+  height: auto !important;
+  padding: 0.5rem 0.7rem !important;
+  border: 1px solid var(--cdlg-border) !important;
+  border-radius: 8px !important;
+  background: #fff;
+  color: var(--cdlg-ink);
+  font-size: 0.84rem !important;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.cdlg input:focus:not(#x-none),
+.cdlg select:focus:not(#x-none),
+.cdlg textarea:focus:not(#x-none) {
+  outline: none;
+  border-color: #93c5fd !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+}
+
+.cdlg input:disabled:not(#x-none),
+.cdlg input[readonly]:not(#x-none) {
+  background: #f8fafc;
+  color: var(--cdlg-muted);
+}
+
+// app-input / app-select (componentes core) dentro del diálogo.
+:host ::ng-deep .cdlg app-input > div,
+:host ::ng-deep .cdlg app-select .container {
+  padding: 0 !important;
+}
+
+:host ::ng-deep .cdlg app-input label,
+:host ::ng-deep .cdlg app-select label {
+  margin-bottom: 0.3rem !important;
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  color: #374151 !important;
+}
+
+:host ::ng-deep .cdlg app-input input:not(#x-none),
+:host ::ng-deep .cdlg app-select select:not(#x-none) {
+  height: 34px !important;
+  min-height: 34px !important;
+  border-radius: 8px !important;
+  border-color: var(--cdlg-border) !important;
+  font-size: 0.84rem !important;
+}
+
+:host ::ng-deep .cdlg app-input textarea:not(#x-none) {
+  min-height: 76px !important;
+  border-radius: 8px !important;
+  border-color: var(--cdlg-border) !important;
+  font-size: 0.84rem !important;
+}
+
+.cdlg__foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  padding: 0.65rem 1.25rem;
+  border-top: 1px solid var(--cdlg-border);
+  background: #fff;
+}
+
+// Botones propios del diálogo (34px).
+.cdlg__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 34px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--cdlg-border);
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+
+  &:hover:not(:disabled) {
+    background: #f9fafb;
+  }
+
+  &--primary {
+    border-color: var(--cdlg-accent);
+    background: var(--cdlg-accent);
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      border-color: #1d4ed8;
+      background: #1d4ed8;
+    }
+  }
+
+  &--danger {
+    border-color: #fecaca;
+    color: #dc2626;
+
+    &:hover:not(:disabled) {
+      background: #fef2f2;
+    }
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+// app-button dentro del footer: misma altura que el resto.
+:host ::ng-deep .cdlg__foot app-button button {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 0.9rem !important;
+  border-radius: 8px !important;
+  font-size: 0.8rem !important;
+}
+
+// ---------- Celular: una columna, 16px y pantalla completa ----------
+@media (max-width: 639px) {
+  ::ng-deep .cdk-overlay-pane:has(.cdlg) {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+  }
+
+  ::ng-deep .mat-mdc-dialog-surface:has(.cdlg) {
+    border-radius: 0 !important;
+  }
+
+  .cdlg,
+  .cdlg--sm,
+  .cdlg--lg {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  .cdlg__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cdlg input:not([type='checkbox']):not([type='radio']):not([type='file']):not(#x-none),
+  .cdlg select:not(#x-none),
+  .cdlg textarea:not(#x-none),
+  :host ::ng-deep .cdlg app-input input:not(#x-none),
+  :host ::ng-deep .cdlg app-input textarea:not(#x-none),
+  :host ::ng-deep .cdlg app-select select:not(#x-none) {
+    font-size: 16px !important;
+  }
+
+  .cdlg__foot {
+    padding-bottom: calc(0.65rem + env(safe-area-inset-bottom));
+
+    > * {
+      flex: 1 1 0;
+    }
+  }
+
+  .cdlg__btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cdlg__close,
+  .cdlg__btn {
+    transition: none;
+  }
+}

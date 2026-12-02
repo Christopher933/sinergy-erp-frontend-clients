@@ -178,6 +178,8 @@ export class CreateTransferDialogComponent implements OnInit, OnDestroy {
     private toast: ToastService
   ) {
     this.preset = data ?? {};
+    // Especificación de modal de Transferencias (radio, sombra, pantalla completa en celular).
+    this.dialogRef.addPanelClass('trf-modal-panel');
   }
 
   ngOnInit(): void {

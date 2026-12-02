@@ -2,22 +2,16 @@
   <div class="pay-band" *ngIf="canGeneratePayments || payments().length > 0">
     <p class="pay-band__note">Cuotas de mantenimiento (HOA)</p>
     <div class="pay-band__actions">
-      <app-button
-        *ngIf="payments().length > 0"
-        text="Marcar vencidos"
-        custom_class="btn_secondary"
-        size="sm"
-        (clicked)="markOverdue()">
-      </app-button>
-      <app-button
+      <button *ngIf="payments().length > 0" type="button" class="lp-btn" (click)="markOverdue()">Marcar vencidos</button>
+      <button
         *ngIf="canGeneratePayments"
-        text="Generar cuotas HOA"
-        custom_class="btn_primary"
-        size="sm"
-        [icon]="Plus"
-        [loading]="generating()"
-        (clicked)="generatePayments()">
-      </app-button>
+        type="button"
+        class="lp-btn lp-btn--primary"
+        [disabled]="generating()"
+        (click)="generatePayments()">
+        <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+        {{ generating() ? 'Generando…' : 'Generar cuotas HOA' }}
+      </button>
     </div>
   </div>
 

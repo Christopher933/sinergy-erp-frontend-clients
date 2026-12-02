@@ -1,6 +1,263 @@
-.documents-section {
-  // Remove top border and padding since it's in a tab
-  margin-top: 0;
-  padding-top: 0;
-  border-top: none;
+// Documentos del contrato: tarjeta plana con lista densa (ícono de tipo, nombre,
+// fecha, tamaño, estado y acciones). En celular las acciones bajan de línea.
+:host {
+  display: block;
+}
+
+.cdoc {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.cdoc__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 12px 16px 8px;
+}
+
+.cdoc__title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+
+  h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 650;
+    color: #0f172a;
+  }
+}
+
+.cdoc__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.cdoc__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cdoc__row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 110px auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 52px;
+  padding: 0.5rem 16px;
+  border-top: 1px solid #f1f5f9;
+  transition: background 0.12s ease;
+
+  &:first-child {
+    border-top: 0;
+  }
+
+  &:hover {
+    background: #f8fafc;
+  }
+
+  &--skeleton {
+    grid-template-columns: 36px minmax(0, 1fr);
+
+    &:hover {
+      background: transparent;
+    }
+  }
+}
+
+.cdoc__kind {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+
+  &[data-kind='pdf'] { background: #fef2f2; color: #dc2626; }
+  &[data-kind='img'] { background: #ecfdf5; color: #047857; }
+  &[data-kind='xls'] { background: #f0fdf4; color: #15803d; }
+}
+
+.cdoc__main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.cdoc__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: #0f172a;
+}
+
+.cdoc__meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.cdoc__notes {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.cdoc__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.15rem;
+}
+
+.cdoc__act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+
+  &:hover {
+    background: #eff6ff;
+    color: #2563eb;
+  }
+
+  &--ok:hover {
+    background: #ecfdf5;
+    color: #047857;
+  }
+
+  &--bad:hover {
+    background: #fef2f2;
+    color: #dc2626;
+  }
+}
+
+.cdoc__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 2rem 1.25rem 2.25rem;
+  text-align: center;
+}
+
+.cdoc__empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 0.25rem;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.cdoc__empty-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: #0f172a;
+}
+
+.cdoc__empty-sub {
+  max-width: 360px;
+  margin: 0 0 0.5rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #64748b;
+}
+
+.cdoc__skel {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #f1f5f9 0%, #e2e8f0 50%, #f1f5f9 100%);
+  background-size: 200% 100%;
+  animation: cdoc-pulse 1.2s ease-in-out infinite;
+
+  &--icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+  }
+
+  &--line {
+    width: 60%;
+    height: 12px;
+  }
+}
+
+@keyframes cdoc-pulse {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+@media (max-width: 1023px) {
+  .cdoc__act {
+    width: 34px;
+    height: 34px;
+  }
+
+  .cdoc__add {
+    height: 34px;
+  }
+}
+
+@media (max-width: 639px) {
+  .cdoc__row:not(.cdoc__row--skeleton) {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'kind main status'
+      'kind actions actions';
+    row-gap: 0.25rem;
+  }
+
+  .cdoc__kind { grid-area: kind; align-self: start; }
+  .cdoc__main { grid-area: main; }
+  .cdoc__status { grid-area: status; }
+  .cdoc__actions { grid-area: actions; justify-content: flex-start; margin-left: -0.4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cdoc__skel {
+    animation: none;
+  }
+
+  .cdoc__row,
+  .cdoc__act {
+    transition: none;
+  }
 }

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { ToastService } from '../../../../core/services/toast.service';
 import { formatApiDateTime } from '../../../../core/utils/api-datetime.util';
+import { formatBatchQty, formatBatchShortDateTime, toBatchNumber } from '../../utils/batch-detail-format.util';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import {
   InventoryBatchMovement,
@@ -133,6 +134,20 @@ export class InventoryBatchMovementsTabComponent implements OnChanges {
 
   formatOccurredAt(value?: string | null): string {
     return formatApiDateTime(value);
+  }
+
+  /** Fecha `MMM d yy · h:mm am` para la lista (la completa queda en el tooltip). */
+  shortOccurredAt(value?: string | null): string {
+    return formatBatchShortDateTime(value);
+  }
+
+  /** Cantidad con signo y separador de miles es-MX (formatQuantity conserva el texto crudo). */
+  displayQuantity(item: InventoryBatchMovement): string {
+    const raw = this.formatQuantity(item);
+    if (!raw) return '';
+    const sign = raw.startsWith('+') ? '+' : raw.startsWith('−') ? '−' : '';
+    const parsed = toBatchNumber(raw.replace(/^[+−-]/, ''));
+    return parsed === null ? raw : `${sign}${formatBatchQty(parsed)}`;
   }
 
   metaLinks(item: InventoryBatchMovement): Array<{ kind: BatchMovementReferenceKind; id: string; label: string }> {

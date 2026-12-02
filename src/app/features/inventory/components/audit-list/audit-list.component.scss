@@ -1,46 +1,339 @@
-@use '../transfer-list/transfer-list.component.scss';
-
-.filters-panel__grid {
-  grid-template-columns: 1fr 1fr;
+// Auditorías sobre la estructura base (src/app/core/docs/UI_LIST_PAGE_STANDARD.md).
+// Header, stats, filtros, chips y celdas usan las clases globales de _list-page.scss;
+// aquí solo va lo propio: regreso, controles nativos 28/34px, avance y tarjetas.
+:host {
+  display: block;
+  min-width: 0;
 }
 
-.status-badge {
+a.lp-btn {
+  text-decoration: none;
+}
+
+// ---------- Regreso a Inventario (botón fantasma de ícono, antes del título) ----------
+.aud-back {
+  order: -1;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 26px;
+  height: 26px;
+  margin-right: -0.55rem;
+  border-radius: 6px;
+  color: #64748b;
+  text-decoration: none;
+  transition: background-color 0.12s ease, color 0.12s ease;
+
+  &:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+
+  // El tooltip global sale a la derecha del botón (no se corta en el borde izquierdo).
+  &[data-tip]::after {
+    right: auto;
+    left: 0;
+  }
+}
+
+// ---------- Controles nativos ----------
+// `:not(#aud-none)` + !important le gana a la regla global de `select` (40px) de styles.scss.
+.aud-control:not(#aud-none) {
+  height: 28px !important;
+  min-height: 28px !important;
+  margin: 0;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border: 1px solid #d1d5db !important;
+  border-radius: 6px !important;
+  background-color: #fff !important;
+  color: #1f2937;
+  font-size: 0.75rem !important;
+  line-height: 26px !important;
+  box-shadow: none !important;
+
+  &:focus {
+    border-color: #6366f1 !important;
+    outline: 2px solid rgba(99, 102, 241, 0.18);
+    outline-offset: 0;
+  }
+
+  // Deshabilitado: blanco con borde punteado (se lee como "aún no aplica").
+  &:disabled {
+    border-style: dashed !important;
+    border-color: #cbd5e1 !important;
+    background-color: #fff !important;
+    color: #64748b;
+    opacity: 1;
+    cursor: not-allowed;
+  }
+}
+
+.aud-select:not(#aud-none) {
+  width: 170px;
+  max-width: 100%;
+  padding-left: 0.55rem !important;
+  padding-right: 1.75rem !important;
+  text-overflow: ellipsis;
+}
+
+.aud-select--fiscal:not(#aud-none) {
+  width: 230px;
+}
+
+.aud-date:not(#aud-none) {
+  width: 128px;
+  padding-left: 0.45rem !important;
+  padding-right: 0.3rem !important;
+}
+
+.aud-dates {
   display: inline-flex;
   align-items: center;
-  height: 1.35rem;
-  padding: 0 0.5rem;
+  gap: 0.3rem;
+}
+
+.aud-dates__sep {
+  color: #94a3b8;
+  font-size: 0.75rem;
+}
+
+.aud-search {
+  position: relative;
+  width: 220px;
+  max-width: 100%;
+}
+
+.aud-search__icon {
+  position: absolute;
+  top: 50%;
+  left: 0.5rem;
+  color: #94a3b8;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.aud-search__input:not(#aud-none) {
+  width: 100%;
+  padding-left: 1.7rem !important;
+  padding-right: 1.7rem !important;
+}
+
+.aud-search__clear {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
   border-radius: 999px;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  white-space: nowrap;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  transform: translateY(-50%);
 
-  &[data-status='draft'] {
+  &:hover {
     background: #f1f5f9;
-    color: #475569;
-  }
-
-  &[data-status='submitted'] {
-    background: #fef3c7;
-    color: #b45309;
-  }
-
-  &[data-status='posted'] {
-    background: #dcfce7;
-    color: #15803d;
-  }
-
-  &[data-status='cancelled'] {
-    background: #fee2e2;
-    color: #b91c1c;
+    color: #0f172a;
   }
 }
 
-.variance-neg {
-  color: #b91c1c;
-  font-weight: 700;
+// ---------- Tabla ----------
+.aud-cell__ink {
+  color: #334155;
+  font-weight: 600;
 }
 
-.variance-pos {
-  color: #15803d;
+.aud-cell__block {
+  display: block;
+}
+
+.aud-cell__go {
+  width: 32px;
+  text-align: right;
+}
+
+// Avance: barra fina + "contados / total".
+.aud-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  color: #334155;
+}
+
+.aud-progress__bar {
+  position: relative;
+  width: 38px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e2e8f0;
+
+  > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: inherit;
+    background: #6366f1;
+  }
+}
+
+// Diferencia neta: sobrante verde, faltante rojo, cero gris.
+.aud-var {
+  font-size: 0.8rem;
   font-weight: 700;
+
+  &[data-tone='pos'] { color: #047857; }
+  &[data-tone='neg'] { color: #e11d48; }
+  &[data-tone='zero'] { color: #94a3b8; font-weight: 600; }
+}
+
+// ---------- Tarjetas (< 1280px) ----------
+.aud-feed__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.aud-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+
+  &:active {
+    background: #f8fafc;
+  }
+
+  &--skeleton {
+    height: 96px;
+    cursor: default;
+    background: linear-gradient(90deg, #f8fafc 0%, #eef2f7 50%, #f8fafc 100%);
+    background-size: 200% 100%;
+    animation: aud-pulse 1.2s ease-in-out infinite;
+  }
+}
+
+.aud-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.aud-card__folio {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.aud-card__wh {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.aud-card__foot {
+  margin-top: 0.2rem;
+}
+
+.aud-card__stats {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.aud-feed__pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+@keyframes aud-pulse {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+// ---------- Responsive ----------
+// Laptops: "Transferencias" queda solo con ícono (tooltip con aria-label).
+@media (max-width: 1440px) {
+  .aud-btn-label {
+    display: none;
+  }
+}
+
+// Táctil: controles de 34px, búsqueda y selects flexibles.
+@media (max-width: 1023px) {
+  .aud-control:not(#aud-none) {
+    height: 34px !important;
+    min-height: 34px !important;
+    line-height: 32px !important;
+    border-radius: 8px !important;
+  }
+
+  .aud-search {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  .aud-select:not(#aud-none),
+  .aud-select--fiscal:not(#aud-none) {
+    flex: 1 1 160px;
+    width: auto;
+    min-width: 0;
+  }
+
+  .aud-dates {
+    flex: 1 1 260px;
+  }
+
+  .aud-date:not(#aud-none) {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .aud-search,
+  .aud-select:not(#aud-none),
+  .aud-select--fiscal:not(#aud-none),
+  .aud-dates {
+    flex-basis: 100%;
+  }
+
+  // iOS hace zoom al enfocar con texto < 16px.
+  .aud-control:not(#aud-none) {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aud-back,
+  .aud-card {
+    transition: none;
+  }
+
+  .aud-card--skeleton {
+    animation: none;
+  }
 }

@@ -5,13 +5,14 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { MatDialog } from '@angular/material/dialog';
-import { LucideAngularModule, ArrowRightLeft, ClipboardCheck, ChartColumn, X } from 'lucide-angular';
+import { LucideAngularModule, AlertTriangle, ArrowRightLeft, ClipboardCheck, ChartColumn, Download, Search, X } from 'lucide-angular';
 import { InventoryService } from '../../services/inventory.service';
 import { InventoryListState } from '../../services/inventory-list-state.service';
 import { InventoryLocationFiscal } from '../../models/inventory-location.model';
 import { InventoryStats } from '../../models/inventory-stats.model';
 import { InventoryStatsCardsComponent } from '../inventory-stats-cards/inventory-stats-cards.component';
 import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
+import { FilterChip, FilterChipsComponent, PageHeaderComponent } from '../../../../core/components/list-page';
 import {
   InventoryExportDialogComponent,
   InventoryExportDialogResult,
@@ -38,6 +39,8 @@ import {
     RouterOutlet,
     LucideAngularModule,
     FilterClearButtonComponent,
+    FilterChipsComponent,
+    PageHeaderComponent,
     InventoryStatsCardsComponent,
   ],
   providers: [InventoryListState],
@@ -62,6 +65,9 @@ export class InventoryBatchListComponent implements OnInit {
   readonly ClipboardCheck = ClipboardCheck;
   readonly ChartColumn = ChartColumn;
   readonly X = X;
+  readonly AlertTriangle = AlertTriangle;
+  readonly Download = Download;
+  readonly Search = Search;
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -79,6 +85,22 @@ export class InventoryBatchListComponent implements OnInit {
   warehouseOptions = computed(() =>
     this.branchOptions().find((branch) => branch.id === this.state.selectedBranchId())?.warehouses ?? []
   );
+
+  /** Avisos del header: datos incompletos que afectan costo y margen. */
+  readonly batchesWithoutCost = computed(() => (this.statsReadyForWarnings() ? this.stats()!.batches_without_cost : 0));
+  readonly productsWithoutPrice = computed(() => (this.statsReadyForWarnings() ? this.stats()!.products_without_price : 0));
+
+  /** Chips de filtros activos. La razón social no va: siempre trae una por defecto. */
+  readonly activeChips = computed<FilterChip[]>(() => {
+    const chips: FilterChip[] = [];
+    const term = this.state.searchTerm().trim();
+    if (term) chips.push({ key: 'search', label: `"${term}"` });
+    const branch = this.branchOptions().find((b) => b.id === this.state.selectedBranchId());
+    if (branch) chips.push({ key: 'branch', label: `Sucursal: ${branch.name}` });
+    const warehouse = this.warehouseOptions().find((w) => w.id === this.state.selectedWarehouseId());
+    if (warehouse) chips.push({ key: 'warehouse', label: `Almacén: ${warehouse.name}` });
+    return chips;
+  });
 
   constructor() {
     this.router.events
@@ -179,6 +201,29 @@ export class InventoryBatchListComponent implements OnInit {
     this.state.selectedWarehouseId.set('');
     this.writeFilters();
     this.reloadLocationScope();
+  }
+
+  removeChip(key: string): void {
+    if (key === 'search') this.clearSearch();
+    else if (key === 'branch') this.onBranchChange('');
+    else if (key === 'warehouse') this.onWarehouseChange('');
+  }
+
+  quantityWithoutCostTip(): string {
+    return `${this.formatQty(this.stats()?.quantity_without_cost)} u sin costo de OC`;
+  }
+
+  quantityWithoutPriceTip(): string {
+    return `${this.formatQty(this.stats()?.quantity_without_price)} u sin lista de precios`;
+  }
+
+  private statsReadyForWarnings(): boolean {
+    return !this.statsLoading() && !this.statsFailed() && !!this.stats();
+  }
+
+  private formatQty(value: string | number | undefined | null): string {
+    const n = typeof value === 'string' ? parseFloat(value) : (value ?? 0);
+    return new Intl.NumberFormat('es-MX', { maximumFractionDigits: 3 }).format(Number.isFinite(n) ? n : 0);
   }
 
   fiscalOptionLabel(fiscal: InventoryLocationFiscal): string {

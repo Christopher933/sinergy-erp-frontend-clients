@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Inject, Input, OnInit, Optional, Output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { PaymentReceiptTemplate, PaymentService } from '../../services/payment.service';
@@ -8,11 +9,12 @@ import { PaymentReceiptTemplate, PaymentService } from '../../services/payment.s
 @Component({
   selector: 'app-receipt-branding',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule],
   templateUrl: './receipt-branding.component.html',
   styleUrl: './receipt-branding.component.scss',
 })
 export class ReceiptBrandingComponent implements OnInit {
+  readonly X = X;
   @Input() contractId = '';
   @Input() embedded = false;
   @Output() saved = new EventEmitter<void>();

@@ -18,7 +18,7 @@
         </button>
       }
     </div>
-    <button type="button" class="btn-refresh" (click)="refresh()" [disabled]="loading()">
+    <button type="button" class="lp-btn" (click)="refresh()" [disabled]="loading()">
       <i class="fi fi-rr-refresh" [class.animate-spin]="loading()"></i>
       Actualizar
     </button>
@@ -27,10 +27,7 @@
   @if (loading() && items().length === 0) {
     <app-spinner></app-spinner>
   } @else if (displayedItems().length === 0) {
-    <div class="empty-state">
-      <i class="fi fi-rr-time-past"></i>
-      <p>Sin movimientos.</p>
-    </div>
+    <p class="empty-state">Sin movimientos.</p>
   } @else {
     <ol class="timeline">
       @for (item of displayedItems(); track item.id) {
@@ -42,20 +39,23 @@
               <p class="timeline__title">
                 <span>{{ movementTitle(item) }}</span>
                 <span class="timeline__sep" aria-hidden="true">·</span>
-                <span>{{ actorName(item) }}</span>
+                <span class="timeline__muted">{{ actorName(item) }}</span>
                 @if (authorizedBy(item); as authorized) {
                   <span class="timeline__sep" aria-hidden="true">·</span>
-                  <span>autorizó {{ authorized }}</span>
+                  <span class="timeline__muted">autorizó {{ authorized }}</span>
                 }
-                <span class="timeline__sep" aria-hidden="true">·</span>
-                <time [attr.datetime]="item.occurred_at">{{ formatOccurredAt(item.occurred_at) }}</time>
               </p>
-              @if (formatQuantity(item)) {
-                <span [class]="quantityClass(item)">{{ formatQuantity(item) }}</span>
+              <time class="timeline__time" [attr.datetime]="item.occurred_at" [title]="formatOccurredAt(item.occurred_at)">
+                {{ shortOccurredAt(item.occurred_at) }}
+              </time>
+              @if (displayQuantity(item)) {
+                <span [class]="quantityClass(item)">{{ displayQuantity(item) }}</span>
               }
             </div>
 
-            <p class="timeline__description">{{ movementText(item) }}</p>
+            @if (movementText(item) !== movementTitle(item)) {
+              <p class="timeline__description">{{ movementText(item) }}</p>
+            }
 
             @if (hasChanges(item)) {
               <ul class="changes">

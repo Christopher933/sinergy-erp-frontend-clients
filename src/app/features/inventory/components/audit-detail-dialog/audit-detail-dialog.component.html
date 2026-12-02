@@ -1,221 +1,352 @@
-<div class="audit-detail">
-  <div class="audit-detail__header">
-    <div class="audit-detail__heading">
-      <div class="audit-detail__icon">
-        <lucide-icon [img]="ClipboardCheck" [size]="18"></lucide-icon>
-      </div>
-      <div>
-        <h2>{{ audit()?.folio || 'Auditoría' }}</h2>
-        @if (audit(); as a) {
-          <span class="status-badge" [attr.data-status]="a.status">{{ statusLabel(a.status) }}</span>
-        }
-      </div>
+<div class="aud-modal">
+  <header class="aud-modal__head">
+    <div class="aud-modal__heading">
+      <h2 class="aud-modal__title">{{ audit()?.folio || 'Auditoría' }}</h2>
+      @if (audit(); as a) {
+        <span class="aud-status" [attr.data-status]="a.status">{{ statusLabel(a.status) }}</span>
+        <span class="aud-modal__sub head-scope">{{ productLabel(a) }}</span>
+      }
     </div>
-    <button type="button" class="icon-btn" (click)="close()" aria-label="Cerrar">
+    <button type="button" class="aud-modal__close" (click)="close()" aria-label="Cerrar">
       <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
-  </div>
+  </header>
 
   @if (loading()) {
-    <div class="audit-detail__loading">
+    <div class="aud-modal__loading">
       <app-spinner></app-spinner>
     </div>
   } @else if (audit(); as a) {
-    <div class="audit-detail__body">
-      <div class="meta-grid">
-        <div class="meta-card">
-          <span class="meta-card__label">Almacén</span>
+    <div class="aud-modal__body">
+      <!-- Ubicación y trazabilidad -->
+      <section class="info">
+        <div class="info__where">
+          <span class="info__label">Almacén</span>
           @if (warehouseLocation(); as loc) {
             <app-transfer-location-path [location]="loc" [showRfc]="true" variant="detail"></app-transfer-location-path>
           }
         </div>
-        <div class="meta-card">
-          <span class="meta-card__label">Alcance</span>
-          <strong>{{ productLabel(a) }}</strong>
-          <span class="progress-text">
-            {{ a.totals?.counted_lines ?? 0 }} / {{ a.totals?.total_lines ?? a.lines?.length ?? 0 }} lotes
+        <dl class="trace">
+          <div>
+            <dt>Creada</dt>
+            <dd>{{ userName(a.created_by_user) }}<span>{{ formatDate(a.created_at) }}</span></dd>
+          </div>
+          @if (a.submitted_at || a.submitted_by_user) {
+            <div>
+              <dt>Enviada</dt>
+              <dd>{{ userName(a.submitted_by_user) }}<span>{{ formatDate(a.submitted_at) }}</span></dd>
+            </div>
+          }
+          @if (a.authorized_at || a.authorized_by_user) {
+            <div>
+              <dt>Autorizada</dt>
+              <dd>{{ userName(a.authorized_by_user) }}<span>{{ formatDate(a.authorized_at) }}</span></dd>
+            </div>
+          }
+          @if (a.rejected_by_user) {
+            <div>
+              <dt>Rechazada</dt>
+              <dd>{{ userName(a.rejected_by_user) }}<span>{{ formatDate(a.rejected_at) }}</span></dd>
+            </div>
+          }
+          @if (a.cancelled_by_user) {
+            <div>
+              <dt>Cancelada</dt>
+              <dd>{{ userName(a.cancelled_by_user) }}<span>{{ formatDate(a.cancelled_at) }}</span></dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      @if (a.notes || a.reject_reason || a.cancel_reason) {
+        <div class="notes">
+          @if (a.reject_reason) {
+            <p class="notes__item notes__item--warn"><strong>Motivo de rechazo:</strong> {{ a.reject_reason }}</p>
+          }
+          @if (a.cancel_reason) {
+            <p class="notes__item"><strong>Motivo de cancelación:</strong> {{ a.cancel_reason }}</p>
+          }
+          @if (a.notes) {
+            <p class="notes__item"><strong>Notas:</strong> {{ a.notes }}</p>
+          }
+        </div>
+      }
+
+      <!-- Resumen: contado, diferencias y avance -->
+      <div class="summary">
+        <div class="summary__cell">
+          <span class="summary__label">Contado</span>
+          <strong class="summary__value">
+            {{ liveTotals().counted === null ? '—' : (liveTotals().counted | removeTrailingZeros) }}
+          </strong>
+          <span class="summary__meta">de {{ liveTotals().system | removeTrailingZeros }} en sistema</span>
+        </div>
+        <div class="summary__cell" [attr.data-tone]="liveTotals().variance === null ? 'none' : liveTotals().variance === 0 ? 'zero' : (liveTotals().variance ?? 0) > 0 ? 'pos' : 'neg'">
+          <span class="summary__label">Diferencia neta</span>
+          <strong class="summary__value summary__value--var">
+            @if (liveTotals().variance === null) {
+              —
+            } @else {
+              {{ (liveTotals().variance ?? 0) > 0 ? '+' : '' }}{{ liveTotals().variance | removeTrailingZeros }}
+            }
+          </strong>
+          <span class="summary__meta">contado − sistema</span>
+        </div>
+        <div class="summary__cell" [attr.data-tone]="liveTotals().withVariance > 0 ? 'warn' : 'none'">
+          <span class="summary__label">Con diferencia</span>
+          <strong class="summary__value">{{ liveTotals().withVariance }}</strong>
+          <span class="summary__meta">de {{ liveTotals().totalLines }} lotes</span>
+        </div>
+        <div class="summary__cell">
+          <span class="summary__label">Avance</span>
+          <strong class="summary__value">{{ liveTotals().countedLines }} / {{ liveTotals().totalLines }}</strong>
+          <span class="summary__meta">
             @if (pendingCount() > 0 && canEditLines) {
-              · {{ pendingCount() }} pendientes
+              {{ pendingCount() }} pendientes
+            } @else {
+              lotes contados
             }
           </span>
         </div>
       </div>
 
-      <div class="trace-grid">
-        <div><span>Creada</span><strong>{{ userName(a.created_by_user) }}</strong><em>{{ formatDate(a.created_at) }}</em></div>
-        <div><span>Enviada</span><strong>{{ userName(a.submitted_by_user) }}</strong><em>{{ formatDate(a.submitted_at) }}</em></div>
-        <div><span>Autorizada</span><strong>{{ userName(a.authorized_by_user) }}</strong><em>{{ formatDate(a.authorized_at) }}</em></div>
-        @if (a.rejected_by_user) {
-          <div><span>Rechazada</span><strong>{{ userName(a.rejected_by_user) }}</strong><em>{{ formatDate(a.rejected_at) }}</em></div>
-        }
-        @if (a.cancelled_by_user) {
-          <div><span>Cancelada</span><strong>{{ userName(a.cancelled_by_user) }}</strong><em>{{ formatDate(a.cancelled_at) }}</em></div>
-        }
-      </div>
-
-      <div class="kpi-row">
-        <div class="kpi-card">
-          <span class="kpi-card__label">Sistema</span>
-          <strong class="kpi-card__value">{{ liveTotals().system | removeTrailingZeros }}</strong>
+      <!-- Herramientas de la tabla -->
+      <div class="toolbar">
+        <div class="toolbar__search">
+          <lucide-icon [img]="Search" [size]="14" class="toolbar__icon"></lucide-icon>
+          <input
+            type="text"
+            class="aud-input toolbar__input"
+            placeholder="Filtrar lote o producto…"
+            aria-label="Filtrar lote o producto"
+            [ngModel]="lineFilter()"
+            (ngModelChange)="lineFilter.set($event)" />
         </div>
-        <div class="kpi-card">
-          <span class="kpi-card__label">Contado</span>
-          <strong class="kpi-card__value">
-            {{ liveTotals().counted === null ? '—' : (liveTotals().counted | removeTrailingZeros) }}
-          </strong>
-        </div>
-        <div
-          class="kpi-card"
-          [class.kpi-card--neg]="liveTotals().variance !== null && liveTotals().variance < 0"
-          [class.kpi-card--pos]="liveTotals().variance !== null && liveTotals().variance > 0">
-          <span class="kpi-card__label">Varianza</span>
-          <strong class="kpi-card__value">
-            @if (liveTotals().variance === null) {
-              —
-            } @else {
-              {{ liveTotals().variance > 0 ? '+' : '' }}{{ liveTotals().variance | removeTrailingZeros }}
-            }
-          </strong>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-card__label">Con diferencia</span>
-          <strong class="kpi-card__value">{{ liveTotals().withVariance }}</strong>
-          <span class="kpi-card__hint">de {{ liveTotals().totalLines }} lotes</span>
-        </div>
-      </div>
-
-      <div class="table-toolbar">
-        <input
-          type="text"
-          class="filter-input"
-          placeholder="Filtrar lote o producto..."
-          [ngModel]="lineFilter()"
-          (ngModelChange)="lineFilter.set($event)"
-        />
         @if (a.status === 'submitted' || a.status === 'posted') {
-          <label class="check-row">
+          <label class="aud-check">
             <input type="checkbox" [ngModel]="onlyVariance()" (ngModelChange)="onlyVariance.set($event)" />
             Solo diferencias
           </label>
         }
         @if (canEditLines) {
-          <button type="button" class="btn-secondary" (click)="addLine()">
+          <button type="button" class="aud-btn aud-btn--sm toolbar__add" (click)="addLine()">
             <lucide-icon [img]="Plus" [size]="14"></lucide-icon>
             Agregar lote
           </button>
         }
       </div>
 
-      <div class="lines-wrap">
-        <table class="lines-table">
-          <thead>
-            <tr>
-              <th>Lote</th>
-              <th>Producto</th>
-              <th class="text-right">Sistema</th>
-              <th class="text-right">Contado</th>
-              <th class="text-right">Dif.</th>
-              <th>Motivo</th>
-              @if (a.status === 'posted') {
-                <th>Antes / después</th>
+      @if (!isPhone()) {
+        <div class="aud-table-wrap lines">
+          <table class="aud-table lines-table">
+            <thead>
+              <tr>
+                <th>Lote</th>
+                <th>Producto</th>
+                <th class="num">Sistema</th>
+                <th class="num">Contado</th>
+                <th class="num">Dif.</th>
+                <th>Motivo</th>
+                @if (a.status === 'posted') {
+                  <th class="num">Antes → después</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of displayedLines(); track line.id) {
+                <tr
+                  [class.has-variance]="needsReason(line)"
+                  [class.is-focus]="data.focusBatchId === line.inventory_batch_id">
+                  <td class="cell-lot">
+                    @if (line.inventory_batch_id) {
+                      <button type="button" class="aud-link lot-link" (click)="openBatch(line.inventory_batch_id)">
+                        {{ line.batch_number }}
+                      </button>
+                    } @else {
+                      {{ line.batch_number }}
+                    }
+                  </td>
+                  <td class="cell-product">
+                    <span class="cell-main">{{ line.product_name || '—' }}</span>
+                    <span class="cell-sub">
+                      {{ line.product_sku }}
+                      @if (line.uom_name) { · {{ line.uom_name }} }
+                      @if (line.measure_label) { · {{ line.measure_label }} }
+                    </span>
+                  </td>
+                  <td class="num">{{ line.system_quantity | removeTrailingZeros }}</td>
+                  <td class="num cell-counted">
+                    @if (canEditLines) {
+                      <input
+                        type="text"
+                        inputmode="decimal"
+                        class="aud-input qty-input"
+                        [attr.aria-label]="'Contado del lote ' + line.batch_number"
+                        [ngModel]="draftOf(line).countedInput"
+                        (ngModelChange)="updateCounted(line, $event)"
+                        (blur)="normalizeCounted(line)"
+                        placeholder="—" />
+                    } @else {
+                      {{ draftOf(line).countedInput === '' ? '—' : (draftOf(line).countedInput | removeTrailingZeros) }}
+                    }
+                  </td>
+                  <td class="num var" [attr.data-tone]="varianceTone(line)">
+                    @if (varianceOf(line) === null) {
+                      —
+                    } @else {
+                      {{ (varianceOf(line) ?? 0) > 0 ? '+' : '' }}{{ varianceOf(line) | removeTrailingZeros }}
+                    }
+                  </td>
+                  <td class="cell-reason">
+                    @if (canEditLines) {
+                      <input
+                        type="text"
+                        class="aud-input reason-input"
+                        [class.is-required]="needsReason(line) && !draftOf(line).reason.trim()"
+                        [attr.aria-label]="'Motivo del lote ' + line.batch_number"
+                        [ngModel]="draftOf(line).reason"
+                        (ngModelChange)="updateReason(line, $event)"
+                        [placeholder]="needsReason(line) ? 'Motivo obligatorio' : 'Opcional'" />
+                    } @else {
+                      <span [class.muted]="!line.reason">{{ line.reason || '—' }}</span>
+                      @if (line.counted_by_user) {
+                        <span class="cell-sub">{{ userName(line.counted_by_user) }} · {{ formatDate(line.counted_at) }}</span>
+                      }
+                    }
+                    @if (line.stock_moved_during_count) {
+                      <span class="moved-chip">Stock se movió durante el conteo</span>
+                    }
+                  </td>
+                  @if (a.status === 'posted') {
+                    <td class="num cell-sub">
+                      {{ line.quantity_before_post | removeTrailingZeros }} → {{ line.quantity_after_post | removeTrailingZeros }}
+                    </td>
+                  }
+                </tr>
               }
-            </tr>
-          </thead>
-          <tbody>
-            @for (line of displayedLines(); track line.id) {
-              <tr
-                [class.has-variance]="needsReason(line)"
-                [class.is-focus]="data.focusBatchId === line.inventory_batch_id">
-                <td>
+            </tbody>
+          </table>
+          @if (displayedLines().length === 0) {
+            <p class="aud-empty">Sin líneas para mostrar</p>
+          }
+        </div>
+      } @else {
+        <!-- Celular: una tarjeta por lote -->
+        <div class="line-cards">
+          @for (line of displayedLines(); track line.id) {
+            <article
+              class="line-card"
+              [class.has-variance]="needsReason(line)"
+              [class.is-focus]="data.focusBatchId === line.inventory_batch_id">
+              <div class="line-card__top">
+                <div class="line-card__id">
                   @if (line.inventory_batch_id) {
-                    <button type="button" class="folio-link" (click)="openBatch(line.inventory_batch_id)">
+                    <button type="button" class="aud-link lot-link" (click)="openBatch(line.inventory_batch_id)">
                       {{ line.batch_number }}
                     </button>
                   } @else {
-                    {{ line.batch_number }}
+                    <span class="cell-main">{{ line.batch_number }}</span>
                   }
-                </td>
-                <td>
-                  <div class="product-cell">{{ line.product_name || '—' }}</div>
-                  <div class="sku">
+                  <span class="cell-ink">{{ line.product_name || '—' }}</span>
+                  <span class="cell-sub">
                     {{ line.product_sku }}
                     @if (line.uom_name) { · {{ line.uom_name }} }
                     @if (line.measure_label) { · {{ line.measure_label }} }
-                  </div>
-                </td>
-                <td class="text-right">{{ line.system_quantity | removeTrailingZeros }}</td>
-                <td class="text-right counted-cell">
+                  </span>
+                </div>
+              </div>
+              <div class="line-card__nums">
+                <div>
+                  <span class="line-card__label">Sistema</span>
+                  <span class="line-card__num">{{ line.system_quantity | removeTrailingZeros }}</span>
+                </div>
+                <div>
+                  <span class="line-card__label">Contado</span>
                   @if (canEditLines) {
                     <input
                       type="text"
                       inputmode="decimal"
+                      class="aud-input qty-input"
+                      [attr.aria-label]="'Contado del lote ' + line.batch_number"
                       [ngModel]="draftOf(line).countedInput"
                       (ngModelChange)="updateCounted(line, $event)"
                       (blur)="normalizeCounted(line)"
-                      placeholder="—"
-                    />
+                      placeholder="—" />
                   } @else {
-                    {{ draftOf(line).countedInput === '' ? '—' : (draftOf(line).countedInput | removeTrailingZeros) }}
+                    <span class="line-card__num">
+                      {{ draftOf(line).countedInput === '' ? '—' : (draftOf(line).countedInput | removeTrailingZeros) }}
+                    </span>
                   }
-                </td>
-                <td class="text-right" [class]="varianceClass(line)">
-                  @if (varianceOf(line) === null) {
-                    —
-                  } @else {
-                    {{ varianceOf(line) | removeTrailingZeros }}
-                  }
-                </td>
-                <td>
-                  @if (canEditLines) {
-                    <input
-                      type="text"
-                      class="reason-input"
-                      [class.required]="needsReason(line) && !draftOf(line).reason.trim()"
-                      [ngModel]="draftOf(line).reason"
-                      (ngModelChange)="updateReason(line, $event)"
-                      [placeholder]="needsReason(line) ? 'Motivo obligatorio' : 'Opcional'"
-                    />
-                  } @else {
-                    {{ line.reason || '—' }}
-                    @if (line.counted_by_user) {
-                      <div class="sku">{{ userName(line.counted_by_user) }} · {{ formatDate(line.counted_at) }}</div>
+                </div>
+                <div>
+                  <span class="line-card__label">Dif.</span>
+                  <span class="line-card__num var" [attr.data-tone]="varianceTone(line)">
+                    @if (varianceOf(line) === null) {
+                      —
+                    } @else {
+                      {{ (varianceOf(line) ?? 0) > 0 ? '+' : '' }}{{ varianceOf(line) | removeTrailingZeros }}
                     }
+                  </span>
+                </div>
+              </div>
+              @if (canEditLines) {
+                <input
+                  type="text"
+                  class="aud-input reason-input"
+                  [class.is-required]="needsReason(line) && !draftOf(line).reason.trim()"
+                  [attr.aria-label]="'Motivo del lote ' + line.batch_number"
+                  [ngModel]="draftOf(line).reason"
+                  (ngModelChange)="updateReason(line, $event)"
+                  [placeholder]="needsReason(line) ? 'Motivo obligatorio' : 'Motivo (opcional)'" />
+              } @else if (line.reason || line.counted_by_user) {
+                <p class="line-card__reason">
+                  @if (line.reason) { {{ line.reason }} }
+                  @if (line.counted_by_user) {
+                    <span class="cell-sub">{{ userName(line.counted_by_user) }} · {{ formatDate(line.counted_at) }}</span>
                   }
-                  @if (line.stock_moved_during_count) {
-                    <div class="moved-chip">Stock se movió durante el conteo</div>
-                  }
-                </td>
-                @if (a.status === 'posted') {
-                  <td class="sku">
-                    {{ line.quantity_before_post | removeTrailingZeros }} → {{ line.quantity_after_post | removeTrailingZeros }}
-                  </td>
-                }
-              </tr>
-            }
-          </tbody>
-        </table>
-        @if (displayedLines().length === 0) {
-          <p class="empty">Sin líneas para mostrar</p>
-        }
-      </div>
+                </p>
+              }
+              @if (a.status === 'posted') {
+                <span class="cell-sub">
+                  Antes → después: {{ line.quantity_before_post | removeTrailingZeros }} → {{ line.quantity_after_post | removeTrailingZeros }}
+                </span>
+              }
+              @if (line.stock_moved_during_count) {
+                <span class="moved-chip">Stock se movió durante el conteo</span>
+              }
+            </article>
+          }
+          @if (displayedLines().length === 0) {
+            <p class="aud-empty">Sin líneas para mostrar</p>
+          }
+        </div>
+      }
     </div>
 
     @if (actionPanel(); as panel) {
       <div class="action-panel">
-        <label for="auditActionNotes">
-          @if (panel === 'authorize') { Notas (opcional) }
-          @else if (panel === 'reject') { Motivo de rechazo (mín. 3 caracteres) }
-          @else { Motivo de cancelación (opcional) }
-        </label>
-        <textarea
-          id="auditActionNotes"
-          rows="2"
-          [ngModel]="actionNotes()"
-          (ngModelChange)="actionNotes.set($event)"
-        ></textarea>
-        <div class="action-panel__btns">
-          <button type="button" class="btn-cancel" (click)="closeAction()">Volver</button>
-          <button type="button" class="btn-primary" (click)="confirmAction()" [disabled]="acting()">
+        <div class="aud-field">
+          <label class="aud-field__label" for="auditActionNotes">
+            @if (panel === 'authorize') { Notas (opcional) }
+            @else if (panel === 'reject') { Motivo de rechazo (mín. 3 caracteres) }
+            @else { Motivo de cancelación (opcional) }
+          </label>
+          <textarea
+            id="auditActionNotes"
+            class="aud-input"
+            rows="2"
+            [ngModel]="actionNotes()"
+            (ngModelChange)="actionNotes.set($event)"></textarea>
+        </div>
+        <div class="aud-modal__foot-actions">
+          <button type="button" class="aud-btn" (click)="closeAction()">Volver</button>
+          <button
+            type="button"
+            class="aud-btn"
+            [class.aud-btn--primary]="panel === 'authorize'"
+            [class.aud-btn--danger]="panel !== 'authorize'"
+            (click)="confirmAction()"
+            [disabled]="acting()">
             @if (panel === 'authorize') { Autorizar y aplicar }
             @else if (panel === 'reject') { Rechazar }
             @else { Cancelar auditoría }
@@ -223,39 +354,42 @@
         </div>
       </div>
     } @else {
-      <div class="audit-detail__footer">
-        <div class="footer-hint">
+      <footer class="aud-modal__foot">
+        <span class="aud-modal__foot-hint" [class.is-warn]="dirty() && canEditLines">
           @if (dirty() && canEditLines) { Cambios sin guardar }
           @else if (canEditLines && pendingCount() > 0) { Completa {{ pendingCount() }} lotes para enviar }
           @else if (canEditLines && varianceWithoutReason()) { Hay diferencias sin motivo }
-        </div>
-        <div class="footer-actions">
+        </span>
+        <div class="aud-modal__foot-actions">
           @if (canEditLines) {
-            <button type="button" class="btn-secondary" (click)="save()" [disabled]="saving() || !dirty()">
-              {{ saving() ? 'Guardando...' : 'Guardar' }}
+            <button type="button" class="aud-btn aud-btn--ghost" (click)="openAction('cancel')" [disabled]="acting()">
+              Cancelar auditoría
             </button>
-            <button type="button" class="btn-ghost" (click)="openAction('cancel')" [disabled]="acting()">
-              Cancelar
+            <button type="button" class="aud-btn" (click)="save()" [disabled]="saving() || !dirty()">
+              {{ saving() ? 'Guardando…' : 'Guardar' }}
             </button>
-            <button type="button" class="btn-primary" (click)="submit()" [disabled]="!canSubmit">
+            <button type="button" class="aud-btn aud-btn--primary" (click)="submit()" [disabled]="!canSubmit">
               Enviar a autorización
             </button>
           }
           @if (a.status === 'submitted' && canCount) {
-            <button type="button" class="btn-ghost" (click)="openAction('cancel')" [disabled]="acting()">
-              Cancelar
+            <button type="button" class="aud-btn aud-btn--ghost" (click)="openAction('cancel')" [disabled]="acting()">
+              Cancelar auditoría
             </button>
           }
           @if (a.status === 'submitted' && canAuthorize) {
-            <button type="button" class="btn-warn" (click)="openAction('reject')" [disabled]="acting()">
+            <button type="button" class="aud-btn aud-btn--danger" (click)="openAction('reject')" [disabled]="acting()">
               Rechazar
             </button>
-            <button type="button" class="btn-primary" (click)="openAction('authorize')" [disabled]="acting()">
+            <button type="button" class="aud-btn aud-btn--primary" (click)="openAction('authorize')" [disabled]="acting()">
               Autorizar
             </button>
           }
+          @if (isReadonly) {
+            <button type="button" class="aud-btn" (click)="close()">Cerrar</button>
+          }
         </div>
-      </div>
+      </footer>
     }
   }
 </div>

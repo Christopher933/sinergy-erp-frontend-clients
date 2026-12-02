@@ -1,0 +1,12 @@
+# Transferencias de inventario (UI)
+
+Vista `/transfers` (`components/transfer-list/`) y sus modales `create-transfer-dialog/` y `transfer-detail-dialog/`. Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`.
+
+## 2026-12-02 — Rediseño con la estructura base y modales nuevos
+
+- **Listado:** `.list-page` con `app-page-header` ("Nueva transferencia"), `app-stat-strip` por estado (filtra con `status`; solo la celda activa muestra el total, porque no hay endpoint de conteos y no se agregan llamadas), filtros en línea de 28/34px sin etiquetas, chips y botón de limpiar.
+- **Filtros:** origen y destino pasan de 6 selects en un panel a 2 selects con razón social → sucursal → almacén en una sola lista. Fechas "desde/hasta" en la fila. Mismos parámetros al API.
+- **Tabla desde 1280px** (folio, productos, origen → destino, estado con punto, creó, fecha `Ago 3 26`) con columnas que se pliegan si no caben; **tarjetas abajo** con folio, ruta, estado, fecha y número de productos. Filas automáticas, un solo scroll.
+- **Modales:** radio 14px, header de 56px, campos de 34px con etiqueta arriba en 2 columnas, footer fijo y pantalla completa en celular (`styles/_transfer-modal.scss`, clase de panel `trf-modal-panel`).
+- **Detalle:** resumen origen → destino, pasos (Creada → Envío → Recibida / Cancelada), datos generales, envío con tabs subrayadas y lotes en tabla compacta (tarjetas en celular). Acciones (PDF, cancelar, recibir) en el footer.
+- El formulario de envío del detalle usa signals (antes eran propiedades sueltas y la marca de carta porte no se actualizaba sin zone.js).

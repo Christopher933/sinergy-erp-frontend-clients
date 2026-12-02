@@ -1,0 +1,488 @@
+// =============================================================================
+// Modal de Auditorías (nueva auditoría y detalle).
+// Radio 14px, sombra suave, header de 56px con cierre fantasma de 32px, cuerpo
+// 16px 20px, campos de 34px con etiqueta arriba (2 columnas, 1 en celular),
+// footer fijo y pantalla completa en celular (< 640px).
+//
+// Cada diálogo marca su panel con `dialogRef.addPanelClass('aud-modal-panel')`,
+// así se ve igual sin importar desde dónde se abra (lista, lote, existencia…).
+// =============================================================================
+
+$aud-border: #e5e7eb;
+$aud-soft: #f1f5f9;
+$aud-ink: #0f172a;
+$aud-body: #334155;
+$aud-muted: #64748b;
+$aud-faint: #94a3b8;
+$aud-accent: #4f46e5;
+$aud-field-h: 34px;
+
+// ---------- Panel de Material (acotado por la clase del panel) ----------
+@mixin panel {
+  ::ng-deep .cdk-overlay-pane.aud-modal-panel {
+    .mat-mdc-dialog-container {
+      max-width: 100vw !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      border-radius: 14px !important;
+    }
+
+    .mat-mdc-dialog-surface {
+      display: flex !important;
+      flex-direction: column;
+      padding: 0 !important;
+      overflow: hidden !important;
+      border-radius: 14px !important;
+      background: #fff;
+      box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.35) !important;
+    }
+  }
+
+  // Celular: pantalla completa, sin radio.
+  @media (max-width: 639px) {
+    ::ng-deep .cdk-overlay-pane.aud-modal-panel {
+      width: 100vw !important;
+      max-width: 100vw !important;
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+
+      .mat-mdc-dialog-container,
+      .mat-mdc-dialog-surface {
+        height: 100% !important;
+        max-height: 100dvh !important;
+        border-radius: 0 !important;
+      }
+    }
+  }
+}
+
+// ---------- Estructura interna ----------
+@mixin chrome {
+  :host {
+    display: block;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .aud-modal {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: #fff;
+    color: $aud-ink;
+  }
+
+  .aud-modal__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-shrink: 0;
+    height: 56px;
+    padding: 0 12px 0 20px;
+    border-bottom: 1px solid $aud-border;
+  }
+
+  .aud-modal__heading {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
+  .aud-modal__title {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.98rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: $aud-ink;
+  }
+
+  .aud-modal__sub {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    color: $aud-muted;
+  }
+
+  .aud-modal__close {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: $aud-muted;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+
+    &:hover {
+      background: $aud-soft;
+      color: $aud-ink;
+    }
+  }
+
+  .aud-modal__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding: 16px 20px;
+  }
+
+  .aud-modal__loading {
+    flex: 1 1 auto;
+    display: grid;
+    place-items: center;
+    min-height: 200px;
+  }
+
+  .aud-modal__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-shrink: 0;
+    padding: 10px 20px;
+    border-top: 1px solid $aud-border;
+    background: #fff;
+  }
+
+  .aud-modal__foot-hint {
+    min-width: 0;
+    font-size: 0.75rem;
+    color: $aud-muted;
+  }
+
+  .aud-modal__foot-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+  }
+
+  // Secciones dentro del cuerpo
+  .aud-section + .aud-section {
+    margin-top: 16px;
+  }
+
+  .aud-section__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0 0 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: $aud-muted;
+  }
+
+  .aud-hint {
+    margin: 0 0 8px;
+    font-size: 0.75rem;
+    color: $aud-muted;
+  }
+
+  // Campos: etiqueta arriba, 34px, dos columnas.
+  .aud-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+  }
+
+  .aud-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .aud-field--full {
+    grid-column: 1 / -1;
+  }
+
+  .aud-field__label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #475569;
+  }
+
+  // `:not(#aud-none)` le gana a la regla global de `select` (40px) de styles.scss.
+  .aud-input:not(#aud-none) {
+    width: 100%;
+    height: $aud-field-h !important;
+    min-height: $aud-field-h !important;
+    margin: 0;
+    padding: 0 0.6rem !important;
+    border: 1px solid #d1d5db !important;
+    border-radius: 8px !important;
+    background-color: #fff !important;
+    color: $aud-ink;
+    font: inherit;
+    font-size: 0.84rem !important;
+    line-height: 32px !important;
+    box-shadow: none !important;
+
+    &:focus {
+      border-color: #6366f1 !important;
+      outline: 2px solid rgba(99, 102, 241, 0.18);
+      outline-offset: 0;
+    }
+
+    // Deshabilitado: blanco con borde punteado (se lee como "aún no aplica").
+    &:disabled {
+      border-style: dashed !important;
+      border-color: #cbd5e1 !important;
+      background-color: #fff !important;
+      color: $aud-muted;
+      opacity: 1;
+      cursor: not-allowed;
+    }
+  }
+
+  select.aud-input:not(#aud-none) {
+    padding-right: 1.8rem !important;
+    text-overflow: ellipsis;
+  }
+
+  textarea.aud-input:not(#aud-none) {
+    height: auto !important;
+    min-height: 64px !important;
+    padding: 0.45rem 0.6rem !important;
+    line-height: 1.4 !important;
+    resize: vertical;
+  }
+
+  .aud-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.8rem;
+    color: $aud-body;
+    cursor: pointer;
+
+    input {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      accent-color: $aud-accent;
+    }
+  }
+
+  // Botones del modal
+  .aud-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    height: 34px;
+    padding: 0 0.85rem;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #fff;
+    color: #1f2937;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+
+    &:hover:not(:disabled) {
+      background: #f8fafc;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  }
+
+  .aud-btn--primary {
+    border-color: $aud-accent;
+    background: $aud-accent;
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      border-color: #4338ca;
+      background: #4338ca;
+    }
+
+    &:disabled {
+      border-color: #c7d2fe;
+      background: #c7d2fe;
+      opacity: 1;
+    }
+  }
+
+  .aud-btn--danger {
+    color: #be123c;
+
+    &:hover:not(:disabled) {
+      border-color: #fecdd3;
+      background: #fff1f2;
+    }
+  }
+
+  .aud-btn--ghost {
+    border-color: transparent;
+    background: transparent;
+    color: $aud-muted;
+
+    &:hover:not(:disabled) {
+      background: $aud-soft;
+      color: $aud-ink;
+    }
+  }
+
+  .aud-btn--sm {
+    height: 28px;
+    padding: 0 0.6rem;
+    font-size: 0.74rem;
+  }
+
+  .aud-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: $aud-accent;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 650;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      text-decoration: underline;
+    }
+  }
+
+  // Estado: punto + texto (mismo patrón que `.lp-status` de las vistas).
+  .aud-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    font-weight: 650;
+    white-space: nowrap;
+    color: #475569;
+
+    &::before {
+      content: '';
+      width: 0.45rem;
+      height: 0.45rem;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    &[data-status='draft'] { color: #2563eb; }
+    &[data-status='submitted'] { color: #b45309; }
+    &[data-status='posted'] { color: #047857; }
+    &[data-status='cancelled'] { color: #64748b; }
+  }
+
+  // Tabla compacta dentro del modal
+  .aud-table-wrap {
+    overflow: auto;
+    border: 1px solid $aud-border;
+    border-radius: 10px;
+  }
+
+  .aud-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: 6px 10px;
+      border-bottom: 1px solid $aud-border;
+      background: #f8fafc;
+      color: $aud-muted;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-align: left;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 6px 10px;
+      border-bottom: 1px solid $aud-soft;
+      color: $aud-body;
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+  }
+
+  .aud-empty {
+    padding: 1.5rem 1rem;
+    text-align: center;
+    font-size: 0.8rem;
+    color: $aud-muted;
+  }
+
+  @media (max-width: 639px) {
+    .aud-modal {
+      height: 100dvh;
+      max-height: 100dvh;
+    }
+
+    .aud-modal__head {
+      padding: 0 8px 0 16px;
+    }
+
+    .aud-modal__body {
+      padding: 14px 16px;
+    }
+
+    .aud-modal__foot {
+      flex-wrap: wrap;
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    }
+
+    .aud-grid {
+      grid-template-columns: 1fr;
+    }
+
+    // iOS hace zoom con texto < 16px al enfocar.
+    .aud-input:not(#aud-none) {
+      font-size: 16px !important;
+    }
+
+    .aud-btn {
+      height: 40px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aud-modal__close,
+    .aud-btn {
+      transition: none;
+    }
+  }
+}

@@ -1,181 +1,184 @@
-<div class="audit-dialog">
-  <div class="audit-dialog__header">
-    <div class="audit-dialog__title-row">
-      <div class="audit-dialog__icon-wrap">
-        <lucide-icon [img]="ClipboardCheck" [size]="20"></lucide-icon>
-      </div>
-      <div>
-        <h2 class="audit-dialog__title">Nueva auditoría</h2>
-        <p class="audit-dialog__subtitle">
-          Se congela la existencia de cada lote. Al autorizar, el disponible queda igual a lo contado.
-        </p>
-      </div>
+<div class="aud-modal">
+  <header class="aud-modal__head">
+    <div class="aud-modal__heading">
+      <h2 class="aud-modal__title">Nueva auditoría</h2>
+      <span class="aud-modal__sub">Se congela la existencia de cada lote; al autorizar queda igual a lo contado.</span>
     </div>
-    <button type="button" class="audit-dialog__close" (click)="close()" aria-label="Cerrar">
-      <lucide-icon [img]="X" [size]="20"></lucide-icon>
+    <button type="button" class="aud-modal__close" (click)="close()" aria-label="Cerrar">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
-  </div>
+  </header>
 
-  <div class="audit-dialog__body">
-    <section class="picker-section">
-      <h3 class="picker-section__title">Almacén</h3>
-      <div class="cascade-fields">
-        <div class="cascade-field">
-          <label for="auditFiscal">Razón social</label>
+  <div class="aud-modal__body">
+    <section class="aud-section">
+      <h3 class="aud-section__title">Almacén y alcance</h3>
+      <div class="aud-grid">
+        <div class="aud-field">
+          <label class="aud-field__label" for="auditFiscal">Razón social</label>
           <select
             id="auditFiscal"
-            class="cascade-select"
+            class="aud-input"
             [ngModel]="fiscalId()"
             (ngModelChange)="onFiscalChange($event)">
-            <option value="">Seleccionar razón social...</option>
+            <option value="">Seleccionar razón social…</option>
             @for (fiscal of locations(); track fiscal.id) {
               <option [value]="fiscal.id">{{ fiscalLabel(fiscal) }}</option>
             }
           </select>
         </div>
-        <div class="cascade-field">
-          <label for="auditBranch">Sucursal</label>
+        <div class="aud-field">
+          <label class="aud-field__label" for="auditBranch">Sucursal</label>
           <select
             id="auditBranch"
-            class="cascade-select"
+            class="aud-input"
             [ngModel]="branchId()"
             (ngModelChange)="onBranchChange($event)"
             [disabled]="!fiscalId()">
-            <option value="">Seleccionar sucursal...</option>
+            <option value="">{{ fiscalId() ? 'Seleccionar sucursal…' : 'Elige una razón social primero' }}</option>
             @for (branch of branches(); track branch.id) {
               <option [value]="branch.id">{{ branchLabel(branch) }}</option>
             }
           </select>
         </div>
-        <div class="cascade-field">
-          <label for="auditWarehouse">Almacén</label>
+        <div class="aud-field">
+          <label class="aud-field__label" for="auditWarehouse">Almacén</label>
           <select
             id="auditWarehouse"
-            class="cascade-select"
+            class="aud-input"
             [ngModel]="warehouseId()"
             (ngModelChange)="onWarehouseChange($event)"
             [disabled]="!branchId()">
-            <option value="">Seleccionar almacén...</option>
+            <option value="">{{ branchId() ? 'Seleccionar almacén…' : 'Elige una sucursal primero' }}</option>
             @for (wh of warehouses(); track wh.id) {
               <option [value]="wh.id">{{ warehouseLabel(wh) }}</option>
             }
           </select>
         </div>
-      </div>
-    </section>
-
-    <section class="picker-section">
-      <h3 class="picker-section__title">Alcance</h3>
-      @if (productLabel()) {
-        <div class="selected-product">
-          <span>{{ productLabel() }}</span>
-          <button type="button" class="text-btn" (click)="clearProduct()">Todo el almacén</button>
+        <div class="aud-field">
+          <label class="aud-field__label" for="auditProduct">Producto (opcional)</label>
+          @if (productLabel()) {
+            <div class="scope-chip">
+              <span class="scope-chip__text" [title]="productLabel()">{{ productLabel() }}</span>
+              <button type="button" class="aud-link" (click)="clearProduct()">Todo el almacén</button>
+            </div>
+          } @else {
+            <div class="product-search">
+              <div class="product-search__field">
+                <lucide-icon [img]="Search" [size]="14" class="product-search__icon"></lucide-icon>
+                <input
+                  id="auditProduct"
+                  type="text"
+                  class="aud-input product-search__input"
+                  placeholder="Todo el almacén · buscar nombre o SKU"
+                  [ngModel]="productSearch()"
+                  (ngModelChange)="productSearch.set($event)"
+                  (keyup.enter)="searchProducts()"
+                  [disabled]="!warehouseId()" />
+              </div>
+              <button
+                type="button"
+                class="aud-btn"
+                (click)="searchProducts()"
+                [disabled]="!warehouseId() || searchingProducts()">
+                {{ searchingProducts() ? 'Buscando…' : 'Buscar' }}
+              </button>
+            </div>
+          }
         </div>
-      } @else {
-        <p class="field-hint">Por defecto se cuentan todos los lotes del almacén. Opcional: limitar a un producto.</p>
-        <div class="origin-search">
-          <div class="origin-search__field">
-            <lucide-icon [img]="Search" [size]="16" class="origin-search__icon"></lucide-icon>
+        <div class="aud-field aud-field--full">
+          <label class="aud-check">
             <input
-              type="text"
-              class="origin-search__input"
-              placeholder="Buscar producto por nombre o SKU..."
-              [ngModel]="productSearch()"
-              (ngModelChange)="productSearch.set($event)"
-              (keyup.enter)="searchProducts()"
-              [disabled]="!warehouseId()"
-            />
-          </div>
-          <button
-            type="button"
-            class="btn-search"
-            (click)="searchProducts()"
-            [disabled]="!warehouseId() || searchingProducts()">
-            {{ searchingProducts() ? 'Buscando...' : 'Buscar' }}
-          </button>
+              type="checkbox"
+              [ngModel]="includeEmptyLots()"
+              (ngModelChange)="toggleEmptyLots($event)"
+              [disabled]="!warehouseId()" />
+            Incluir lotes en cero
+          </label>
         </div>
-        @if (productCandidates().length > 0) {
-          <div class="batch-table-wrap">
-            <table class="batch-table">
-              <thead>
-                <tr>
-                  <th>Producto</th>
-                  <th>SKU</th>
-                  <th class="text-right">Lotes</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (item of productCandidates(); track item.product_id + item.uom_id) {
-                  <tr>
-                    <td class="font-medium">{{ item.product_name }}</td>
-                    <td>{{ item.product_sku }}</td>
-                    <td class="text-right">{{ item.total_batches }}</td>
-                    <td class="text-right">
-                      <button type="button" class="btn-select" (click)="selectProduct(item)">Usar</button>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
-      }
+      </div>
 
-      <label class="check-row">
-        <input
-          type="checkbox"
-          [ngModel]="includeEmptyLots()"
-          (ngModelChange)="toggleEmptyLots($event)"
-          [disabled]="!warehouseId()"
-        />
-        Incluir lotes en cero
-      </label>
+      @if (productCandidates().length > 0) {
+        <div class="aud-table-wrap candidates">
+          <table class="aud-table">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th class="num">Lotes</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of productCandidates(); track item.product_id + item.uom_id) {
+                <tr>
+                  <td>
+                    <span class="cell-main">{{ item.product_name }}</span>
+                    <span class="cell-sub">{{ item.product_sku }}</span>
+                  </td>
+                  <td class="num">{{ item.total_batches }}</td>
+                  <td class="num">
+                    <button type="button" class="aud-btn aud-btn--sm" (click)="selectProduct(item)">Usar</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
     </section>
 
     @if (openAuditId()) {
-      <div class="open-audit-banner">
-        Ya hay una auditoría abierta
-        @if (openAuditFolio()) {
-          <strong>{{ openAuditFolio() }}</strong>
-        }
-        en este almacén.
-        <button type="button" class="text-btn" (click)="openExisting()">Abrir</button>
+      <div class="open-audit" role="alert">
+        <lucide-icon [img]="AlertTriangle" [size]="15"></lucide-icon>
+        <span>
+          Ya hay una auditoría abierta
+          @if (openAuditFolio()) {
+            <strong>{{ openAuditFolio() }}</strong>
+          }
+          en este almacén.
+        </span>
+        <button type="button" class="aud-link" (click)="openExisting()">Abrir</button>
       </div>
     }
 
-    <section class="picker-section">
-      <h3 class="picker-section__title">Lotes a incluir</h3>
+    <section class="aud-section">
+      <h3 class="aud-section__title">
+        Lotes a incluir
+        @if (warehouseId() && !loadingContext() && lots().length > 0) {
+          <span class="lots-count">{{ lots().length }} en el snapshot</span>
+        }
+      </h3>
       @if (!warehouseId()) {
-        <p class="empty-hint">Selecciona un almacén para ver el snapshot.</p>
+        <p class="aud-empty">Selecciona un almacén para ver el snapshot.</p>
       } @else if (loadingContext()) {
-        <p class="empty-hint"><app-spinner></app-spinner></p>
+        <div class="aud-empty"><app-spinner></app-spinner></div>
       } @else if (lots().length === 0) {
-        <p class="empty-hint">No hay lotes para este alcance.</p>
+        <p class="aud-empty">No hay lotes para este alcance.</p>
       } @else {
-        <p class="lots-summary">{{ lots().length }} lotes en el snapshot</p>
-        <div class="batch-table-wrap">
-          <table class="batch-table">
+        <div class="aud-table-wrap lots">
+          <table class="aud-table">
             <thead>
               <tr>
                 <th>Lote</th>
                 <th>Producto</th>
-                <th>SKU</th>
-                <th>Medida</th>
-                <th class="text-right">Sistema</th>
+                <th class="hide-sm">Medida</th>
+                <th class="num">Sistema</th>
               </tr>
             </thead>
             <tbody>
               @for (lot of lots(); track lotKey(lot, $index)) {
                 <tr>
-                  <td class="font-medium">{{ lot.batch_number }}</td>
-                  <td>{{ lot.product_name || '—' }}</td>
-                  <td>{{ lot.product_sku || '—' }}</td>
-                  <td>{{ lot.measure_label || '—' }}</td>
-                  <td class="text-right">
+                  <td class="cell-main">{{ lot.batch_number }}</td>
+                  <td>
+                    <span class="cell-ink">{{ lot.product_name || '—' }}</span>
+                    @if (lot.product_sku) {
+                      <span class="cell-sub">{{ lot.product_sku }}</span>
+                    }
+                  </td>
+                  <td class="hide-sm">{{ lot.measure_label || '—' }}</td>
+                  <td class="num">
                     {{ lot.available_quantity | removeTrailingZeros }}
                     @if (lot.uom_name) {
-                      {{ lot.uom_name }}
+                      <span class="cell-uom">{{ lot.uom_name }}</span>
                     }
                   </td>
                 </tr>
@@ -186,26 +189,29 @@
       }
     </section>
 
-    <section class="picker-section">
-      <label class="notes-label" for="auditNotes">Notas</label>
-      <textarea
-        id="auditNotes"
-        class="notes-input"
-        rows="2"
-        [ngModel]="notes()"
-        (ngModelChange)="notes.set($event)"
-        placeholder="Opcional"
-      ></textarea>
-      <p class="pause-note">
-        Pausa las salidas de este almacén mientras dura el conteo: al autorizar se sobrescribe la existencia.
-      </p>
+    <section class="aud-section">
+      <div class="aud-field">
+        <label class="aud-field__label" for="auditNotes">Notas</label>
+        <textarea
+          id="auditNotes"
+          class="aud-input"
+          rows="2"
+          [ngModel]="notes()"
+          (ngModelChange)="notes.set($event)"
+          placeholder="Opcional"></textarea>
+      </div>
     </section>
   </div>
 
-  <div class="audit-dialog__footer">
-    <button type="button" class="btn-cancel" (click)="close()">Cancelar</button>
-    <button type="button" class="btn-primary" (click)="submit()" [disabled]="!canCreate()">
-      {{ submitting() ? 'Creando...' : 'Crear snapshot' }}
-    </button>
-  </div>
+  <footer class="aud-modal__foot">
+    <span class="aud-modal__foot-hint">
+      Pausa las salidas de este almacén mientras dura el conteo: al autorizar se sobrescribe la existencia.
+    </span>
+    <div class="aud-modal__foot-actions">
+      <button type="button" class="aud-btn" (click)="close()">Cancelar</button>
+      <button type="button" class="aud-btn aud-btn--primary" (click)="submit()" [disabled]="!canCreate()">
+        {{ submitting() ? 'Creando…' : 'Crear snapshot' }}
+      </button>
+    </div>
+  </footer>
 </div>

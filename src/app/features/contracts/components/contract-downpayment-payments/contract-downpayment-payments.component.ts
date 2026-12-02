@@ -4,7 +4,6 @@ import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LucideAngularModule, DollarSign, Edit, RotateCcw, Trash2, Plus, Pencil, FileDown, Mail, Files, CircleCheck, Clock, Hourglass, AlertCircle, BadgeDollarSign } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { Contract, getDownPaymentTarget } from '../../models/contract.model';
 import { DownPaymentPayment, DownPaymentStats } from '../../models/downpayment-payment.model';
@@ -21,7 +20,7 @@ import { AddManualDownpaymentDialogComponent } from '../add-manual-downpayment-d
 @Component({
   selector: 'app-contract-downpayment-payments',
   standalone: true,
-  imports: [CommonModule, ButtonComponent, LocalDatePipe, MatTooltipModule, LucideAngularModule],
+  imports: [CommonModule, LocalDatePipe, MatTooltipModule, LucideAngularModule],
   templateUrl: './contract-downpayment-payments.component.html',
   styleUrl: './contract-downpayment-payments.component.scss'
 })

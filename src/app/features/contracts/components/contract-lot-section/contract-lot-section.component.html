@@ -1,52 +1,69 @@
-<section class="lot-strip">
-  @if (loading() && !lot()) {
-    <p class="lot-strip__loading">Cargando lote...</p>
-  } @else if (lot(); as property) {
-    <div class="lot-strip__top">
-      <h3>Lote asignado</h3>
-      <button type="button" class="lot-strip__edit" (click)="openEditor()">Editar lote</button>
-    </div>
+<section class="lot-card">
+  <header class="lot-card__head">
+    <h3>Lote asignado</h3>
+    @if (lot()) {
+      <button type="button" class="lot-card__edit" (click)="openEditor()">Editar lote</button>
+    }
+  </header>
 
-    <dl class="lot-strip__facts">
-      <div class="lot-strip__fact">
-        <dt>Código</dt>
-        <dd><button type="button" class="lot-code" (click)="openEditor()">{{ property.code }}</button></dd>
+  @if (loading() && !lot()) {
+    <!-- Esqueleto mientras carga el lote -->
+    <div class="lot-card__body" aria-busy="true" aria-label="Cargando lote">
+      <div class="lot-card__id">
+        <span class="lot-skel lot-skel--code"></span>
+        <span class="lot-skel lot-skel--tag"></span>
+      </div>
+      <div class="lot-card__grid">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="lot-card__fact">
+            <span class="lot-skel lot-skel--label"></span>
+            <span class="lot-skel lot-skel--value"></span>
+          </div>
+        }
+      </div>
+    </div>
+  } @else if (lot(); as property) {
+    <div class="lot-card__body">
+      <div class="lot-card__id">
+        <button type="button" class="lot-card__code" (click)="openEditor()">{{ property.code }}</button>
+        <span class="lp-status" [attr.data-tone]="statusTone(property)">{{ statusLabel(property) }}</span>
       </div>
       @if (property.group?.name) {
-        <div class="lot-strip__fact">
-          <dt>Desarrollo</dt>
-          <dd>{{ property.group?.name }}</dd>
-        </div>
+        <p class="lot-card__group">{{ property.group?.name }}</p>
       }
-      <div class="lot-strip__fact">
-        <dt>Manzana</dt>
-        <dd>{{ property.block?.trim() || '—' }}</dd>
-      </div>
-      <div class="lot-strip__fact">
-        <dt>Lote</dt>
-        <dd>{{ property.lot_number?.trim() || '—' }}</dd>
-      </div>
-      @if (property.cadastral_key?.trim()) {
-        <div class="lot-strip__fact">
-          <dt>Clave catastral</dt>
-          <dd>{{ property.cadastral_key }}</dd>
-        </div>
-      }
-      <div class="lot-strip__fact">
-        <dt>Área</dt>
-        <dd>{{ formatAreaValue(property) }} {{ formatAreaUnit(property) }}</dd>
-      </div>
-      <div class="lot-strip__fact">
-        <dt>Precio</dt>
-        <dd>{{ formatPrice(property) }}</dd>
-      </div>
-      @if (property.price_per_m2 != null) {
-        <div class="lot-strip__fact">
-          <dt>Precio / m²</dt>
-          <dd>{{ formatPricePerM2(property) }}</dd>
-        </div>
-      }
-    </dl>
 
+      <dl class="lot-card__grid">
+        <div class="lot-card__fact">
+          <dt>Manzana</dt>
+          <dd>{{ property.block?.trim() || '—' }}</dd>
+        </div>
+        <div class="lot-card__fact">
+          <dt>Lote</dt>
+          <dd>{{ property.lot_number?.trim() || '—' }}</dd>
+        </div>
+        <div class="lot-card__fact">
+          <dt>Área</dt>
+          <dd>{{ formatAreaValue(property) }} <small>{{ formatAreaUnit(property) }}</small></dd>
+        </div>
+        <div class="lot-card__fact">
+          <dt>Precio</dt>
+          <dd>{{ formatPrice(property) }}</dd>
+        </div>
+        @if (property.price_per_m2 != null) {
+          <div class="lot-card__fact">
+            <dt>Precio / m²</dt>
+            <dd>{{ formatPricePerM2(property) }}</dd>
+          </div>
+        }
+        @if (property.cadastral_key?.trim()) {
+          <div class="lot-card__fact lot-card__fact--wide">
+            <dt>Clave catastral</dt>
+            <dd>{{ property.cadastral_key }}</dd>
+          </div>
+        }
+      </dl>
+    </div>
+  } @else {
+    <p class="lot-card__empty">No se pudo cargar el lote.</p>
   }
 </section>

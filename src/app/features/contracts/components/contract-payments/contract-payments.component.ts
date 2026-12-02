@@ -8,7 +8,6 @@ import { Payment, PaymentStats } from '../../models/payment.model';
 import { Contract } from '../../models/contract.model';
 import { DownPaymentStats } from '../../models/downpayment-payment.model';
 import { DownpaymentPaymentService } from '../../services/downpayment-payment.service';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { AlertDialogComponent } from '../../../../core/components/alert-dialog/alert-dialog.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { LucideAngularModule, Plus, Edit, Trash2, X, DollarSign, RotateCcw, Mail, Check, FileDown, Info, Files, CircleCheck, Clock, Hourglass, AlertCircle, Percent, Wallet } from 'lucide-angular';
@@ -23,7 +22,6 @@ import { LocalDatePipe } from '../../../../core/pipes/local-date.pipe';
   standalone: true,
   imports: [
     CommonModule,
-    ButtonComponent,
     LucideAngularModule,
     LocalDatePipe,
     MatTooltipModule

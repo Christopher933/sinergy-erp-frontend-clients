@@ -1,8 +1,8 @@
-import { Component, Inject, OnInit, computed, signal } from '@angular/core';
+import { Component, DestroyRef, Inject, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { ClipboardCheck, Plus, X } from 'lucide-angular';
+import { ClipboardCheck, Plus, Search, X } from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
 import { InventoryAuditService } from '../../services/inventory-audit.service';
 import {
@@ -15,7 +15,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { PERMISSIONS } from '../../../../core/config/permissions.config';
 import { ToastService } from '../../../../core/services/toast.service';
 import { RemoveTrailingZerosPipe } from '../../../../core/pipes/remove-trailing-zeros.pipe';
-import { formatApiDate } from '../../../../core/utils/api-datetime.util';
+import { formatBusinessDateTime, formatCompactBusinessDate } from '../../../../core/utils/api-datetime.util';
 import { TransferLocationPathComponent } from '../transfer-location-path/transfer-location-path.component';
 import { TransferLocationView } from '../../utils/transfer-location.util';
 import {
@@ -59,6 +59,12 @@ export class AuditDetailDialogComponent implements OnInit {
   readonly X = X;
   readonly Plus = Plus;
   readonly ClipboardCheck = ClipboardCheck;
+  readonly Search = Search;
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Celular (< 640px): las líneas se muestran como tarjetas en lugar de tabla. */
+  isPhone = signal(false);
 
   audit = signal<InventoryAudit | null>(null);
   drafts = signal<Record<string, LineDraft>>({});
@@ -162,7 +168,11 @@ export class AuditDetailDialogComponent implements OnInit {
     private dialog: MatDialog,
     private toast: ToastService,
     private authService: AuthService
-  ) {}
+  ) {
+    // Estilo del modal de auditorías (styles/_audit-modal.scss), sin depender de quién lo abra.
+    this.dialogRef.addPanelClass('aud-modal-panel');
+    this.watchPhone();
+  }
 
   get canCount(): boolean {
     return (
@@ -237,6 +247,14 @@ export class AuditDetailDialogComponent implements OnInit {
 
   varianceOf(line: InventoryAuditLine): number | null {
     return lineVariance(this.draftOf(line).countedInput, line.system_quantity);
+  }
+
+  /** Tono de la diferencia: sobrante, faltante, cero (gris) o sin contar. */
+  varianceTone(line: InventoryAuditLine): 'pos' | 'neg' | 'zero' | 'none' {
+    const variance = this.varianceOf(line);
+    if (variance === null) return 'none';
+    if (variance === 0) return 'zero';
+    return variance > 0 ? 'pos' : 'neg';
   }
 
   varianceClass(line: InventoryAuditLine): string {
@@ -407,12 +425,24 @@ export class AuditDetailDialogComponent implements OnInit {
     });
   }
 
+  /** Fecha corta "Ago 3 26 · 4:15 p.m." en el reloj de la operación. */
   formatDate(value?: string | null): string {
-    return formatApiDate(value, 'datetime');
+    const parts = formatBusinessDateTime(value);
+    if (!parts) return '—';
+    return `${formatCompactBusinessDate(value)} · ${parts.time}`;
   }
 
   close(): void {
     this.dialogRef.close(this.audit()?.status === 'posted');
+  }
+
+  private watchPhone(): void {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const query = window.matchMedia('(max-width: 639px)');
+    this.isPhone.set(query.matches);
+    const onChange = (event: MediaQueryListEvent) => this.isPhone.set(event.matches);
+    query.addEventListener('change', onChange);
+    this.destroyRef.onDestroy(() => query.removeEventListener('change', onChange));
   }
 
   private applyAudit(audit: InventoryAudit): void {

@@ -1,193 +1,170 @@
-<div class="purchase-order-list-container">
-  <div class="purchase-content">
-    <div class="px-4">
-      <div class="transfers-header">
-        <h2 class="transfers-header__title">Transferencias</h2>
-        <div class="flex items-center gap-2 flex-wrap">
-          @if (canCreateTransfer) {
-            <button type="button" class="page-create-btn" (click)="openCreate()">
-              Crear
-            </button>
-          }
-        </div>
-      </div>
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page trf-page">
+  <app-page-header title="Transferencias" subtitle="Movimientos de stock entre almacenes">
+    @if (canCreateTransfer) {
+      <button pageActions type="button" class="lp-btn lp-btn--primary" (click)="openCreate()" aria-label="Nueva transferencia">
+        <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+        Nueva transferencia
+      </button>
+    }
+  </app-page-header>
 
-      <div class="transfers-toolbar">
-        <div class="transfers-toolbar__search">
+  <app-stat-strip [items]="statItems()" [activeKey]="statusFilter()" (select)="onStatSelect($event)"></app-stat-strip>
+
+  <div class="list-body">
+    <div class="list-filters" role="search" aria-label="Filtros de transferencias">
+      <div class="list-filters__fields">
+        <div class="trf-search">
+          <lucide-icon [img]="Search" [size]="14" class="trf-search__icon"></lucide-icon>
           <input
             type="text"
-            class="transfers-search"
+            class="trf-control trf-search__input"
             [ngModel]="searchTerm()"
             (ngModelChange)="searchTerm.set($event)"
             (keyup.enter)="onSearch()"
-            placeholder="Buscar folio, producto o SKU..."
-          />
+            placeholder="Buscar folio, producto o SKU…"
+            aria-label="Buscar por folio, producto o SKU (Enter para buscar)" />
+          @if (searchTerm()) {
+            <button type="button" class="trf-search__clear" (click)="clearSearch()" aria-label="Quitar búsqueda">
+              <lucide-icon [img]="X" [size]="13"></lucide-icon>
+            </button>
+          }
         </div>
 
-        <div class="transfers-toolbar__actions">
-          <div class="filters-anchor">
-            <button
-              type="button"
-              class="filters-btn"
-              [class.filters-btn--active]="hasPanelFilters"
-              [class.filters-btn--open]="filtersOpen()"
-              (click)="toggleFilters()"
-              [attr.aria-expanded]="filtersOpen()">
-              <lucide-icon [img]="ListFilter" [size]="16"></lucide-icon>
-              <span>Filtros</span>
-              @if (panelFilterCount > 0) {
-                <span class="filters-btn__badge">{{ panelFilterCount }}</span>
-              }
-            </button>
-
-            @if (filtersOpen()) {
-              <div class="filters-panel" role="dialog" aria-label="Filtros de transferencias">
-                <div class="filters-panel__sides">
-                  <fieldset class="filters-side">
-                    <legend>Origen</legend>
-                    <div class="filters-field">
-                      <label for="trfSourceFiscal">Razón social</label>
-                      <select
-                        id="trfSourceFiscal"
-                        [ngModel]="draftSourceFiscalId()"
-                        (ngModelChange)="onDraftSourceFiscalChange($event)">
-                        <option value="">Todas</option>
-                        @for (fiscal of locations(); track fiscal.id) {
-                          <option [value]="fiscal.id">{{ fiscalLabel(fiscal) }}</option>
-                        }
-                      </select>
-                    </div>
-                    <div class="filters-field">
-                      <label for="trfSourceBranch">Sucursal</label>
-                      <select
-                        id="trfSourceBranch"
-                        [ngModel]="draftSourceBranchId()"
-                        (ngModelChange)="onDraftSourceBranchChange($event)"
-                        [disabled]="!draftSourceFiscalId()">
-                        <option value="">Todas</option>
-                        @for (branch of draftSourceBranches(); track branch.id) {
-                          <option [value]="branch.id">{{ branchLabel(branch) }}</option>
-                        }
-                      </select>
-                    </div>
-                    <div class="filters-field">
-                      <label for="trfSourceWh">Almacén</label>
-                      <select
-                        id="trfSourceWh"
-                        [ngModel]="draftSourceWarehouseId()"
-                        (ngModelChange)="draftSourceWarehouseId.set($event)"
-                        [disabled]="!draftSourceBranchId()">
-                        <option value="">Todos</option>
-                        @for (wh of draftSourceWarehouses(); track wh.id) {
-                          <option [value]="wh.id">{{ warehouseLabel(wh) }}</option>
-                        }
-                      </select>
-                    </div>
-                  </fieldset>
-
-                  <fieldset class="filters-side">
-                    <legend>Destino</legend>
-                    <div class="filters-field">
-                      <label for="trfDestFiscal">Razón social</label>
-                      <select
-                        id="trfDestFiscal"
-                        [ngModel]="draftDestFiscalId()"
-                        (ngModelChange)="onDraftDestFiscalChange($event)">
-                        <option value="">Todas</option>
-                        @for (fiscal of locations(); track fiscal.id) {
-                          <option [value]="fiscal.id">{{ fiscalLabel(fiscal) }}</option>
-                        }
-                      </select>
-                    </div>
-                    <div class="filters-field">
-                      <label for="trfDestBranch">Sucursal</label>
-                      <select
-                        id="trfDestBranch"
-                        [ngModel]="draftDestBranchId()"
-                        (ngModelChange)="onDraftDestBranchChange($event)"
-                        [disabled]="!draftDestFiscalId()">
-                        <option value="">Todas</option>
-                        @for (branch of draftDestBranches(); track branch.id) {
-                          <option [value]="branch.id">{{ branchLabel(branch) }}</option>
-                        }
-                      </select>
-                    </div>
-                    <div class="filters-field">
-                      <label for="trfDestWh">Almacén</label>
-                      <select
-                        id="trfDestWh"
-                        [ngModel]="draftDestWarehouseId()"
-                        (ngModelChange)="draftDestWarehouseId.set($event)"
-                        [disabled]="!draftDestBranchId()">
-                        <option value="">Todos</option>
-                        @for (wh of draftDestWarehouses(); track wh.id) {
-                          <option [value]="wh.id">{{ warehouseLabel(wh) }}</option>
-                        }
-                      </select>
-                    </div>
-                  </fieldset>
-                </div>
-
-                <div class="filters-panel__dates">
-                  <div class="filters-field">
-                    <label for="trfFrom">Desde</label>
-                    <input
-                      id="trfFrom"
-                      type="date"
-                      [ngModel]="draftCreatedFrom()"
-                      (ngModelChange)="draftCreatedFrom.set($event)"
-                    />
-                  </div>
-                  <div class="filters-field">
-                    <label for="trfTo">Hasta</label>
-                    <input
-                      id="trfTo"
-                      type="date"
-                      [ngModel]="draftCreatedTo()"
-                      (ngModelChange)="draftCreatedTo.set($event)"
-                    />
-                  </div>
-                </div>
-
-                <div class="filters-panel__footer">
-                  <button type="button" class="filters-panel__cancel" (click)="closeFilters()">
-                    Cancelar
-                  </button>
-                  <button type="button" class="filters-panel__apply" (click)="applyFilters()">
-                    Aplicar
-                  </button>
-                </div>
-              </div>
+        <div class="trf-route-filter">
+          <select
+            class="trf-control trf-select"
+            [ngModel]="sourceValue()"
+            (ngModelChange)="onSourceChange($event)"
+            title="Origen: razón social, sucursal o almacén"
+            aria-label="Filtrar por origen">
+            <option value="">Todo origen</option>
+            @for (option of locationOptions(); track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
             }
-          </div>
+          </select>
+          <lucide-icon [img]="ArrowRight" [size]="13" class="trf-route-filter__arrow" aria-hidden="true"></lucide-icon>
+          <select
+            class="trf-control trf-select"
+            [ngModel]="destValue()"
+            (ngModelChange)="onDestChange($event)"
+            title="Destino: razón social, sucursal o almacén"
+            aria-label="Filtrar por destino">
+            <option value="">Todo destino</option>
+            @for (option of locationOptions(); track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </div>
 
-          <app-filter-clear-button
-            [active]="hasActiveFilters"
-            (clear)="clearFilters()">
-          </app-filter-clear-button>
+        <div class="trf-dates">
+          <input
+            type="date"
+            class="trf-control trf-date"
+            [class.is-empty]="!createdFrom()"
+            [ngModel]="createdFrom()"
+            (ngModelChange)="onFromChange($event)"
+            [max]="createdTo() || null"
+            title="Creadas desde"
+            aria-label="Creadas desde" />
+          <span class="trf-dates__sep" aria-hidden="true">–</span>
+          <input
+            type="date"
+            class="trf-control trf-date"
+            [class.is-empty]="!createdTo()"
+            [ngModel]="createdTo()"
+            (ngModelChange)="onToChange($event)"
+            [min]="createdFrom() || null"
+            title="Creadas hasta"
+            aria-label="Creadas hasta" />
         </div>
       </div>
 
-      <app-datatable-wrapper
-        variant="modern"
-        [config]="table_config()"
-        [rowTemplate]="tableTemplate"
-        (pageChange)="onPageChange($event)"
-        (rowClick)="openTransferDetail($event.data)">
-      </app-datatable-wrapper>
+      <app-filter-clear-button [active]="hasActiveFilters()" (clear)="clearFilters()"></app-filter-clear-button>
+    </div>
+
+    <app-filter-chips [chips]="activeChips()" (remove)="removeChip($event)"></app-filter-chips>
+
+    <app-datatable-wrapper
+      class="lp-desktop-only"
+      variant="modern"
+      [autoFitRows]="true"
+      [config]="table_config()"
+      [rowTemplate]="tableTemplate"
+      (pageChange)="onPageChange($event)"
+      (rowClick)="openTransferDetail($event.data)">
+    </app-datatable-wrapper>
+
+    <!-- Tarjetas (< 1280px: iPad y celular) -->
+    <div class="trf-feed lp-mobile-only">
+      @if (table_config().loading && !table_config().rows?.length) {
+        <div class="trf-feed__list" aria-busy="true">
+          @for (slot of cardSkeletonSlots; track slot) {
+            <div class="trf-card trf-card--skeleton" aria-hidden="true"></div>
+          }
+        </div>
+      } @else if (!table_config().rows?.length) {
+        <app-empty-stage message="Sin transferencias" sub_message="No se encontraron transferencias de inventario"></app-empty-stage>
+      } @else {
+        <div class="trf-feed__list">
+          @for (item of table_config().rows; track item.id) {
+            <button type="button" class="trf-card" (click)="openTransferDetail(item)">
+              <span class="trf-card__row">
+                <span class="trf-card__folio lp-num">{{ item.folio }}</span>
+                <span class="lp-status" [attr.data-tone]="statusTone(item.status)">{{ statusLabel(item.status) }}</span>
+              </span>
+              <span class="trf-card__route">
+                <span class="trf-card__stop" [title]="stopTitle(sourceView(item))">
+                  <strong>{{ branchName(sourceView(item)) }}</strong>
+                  <small>{{ stopSub(sourceView(item)) }}</small>
+                </span>
+                <lucide-icon [img]="ArrowRight" [size]="14" class="trf-card__arrow" aria-hidden="true"></lucide-icon>
+                <span class="trf-card__stop" [title]="stopTitle(destView(item))">
+                  <strong>{{ branchName(destView(item)) }}</strong>
+                  <small>{{ stopSub(destView(item)) }}</small>
+                </span>
+              </span>
+              <span class="lp-cell__sub trf-card__products">{{ productSummary(item) }}</span>
+              <span class="trf-card__row trf-card__foot">
+                <span class="lp-cell__sub">{{ itemsLabel(item) }}@if (!hasManyProducts(item)) { · {{ quantityLabel(item) }} }</span>
+                <span class="lp-cell__sub lp-num">{{ formatDate(item.created_at) }}</span>
+              </span>
+            </button>
+          }
+        </div>
+
+        @if ((table_config().totalResults || 0) > (table_config().limit || 20)) {
+          <div class="trf-feed__pager">
+            <button
+              type="button"
+              class="lp-btn"
+              [disabled]="table_config().page === 1"
+              (click)="onPageChange({ page: table_config().page - 1, limit: table_config().limit })">
+              Anterior
+            </button>
+            <span>{{ table_config().page }} / {{ Math.ceil(table_config().totalResults / table_config().limit) }}</span>
+            <button
+              type="button"
+              class="lp-btn"
+              [disabled]="!table_config().hasNext"
+              (click)="onPageChange({ page: table_config().page + 1, limit: table_config().limit })">
+              Siguiente
+            </button>
+          </div>
+        }
+      }
     </div>
   </div>
 </div>
 
 <ng-template #tableTemplate let-item="$implicit">
   <td>
-    <button
-      type="button"
-      class="folio-open-btn"
-      (click)="openTransferDetail(item, $event)"
-      title="Ver detalle de la transferencia">
-      {{ item.folio }}
-    </button>
+    <div class="lp-cell">
+      <span class="lp-cell__main lp-num">{{ item.folio }}</span>
+      @if (!showColumn('created_at')) {
+        <span class="lp-cell__sub lp-num">{{ formatDate(item.created_at) }}</span>
+      }
+    </div>
   </td>
   <td>
     @if (hasManyProducts(item)) {
@@ -198,33 +175,43 @@
         {{ productCount(item) }} productos
       </span>
     } @else {
-      <div class="trf-product">
-        <span class="transfer-product truncate">{{ productTitle(item) }}</span>
-        <span class="transfer-product-sku truncate">{{ quantityLabel(item) }} · {{ productSubtitle(item) }}</span>
+      <div class="lp-cell">
+        <span class="lp-cell__main trf-cell__product" [title]="productTitle(item)">{{ productTitle(item) }}</span>
+        <span class="lp-cell__sub">{{ quantityLabel(item) }}@if (productSubtitle(item)) { · {{ productSubtitle(item) }} }</span>
       </div>
     }
   </td>
   <td>
     <div class="trf-route">
-      <div class="trf-stop">
-        <span class="trf-stop__branch truncate" [title]="branchName(sourceView(item))">{{ branchName(sourceView(item)) }}</span>
-        <span class="trf-stop__fiscal" [title]="sourceView(item).fiscalName">{{ fiscalShort(sourceView(item)) }}</span>
+      <div class="trf-stop" [title]="stopTitle(sourceView(item))">
+        <span class="trf-stop__main">{{ branchName(sourceView(item)) }}</span>
+        <span class="trf-stop__sub">{{ stopSub(sourceView(item)) }}</span>
       </div>
-      <span class="trf-route__arrow" aria-hidden="true">→</span>
-      <div class="trf-stop">
-        <span class="trf-stop__branch truncate" [title]="branchName(destView(item))">{{ branchName(destView(item)) }}</span>
-        <span class="trf-stop__fiscal" [title]="destView(item).fiscalName">{{ fiscalShort(destView(item)) }}</span>
+      <lucide-icon [img]="ArrowRight" [size]="13" class="trf-route__arrow" aria-hidden="true"></lucide-icon>
+      <div class="trf-stop" [title]="stopTitle(destView(item))">
+        <span class="trf-stop__main">{{ branchName(destView(item)) }}</span>
+        <span class="trf-stop__sub">{{ stopSub(destView(item)) }}</span>
       </div>
     </div>
   </td>
   <td>
-    <span class="transfer-status" [class]="'transfer-status transfer-status--' + statusTone(item.status)">
-      {{ statusLabel(item.status) }}
-    </span>
+    <div class="lp-cell">
+      <span class="lp-status" [attr.data-tone]="statusTone(item.status)">{{ statusLabel(item.status) }}</span>
+      @if (!showColumn('created_by')) {
+        <span class="lp-cell__sub" [title]="creatorName(item)">{{ creatorName(item) }}</span>
+      }
+    </div>
   </td>
-  <td>
-    <span class="trf-date">{{ formatDate(item.created_at) }}</span>
-  </td>
+  @if (showColumn('created_by')) {
+    <td>
+      <span class="lp-cell__sub trf-cell__block" [title]="creatorName(item)">{{ creatorName(item) }}</span>
+    </td>
+  }
+  @if (showColumn('created_at')) {
+    <td>
+      <span class="lp-cell__sub lp-num">{{ formatDate(item.created_at) }}</span>
+    </td>
+  }
 </ng-template>
 
 @if (productHover(); as hover) {

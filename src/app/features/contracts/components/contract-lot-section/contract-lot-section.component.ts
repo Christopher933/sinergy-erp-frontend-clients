@@ -50,6 +50,27 @@ export class ContractLotSectionComponent implements OnChanges {
     });
   }
 
+  /** Tono para `.lp-status[data-tone]` según el estado del lote. */
+  statusTone(property: Property): string {
+    switch (property.status) {
+      case 'disponible': return 'good';
+      case 'vendido': return 'neutral';
+      case 'reservado': return 'warn';
+      case 'cancelado': return 'bad';
+      default: return 'neutral';
+    }
+  }
+
+  statusLabel(property: Property): string {
+    const labels: Record<string, string> = {
+      disponible: 'Disponible',
+      vendido: 'Vendido',
+      reservado: 'Reservado',
+      cancelado: 'Cancelado'
+    };
+    return labels[property.status] ?? (property.status || '—');
+  }
+
   formatAreaValue(property: Property): string {
     const area = Number(property.total_area);
     if (!Number.isFinite(area)) {

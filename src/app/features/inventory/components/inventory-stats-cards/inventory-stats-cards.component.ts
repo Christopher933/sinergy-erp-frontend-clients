@@ -26,6 +26,8 @@ export class InventoryStatsCardsComponent {
   @Input() failed = false;
   /** Precio, costo y margen. Sin el permiso solo quedan lotes y existencia. */
   @Input() showMoney = true;
+  /** Chips de avisos debajo de las tarjetas. La vista de inventario los muestra en el header. */
+  @Input() showWarnings = true;
 
   readonly Layers = Layers;
   readonly Receipt = Receipt;

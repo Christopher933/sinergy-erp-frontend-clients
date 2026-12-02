@@ -18,7 +18,7 @@
         <div class="inv-stats__top">
           <p class="inv-stats__label">Lotes</p>
           <span class="inv-stats__icon inv-stats__icon--layers">
-            <lucide-icon [img]="Layers" [size]="18"></lucide-icon>
+            <lucide-icon [img]="Layers" [size]="15"></lucide-icon>
           </span>
         </div>
         <p class="inv-stats__value">{{ formatCount(stats?.total_batches) }}</p>
@@ -30,7 +30,7 @@
         <div class="inv-stats__top">
           <p class="inv-stats__label">Costo en inventario</p>
           <span class="inv-stats__icon inv-stats__icon--cost">
-            <lucide-icon [img]="Receipt" [size]="18"></lucide-icon>
+            <lucide-icon [img]="Receipt" [size]="15"></lucide-icon>
           </span>
         </div>
         <p class="inv-stats__value">{{ formatMoney(stats?.total_cost) }}</p>
@@ -41,7 +41,7 @@
         <div class="inv-stats__top">
           <p class="inv-stats__label">Valor a precio de venta</p>
           <span class="inv-stats__icon inv-stats__icon--price">
-            <lucide-icon [img]="Tag" [size]="18"></lucide-icon>
+            <lucide-icon [img]="Tag" [size]="15"></lucide-icon>
           </span>
         </div>
         <p class="inv-stats__value">{{ formatMoney(stats?.total_sale_value) }}</p>
@@ -58,7 +58,7 @@
             class="inv-stats__icon"
             [class.inv-stats__icon--margin-up]="!failed && !isNegativeMargin"
             [class.inv-stats__icon--margin-down]="isNegativeMargin">
-            <lucide-icon [img]="TrendingUp" [size]="18"></lucide-icon>
+            <lucide-icon [img]="TrendingUp" [size]="15"></lucide-icon>
           </span>
         </div>
         <p
@@ -80,7 +80,7 @@
         <div class="inv-stats__top">
           <p class="inv-stats__label">Existencia</p>
           <span class="inv-stats__icon inv-stats__icon--stock">
-            <lucide-icon [img]="Package" [size]="18"></lucide-icon>
+            <lucide-icon [img]="Package" [size]="15"></lucide-icon>
           </span>
         </div>
         <p class="inv-stats__value">{{ formatQuantity(stats?.total_available_quantity) }}</p>
@@ -88,7 +88,7 @@
       </article>
     </div>
 
-    @if (showMoney && showWarningChips) {
+    @if (showWarnings && showMoney && showWarningChips) {
       <div class="inv-stats__chips">
         @if (stats!.batches_without_cost > 0) {
           <span

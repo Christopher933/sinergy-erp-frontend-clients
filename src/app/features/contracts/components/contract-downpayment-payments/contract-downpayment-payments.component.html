@@ -1,23 +1,21 @@
 <div class="downpayments-container">
   <div class="pay-band" *ngIf="canRecordDownPayments">
-    <p class="pay-band__note">Abonos al enganche del contrato</p>
+    <p class="pay-band__note">
+      {{ isCashSale ? 'Abonos de contado: 2 o 3 pagos para formalizarlo. No crean mensualidad ni cambian el contrato a financiado.' : 'Abonos al enganche del contrato' }}
+    </p>
     <div class="pay-band__actions">
-      <app-button
-        text="Agregar abono manual"
-        custom_class="btn_secondary"
-        size="sm"
-        [icon]="Plus"
-        (clicked)="addManualPayment()">
-      </app-button>
-
-      <app-button
+      <button type="button" class="lp-btn" (click)="addManualPayment()">
+        <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+        Agregar abono manual
+      </button>
+      <button
         *ngIf="showGenerateInstallmentsButton"
-        text="Generar cuotas del saldo"
-        custom_class="btn_primary"
-        size="sm"
-        [loading]="generating()"
-        (clicked)="generateInstallments()">
-      </app-button>
+        type="button"
+        class="lp-btn lp-btn--primary"
+        [disabled]="generating()"
+        (click)="generateInstallments()">
+        {{ generating() ? 'Generando…' : 'Generar cuotas del saldo' }}
+      </button>
     </div>
   </div>
 
@@ -27,34 +25,6 @@
     <p class="empty-state__subtitle">
       En este financiado el enganche se capturó al crear el contrato. No se parte en cuotas.
     </p>
-  </div>
-
-  <p *ngIf="isCashSale" class="cash-note">
-    Abonos de contado. Pueden ser 2 o 3 pagos para formalizarlo. No crean mensualidad ni cambian el contrato a financiado.
-  </p>
-
-  <div *ngIf="isCashSale" class="stat-grid stat-grid--3">
-    <article class="stat-card stat-card--money" data-tone="slate">
-      <div class="stat-card__top">
-        <span class="stat-card__icon"><lucide-icon [img]="BadgeDollarSignIcon" [size]="15"></lucide-icon></span>
-        <span class="stat-card__label">Precio</span>
-      </div>
-      <span class="stat-card__value">{{ cashPrice | currency:currency }}</span>
-    </article>
-    <article class="stat-card stat-card--money" data-tone="emerald">
-      <div class="stat-card__top">
-        <span class="stat-card__icon"><lucide-icon [img]="CircleCheckIcon" [size]="15"></lucide-icon></span>
-        <span class="stat-card__label">Abonado</span>
-      </div>
-      <span class="stat-card__value">{{ appliedAmount | currency:currency }}</span>
-    </article>
-    <article class="stat-card stat-card--money" data-tone="amber">
-      <div class="stat-card__top">
-        <span class="stat-card__icon"><lucide-icon [img]="HourglassIcon" [size]="15"></lucide-icon></span>
-        <span class="stat-card__label">Pendiente</span>
-      </div>
-      <span class="stat-card__value">{{ cashPending | currency:currency }}</span>
-    </article>
   </div>
 
   <div *ngIf="isFinanced" class="stat-grid stat-grid--4">

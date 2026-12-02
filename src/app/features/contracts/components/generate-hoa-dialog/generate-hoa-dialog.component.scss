@@ -1,0 +1,32 @@
+@use '../../styles/contract-dialog';
+
+// El form envuelve cuerpo y footer: mantiene el footer fijo abajo.
+.cdlg__form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cdlg input.is-invalid:not(#x-none) {
+  border-color: #f87171 !important;
+}
+
+// Monto con prefijo "$" dentro del campo.
+.money-field {
+  position: relative;
+
+  span {
+    position: absolute;
+    top: 50%;
+    left: 0.7rem;
+    transform: translateY(-50%);
+    font-size: 0.8rem;
+    color: #94a3b8;
+    pointer-events: none;
+  }
+
+  input:not(#x-none) {
+    padding-left: 1.5rem !important;
+  }
+}

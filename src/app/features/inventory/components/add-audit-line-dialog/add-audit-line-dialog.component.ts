@@ -40,7 +40,10 @@ export class AddAuditLineDialogComponent implements OnInit {
     private batchService: InventoryBatchService,
     private auditService: InventoryAuditService,
     private toast: ToastService
-  ) {}
+  ) {
+    // Estilo del modal de auditorías (styles/_audit-modal.scss).
+    this.dialogRef.addPanelClass('aud-modal-panel');
+  }
 
   ngOnInit(): void {
     this.search();

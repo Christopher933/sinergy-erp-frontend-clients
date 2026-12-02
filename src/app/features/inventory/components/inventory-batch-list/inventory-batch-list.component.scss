@@ -1,21 +1,102 @@
-@use '../../../../../base/filter-bar';
+// Inventario sobre la estructura base (src/app/core/docs/UI_LIST_PAGE_STANDARD.md).
+// Aquí solo va lo propio: avisos del header y controles nativos de 28/34px.
 
-.filter-bar__field--search {
+.list-body > app-inventory-stats-cards {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+// ---------- Avisos (lotes sin costo / productos sin precio) ----------
+.inv-warn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 24px;
+  padding: 0 0.55rem;
+  border: 1px solid #fde68a;
+  border-radius: 999px;
+  background: #fffbeb;
+  color: #b45309;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: help;
+}
+
+// ---------- Controles nativos ----------
+// `:not(#inv-none)` le gana a la regla global de `select` (40px) de styles.scss.
+.inv-control:not(#inv-none) {
+  height: 28px !important;
+  min-height: 28px !important;
+  margin: 0;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border: 1px solid #d1d5db !important;
+  border-radius: 6px !important;
+  background-color: #fff !important;
+  color: #1f2937;
+  font-size: 0.75rem !important;
+  line-height: 26px !important;
+  box-shadow: none !important;
+
+  &:focus {
+    border-color: #6366f1 !important;
+    outline: 2px solid rgba(99, 102, 241, 0.18);
+    outline-offset: 0;
+  }
+
+  // Deshabilitado: se lee como "aún no aplica", no se pierde contra el fondo.
+  &:disabled {
+    border-style: dashed !important;
+    border-color: #cbd5e1 !important;
+    background-color: #fff !important;
+    color: #64748b;
+    opacity: 1;
+    cursor: not-allowed;
+  }
+}
+
+.inv-select:not(#inv-none) {
+  width: 180px;
+  max-width: 100%;
+  padding-left: 0.55rem !important;
+  padding-right: 1.75rem !important;
+  text-overflow: ellipsis;
+}
+
+.inv-select--fiscal:not(#inv-none) {
+  width: 250px;
+}
+
+.inv-search {
   position: relative;
+  width: 240px;
+  max-width: 100%;
 }
 
-.filter-bar__input--clearable {
-  padding-right: 2.25rem;
-}
-
-.filter-bar__search-clear {
+.inv-search__icon {
   position: absolute;
   top: 50%;
-  right: 0.35rem;
+  left: 0.5rem;
+  color: #94a3b8;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.inv-search__input:not(#inv-none) {
+  width: 100%;
+  padding-left: 1.7rem !important;
+  padding-right: 1.7rem !important;
+}
+
+.inv-search__clear {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
   display: grid;
   place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 22px;
+  height: 22px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -29,72 +110,53 @@
   }
 }
 
-.inventory-tabs {
-  margin-bottom: 0.75rem;
-  border-bottom: 1px solid #e5e7eb;
-
-  nav {
-    display: flex;
-    gap: 1.25rem;
-  }
-
-  a {
-    margin-bottom: -1px;
-    padding: 0.15rem 0.1rem 0.35rem;
-    border-bottom: 2px solid transparent;
-    color: #6b7280;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    line-height: 1.2;
-    text-decoration: none;
-
-    &.is-active {
-      border-bottom-color: #3b82f6;
-      color: #2563eb;
-    }
-  }
-}
-
-.page-export-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  flex-shrink: 0;
-  height: 32px;
-  padding: 0 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  font-family: inherit;
-  border-radius: 8px;
-  border: 1px solid #c7d2fe;
-  background: #fff;
-  color: #4338ca;
+a.lp-btn {
   text-decoration: none;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
 
-  &:hover {
-    background: #eef2ff;
-    border-color: #a5b4fc;
-    box-shadow: 0 2px 8px rgba(79, 70, 229, 0.12);
-  }
-
-  &:active {
-    background: #e0e7ff;
+// ---------- Responsive ----------
+// Laptops: los botones del header quedan solo con ícono (tooltip con aria-label).
+@media (max-width: 1440px) {
+  .inv-btn-label {
+    display: none;
   }
 }
 
-.batch-folio-badge {
-  display: inline-block;
-  max-width: 100%;
-  padding: 0.25rem 0.75rem;
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.25;
-  color: #374151;
-  background: #f3f4f6;
-  white-space: nowrap;
+// Táctil: controles de 34px, búsqueda flexible.
+@media (max-width: 1023px) {
+  .inv-control:not(#inv-none) {
+    height: 34px !important;
+    min-height: 34px !important;
+    line-height: 32px !important;
+    border-radius: 8px !important;
+  }
+
+  .inv-search {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  .inv-select:not(#inv-none),
+  .inv-select--fiscal:not(#inv-none) {
+    flex: 1 1 160px;
+    width: auto;
+    min-width: 0;
+  }
 }
 
+@media (max-width: 640px) {
+  .inv-search,
+  .inv-select:not(#inv-none),
+  .inv-select--fiscal:not(#inv-none) {
+    flex-basis: 100%;
+  }
+
+  .inv-search__input:not(#inv-none) {
+    font-size: 16px !important;
+  }
+
+  .inv-warn {
+    height: 22px;
+    font-size: 0.68rem;
+  }
+}

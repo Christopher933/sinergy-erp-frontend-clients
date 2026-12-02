@@ -1,194 +1,259 @@
-<div class="purchase-order-list-container">
-  <div class="purchase-content">
-    <div class="px-4">
-      <div class="transfers-header">
-        <div class="transfers-header__left">
-          <a routerLink="/inventory" class="back-link" title="Volver a inventario">
-            <lucide-icon [img]="ArrowLeft" [size]="18"></lucide-icon>
-          </a>
-          <h2 class="transfers-header__title">Auditorías de inventario</h2>
-        </div>
-          <a
-            routerLink="/transfers"
-            class="inline-flex items-center h-8 px-3 text-xs font-semibold text-indigo-700 bg-white border border-indigo-200 rounded-lg no-underline hover:bg-indigo-50">
-            Transferencias
-          </a>
-          @if (canCount) {
-            <button type="button" class="page-create-btn" (click)="openCreate()">
-              Nueva auditoría
-            </button>
-          }
-      </div>
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page aud-page">
+  <app-page-header title="Auditorías" subtitle="Conteo físico y corrección de existencias por lote">
+    <!-- Regreso a Inventario: se acomoda antes del título (order: -1 en el scss). -->
+    <a pageTabs routerLink="/inventory" class="aud-back" aria-label="Volver a inventario" data-tip="Volver a inventario">
+      <lucide-icon [img]="ArrowLeft" [size]="15"></lucide-icon>
+    </a>
 
-      <div class="transfers-toolbar">
-        <div class="transfers-toolbar__search">
+    <a pageActions routerLink="/transfers" class="lp-btn" aria-label="Transferencias" data-tip="Transferencias">
+      <lucide-icon [img]="ArrowRightLeft" [size]="13"></lucide-icon>
+      <span class="aud-btn-label">Transferencias</span>
+    </a>
+    @if (canCount) {
+      <button pageActions type="button" class="lp-btn lp-btn--primary" (click)="openCreate()" aria-label="Nueva auditoría">
+        <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+        Nueva auditoría
+      </button>
+    }
+  </app-page-header>
+
+  <app-stat-strip [items]="statItems()" [activeKey]="status() || null" (select)="onStatSelect($event)"></app-stat-strip>
+
+  <div class="list-body">
+    <div class="list-filters" role="search" aria-label="Filtros de auditorías">
+      <div class="list-filters__fields">
+        <div class="aud-search">
+          <lucide-icon [img]="Search" [size]="14" class="aud-search__icon"></lucide-icon>
           <input
             type="text"
-            class="transfers-search"
+            class="aud-control aud-search__input"
             [ngModel]="searchTerm()"
             (ngModelChange)="searchTerm.set($event)"
             (keyup.enter)="onSearch()"
-            placeholder="Buscar folio o producto..."
-          />
+            placeholder="Buscar folio o producto…"
+            aria-label="Buscar por folio o producto (Enter para buscar)" />
+          @if (searchTerm()) {
+            <button type="button" class="aud-search__clear" (click)="clearSearch()" aria-label="Quitar búsqueda">
+              <lucide-icon [img]="X" [size]="13"></lucide-icon>
+            </button>
+          }
         </div>
 
-        <div class="transfers-toolbar__actions">
-          <div class="filters-anchor">
-            <button
-              type="button"
-              class="filters-btn"
-              [class.filters-btn--active]="hasPanelFilters"
-              [class.filters-btn--open]="filtersOpen()"
-              (click)="toggleFilters()"
-              [attr.aria-expanded]="filtersOpen()">
-              <lucide-icon [img]="ListFilter" [size]="16"></lucide-icon>
-              <span>Filtros</span>
-              @if (panelFilterCount > 0) {
-                <span class="filters-btn__badge">{{ panelFilterCount }}</span>
-              }
-            </button>
+        <select
+          class="aud-control aud-select aud-select--fiscal"
+          [ngModel]="fiscalId()"
+          (ngModelChange)="onFiscalChange($event)"
+          title="Razón social"
+          aria-label="Filtrar por razón social">
+          <option value="">Todas las razones sociales</option>
+          @for (fiscal of locations(); track fiscal.id) {
+            <option [value]="fiscal.id">{{ fiscalLabel(fiscal) }}</option>
+          }
+        </select>
 
-            @if (filtersOpen()) {
-              <div class="filters-panel" role="dialog" aria-label="Filtros de auditorías">
-                <div class="filters-panel__grid">
-                  <div class="filters-field">
-                    <label for="audFiscal">Razón social</label>
-                    <select
-                      id="audFiscal"
-                      [ngModel]="draftFiscalId()"
-                      (ngModelChange)="onDraftFiscalChange($event)">
-                      <option value="">Todas</option>
-                      @for (fiscal of locations(); track fiscal.id) {
-                        <option [value]="fiscal.id">{{ fiscalLabel(fiscal) }}</option>
-                      }
-                    </select>
-                  </div>
-                  <div class="filters-field">
-                    <label for="audBranch">Sucursal</label>
-                    <select
-                      id="audBranch"
-                      [ngModel]="draftBranchId()"
-                      (ngModelChange)="onDraftBranchChange($event)"
-                      [disabled]="!draftFiscalId()">
-                      <option value="">Todas</option>
-                      @for (branch of draftBranches(); track branch.id) {
-                        <option [value]="branch.id">{{ branchLabel(branch) }}</option>
-                      }
-                    </select>
-                  </div>
-                  <div class="filters-field">
-                    <label for="audWh">Almacén</label>
-                    <select
-                      id="audWh"
-                      [ngModel]="draftWarehouseId()"
-                      (ngModelChange)="draftWarehouseId.set($event)"
-                      [disabled]="!draftBranchId()">
-                      <option value="">Todos</option>
-                      @for (wh of draftWarehouses(); track wh.id) {
-                        <option [value]="wh.id">{{ warehouseLabel(wh) }}</option>
-                      }
-                    </select>
-                  </div>
-                  <div class="filters-field">
-                    <label for="audStatus">Estado</label>
-                    <select
-                      id="audStatus"
-                      [ngModel]="draftStatus()"
-                      (ngModelChange)="draftStatus.set($event)">
-                      <option value="">Todos</option>
-                      @for (item of statuses; track item) {
-                        <option [value]="item">{{ statusLabel(item) }}</option>
-                      }
-                    </select>
-                  </div>
-                </div>
+        <select
+          class="aud-control aud-select"
+          [ngModel]="branchId()"
+          (ngModelChange)="onBranchChange($event)"
+          [disabled]="!fiscalId()"
+          [title]="fiscalId() ? 'Sucursal' : 'Elige una razón social primero'"
+          aria-label="Filtrar por sucursal">
+          <option value="">Todas las sucursales</option>
+          @for (branch of branches(); track branch.id) {
+            <option [value]="branch.id">{{ branch.name }}</option>
+          }
+        </select>
 
-                <div class="filters-panel__dates">
-                  <div class="filters-field">
-                    <label for="audFrom">Desde</label>
-                    <input
-                      id="audFrom"
-                      type="date"
-                      [ngModel]="draftCreatedFrom()"
-                      (ngModelChange)="draftCreatedFrom.set($event)"
-                    />
-                  </div>
-                  <div class="filters-field">
-                    <label for="audTo">Hasta</label>
-                    <input
-                      id="audTo"
-                      type="date"
-                      [ngModel]="draftCreatedTo()"
-                      (ngModelChange)="draftCreatedTo.set($event)"
-                    />
-                  </div>
-                </div>
+        <select
+          class="aud-control aud-select"
+          [ngModel]="warehouseId()"
+          (ngModelChange)="onWarehouseChange($event)"
+          [disabled]="!branchId()"
+          [title]="branchId() ? 'Almacén' : 'Elige una sucursal primero'"
+          aria-label="Filtrar por almacén">
+          <option value="">Todos los almacenes</option>
+          @for (wh of warehouses(); track wh.id) {
+            <option [value]="wh.id">{{ wh.name }}</option>
+          }
+        </select>
 
-                <div class="filters-panel__footer">
-                  <button type="button" class="filters-panel__cancel" (click)="closeFilters()">Cancelar</button>
-                  <button type="button" class="filters-panel__apply" (click)="applyFilters()">Aplicar</button>
-                </div>
-              </div>
-            }
-          </div>
-
-          <app-filter-clear-button [active]="hasActiveFilters" (clear)="clearFilters()">
-          </app-filter-clear-button>
+        <div class="aud-dates">
+          <input
+            type="date"
+            class="aud-control aud-date"
+            [ngModel]="createdFrom()"
+            (ngModelChange)="onDateChange('from', $event)"
+            [max]="createdTo() || null"
+            title="Creadas desde"
+            aria-label="Creadas desde" />
+          <span class="aud-dates__sep" aria-hidden="true">–</span>
+          <input
+            type="date"
+            class="aud-control aud-date"
+            [ngModel]="createdTo()"
+            (ngModelChange)="onDateChange('to', $event)"
+            [min]="createdFrom() || null"
+            title="Creadas hasta"
+            aria-label="Creadas hasta" />
         </div>
       </div>
 
-      <app-datatable-wrapper
-        [config]="table_config()"
-        [rowTemplate]="tableTemplate"
-        (pageChange)="onPageChange($event)"
-        (rowClick)="openDetail($event.data)">
-      </app-datatable-wrapper>
+      <app-filter-clear-button [active]="hasActiveFilters()" (clear)="clearFilters()"></app-filter-clear-button>
+    </div>
+
+    <app-filter-chips [chips]="activeChips()" (remove)="removeChip($event)"></app-filter-chips>
+
+    <app-datatable-wrapper
+      class="lp-desktop-only"
+      [autoFitRows]="true"
+      [config]="table_config()"
+      [rowTemplate]="tableTemplate"
+      (pageChange)="onPageChange($event)"
+      (rowClick)="openDetail($event.data)">
+    </app-datatable-wrapper>
+
+    <!-- Tarjetas (< 1280px: iPad y celular) -->
+    <div class="aud-feed lp-mobile-only">
+      @if (loading() && !rows().length) {
+        <div class="aud-feed__list" aria-busy="true">
+          @for (slot of cardSkeletonSlots; track slot) {
+            <div class="aud-card aud-card--skeleton" aria-hidden="true"></div>
+          }
+        </div>
+      } @else if (!rows().length) {
+        <app-empty-stage message="Sin auditorías" sub_message="No se encontraron auditorías de inventario"></app-empty-stage>
+      } @else {
+        <div class="aud-feed__list">
+          @for (audit of rows(); track audit.id) {
+            <button type="button" class="aud-card" (click)="openDetail(audit)">
+              <span class="aud-card__row">
+                <span class="aud-card__folio lp-num">{{ audit.folio }}</span>
+                <span class="lp-status" [attr.data-tone]="statusTone(audit.status)">{{ statusLabel(audit.status) }}</span>
+              </span>
+              <span class="aud-card__wh" [title]="warehouseName(audit)">{{ warehouseName(audit) }}</span>
+              @if (warehouseContext(audit)) {
+                <span class="lp-cell__sub">{{ warehouseContext(audit) }}</span>
+              }
+              <span class="lp-cell__sub">{{ productLabel(audit) }}</span>
+              <span class="aud-card__row aud-card__foot">
+                <span class="aud-card__stats">
+                  <span class="aud-progress" [attr.aria-label]="'Contados ' + countedLabel(audit)">
+                    <span class="aud-progress__bar"><span [style.width.%]="progressPercent(audit)"></span></span>
+                    <span class="lp-num">{{ countedLabel(audit) }}</span>
+                  </span>
+                  @if (varianceValue(audit) !== null) {
+                    <span class="aud-var lp-num" [attr.data-tone]="varianceTone(audit)">
+                      {{ (varianceValue(audit) ?? 0) > 0 ? '+' : '' }}{{ audit.totals?.total_variance | removeTrailingZeros }}
+                    </span>
+                  }
+                </span>
+                <span class="lp-cell__sub lp-num">{{ formatDate(audit.created_at) }}</span>
+              </span>
+            </button>
+          }
+        </div>
+
+        @if ((table_config().totalResults || 0) > (table_config().limit || 20)) {
+          <div class="aud-feed__pager">
+            <button
+              type="button"
+              class="lp-btn"
+              [disabled]="table_config().page === 1"
+              (click)="onPageChange({ page: table_config().page - 1, limit: table_config().limit })">
+              Anterior
+            </button>
+            <span>{{ table_config().page }} / {{ Math.ceil(table_config().totalResults / table_config().limit) }}</span>
+            <button
+              type="button"
+              class="lp-btn"
+              [disabled]="!table_config().hasNext"
+              (click)="onPageChange({ page: table_config().page + 1, limit: table_config().limit })">
+              Siguiente
+            </button>
+          </div>
+        }
+      }
     </div>
   </div>
 </div>
 
 <ng-template #tableTemplate let-item="$implicit">
-  <td class="px-2 py-2 w-[120px]">
-    <button type="button" class="folio-open-btn" (click)="openDetail(item, $event)">
-      {{ item.folio }}
-    </button>
+  <td>
+    <div class="lp-cell">
+      <span class="lp-cell__main lp-num">{{ item.folio }}</span>
+      @if (!showColumn('created')) {
+        <span class="lp-cell__sub lp-num">{{ formatDate(item.created_at) }}</span>
+      }
+    </div>
   </td>
-  <td class="px-2 py-2 w-[220px]">
-    <app-transfer-location-path [location]="warehouseView(item)"></app-transfer-location-path>
+  <td>
+    <div class="lp-cell">
+      <span class="lp-cell__sub aud-cell__ink" [title]="warehouseName(item)">{{ warehouseName(item) }}</span>
+      @if (warehouseContext(item)) {
+        <span class="lp-cell__sub" [title]="warehouseContext(item)">{{ warehouseContext(item) }}</span>
+      }
+      @if (!showColumn('scope') && item.product_id) {
+        <span class="lp-cell__sub" [title]="productLabel(item)">{{ productLabel(item) }}</span>
+      }
+    </div>
   </td>
-  <td class="px-2 py-2 w-[170px]">
-    <span class="dt-cell-primary">{{ productLabel(item) }}</span>
+  @if (showColumn('scope')) {
+    <td>
+      <span class="lp-cell__sub aud-cell__block" [class.lp-muted]="!item.product_id" [title]="productLabel(item)">
+        {{ productLabel(item) }}
+      </span>
+    </td>
+  }
+  <td>
+    <div class="lp-cell">
+      <span class="lp-status" [attr.data-tone]="statusTone(item.status)">{{ statusLabel(item.status) }}</span>
+      @if (!showColumn('authorized') && item.authorized_at) {
+        <span class="lp-cell__sub">{{ userName(item, 'authorized_by_user') }} · {{ formatDate(item.authorized_at) }}</span>
+      }
+    </div>
   </td>
-  <td class="px-2 py-2 w-[120px]">
-    <span class="status-badge" [attr.data-status]="item.status">{{ statusLabel(item.status) }}</span>
-  </td>
-  <td class="px-2 py-2 w-[110px]">
-    <span class="dt-cell-muted">{{ countedLabel(item) }}</span>
-  </td>
-  <td class="px-2 py-2 w-[100px]">
-    <span
-      class="dt-cell-muted"
-      [class.variance-neg]="item.totals?.total_variance && +item.totals.total_variance < 0"
-      [class.variance-pos]="item.totals?.total_variance && +item.totals.total_variance > 0">
-      {{ item.totals?.total_variance != null ? (item.totals.total_variance | removeTrailingZeros) : '—' }}
+  <td>
+    <span class="aud-progress" [attr.aria-label]="'Contados ' + countedLabel(item)">
+      <span class="aud-progress__bar"><span [style.width.%]="progressPercent(item)"></span></span>
+      <span class="lp-num">{{ countedLabel(item) }}</span>
     </span>
   </td>
-  <td class="px-2 py-2 w-[150px]">
-    <div class="flex flex-col">
-      <span class="text-sm text-gray-700">{{ userName(item, 'created_by_user') }}</span>
-      <span class="text-xs text-gray-500">{{ formatDate(item.created_at) }}</span>
+  <td>
+    <div class="lp-cell">
+      @if (varianceValue(item) === null) {
+        <span class="lp-muted">—</span>
+      } @else {
+        <span class="aud-var lp-num" [attr.data-tone]="varianceTone(item)">
+          {{ (varianceValue(item) ?? 0) > 0 ? '+' : '' }}{{ item.totals?.total_variance | removeTrailingZeros }}
+        </span>
+        <span class="lp-cell__sub">
+          {{ linesWithVariance(item) === 1 ? '1 lote' : linesWithVariance(item) + ' lotes' }}
+        </span>
+      }
     </div>
   </td>
-  <td class="px-2 py-2 w-[150px]">
-    <div class="flex flex-col">
-      <span class="text-sm text-gray-700">{{ userName(item, 'authorized_by_user') }}</span>
-      <span class="text-xs text-gray-500">{{ formatDate(item.authorized_at) }}</span>
-    </div>
-  </td>
-  <td class="px-2 py-2 w-[130px]">
-    <button type="button" class="transfer-detail-btn" (click)="openDetail(item, $event)">
-      <lucide-icon [img]="Eye" [size]="14"></lucide-icon>
-      Ver detalle
-    </button>
+  @if (showColumn('created')) {
+    <td>
+      <div class="lp-cell">
+        <span class="lp-cell__sub aud-cell__ink">{{ userName(item, 'created_by_user') }}</span>
+        <span class="lp-cell__sub lp-num">{{ formatDate(item.created_at) }}</span>
+      </div>
+    </td>
+  }
+  @if (showColumn('authorized')) {
+    <td>
+      @if (item.authorized_at || item.authorized_by_user) {
+        <div class="lp-cell">
+          <span class="lp-cell__sub aud-cell__ink">{{ userName(item, 'authorized_by_user') }}</span>
+          <span class="lp-cell__sub lp-num">{{ formatDate(item.authorized_at) }}</span>
+        </div>
+      } @else {
+        <span class="lp-muted">—</span>
+      }
+    </td>
+  }
+  <td class="aud-cell__go">
+    <lucide-icon class="lp-row-go" [img]="ChevronRight" [size]="15"></lucide-icon>
   </td>
 </ng-template>

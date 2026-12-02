@@ -1,38 +1,68 @@
-import { Component, OnInit, computed, signal, ViewChild, TemplateRef, HostListener, ElementRef } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  TemplateRef,
+  ViewChild,
+  computed,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
+import { ArrowLeft, ArrowRightLeft, ChevronRight, Plus, Search, X } from 'lucide-angular';
+import { LucideAngularModule } from 'lucide-angular';
 import { InventoryAuditService } from '../../services/inventory-audit.service';
 import { InventoryService } from '../../services/inventory.service';
 import { InventoryAudit, InventoryAuditFilters, InventoryAuditStatus } from '../../models/inventory-audit.model';
-import {
-  InventoryLocationFiscal,
-  InventoryLocationBranch,
-  InventoryLocationWarehouse,
-} from '../../models/inventory-location.model';
+import { InventoryLocationFiscal } from '../../models/inventory-location.model';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IDatatableConfig, IPaginationEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
-import { TransferLocationPathComponent } from '../transfer-location-path/transfer-location-path.component';
+import {
+  FilterChip,
+  FilterChipsComponent,
+  PageHeaderComponent,
+  StatStripComponent,
+  StatStripItem,
+} from '../../../../core/components/list-page';
+import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
+import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
 import { RemoveTrailingZerosPipe } from '../../../../core/pipes/remove-trailing-zeros.pipe';
-import { formatApiDate } from '../../../../core/utils/api-datetime.util';
+import { formatCompactBusinessDate } from '../../../../core/utils/api-datetime.util';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PERMISSIONS } from '../../../../core/config/permissions.config';
-import { ArrowLeft, Eye, ListFilter } from 'lucide-angular';
-import { LucideAngularModule } from 'lucide-angular';
-import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
 import { ToastService } from '../../../../core/services/toast.service';
 import { fiscalOptionLabel } from '../../utils/transfer-location.util';
-import {
-  auditProductLabel,
-  auditStatusLabel,
-  auditUserName,
-  fromAuditWarehouse,
-} from '../../utils/inventory-audit.util';
+import { auditProductLabel, auditStatusLabel, auditUserName, parseAuditQty } from '../../utils/inventory-audit.util';
 import { CreateAuditDialogComponent } from '../create-audit-dialog/create-audit-dialog.component';
 import { AuditDetailDialogComponent } from '../audit-detail-dialog/audit-detail-dialog.component';
 import { AUDIT_DETAIL_DIALOG_OPTIONS, CREATE_AUDIT_DIALOG_OPTIONS } from '../../config/audit-dialog.config';
 
+type StatusTone = 'good' | 'warn' | 'bad' | 'info' | 'neutral';
+
+/** Tono del punto de estado (`.lp-status[data-tone]`). */
+const STATUS_TONE: Record<InventoryAuditStatus, StatusTone> = {
+  draft: 'info',
+  submitted: 'warn',
+  posted: 'good',
+  cancelled: 'neutral',
+};
+
+/** Nota corta de cada estado en la tira de stats. */
+const STATUS_NOTE: Record<InventoryAuditStatus, string> = {
+  draft: 'Conteo en curso',
+  submitted: 'Esperan autorización',
+  posted: 'Existencia corregida',
+  cancelled: 'Sin efecto',
+};
+
+/**
+ * Auditorías de inventario sobre la estructura base de vistas
+ * (src/app/core/docs/UI_LIST_PAGE_STANDARD.md).
+ */
 @Component({
   selector: 'app-audit-list',
   standalone: true,
@@ -41,23 +71,54 @@ import { AUDIT_DETAIL_DIALOG_OPTIONS, CREATE_AUDIT_DIALOG_OPTIONS } from '../../
     FormsModule,
     RouterLink,
     DatatableWrapperComponent,
-    TransferLocationPathComponent,
     RemoveTrailingZerosPipe,
     LucideAngularModule,
     FilterClearButtonComponent,
+    PageHeaderComponent,
+    StatStripComponent,
+    FilterChipsComponent,
+    EmptyStageComponent,
   ],
   templateUrl: './audit-list.component.html',
   styleUrl: './audit-list.component.scss',
 })
-export class AuditListComponent implements OnInit {
+export class AuditListComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('tableTemplate') tableTemplate!: TemplateRef<unknown>;
 
   readonly ArrowLeft = ArrowLeft;
-  readonly Eye = Eye;
-  readonly ListFilter = ListFilter;
+  readonly ArrowRightLeft = ArrowRightLeft;
+  readonly ChevronRight = ChevronRight;
+  readonly Plus = Plus;
+  readonly Search = Search;
+  readonly X = X;
+  readonly Math = Math;
   readonly statuses: InventoryAuditStatus[] = ['draft', 'submitted', 'posted', 'cancelled'];
+  readonly cardSkeletonSlots = [1, 2, 3, 4];
+
+  /** Columnas opcionales; se ocultan en este orden cuando la tabla no cabe y su dato pasa a otra celda. */
+  private static readonly COLLAPSE_ORDER = ['authorized', 'scope', 'created'];
+
+  private static readonly ALL_COLUMNS = [
+    { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: true, width: 110 },
+    { name: 'Almacén', prop: 'warehouse', sortable: false, canAutoResize: true, width: 220 },
+    { name: 'Alcance', prop: 'scope', sortable: false, canAutoResize: true, width: 170 },
+    { name: 'Estado', prop: 'status', sortable: false, canAutoResize: true, width: 115 },
+    { name: 'Avance', prop: 'progress', sortable: false, canAutoResize: true, width: 105 },
+    { name: 'Diferencias', prop: 'variance', sortable: false, canAutoResize: true, width: 115 },
+    { name: 'Creada', prop: 'created', sortable: false, canAutoResize: true, width: 150 },
+    { name: 'Autorizada', prop: 'authorized', sortable: false, canAutoResize: true, width: 150 },
+    { name: '', prop: 'go', sortable: false, canAutoResize: false, width: 32 },
+  ];
+
+  /** Las celdas salen más anchas que el ancho configurado (padding, etiquetas). */
+  private static readonly RENDER_SLACK = 1.12;
+
+  private resizeObserver?: ResizeObserver;
+  readonly hiddenColumns = signal<ReadonlySet<string>>(new Set());
 
   searchTerm = signal('');
+  /** Búsqueda aplicada (la que viaja al API y sale en los chips). */
+  appliedSearch = signal('');
   fiscalId = signal('');
   branchId = signal('');
   warehouseId = signal('');
@@ -65,38 +126,17 @@ export class AuditListComponent implements OnInit {
   createdFrom = signal('');
   createdTo = signal('');
 
-  filtersOpen = signal(false);
-  draftFiscalId = signal('');
-  draftBranchId = signal('');
-  draftWarehouseId = signal('');
-  draftStatus = signal<InventoryAuditStatus | ''>('');
-  draftCreatedFrom = signal('');
-  draftCreatedTo = signal('');
-
   locations = signal<InventoryLocationFiscal[]>([]);
+  loading = signal(true);
 
-  draftBranches = computed(() =>
-    this.locations().find((fiscal) => fiscal.id === this.draftFiscalId())?.branches ?? []
-  );
-  draftWarehouses = computed(() =>
-    this.draftBranches().find((branch) => branch.id === this.draftBranchId())?.warehouses ?? []
-  );
+  branches = computed(() => this.locations().find((fiscal) => fiscal.id === this.fiscalId())?.branches ?? []);
+  warehouses = computed(() => this.branches().find((branch) => branch.id === this.branchId())?.warehouses ?? []);
 
   private paginationState = signal({ page: 1, limit: 20 });
 
   table_config = signal<IDatatableConfig>({
     rows: [],
-    columns: [
-      { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: false, width: 120 },
-      { name: 'Almacén', prop: 'warehouse', sortable: false, canAutoResize: false, width: 220 },
-      { name: 'Alcance', prop: 'product_name', sortable: false, canAutoResize: false, width: 170 },
-      { name: 'Estado', prop: 'status', sortable: false, canAutoResize: false, width: 120 },
-      { name: 'Lotes', prop: 'totals', sortable: false, canAutoResize: false, width: 110 },
-      { name: 'Varianza', prop: 'variance', sortable: false, canAutoResize: false, width: 100 },
-      { name: 'Creado', prop: 'created_by_user', sortable: false, canAutoResize: false, width: 150 },
-      { name: 'Autorizado', prop: 'authorized_by_user', sortable: false, canAutoResize: false, width: 150 },
-      { name: 'Acciones', prop: 'actions', sortable: false, canAutoResize: false, width: 130 },
-    ],
+    columns: [...AuditListComponent.ALL_COLUMNS],
     externalPaging: true,
     externalSorting: false,
     page: 1,
@@ -108,6 +148,52 @@ export class AuditListComponent implements OnInit {
     reorderable: false,
   });
 
+  rows = computed(() => (this.table_config().rows ?? []) as InventoryAudit[]);
+
+  /**
+   * Tira de estados: filtra por estado. El API no da conteos por estado, así que
+   * solo la celda activa muestra el total del resultado (sin llamadas extra).
+   */
+  statItems = computed<StatStripItem[]>(() => {
+    const active = this.status() || null;
+    const total = this.loading() ? null : this.table_config().totalResults ?? 0;
+    const all: StatStripItem = {
+      key: null,
+      label: 'Todas',
+      count: active === null ? total : null,
+      meta: 'Cualquier estado',
+    };
+    return [
+      all,
+      ...this.statuses.map<StatStripItem>((status) => ({
+        key: status,
+        label: auditStatusLabel(status),
+        count: active === status ? total : null,
+        meta: STATUS_NOTE[status],
+        tone: status === 'posted' ? 'good' : 'default',
+      })),
+    ];
+  });
+
+  activeChips = computed<FilterChip[]>(() => {
+    const chips: FilterChip[] = [];
+    const search = this.appliedSearch().trim();
+    if (search) chips.push({ key: 'search', label: `"${search}"` });
+    const fiscal = this.locations().find((item) => item.id === this.fiscalId());
+    if (fiscal) chips.push({ key: 'fiscal', label: fiscalOptionLabel(fiscal) });
+    const branch = this.branches().find((item) => item.id === this.branchId());
+    if (branch) chips.push({ key: 'branch', label: `Sucursal: ${branch.name}` });
+    const warehouse = this.warehouses().find((item) => item.id === this.warehouseId());
+    if (warehouse) chips.push({ key: 'warehouse', label: `Almacén: ${warehouse.name}` });
+    const status = this.status();
+    if (status) chips.push({ key: 'status', label: `Estado: ${auditStatusLabel(status)}` });
+    if (this.createdFrom()) chips.push({ key: 'from', label: `Desde ${this.formatCalendarDate(this.createdFrom())}` });
+    if (this.createdTo()) chips.push({ key: 'to', label: `Hasta ${this.formatCalendarDate(this.createdTo())}` });
+    return chips;
+  });
+
+  hasActiveFilters = computed(() => this.activeChips().length > 0 || !!this.searchTerm().trim());
+
   constructor(
     private auditService: InventoryAuditService,
     private inventoryService: InventoryService,
@@ -117,20 +203,8 @@ export class AuditListComponent implements OnInit {
     private host: ElementRef<HTMLElement>
   ) {}
 
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    if (!this.filtersOpen()) return;
-    const target = event.target as Node | null;
-    if (target && !this.host.nativeElement.querySelector('.filters-anchor')?.contains(target)) {
-      this.closeFilters();
-    }
-  }
-
   get canCount(): boolean {
-    return (
-      this.authService.hasAdminRole() ||
-      this.authService.hasPermission(PERMISSIONS.inventory.count)
-    );
+    return this.authService.hasAdminRole() || this.authService.hasPermission(PERMISSIONS.inventory.count);
   }
 
   ngOnInit(): void {
@@ -140,7 +214,23 @@ export class AuditListComponent implements OnInit {
     this.loadAudits();
   }
 
+  ngAfterViewInit(): void {
+    const body = this.host.nativeElement.querySelector('.list-body') as HTMLElement | null;
+    if (!body || typeof ResizeObserver === 'undefined') return;
+    this.resizeObserver = new ResizeObserver(() => this.fitColumns(body.clientWidth));
+    this.resizeObserver.observe(body);
+  }
+
+  ngOnDestroy(): void {
+    this.resizeObserver?.disconnect();
+  }
+
+  showColumn(prop: string): boolean {
+    return !this.hiddenColumns().has(prop);
+  }
+
   loadAudits(): void {
+    this.loading.set(true);
     this.table_config.update((config) => ({ ...config, loading: true }));
     const { page, limit } = this.paginationState();
     const fiscal = this.fiscalId() || undefined;
@@ -148,7 +238,7 @@ export class AuditListComponent implements OnInit {
     const warehouse = branch ? this.warehouseId() || undefined : undefined;
 
     const filters: InventoryAuditFilters = {
-      search: this.searchTerm() || undefined,
+      search: this.appliedSearch().trim() || undefined,
       status: this.status() || undefined,
       fiscal_configuration_id: fiscal,
       billing_branch_id: branch,
@@ -164,109 +254,109 @@ export class AuditListComponent implements OnInit {
           rows: response.data || [],
           totalResults: response.total || 0,
           page,
+          limit,
           hasNext: page < (response.totalPages || 1),
           loading: false,
         }));
+        this.loading.set(false);
       },
       error: (err) => {
         this.table_config.update((config) => ({ ...config, loading: false }));
+        this.loading.set(false);
         this.toast.error(err?.message || 'No se pudieron cargar las auditorías');
       },
     });
   }
 
+  private reloadFromFirstPage(): void {
+    this.paginationState.update((state) => ({ ...state, page: 1 }));
+    this.loadAudits();
+  }
+
   onSearch(): void {
-    this.paginationState.update((state) => ({ ...state, page: 1 }));
-    this.loadAudits();
+    this.appliedSearch.set(this.searchTerm().trim());
+    this.reloadFromFirstPage();
   }
 
-  onFilterChange(): void {
-    this.paginationState.update((state) => ({ ...state, page: 1 }));
-    this.loadAudits();
+  clearSearch(): void {
+    this.searchTerm.set('');
+    if (!this.appliedSearch()) return;
+    this.appliedSearch.set('');
+    this.reloadFromFirstPage();
   }
 
-  get hasPanelFilters(): boolean {
-    return !!(
-      this.fiscalId() ||
-      this.branchId() ||
-      this.warehouseId() ||
-      this.status() ||
-      this.createdFrom() ||
-      this.createdTo()
-    );
+  onFiscalChange(id: string): void {
+    this.fiscalId.set(id);
+    this.branchId.set('');
+    this.warehouseId.set('');
+    this.reloadFromFirstPage();
   }
 
-  get panelFilterCount(): number {
-    return [
-      this.fiscalId(),
-      this.branchId(),
-      this.warehouseId(),
-      this.status(),
-      this.createdFrom(),
-      this.createdTo(),
-    ].filter(Boolean).length;
+  onBranchChange(id: string): void {
+    this.branchId.set(id);
+    this.warehouseId.set('');
+    this.reloadFromFirstPage();
   }
 
-  get hasActiveFilters(): boolean {
-    return !!(this.searchTerm() || this.hasPanelFilters);
+  onWarehouseChange(id: string): void {
+    this.warehouseId.set(id);
+    this.reloadFromFirstPage();
   }
 
-  toggleFilters(): void {
-    if (this.filtersOpen()) {
-      this.closeFilters();
-      return;
+  onDateChange(field: 'from' | 'to', value: string): void {
+    (field === 'from' ? this.createdFrom : this.createdTo).set(value || '');
+    this.reloadFromFirstPage();
+  }
+
+  /** Clic en la tira de estados; repetir el clic sobre el activo lo quita. */
+  onStatSelect(key: string | null): void {
+    const next = (key === (this.status() || null) ? '' : key ?? '') as InventoryAuditStatus | '';
+    if (next === this.status()) return;
+    this.status.set(next);
+    this.reloadFromFirstPage();
+  }
+
+  removeChip(key: string): void {
+    switch (key) {
+      case 'search':
+        this.searchTerm.set('');
+        this.appliedSearch.set('');
+        break;
+      case 'fiscal':
+        this.fiscalId.set('');
+        this.branchId.set('');
+        this.warehouseId.set('');
+        break;
+      case 'branch':
+        this.branchId.set('');
+        this.warehouseId.set('');
+        break;
+      case 'warehouse':
+        this.warehouseId.set('');
+        break;
+      case 'status':
+        this.status.set('');
+        break;
+      case 'from':
+        this.createdFrom.set('');
+        break;
+      case 'to':
+        this.createdTo.set('');
+        break;
     }
-    this.draftFiscalId.set(this.fiscalId());
-    this.draftBranchId.set(this.branchId());
-    this.draftWarehouseId.set(this.warehouseId());
-    this.draftStatus.set(this.status());
-    this.draftCreatedFrom.set(this.createdFrom());
-    this.draftCreatedTo.set(this.createdTo());
-    this.filtersOpen.set(true);
-  }
-
-  closeFilters(): void {
-    this.filtersOpen.set(false);
-  }
-
-  applyFilters(): void {
-    this.fiscalId.set(this.draftFiscalId());
-    this.branchId.set(this.draftBranchId());
-    this.warehouseId.set(this.draftWarehouseId());
-    this.status.set(this.draftStatus());
-    this.createdFrom.set(this.draftCreatedFrom());
-    this.createdTo.set(this.draftCreatedTo());
-    this.filtersOpen.set(false);
-    this.onFilterChange();
+    this.reloadFromFirstPage();
   }
 
   clearFilters(): void {
     this.searchTerm.set('');
+    this.appliedSearch.set('');
     this.fiscalId.set('');
     this.branchId.set('');
     this.warehouseId.set('');
     this.status.set('');
     this.createdFrom.set('');
     this.createdTo.set('');
-    this.draftFiscalId.set('');
-    this.draftBranchId.set('');
-    this.draftWarehouseId.set('');
-    this.draftStatus.set('');
-    this.draftCreatedFrom.set('');
-    this.draftCreatedTo.set('');
-    this.filtersOpen.set(false);
-    this.onFilterChange();
-  }
-
-  onDraftFiscalChange(id: string): void {
-    this.draftFiscalId.set(id);
-    this.draftBranchId.set('');
-    this.draftWarehouseId.set('');
-  }
-
-  onDraftBranchChange(id: string): void {
-    this.draftBranchId.set(id);
-    this.draftWarehouseId.set('');
+    this.reloadFromFirstPage();
   }
 
   onPageChange(event: IPaginationEvent): void {
@@ -305,14 +395,6 @@ export class AuditListComponent implements OnInit {
     return fiscalOptionLabel(fiscal);
   }
 
-  branchLabel(branch: InventoryLocationBranch): string {
-    return branch.name;
-  }
-
-  warehouseLabel(wh: InventoryLocationWarehouse): string {
-    return wh.name;
-  }
-
   productLabel(audit: InventoryAudit): string {
     return auditProductLabel(audit);
   }
@@ -321,12 +403,27 @@ export class AuditListComponent implements OnInit {
     return auditStatusLabel(status);
   }
 
+  statusTone(status: InventoryAuditStatus): StatusTone {
+    return STATUS_TONE[status] ?? 'neutral';
+  }
+
   userName(audit: InventoryAudit, field: 'created_by_user' | 'authorized_by_user'): string {
     return auditUserName(audit[field]);
   }
 
-  warehouseView(audit: InventoryAudit) {
-    return fromAuditWarehouse(audit.warehouse);
+  warehouseName(audit: InventoryAudit): string {
+    const wh = audit.warehouse;
+    const name = wh?.name?.trim() || '—';
+    return wh?.code?.trim() ? `${name} · ${wh.code.trim()}` : name;
+  }
+
+  /** Sucursal · razón social, debajo del almacén. */
+  warehouseContext(audit: InventoryAudit): string {
+    const wh = audit.warehouse;
+    return [wh?.billing_branch_name || wh?.billing_branch_code, wh?.fiscal_razon_social]
+      .map((value) => value?.trim())
+      .filter(Boolean)
+      .join(' · ');
   }
 
   countedLabel(audit: InventoryAudit): string {
@@ -335,7 +432,53 @@ export class AuditListComponent implements OnInit {
     return `${totals.counted_lines} / ${totals.total_lines}`;
   }
 
+  /** Porcentaje contado (0–100) para la barra de avance. */
+  progressPercent(audit: InventoryAudit): number {
+    const totals = audit.totals;
+    if (!totals?.total_lines) return 0;
+    return Math.min(100, Math.round((totals.counted_lines / totals.total_lines) * 100));
+  }
+
+  varianceValue(audit: InventoryAudit): number | null {
+    return parseAuditQty(audit.totals?.total_variance);
+  }
+
+  varianceTone(audit: InventoryAudit): 'pos' | 'neg' | 'zero' {
+    const value = this.varianceValue(audit);
+    if (!value) return 'zero';
+    return value > 0 ? 'pos' : 'neg';
+  }
+
+  linesWithVariance(audit: InventoryAudit): number {
+    return audit.totals?.lines_with_variance ?? 0;
+  }
+
   formatDate(value?: string | null): string {
-    return formatApiDate(value, 'date');
+    return formatCompactBusinessDate(value);
+  }
+
+  /** Fecha de calendario (AAAA-MM-DD) del filtro; a mediodía para que no cambie de día por zona horaria. */
+  private formatCalendarDate(value: string): string {
+    return formatCompactBusinessDate(`${value}T12:00:00`);
+  }
+
+  private fitColumns(available: number): void {
+    if (!available) return;
+    const columns = AuditListComponent.ALL_COLUMNS;
+    const hidden = new Set<string>();
+    const widthOf = () =>
+      columns.filter((column) => !hidden.has(column.prop)).reduce((sum, column) => sum + column.width, 0) *
+      AuditListComponent.RENDER_SLACK;
+    for (const prop of AuditListComponent.COLLAPSE_ORDER) {
+      if (widthOf() <= available - 24) break;
+      hidden.add(prop);
+    }
+    const current = this.hiddenColumns();
+    if (hidden.size === current.size && [...hidden].every((prop) => current.has(prop))) return;
+    this.hiddenColumns.set(hidden);
+    this.table_config.update((config) => ({
+      ...config,
+      columns: columns.filter((column) => !hidden.has(column.prop)),
+    }));
   }
 }

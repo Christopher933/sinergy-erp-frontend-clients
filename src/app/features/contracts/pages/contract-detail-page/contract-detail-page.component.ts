@@ -1,4 +1,5 @@
-import { Component, OnInit, ViewChild, signal, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ViewChild, signal, computed, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe, Location } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -7,8 +8,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
-import { LucideAngularModule, ArrowLeft, Info, Calendar, BadgeDollarSign, HandCoins, CircleCheck, AlertCircle, CalendarRange, Receipt, Download, Printer, Lock, Upload } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
+import { LucideAngularModule, ArrowLeft, Info, Calendar, BadgeDollarSign, HandCoins, CircleCheck, AlertCircle, CalendarRange, Receipt, Download, Printer, Lock, Upload, FileText, Trash2, Mail, Phone, UserRound, X } from 'lucide-angular';
 import { InputComponent } from '../../../../core/components/input/input.component';
 import { SelectComponent, ISelect } from '../../../../core/components/select/select.component';
 import { Contract, ContractProperty, ContractStatus, UpdateContractDto, getDownPaymentTarget } from '../../models/contract.model';
@@ -30,6 +30,7 @@ import { buildPendingBalanceTooltip } from '../../utils/pending-balance-tooltip.
 import { FiscalConfigurationService } from '../../../settings/services/fiscal-configuration.service';
 import { ContractFiscalOption, emptyFiscalSelectConfig, toFiscalSelectData } from '../../utils/contract-fiscal-select.util';
 import { ReceiptBrandingComponent } from '../../components/receipt-branding/receipt-branding.component';
+import { formatPolluxAmount, resolvePolluxCurrency } from '../../../../core/utils/pollux-money.util';
 import {
   DEFAULT_LATE_INTEREST_GRACE_DAYS,
   DEFAULT_LATE_INTEREST_RATE_PERCENT,
@@ -42,7 +43,6 @@ import {
     CommonModule,
     RouterLink,
     ReactiveFormsModule,
-    ButtonComponent,
     InputComponent,
     SelectComponent,
     LucideAngularModule,
@@ -66,6 +66,12 @@ export class ContractDetailPageComponent implements OnInit {
   readonly PrinterIcon = Printer;
   readonly LockIcon = Lock;
   readonly UploadIcon = Upload;
+  readonly FileTextIcon = FileText;
+  readonly TrashIcon = Trash2;
+  readonly MailIcon = Mail;
+  readonly PhoneIcon = Phone;
+  readonly UserIcon = UserRound;
+  readonly CloseIcon = X;
   readonly InfoIcon = Info;
   readonly CalendarIcon = Calendar;
   readonly PriceIcon = BadgeDollarSign;
@@ -77,6 +83,8 @@ export class ContractDetailPageComponent implements OnInit {
   readonly getDownPaymentTarget = getDownPaymentTarget;
   readonly isCashContract = isCashContract;
   @ViewChild('vendorAutocompleteTrigger', { read: MatAutocompleteTrigger }) vendorAutocompleteTrigger: MatAutocompleteTrigger;
+  @ViewChild(ContractLotSectionComponent) lotSection?: ContractLotSectionComponent;
+  private readonly destroyRef = inject(DestroyRef);
 
   contract = signal<Contract | null>(null);
   loading = signal(true);
@@ -87,6 +95,26 @@ export class ContractDetailPageComponent implements OnInit {
   paymentStats = signal<PaymentStats | null>(null);
   vendors = signal<any[]>([]);
   filteredVendors = signal<any[]>([]);
+  /** Estado "sucio" del formulario como signal (la app no usa zone.js). */
+  formDirty = signal(false);
+  /** Conteo de documentos que reporta la pestaña Documentos. */
+  documentCount = signal<number | null>(null);
+
+  /** Total cobrado del precio (precio − saldo). */
+  readonly totalPaid = computed(() => {
+    const c = this.contract();
+    if (!c) return 0;
+    return Math.max(0, Number(c.total_price || 0) - Number(c.remaining_balance || 0));
+  });
+
+  /** Próximo pago: primero el de las estadísticas, si no el que trae el contrato. */
+  readonly nextPayment = computed<{ date: string; amount: number | null } | null>(() => {
+    const next = this.paymentStats()?.next_payment;
+    if (next?.due_date) return { date: next.due_date, amount: next.amount ?? null };
+    const c = this.contract();
+    if (c?.next_payment_date) return { date: c.next_payment_date, amount: c.next_payment_amount ?? null };
+    return null;
+  });
 
   statusSelectConfig: ISelect = {
     placeholder: 'Selecciona un estado',
@@ -103,6 +131,16 @@ export class ContractDetailPageComponent implements OnInit {
 
   fiscalSelectConfig: ISelect = emptyFiscalSelectConfig();
   private fiscalRows: ContractFiscalOption[] = [];
+  /** Razones sociales con su logo (para la miniatura del recibo). */
+  private fiscalLogoRows = signal<Array<{ id: string; logo?: string | null }>>([]);
+  /** Razón social elegida en el formulario (signal para la plantilla). */
+  selectedFiscalId = signal<string | null>(null);
+  /** URL del logo de la razón social elegida; null si no tiene. */
+  readonly receiptLogo = computed(() => {
+    const id = this.selectedFiscalId();
+    const logo = this.fiscalLogoRows().find((row) => row.id === id)?.logo || '';
+    return /^(https?:|data:|blob:)/i.test(logo) ? logo : null;
+  });
 
   constructor(
     private route: ActivatedRoute,
@@ -134,6 +172,13 @@ export class ContractDetailPageComponent implements OnInit {
       seller_search: [''],
       seller_id: [null]
     });
+
+    this.form.events
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.formDirty.set(this.form.dirty);
+        this.selectedFiscalId.set(this.form.get('fiscal_configuration_id')?.value || null);
+      });
 
     this.statusSelectConfig.form_control = this.form.get('status');
     this.fiscalSelectConfig.form_control = this.form.get('fiscal_configuration_id');
@@ -203,6 +248,9 @@ export class ContractDetailPageComponent implements OnInit {
       seller_id: contract.seller_id || null,
       seller_search: contract.seller ? this.displaySeller(contract.seller) : ''
     });
+    // Recién cargado (o recién guardado): sin cambios pendientes.
+    this.form.markAsPristine();
+    this.formDirty.set(false);
     this.refreshFiscalSelect();
   }
 
@@ -236,6 +284,7 @@ export class ContractDetailPageComponent implements OnInit {
     this.fiscalConfigService.listFiscalConfigurations({ status: 'active', limit: 100 }).subscribe({
       next: (res) => {
         this.fiscalRows = res?.data ?? [];
+        this.fiscalLogoRows.set((res?.data ?? []).map((row: any) => ({ id: row.id, logo: row.logo ?? null })));
         this.refreshFiscalSelect();
         this.fiscalSelectConfig = { ...this.fiscalSelectConfig, loading: false };
       },
@@ -315,7 +364,27 @@ export class ContractDetailPageComponent implements OnInit {
       width: '480px',
       maxWidth: '96vw',
       data: { contractId: current.id },
-    });
+    }).afterClosed().subscribe(() => this.loadFiscalConfigurations());
+  }
+
+  /** Teléfono con lada normalizada: "+52 6641973993" (sin "++"). */
+  phoneLabel(code: string | null | undefined, phone: string | null | undefined): string {
+    const digits = String(code ?? '').replace(/[^\d]/g, '');
+    const number = String(phone ?? '').trim();
+    return digits ? `+${digits} ${number}` : number;
+  }
+
+  phoneHref(code: string | null | undefined, phone: string | null | undefined): string {
+    const digits = String(code ?? '').replace(/[^\d]/g, '');
+    const number = String(phone ?? '').replace(/[^\d]/g, '');
+    return `tel:${digits ? '+' + digits : ''}${number}`;
+  }
+
+  /** Cuotas vencidas (contrato + enganche); usa estadísticas si el contrato no las trae. */
+  overdueCount(contract: Contract): number {
+    const fromContract = Number(contract.overdue_payments_count || 0) + Number(contract.overdue_down_payment_count || 0);
+    if (fromContract > 0) return fromContract;
+    return Number(this.paymentStats()?.overdue_count || 0);
   }
 
   headerDownPaymentTarget(contract: Contract): number | null {
@@ -337,6 +406,35 @@ export class ContractDetailPageComponent implements OnInit {
 
   get pendingInterestAmount(): number {
     return Number(this.paymentStats()?.late_interest_pending_amount || 0);
+  }
+
+  /** Código de moneda del contrato (USD / MXN). */
+  currencyCode(contract: Contract): string {
+    return resolvePolluxCurrency(contract.currency);
+  }
+
+  /** `$40,000.00` — la moneda va aparte como etiqueta. */
+  money(value: number | string | null | undefined): string {
+    return formatPolluxAmount(value);
+  }
+
+  /** Tono del estado para `.lp-status[data-tone]`. */
+  get statusTone(): 'good' | 'info' | 'bad' | 'warn' {
+    switch (this.badgeStatus) {
+      case 'completado': return 'info';
+      case 'cancelado': return 'bad';
+      case 'suspendido': return 'warn';
+      default: return 'good';
+    }
+  }
+
+  openLotEditor(): void {
+    this.setActiveTab('edit');
+    this.lotSection?.openEditor();
+  }
+
+  onDocumentCount(count: number): void {
+    this.documentCount.set(count);
   }
 
   setActiveTab(tab: 'edit' | 'payments' | 'down_payments' | 'hoa' | 'documents' | 'statement'): void {

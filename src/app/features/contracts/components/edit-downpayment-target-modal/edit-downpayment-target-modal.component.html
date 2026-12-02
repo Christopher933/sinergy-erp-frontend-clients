@@ -1,33 +1,28 @@
-<div class="dialog-container">
-  <div class="dialog-header">
-    <h2 class="dialog-title">Editar meta de enganche</h2>
-    <button type="button" (click)="close()" class="close-button" aria-label="Cerrar">
-      <lucide-icon [img]="X" [size]="20"></lucide-icon>
+<div class="cdlg cdlg--sm">
+  <header class="cdlg__head">
+    <div class="cdlg__heading">
+      <h2 class="cdlg__title">Editar meta de enganche</h2>
+    </div>
+    <button type="button" class="cdlg__close" (click)="close()" aria-label="Cerrar">
+      <lucide-icon [img]="X" [size]="16"></lucide-icon>
     </button>
-  </div>
+  </header>
 
-  <div class="dialog-content" [formGroup]="form">
-    <p class="help-text">
+  <div class="cdlg__body" [formGroup]="form">
+    <p class="cdlg__intro">
       Esta meta define el pago mensual del contrato: (precio total − meta) / meses.
     </p>
-    <p class="applied-text">
-      Abonado hasta ahora: <strong>{{ data.appliedAmount | currency:data.currency }}</strong>
-    </p>
+    <div class="cdlg__summary">
+      <div><span>Abonado hasta ahora</span><strong>{{ data.appliedAmount | currency:data.currency }}</strong></div>
+    </div>
 
-    <app-input
-      label="Meta de enganche *"
-      type="number"
-      [form_control]="form.controls['down_payment_target']">
-    </app-input>
+    <div class="cdlg__field">
+      <app-input label="Meta de enganche *" type="number" [form_control]="form.controls['down_payment_target']"></app-input>
+    </div>
   </div>
 
-  <div class="dialog-footer">
-    <app-button text="Cancelar" custom_class="btn_secondary" (clicked)="close()"></app-button>
-    <app-button
-      text="Guardar"
-      custom_class="btn_primary"
-      [loading]="saving()"
-      (clicked)="save()">
-    </app-button>
-  </div>
+  <footer class="cdlg__foot">
+    <app-button text="Cancelar" custom_class="btn_secondary" [fullWidth]="false" (clicked)="close()"></app-button>
+    <app-button text="Guardar" custom_class="btn_primary" [fullWidth]="false" [loading]="saving()" (clicked)="save()"></app-button>
+  </footer>
 </div>

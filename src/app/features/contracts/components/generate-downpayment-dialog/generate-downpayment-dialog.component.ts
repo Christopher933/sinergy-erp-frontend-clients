@@ -2,129 +2,80 @@ import { Component, Inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { Contract } from '../../models/contract.model';
 
 @Component({
   selector: 'app-generate-downpayment-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule],
   template: `
-    <div class="dialog-overlay">
-      <div class="dialog-container">
-        <div class="dialog-header">
-          <h2 class="text-xl font-semibold text-gray-900">Generar cuotas del saldo</h2>
-          <button type="button" (click)="closeDialog()" class="text-gray-400 hover:text-gray-600">✕</button>
+    <div class="cdlg">
+      <header class="cdlg__head">
+        <div class="cdlg__heading">
+          <h2 class="cdlg__title">Generar cuotas del saldo</h2>
+          <p class="cdlg__sub">Contrato <strong>{{ data.contract.contract_number }}</strong></p>
         </div>
+        <button type="button" class="cdlg__close" (click)="closeDialog()" aria-label="Cerrar">
+          <lucide-icon [img]="X" [size]="16"></lucide-icon>
+        </button>
+      </header>
 
-        <form [formGroup]="form" (ngSubmit)="onSubmit()">
-          <div class="dialog-body">
-            <p class="text-sm text-gray-600 mb-4">
-              Contrato <strong>{{ data.contract.contract_number }}</strong>.
-              Abonado hasta ahora:
-              <strong>{{ appliedAmount | currency:data.contract.currency }}</strong>.
-            </p>
-
-            <div class="space-y-4">
-              <div>
-                <label for="down_payment_target" class="block text-sm font-medium text-gray-700 mb-1">
-                  Meta total de enganche *
-                </label>
-                <div
-                  class="money-field"
-                  [class.money-field--invalid]="form.get('down_payment_target')?.invalid && form.get('down_payment_target')?.touched">
-                  <span>$</span>
-                  <input
-                    id="down_payment_target"
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    formControlName="down_payment_target"
-                    class="money-field__input">
-                </div>
-                <p *ngIf="remainingToSchedule > 0" class="mt-1 text-xs text-blue-700">
-                  Saldo a cuotizar: {{ remainingToSchedule | currency:data.contract.currency }}
-                </p>
-              </div>
-
-              <div>
-                <label for="down_payment_months" class="block text-sm font-medium text-gray-700 mb-1">Meses *</label>
-                <input
-                  id="down_payment_months"
-                  type="number"
-                  min="1"
-                  step="1"
-                  formControlName="down_payment_months"
-                  class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-              </div>
-
-              <div>
-                <label for="first_payment_date" class="block text-sm font-medium text-gray-700 mb-1">Fecha primer pago *</label>
-                <input
-                  id="first_payment_date"
-                  type="date"
-                  formControlName="first_payment_date"
-                  class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-              </div>
-
-              <div>
-                <label for="payment_day" class="block text-sm font-medium text-gray-700 mb-1">Día de pago mensual</label>
-                <input
-                  id="payment_day"
-                  type="number"
-                  min="1"
-                  max="31"
-                  step="1"
-                  formControlName="payment_day"
-                  class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
-              </div>
+      <form class="cdlg__form" [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="cdlg__body">
+          <div class="cdlg__summary">
+            <div><span>Abonado hasta ahora</span><strong>{{ appliedAmount | currency:data.contract.currency }}</strong></div>
+            <div *ngIf="remainingToSchedule > 0">
+              <span>Saldo a cuotizar</span><strong>{{ remainingToSchedule | currency:data.contract.currency }}</strong>
             </div>
           </div>
 
-          <div class="dialog-footer">
-            <button type="button" (click)="closeDialog()" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              [disabled]="form.invalid || generating()"
-              class="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-50">
-              {{ generating() ? 'Generando...' : 'Generar cuotas' }}
-            </button>
+          <div class="cdlg__grid">
+            <div class="cdlg__field">
+              <label for="down_payment_target">Meta total de enganche *</label>
+              <div
+                class="money-field"
+                [class.money-field--invalid]="form.get('down_payment_target')?.invalid && form.get('down_payment_target')?.touched">
+                <span>$</span>
+                <input
+                  id="down_payment_target"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  formControlName="down_payment_target">
+              </div>
+            </div>
+
+            <div class="cdlg__field">
+              <label for="down_payment_months">Meses *</label>
+              <input id="down_payment_months" type="number" min="1" step="1" formControlName="down_payment_months">
+            </div>
+
+            <div class="cdlg__field">
+              <label for="first_payment_date">Fecha primer pago *</label>
+              <input id="first_payment_date" type="date" formControlName="first_payment_date">
+            </div>
+
+            <div class="cdlg__field">
+              <label for="payment_day">Día de pago mensual</label>
+              <input id="payment_day" type="number" min="1" max="31" step="1" formControlName="payment_day">
+            </div>
           </div>
-        </form>
-      </div>
+        </div>
+
+        <footer class="cdlg__foot">
+          <button type="button" class="cdlg__btn" (click)="closeDialog()">Cancelar</button>
+          <button type="submit" class="cdlg__btn cdlg__btn--primary" [disabled]="form.invalid || generating()">
+            {{ generating() ? 'Generando…' : 'Generar cuotas' }}
+          </button>
+        </footer>
+      </form>
     </div>
   `,
-  styles: [`
-    .dialog-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
-    .dialog-container { background: white; border-radius: 12px; width: 90%; max-width: 500px; box-shadow: 0 20px 25px -5px rgba(0,0,0,.1); }
-    .dialog-header { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem; border-bottom: 1px solid #e5e7eb; }
-    .dialog-body { padding: 1.5rem; }
-    .dialog-footer { display: flex; justify-content: flex-end; gap: .75rem; padding: 1.5rem; border-top: 1px solid #e5e7eb; }
-    .money-field {
-      display: flex;
-      align-items: center;
-      gap: 0.35rem;
-      border: 1px solid #d1d5db;
-      border-radius: 0.5rem;
-      background: #fff;
-      padding-left: 0.75rem;
-    }
-    .money-field span { color: #6b7280; font-size: 0.875rem; line-height: 1; }
-    .money-field__input, .money-field input {
-      flex: 1;
-      min-width: 0;
-      border: 0;
-      background: transparent;
-      padding: 0.5rem 0.75rem 0.5rem 0;
-      font-size: 0.875rem;
-      outline: none;
-    }
-    .money-field:focus-within { border-color: #3b82f6; }
-    .money-field--invalid { border-color: #ef4444; }
-  `]
+  styleUrl: './generate-downpayment-dialog.component.scss'
 })
 export class GenerateDownpaymentDialogComponent {
+  readonly X = X;
   form: FormGroup;
   generating = signal(false);
 

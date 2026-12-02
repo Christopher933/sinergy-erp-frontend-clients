@@ -1,26 +1,29 @@
-import { Component, Input, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, EventEmitter, Input, OnInit, Output, signal } from '@angular/core';
+import { CommonModule, DatePipe } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { ContractDocumentService } from '../../services/contract-document.service';
 import { ContractDocument, DocumentStatus } from '../../models/contract-document.model';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
+import { LocalDatePipe } from '../../../../core/pipes/local-date.pipe';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { ContractDocumentUploadModalComponent } from '../contract-document-upload-modal/contract-document-upload-modal.component';
-import { LucideAngularModule, Plus, Download, Trash2, FileText, Image, FileCheck, FileX } from 'lucide-angular';
+import { LucideAngularModule, Plus, Download, Trash2, FileText, Image, FileCheck, FileX, FolderOpen } from 'lucide-angular';
 
 @Component({
   selector: 'app-contract-documents',
   standalone: true,
   imports: [
     CommonModule,
-    ButtonComponent,
-    LucideAngularModule
+    LucideAngularModule,
+    LocalDatePipe
   ],
+  providers: [DatePipe],
   templateUrl: './contract-documents.component.html',
   styleUrls: ['./contract-documents.component.scss']
 })
 export class ContractDocumentsComponent implements OnInit {
   @Input() contractId!: string;
+  /** Avisa a la ficha cuántos documentos hay (conteo en la pestaña). */
+  @Output() countChange = new EventEmitter<number>();
 
   documents = signal<ContractDocument[]>([]);
   loading = signal(false);
@@ -32,6 +35,7 @@ export class ContractDocumentsComponent implements OnInit {
   readonly Image = Image;
   readonly FileCheck = FileCheck;
   readonly FileX = FileX;
+  readonly FolderOpen = FolderOpen;
 
   constructor(
     private documentService: ContractDocumentService,
@@ -49,6 +53,7 @@ export class ContractDocumentsComponent implements OnInit {
       next: (docs) => {
         this.documents.set(docs);
         this.loading.set(false);
+        this.countChange.emit(docs?.length ?? 0);
       },
       error: () => {
         this.loading.set(false);
@@ -115,13 +120,33 @@ export class ContractDocumentsComponent implements OnInit {
     });
   }
 
-  getStatusClass(status: DocumentStatus): string {
-    const statusMap: Record<DocumentStatus, string> = {
-      'pending': 'bg-yellow-100 text-yellow-800',
-      'approved': 'bg-green-100 text-green-800',
-      'rejected': 'bg-red-100 text-red-800'
+  /** Tono para `.lp-status[data-tone]`. */
+  getStatusTone(status: DocumentStatus): string {
+    const toneMap: Record<DocumentStatus, string> = {
+      'pending': 'warn',
+      'approved': 'good',
+      'rejected': 'bad'
     };
-    return `inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${statusMap[status]}`;
+    return toneMap[status] ?? 'neutral';
+  }
+
+  /** Extensión corta para el ícono de tipo (PDF, JPG, DOC…). */
+  getFileKind(doc: ContractDocument): string {
+    const ext = (doc.file_name || '').split('.').pop()?.trim().toUpperCase() || '';
+    if (ext && ext.length <= 4 && ext !== (doc.file_name || '').toUpperCase()) return ext;
+    const mime = doc.mime_type || '';
+    if (mime.includes('pdf')) return 'PDF';
+    if (mime.startsWith('image/')) return 'IMG';
+    return 'DOC';
+  }
+
+  /** Color del ícono según el tipo de archivo. */
+  getFileTone(doc: ContractDocument): string {
+    const mime = doc.mime_type || '';
+    if (mime.includes('pdf')) return 'pdf';
+    if (mime.startsWith('image/')) return 'img';
+    if (mime.includes('sheet') || mime.includes('excel')) return 'xls';
+    return 'doc';
   }
 
   getStatusLabel(status: DocumentStatus): string {
@@ -134,8 +159,8 @@ export class ContractDocumentsComponent implements OnInit {
   }
 
   getFileIcon(mimeType: string): any {
-    if (mimeType.startsWith('image/')) return this.Image;
-    if (mimeType.includes('pdf')) return this.FileText;
+    if ((mimeType || '').startsWith('image/')) return this.Image;
+    if ((mimeType || '').includes('pdf')) return this.FileText;
     return this.FileText;
   }
 

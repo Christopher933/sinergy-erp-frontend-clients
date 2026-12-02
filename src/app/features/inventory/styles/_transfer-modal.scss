@@ -1,0 +1,373 @@
+// =============================================================================
+// Modal de Transferencias (crear y detalle).
+// Radio 14px, sombra suave, header de 56px, cuerpo 16px 20px, campos de 34px con
+// etiqueta arriba, footer fijo y pantalla completa en celular (< 640px).
+//
+// El panel lo marca cada diálogo con `dialogRef.addPanelClass('trf-modal-panel')`,
+// así funciona igual sin importar quién abra el diálogo.
+// =============================================================================
+
+$trf-border: #e5e7eb;
+$trf-ink: #0f172a;
+$trf-body: #334155;
+$trf-muted: #64748b;
+$trf-faint: #94a3b8;
+$trf-accent: #4f46e5;
+$trf-field-h: 34px;
+
+// ---------- Panel de Material (global, acotado por la clase del panel) ----------
+@mixin panel {
+  ::ng-deep .cdk-overlay-pane.trf-modal-panel {
+    .mat-mdc-dialog-container {
+      max-width: 100vw !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      border-radius: 14px !important;
+    }
+
+    .mat-mdc-dialog-surface {
+      display: flex !important;
+      flex-direction: column;
+      padding: 0 !important;
+      overflow: hidden !important;
+      border-radius: 14px !important;
+      background: #fff;
+      box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.35) !important;
+    }
+  }
+
+  // Celular: pantalla completa, sin radio.
+  @media (max-width: 639px) {
+    ::ng-deep .cdk-overlay-pane.trf-modal-panel {
+      width: 100vw !important;
+      max-width: 100vw !important;
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+
+      .mat-mdc-dialog-container,
+      .mat-mdc-dialog-surface {
+        height: 100% !important;
+        max-height: 100dvh !important;
+        border-radius: 0 !important;
+      }
+    }
+  }
+}
+
+// ---------- Estructura interna ----------
+@mixin chrome {
+  .trf-modal {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: #fff;
+    color: $trf-ink;
+  }
+
+  .trf-modal__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-shrink: 0;
+    height: 56px;
+    padding: 0 12px 0 20px;
+    border-bottom: 1px solid $trf-border;
+  }
+
+  .trf-modal__heading {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
+  .trf-modal__title {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.98rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: $trf-ink;
+  }
+
+  .trf-modal__sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    color: $trf-muted;
+  }
+
+  .trf-modal__close {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: $trf-muted;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+
+    &:hover {
+      background: #f1f5f9;
+      color: $trf-ink;
+    }
+  }
+
+  .trf-modal__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding: 16px 20px;
+  }
+
+  .trf-modal__loading {
+    flex: 1 1 auto;
+    display: grid;
+    place-items: center;
+    min-height: 200px;
+  }
+
+  .trf-modal__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-shrink: 0;
+    padding: 10px 20px;
+    border-top: 1px solid $trf-border;
+    background: #fff;
+  }
+
+  .trf-modal__foot-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  // Secciones dentro del cuerpo
+  .trf-section + .trf-section {
+    margin-top: 16px;
+  }
+
+  .trf-section__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0 0 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: $trf-muted;
+  }
+
+  // Campos: etiqueta arriba, 34px, dos columnas.
+  .trf-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+  }
+
+  .trf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .trf-field--full {
+    grid-column: 1 / -1;
+  }
+
+  .trf-field__label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #475569;
+  }
+
+  .trf-field__note {
+    font-size: 0.74rem;
+    color: #047857;
+  }
+
+  // `:not(#trf-none)` le gana a la regla global de `select` (40px) de styles.scss.
+  .trf-input:not(#trf-none) {
+    width: 100%;
+    height: $trf-field-h !important;
+    min-height: $trf-field-h !important;
+    margin: 0;
+    padding: 0 0.6rem !important;
+    border: 1px solid #d1d5db !important;
+    border-radius: 8px !important;
+    background-color: #fff !important;
+    color: $trf-ink;
+    font: inherit;
+    font-size: 0.84rem !important;
+    line-height: 32px !important;
+    box-shadow: none !important;
+
+    &:focus {
+      border-color: #6366f1 !important;
+      outline: 2px solid rgba(99, 102, 241, 0.18);
+      outline-offset: 0;
+    }
+
+    // Deshabilitado: blanco con borde punteado (se lee como "aún no aplica").
+    &:disabled {
+      border-style: dashed !important;
+      border-color: #cbd5e1 !important;
+      background-color: #fff !important;
+      color: $trf-muted;
+      opacity: 1;
+      cursor: not-allowed;
+    }
+  }
+
+  select.trf-input:not(#trf-none) {
+    padding-right: 1.8rem !important;
+    text-overflow: ellipsis;
+  }
+
+  textarea.trf-input:not(#trf-none) {
+    height: auto !important;
+    min-height: 64px !important;
+    padding: 0.45rem 0.6rem !important;
+    line-height: 1.4 !important;
+    resize: vertical;
+  }
+
+  // Botones del modal
+  .trf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    height: 34px;
+    padding: 0 0.85rem;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #fff;
+    color: #1f2937;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+
+    &:hover:not(:disabled) {
+      background: #f8fafc;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  }
+
+  .trf-btn--primary {
+    border-color: $trf-accent;
+    background: $trf-accent;
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      border-color: #4338ca;
+      background: #4338ca;
+    }
+
+    &:disabled {
+      border-color: #c7d2fe;
+      background: #c7d2fe;
+      opacity: 1;
+    }
+  }
+
+  .trf-btn--danger {
+    color: #be123c;
+
+    &:hover:not(:disabled) {
+      border-color: #fecdd3;
+      background: #fff1f2;
+    }
+  }
+
+  .trf-btn--sm {
+    height: 28px;
+    padding: 0 0.6rem;
+    font-size: 0.74rem;
+  }
+
+  .trf-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: $trf-accent;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 650;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      text-decoration: underline;
+    }
+
+    &:disabled {
+      color: $trf-faint;
+      cursor: not-allowed;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .trf-modal {
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+    }
+
+    .trf-modal__head {
+      padding: 0 8px 0 16px;
+    }
+
+    .trf-modal__body {
+      padding: 14px 16px;
+    }
+
+    .trf-modal__foot {
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    }
+
+    .trf-grid {
+      grid-template-columns: 1fr;
+    }
+
+    // iOS hace zoom con texto < 16px al enfocar.
+    .trf-input:not(#trf-none) {
+      font-size: 16px !important;
+    }
+
+    .trf-btn {
+      height: 40px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .trf-modal__close,
+    .trf-btn {
+      transition: none;
+    }
+  }
+}

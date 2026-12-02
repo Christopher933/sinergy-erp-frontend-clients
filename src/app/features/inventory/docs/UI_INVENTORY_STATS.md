@@ -1,5 +1,9 @@
 # UI — Cards de stats de inventario
 
+## 2026-12-02 — Tarjetas más bajas
+
+Mismo diseño (ícono de color, margen en verde), con menos alto: padding, ícono y texto más compactos. 2 columnas en celular, 3 en iPad, 5 en escritorio. Nuevo input `showWarnings` (la vista de inventario lo pone en `false` porque muestra los avisos en el header).
+
 Fila de KPI cards encima de filtros / tabs en **Por Lotes** (`/inventory/lotes`) y **Totalizado** (`/inventory/totalizado`).
 `/inventory` redirige a **totalizado**. Por defecto se selecciona la primera razón social.
 Header, stats y filtros viven en el shell y se comparten al cambiar de pestaña.

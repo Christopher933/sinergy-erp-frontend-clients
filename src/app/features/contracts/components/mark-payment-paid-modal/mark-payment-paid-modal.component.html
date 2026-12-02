@@ -1,51 +1,35 @@
-<div class="dialog-container">
-  <div class="dialog-header">
-    <h2 class="dialog-title">Marcar Pago #{{ data.payment.payment_number }} como Pagado</h2>
-    <button (click)="close()" class="close-button">
-      <lucide-icon [img]="X" [size]="20"></lucide-icon>
+<div class="cdlg cdlg--sm">
+  <header class="cdlg__head">
+    <div class="cdlg__heading">
+      <h2 class="cdlg__title">Marcar pago #{{ data.payment.payment_number }} como pagado</h2>
+    </div>
+    <button type="button" class="cdlg__close" (click)="close()" aria-label="Cerrar">
+      <lucide-icon [img]="X" [size]="16"></lucide-icon>
     </button>
-  </div>
+  </header>
 
-  <div class="dialog-content" [formGroup]="form">
-    <div class="mb-3 p-2 bg-blue-50 rounded-lg border border-blue-200">
-      <p class="text-sm text-blue-900">
-        <span class="font-semibold">Monto:</span> {{ data.payment.amount | currency:data.currency }}
-      </p>
-      <p class="text-sm text-blue-900">
-        <span class="font-semibold">Vencimiento:</span> {{ data.payment.due_date | localDate:'mediumDate' }}
-      </p>
+  <div class="cdlg__body" [formGroup]="form">
+    <div class="cdlg__summary">
+      <div><span>Monto</span><strong>{{ data.payment.amount | currency:data.currency }}</strong></div>
+      <div><span>Vencimiento</span><strong>{{ data.payment.due_date | localDate:'MMM d yy' }}</strong></div>
     </div>
 
-    <div class="space-y-3">
-      <app-input
-        label="Fecha de Pago"
-        [form_control]="form.controls['paid_date']">
-      </app-input>
-
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Método de Pago</label>
+    <div class="cdlg__grid">
+      <div class="cdlg__field">
+        <app-input label="Fecha de pago" [form_control]="form.controls['paid_date']"></app-input>
+      </div>
+      <div class="cdlg__field">
+        <label>Método de pago</label>
         <app-select [config]="paymentMethodSelectConfig"></app-select>
       </div>
-
-      <app-input
-        label="Número de Referencia (Opcional)"
-        [form_control]="form.controls['reference_number']">
-      </app-input>
+      <div class="cdlg__field cdlg__field--wide">
+        <app-input label="Número de referencia (opcional)" [form_control]="form.controls['reference_number']"></app-input>
+      </div>
     </div>
   </div>
 
-  <div class="dialog-footer">
-    <app-button
-      text="Cancelar"
-      custom_class="btn_secondary"
-      (clicked)="close()">
-    </app-button>
-    <app-button
-      text="Confirmar Pago"
-      custom_class="btn_primary"
-      [loading]="saving()"
-      (clicked)="save()">
-    </app-button>
-  </div>
+  <footer class="cdlg__foot">
+    <app-button text="Cancelar" custom_class="btn_secondary" [fullWidth]="false" (clicked)="close()"></app-button>
+    <app-button text="Confirmar pago" custom_class="btn_primary" [fullWidth]="false" [loading]="saving()" (clicked)="save()"></app-button>
+  </footer>
 </div>
-

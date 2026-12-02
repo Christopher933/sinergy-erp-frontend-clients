@@ -1,322 +1,419 @@
-<div class="contract-detail-page" *ngIf="contract() as current">
-  <div class="detail-top">
-    <nav class="detail-crumb" aria-label="Ruta">
-      <a routerLink="/contracts">Contratos</a>
-      <span>/</span>
-      <a routerLink="/contracts/detail/{{ current.id }}">{{ current.contract_number }}</a>
-      <span>/</span>
-      <strong>{{ sectionLabel }}</strong>
-    </nav>
-    <div class="detail-top__actions">
-      <button type="button" class="detail-tool" (click)="downloadStatement()">
-        Estado de cuenta
-      </button>
-    </div>
-  </div>
-
-  <div class="page-shell" [class.page-shell--wide]="activeTab() === 'payments'">
-    <div class="page-header">
-      <div class="flex-1">
-        <div class="page-header-top flex flex-wrap items-center gap-2">
-          <button type="button" class="back-plain" (click)="navigateBack()" aria-label="Regresar">
-            <lucide-icon [img]="ArrowLeft" [size]="18"></lucide-icon>
-          </button>
-          <h2 class="text-base sm:text-lg">Contrato {{ current.contract_number }}</h2>
-          <span
-            class="status-pill"
-            [attr.data-status]="badgeStatus">
-            {{ badgeStatus | titlecase }}
-          </span>
-          <app-contract-sale-badge
-            [saleType]="current.sale_type"
-            [downPaymentFinanced]="!!current.down_payment_financed">
-          </app-contract-sale-badge>
-        </div>
-        <p class="detail-meta">
-          <span *ngIf="current.customer">
-            Cliente:
-            <button type="button" class="detail-meta__link" (click)="navigateToCustomer()">{{ getCustomerName() }}</button>
-          </span>
-          <span *ngIf="current.property">Lote: {{ current.property.code }}</span>
-          <span>Creado: {{ current.created_at | date:'MMM dd yy · h:mm a' }}</span>
-          <span>Actualizado: {{ current.updated_at | date:'MMM dd yy · h:mm a' }}</span>
-        </p>
-
-        <div class="page-header-stats" [class.page-header-stats--cash]="isCashContract(current)">
-          <article class="fact">
-            <span class="fact__label">Fecha contrato</span>
-            <span class="fact__value">{{ current.contract_date | localDate:'MMM dd yy' }}</span>
-          </article>
-          <article class="fact">
-            <span class="fact__label">Precio total</span>
-            <span class="fact__value">{{ current.total_price | currency:current.currency }}</span>
-          </article>
-          <article class="fact" data-tone="emerald">
-            <span class="fact__label">Enganche (abonado / meta)</span>
-            @if (headerDownPaymentTarget(current); as target) {
-              <span class="fact__value">{{ current.down_payment | currency:current.currency }} / {{ target | currency:current.currency }}</span>
-            } @else {
-              <span class="fact__value">{{ current.down_payment | currency:current.currency }}</span>
+<div class="cdp">
+  @if (contract(); as current) {
+    <div class="cdp__scroll">
+      <!-- HEADER: identidad del contrato + acción principal -->
+      <header class="cdp-head">
+        <div class="cdp-head__lead">
+          <div class="cdp-head__title">
+            <button type="button" class="cdp-head__back" (click)="navigateBack()" aria-label="Regresar">
+              <lucide-icon [img]="ArrowLeft" [size]="16"></lucide-icon>
+            </button>
+            <a routerLink="/contracts" class="cdp-head__crumb">Contratos</a>
+            <span class="cdp-head__sep" aria-hidden="true">/</span>
+            <h2>{{ current.contract_number }}</h2>
+            <span class="lp-status" [attr.data-tone]="statusTone">{{ badgeStatus | titlecase }}</span>
+            <app-contract-sale-badge
+              class="cdp-head__sale"
+              [saleType]="current.sale_type"
+              [downPaymentFinanced]="!!current.down_payment_financed">
+            </app-contract-sale-badge>
+          </div>
+          <div class="cdp-head__facts">
+            @if (current.customer) {
+              <span>Cliente <button type="button" class="cdp-link" (click)="navigateToCustomer()">{{ getCustomerName() }}</button></span>
             }
-          </article>
-          <article class="fact" data-tone="emerald">
-            <span class="fact__label">Total pagado</span>
-            <span class="fact__value">{{ (current.total_price - current.remaining_balance) | currency:current.currency }}</span>
-          </article>
-          <article class="fact" data-tone="rose">
-            <span class="fact__label">
-              Saldo pendiente
-              <button
-                type="button"
-                class="fact__info"
-                [matTooltip]="getPendingBreakdown()"
-                matTooltipClass="contract-pending-tooltip"
-                matTooltipPosition="above"
-                matTooltipShowDelay="100"
-                aria-label="Desglose del saldo">
-                <lucide-icon [img]="InfoIcon" [size]="13"></lucide-icon>
-              </button>
-            </span>
-            <span class="fact__value">
-              {{ current.remaining_balance | currency:current.currency }}
-              <small>+ {{ pendingInterestAmount | currency:current.currency }} int.</small>
-            </span>
-          </article>
-          @if (!isCashContract(current)) {
-            <article class="fact">
-              <span class="fact__label">Meses de pago</span>
-              <span class="fact__value">{{ current.payment_months }} meses</span>
-            </article>
-            <article class="fact">
-              <span class="fact__label">Pago mensual</span>
-              <span class="fact__value">{{ current.monthly_payment | currency:current.currency }}</span>
-            </article>
+            @if (current.property) {
+              <span>Lote <button type="button" class="cdp-link" (click)="openLotEditor()">{{ current.property.code }}</button></span>
+            }
+            <span>Creado {{ current.created_at | date:'MMM d yy' }}</span>
+            <span>Actualizado {{ current.updated_at | date:'MMM d yy' }}</span>
+          </div>
+        </div>
+        <div class="cdp-head__actions">
+          <button type="button" class="lp-btn" (click)="downloadStatement()">
+            <lucide-icon [img]="FileTextIcon" [size]="13"></lucide-icon>
+            Estado de cuenta
+          </button>
+        </div>
+      </header>
+
+      <!-- TIRA DE NÚMEROS: estilo neutro; color solo en lo que importa -->
+      <div class="cdp-strip">
+        <div class="cdp-strip__cell">
+          <span class="cdp-strip__label">
+            Precio total
+            <button
+              type="button"
+              class="cdp-info"
+              matTooltip="Montos de solo lectura: cambian con los pagos registrados."
+              matTooltipPosition="above"
+              aria-label="Montos de solo lectura">
+              <lucide-icon [img]="LockIcon" [size]="11"></lucide-icon>
+            </button>
+          </span>
+          <span class="cdp-strip__value">{{ money(current.total_price) }}<small class="cdp-cur">{{ currencyCode(current) }}</small></span>
+          <span class="cdp-strip__meta">
+            {{ isCashContract(current) ? 'Contado' : current.payment_months + ' meses' }}
+            @if (current.list_price && current.list_price !== current.total_price) {
+              · Lista {{ money(current.list_price) }}
+            }
+          </span>
+        </div>
+
+        <div class="cdp-strip__cell">
+          <span class="cdp-strip__label">Enganche</span>
+          <span class="cdp-strip__value">{{ money(current.down_payment) }}<small class="cdp-cur">{{ currencyCode(current) }}</small></span>
+          @if (headerDownPaymentTarget(current); as target) {
+            <span class="cdp-meter" aria-hidden="true"><span [style.width.%]="moneyShare(current.down_payment, target)"></span></span>
+            <span class="cdp-strip__meta">{{ moneyShare(current.down_payment, target) }}% de {{ money(target) }}</span>
           } @else {
-            <article class="fact">
-              <span class="fact__label">Pago mensual</span>
-              <span class="fact__value">Sin mensualidad</span>
-            </article>
+            <span class="cdp-strip__meta">Abonado</span>
           }
         </div>
-      </div>
-    </div>
 
-    <div class="tabs px-3 sm:px-6 pt-2 overflow-x-auto">
-      <button class="tab" [class.active]="activeTab() === 'edit'" (click)="setActiveTab('edit')">Editar</button>
-      <button class="tab" [class.active]="activeTab() === 'payments'" (click)="setActiveTab('payments')">Pagos</button>
-      <button class="tab" [class.active]="activeTab() === 'down_payments'" (click)="setActiveTab('down_payments')">Enganche en pagos</button>
-      <button class="tab" [class.active]="activeTab() === 'hoa'" (click)="setActiveTab('hoa')">HOA</button>
-      <button class="tab" [class.active]="activeTab() === 'documents'" (click)="setActiveTab('documents')">Documentos</button>
-    </div>
-  </div>
+        <div class="cdp-strip__cell">
+          <span class="cdp-strip__label">Total pagado</span>
+          <span class="cdp-strip__value is-good">{{ money(totalPaid()) }}<small class="cdp-cur">{{ currencyCode(current) }}</small></span>
+          <span class="cdp-meter cdp-meter--good" aria-hidden="true"><span [style.width.%]="moneyShare(totalPaid(), current.total_price)"></span></span>
+          <span class="cdp-strip__meta">{{ moneyShare(totalPaid(), current.total_price) }}% del precio</span>
+        </div>
 
-  <div class="page-body">
-      <div class="tab-content" [class.active]="activeTab() === 'edit'">
-        <section *ngIf="current.down_payment_financed && !isCashContract(current)" class="financed-panel">
-          <h3 class="financed-panel__title">Enganche financiado</h3>
-          <dl class="financed-panel__facts">
-            <div class="financed-panel__fact">
-              <dt>Meta</dt>
-              <dd>{{ current.down_payment_target != null ? (current.down_payment_target | currency:current.currency) : 'Sin definir' }}</dd>
-            </div>
-            <div class="financed-panel__fact">
-              <dt>Abonado</dt>
-              <dd>{{ current.down_payment | currency:current.currency }}</dd>
-            </div>
-            <div class="financed-panel__fact">
-              <dt>Meses</dt>
-              <dd>{{ current.down_payment_months || '—' }}</dd>
-            </div>
-            <div class="financed-panel__fact">
-              <dt>Primer pago</dt>
-              <dd>
-                {{ current.down_payment_first_payment_date ? (current.down_payment_first_payment_date | localDate:'mediumDate') : '—' }}
-                @if (current.down_payment_payment_day) {
-                  <span class="financed-panel__day">día {{ current.down_payment_payment_day }}</span>
-                }
-              </dd>
-            </div>
-          </dl>
-        </section>
+        <div class="cdp-strip__cell">
+          <span class="cdp-strip__label">
+            Saldo pendiente
+            <button
+              type="button"
+              class="cdp-info"
+              [matTooltip]="getPendingBreakdown()"
+              matTooltipClass="contract-pending-tooltip"
+              matTooltipPosition="above"
+              matTooltipShowDelay="100"
+              aria-label="Desglose del saldo">
+              <lucide-icon [img]="InfoIcon" [size]="11"></lucide-icon>
+            </button>
+          </span>
+          <span
+            class="cdp-strip__value"
+            [class.is-bad]="current.remaining_balance > 0 && overdueCount(current) > 0"
+            [class.is-warn]="current.remaining_balance > 0 && overdueCount(current) === 0">
+            {{ money(current.remaining_balance) }}<small class="cdp-cur">{{ currencyCode(current) }}</small>
+          </span>
+          <span class="cdp-strip__meta">
+            @if (pendingInterestAmount > 0) {
+              + {{ money(pendingInterestAmount) }} de intereses
+            } @else {
+              Sin intereses
+            }
+          </span>
+        </div>
 
-        <div class="edit-layout">
-        <div class="edit-form" [formGroup]="form">
-          <section class="edit-panel">
-            <div class="edit-panel__head">
-              <h3 class="edit-panel__title">Contrato</h3>
-            </div>
-            <div class="edit-panel__body">
-              <div class="edit-grid edit-grid--3">
-                <div class="edit-field">
-                  <label for="contract-number">Número</label>
-                  <input id="contract-number" class="plain-input" type="text" readonly [value]="current.contract_number">
-                </div>
-                <div class="edit-field">
-                  <label for="seller-search">Vendido por</label>
-                  <div class="seller-field">
-                    <input
-                      #sellerAutocompleteTrigger="matAutocompleteTrigger"
-                      id="seller-search"
-                      type="text"
-                      formControlName="seller_search"
-                      [placeholder]="current.seller ? 'Buscar nuevo vendedor...' : 'Buscar por nombre o email'"
-                      (focus)="onSellerSearchFocus()"
-                      (blur)="onSellerSearchBlur()"
-                      [matAutocomplete]="autoSeller"
-                      aria-label="Buscar vendedor">
-                    <button
-                      type="button"
-                      *ngIf="current.seller && form.get('seller_search')?.value"
-                      (click)="clearSeller()"
-                      aria-label="Quitar vendedor">
-                      ×
-                    </button>
-                  </div>
-                  <mat-autocomplete #autoSeller="matAutocomplete">
-                    <mat-option *ngFor="let seller of filteredVendors()" [value]="seller" (click)="onSellerSelected(seller)">
-                      {{ displaySeller(seller) }}
-                    </mat-option>
-                    <mat-option *ngIf="filteredVendors().length === 0" disabled>
-                      <span class="text-sm text-gray-500">No se encontraron vendedores</span>
-                    </mat-option>
-                  </mat-autocomplete>
-                </div>
-                <app-input label="Fecha del contrato" type="date" [form_control]="form.controls['contract_date']"></app-input>
-                <app-select [label]="'Estado *'" [config]="statusSelectConfig"></app-select>
-              </div>
-            </div>
-          </section>
-
-          <section class="edit-panel edit-panel--money">
-            <div class="edit-panel__head">
-              <h3 class="edit-panel__title">Montos</h3>
-              <span *ngIf="isCashContract(current)" class="edit-panel__lock">
-                <lucide-icon [img]="LockIcon" [size]="13"></lucide-icon>
-                Solo lectura
-              </span>
-            </div>
-            <div class="edit-panel__body">
-              <div class="edit-grid edit-grid--3">
-                <app-input [label]="'Precio total (' + current.currency + ')'" type="number" disabled="true" [form_control]="form.controls['total_price']"></app-input>
-                <app-input [label]="'Enganche (' + current.currency + ')'" type="number" disabled="true" [form_control]="form.controls['down_payment']"></app-input>
-                <app-input [label]="'Saldo pendiente (' + current.currency + ')'" type="number" [disabled]="isCashContract(current) ? 'true' : ''" [form_control]="form.controls['remaining_balance']"></app-input>
-                @if (!isCashContract(current)) {
-                  <app-input label="Meses de pago" type="number" [form_control]="form.controls['payment_months']"></app-input>
-                  <app-input [label]="'Pago mensual (' + current.currency + ')'" type="number" [form_control]="form.controls['monthly_payment']"></app-input>
-                  <app-input label="Fecha primer pago" type="date" [form_control]="form.controls['first_payment_date']"></app-input>
-                }
-              </div>
-            </div>
-          </section>
-
+        <div class="cdp-strip__cell">
+          <span class="cdp-strip__label">Pago mensual</span>
           @if (!isCashContract(current)) {
-            <section class="edit-panel">
-              <div class="edit-panel__head">
-                <h3 class="edit-panel__title">Intereses de morosos</h3>
-              </div>
-              <div class="edit-panel__body">
-                <p class="edit-panel__note">
-                  Si una cuota pasa estos días, se sugiere el porcentaje sobre el monto. En Pagos se puede quitar o cambiar.
-                </p>
-                <div class="edit-grid">
-                  <app-input label="Porcentaje (%)" type="number" [form_control]="form.controls['interest_rate']"></app-input>
-                  <app-input label="A partir de (días)" type="number" [form_control]="form.controls['payment_due_day']"></app-input>
-                </div>
-              </div>
-            </section>
+            <span class="cdp-strip__value">{{ money(current.monthly_payment) }}<small class="cdp-cur">{{ currencyCode(current) }}</small></span>
+            <span class="cdp-strip__meta">{{ current.payment_months }} mensualidades</span>
+          } @else {
+            <span class="cdp-strip__value cdp-strip__value--text">Sin mensualidad</span>
+            <span class="cdp-strip__meta">Venta de contado</span>
           }
+        </div>
 
-          <section class="edit-panel">
-            <div class="edit-panel__head">
-              <h3 class="edit-panel__title">Fiscal y notas</h3>
-            </div>
-            <div class="edit-panel__body">
-              <div class="edit-grid">
-                <app-select [label]="'Razón social *'" [config]="fiscalSelectConfig"></app-select>
-                <div class="edit-field">
-                  <span class="edit-field__label">Logo del recibo</span>
-                  <div class="logo-row">
-                    <button type="button" class="logo-upload" (click)="openReceiptBranding()">
-                      <lucide-icon [img]="UploadIcon" [size]="14"></lucide-icon>
-                      Subir imagen
-                    </button>
-                    <span>Sin archivo</span>
+        @if (overdueCount(current) > 0) {
+          <div class="cdp-strip__cell">
+            <span class="cdp-strip__label">Vencido</span>
+            <span class="cdp-strip__value is-bad">{{ overdueCount(current) }} {{ overdueCount(current) === 1 ? 'cuota' : 'cuotas' }}</span>
+            <span class="cdp-strip__meta">
+              @if (paymentStats()?.overdue_amount) {
+                {{ money(paymentStats()!.overdue_amount) }} por cobrar
+              } @else {
+                Revisa la pestaña Pagos
+              }
+            </span>
+          </div>
+        } @else if (nextPayment(); as next) {
+          <div class="cdp-strip__cell">
+            <span class="cdp-strip__label">Próximo pago</span>
+            <span class="cdp-strip__value">{{ next.date | localDate:'MMM d yy' }}</span>
+            <span class="cdp-strip__meta">
+              {{ next.amount != null ? money(next.amount) + ' ' + currencyCode(current) : 'Monto por definir' }}
+            </span>
+          </div>
+        } @else if (isCashContract(current)) {
+          <div class="cdp-strip__cell">
+            <span class="cdp-strip__label">Liquidación</span>
+            @if (current.remaining_balance <= 0) {
+              <span class="cdp-strip__value is-good">Liquidado</span>
+              <span class="cdp-strip__meta">Sin saldo pendiente</span>
+            } @else {
+              <span class="cdp-strip__value is-warn">Pendiente</span>
+              <span class="cdp-strip__meta">Falta {{ money(current.remaining_balance) }} {{ currencyCode(current) }}</span>
+            }
+          </div>
+        } @else {
+          <div class="cdp-strip__cell">
+            <span class="cdp-strip__label">Próximo pago</span>
+            <span class="cdp-strip__value cdp-strip__value--text">Sin programar</span>
+            <span class="cdp-strip__meta">Genera los pagos en la pestaña Pagos</span>
+          </div>
+        }
+      </div>
+
+      <!-- TABS -->
+      <nav class="cdp-tabs" aria-label="Secciones del contrato">
+        <button type="button" [class.is-on]="activeTab() === 'edit'" (click)="setActiveTab('edit')">Editar</button>
+        <button type="button" [class.is-on]="activeTab() === 'payments'" (click)="setActiveTab('payments')">
+          Pagos
+          @if (paymentStats()?.total_payments) {
+            <span class="cdp-tabs__count">{{ paymentStats()!.total_payments }}</span>
+          }
+        </button>
+        <button type="button" [class.is-on]="activeTab() === 'down_payments'" (click)="setActiveTab('down_payments')">Enganche en pagos</button>
+        <button type="button" [class.is-on]="activeTab() === 'hoa'" (click)="setActiveTab('hoa')">HOA</button>
+        <button type="button" [class.is-on]="activeTab() === 'documents'" (click)="setActiveTab('documents')">
+          Documentos
+          @if (documentCount()) {
+            <span class="cdp-tabs__count">{{ documentCount() }}</span>
+          }
+        </button>
+      </nav>
+
+      <div class="cdp-body">
+        <!-- EDITAR -->
+        <div class="cdp-tab" [class.is-on]="activeTab() === 'edit'">
+          <div class="cdp-edit">
+            <div class="cdp-edit__main" [formGroup]="form">
+              <!-- Contrato (el número ya es el título de la página) -->
+              <section class="cdp-card">
+                <h3 class="cdp-card__title">Contrato</h3>
+                <div class="cdp-grid">
+                  <div class="cdp-field cdp-field--ctl">
+                    <app-select [label]="'Estado *'" [config]="statusSelectConfig"></app-select>
+                  </div>
+                  <div class="cdp-field cdp-field--ctl">
+                    <app-input label="Fecha del contrato" type="date" [form_control]="form.controls['contract_date']"></app-input>
+                  </div>
+                  <div class="cdp-field cdp-field--span2">
+                    <label for="seller-search">Vendido por</label>
+                    <div class="cdp-seller">
+                      <input
+                        #vendorAutocompleteTrigger
+                        id="seller-search"
+                        class="cdp-input"
+                        type="text"
+                        formControlName="seller_search"
+                        [placeholder]="current.seller ? 'Buscar nuevo vendedor…' : 'Buscar por nombre o email'"
+                        (focus)="onSellerSearchFocus()"
+                        (blur)="onSellerSearchBlur()"
+                        [matAutocomplete]="autoSeller"
+                        aria-label="Buscar vendedor">
+                      @if (current.seller && form.get('seller_search')?.value) {
+                        <button type="button" class="cdp-seller__clear" (click)="clearSeller()" aria-label="Quitar vendedor">
+                          <lucide-icon [img]="CloseIcon" [size]="13"></lucide-icon>
+                        </button>
+                      }
+                    </div>
+                    <mat-autocomplete #autoSeller="matAutocomplete">
+                      @for (seller of filteredVendors(); track seller.id) {
+                        <mat-option [value]="seller" (click)="onSellerSelected(seller)">
+                          {{ displaySeller(seller) }}
+                        </mat-option>
+                      }
+                      @if (filteredVendors().length === 0) {
+                        <mat-option disabled>
+                          <span class="text-sm text-gray-500">No se encontraron vendedores</span>
+                        </mat-option>
+                      }
+                    </mat-autocomplete>
+                  </div>
+
+                  @if (!isCashContract(current)) {
+                    <div class="cdp-field cdp-field--ctl">
+                      <app-input label="Meses de pago" type="number" [form_control]="form.controls['payment_months']"></app-input>
+                    </div>
+                    <div class="cdp-field cdp-field--ctl">
+                      <app-input label="Fecha primer pago" type="date" [form_control]="form.controls['first_payment_date']"></app-input>
+                    </div>
+                    <div class="cdp-field cdp-field--ctl">
+                      <app-input label="Interés moratorio (%)" type="number" [form_control]="form.controls['interest_rate']"></app-input>
+                    </div>
+                    <div class="cdp-field cdp-field--ctl">
+                      <app-input label="A partir de (días)" type="number" [form_control]="form.controls['payment_due_day']"></app-input>
+                    </div>
+                    <p class="cdp-note cdp-field--full">
+                      Si una cuota pasa esos días, se sugiere el porcentaje sobre el monto. En Pagos se puede quitar o cambiar.
+                    </p>
+                  }
+                </div>
+
+                @if (current.down_payment_financed && !isCashContract(current)) {
+                  <p class="cdp-inline-facts">
+                    <span class="cdp-inline-facts__title">Enganche financiado</span>
+                    <span>Meta {{ current.down_payment_target != null ? money(current.down_payment_target) + ' ' + currencyCode(current) : 'sin definir' }}</span>
+                    <span>{{ current.down_payment_months || '—' }} meses</span>
+                    <span>
+                      Primer pago {{ current.down_payment_first_payment_date ? (current.down_payment_first_payment_date | localDate:'MMM d yy') : '—' }}
+                      @if (current.down_payment_payment_day) {
+                        (día {{ current.down_payment_payment_day }})
+                      }
+                    </span>
+                  </p>
+                }
+              </section>
+
+              <!-- Fiscal y notas -->
+              <section class="cdp-card">
+                <h3 class="cdp-card__title">Fiscal y notas</h3>
+                <div class="cdp-grid">
+                  <div class="cdp-field cdp-field--span2 cdp-field--ctl">
+                    <app-select [label]="'Razón social *'" [config]="fiscalSelectConfig"></app-select>
+                  </div>
+                  <div class="cdp-field cdp-field--span2">
+                    <span class="cdp-field__label">Logo del recibo</span>
+                    <div class="cdp-logo">
+                      <span class="cdp-logo__thumb" [class.is-empty]="!receiptLogo()">
+                        @if (receiptLogo(); as logo) {
+                          <img [src]="logo" alt="Logo del recibo">
+                        } @else {
+                          Sin logo
+                        }
+                      </span>
+                      <button type="button" class="lp-btn" (click)="openReceiptBranding()">
+                        <lucide-icon [img]="UploadIcon" [size]="13"></lucide-icon>
+                        {{ receiptLogo() ? 'Cambiar' : 'Subir' }}
+                      </button>
+                    </div>
+                  </div>
+                  <div class="cdp-field cdp-field--full cdp-field--ctl cdp-field--notes">
+                    <app-input label="Notas" type="textarea" placeholder="Notas internas del contrato" [form_control]="form.controls['notes']"></app-input>
                   </div>
                 </div>
-                <div class="edit-field edit-field--wide">
-                  <app-input label="Notas" type="textarea" [form_control]="form.controls['notes']"></app-input>
-                </div>
-              </div>
+              </section>
             </div>
-          </section>
+
+            <!-- Columna derecha: lote y cliente -->
+            <aside class="cdp-edit__side">
+              @if (current.property_id) {
+                <app-contract-lot-section
+                  [propertyId]="current.property_id"
+                  (updated)="onLotUpdated($event)">
+                </app-contract-lot-section>
+              }
+
+              @if (current.customer; as customer) {
+                <section class="cdp-card cdp-card--side">
+                  <div class="cdp-card__bar">
+                    <h3 class="cdp-card__title">Cliente</h3>
+                    <button type="button" class="cdp-card__action" (click)="navigateToCustomer()">Ver ficha</button>
+                  </div>
+                  <button type="button" class="cdp-person" (click)="navigateToCustomer()">{{ getCustomerName() }}</button>
+                  <dl class="cdp-dl">
+                    @if (customer.email) {
+                      <div>
+                        <dt>Email</dt>
+                        <dd><a [href]="'mailto:' + customer.email">{{ customer.email }}</a></dd>
+                      </div>
+                    }
+                    @if (customer.phone) {
+                      <div>
+                        <dt>Teléfono</dt>
+                        <dd><a [href]="phoneHref(customer.phone_code, customer.phone)">{{ phoneLabel(customer.phone_code, customer.phone) }}</a></dd>
+                      </div>
+                    }
+                    @if (customer.group?.name) {
+                      <div>
+                        <dt>Grupo</dt>
+                        <dd>{{ customer.group?.name }}</dd>
+                      </div>
+                    }
+                    @if (current.seller) {
+                      <div>
+                        <dt>Vendedor</dt>
+                        <dd>{{ current.seller.first_name }} {{ current.seller.last_name }}</dd>
+                      </div>
+                    }
+                  </dl>
+                </section>
+              }
+            </aside>
+          </div>
         </div>
-        @if (current.property_id) {
-          <app-contract-lot-section
-            [propertyId]="current.property_id"
-            (updated)="onLotUpdated($event)">
-          </app-contract-lot-section>
+
+        <!-- PAGOS -->
+        <div class="cdp-tab" [class.is-on]="activeTab() === 'payments'">
+          <app-contract-payments
+            [contractId]="current.id"
+            [currency]="current.currency"
+            [contractStatus]="current.status"
+            [contract]="current"
+            (dataChanged)="refreshContractData()">
+          </app-contract-payments>
+        </div>
+
+        <!-- ENGANCHE EN PAGOS -->
+        <div class="cdp-tab" [class.is-on]="activeTab() === 'down_payments'">
+          <app-contract-downpayment-payments
+            [contractId]="current.id"
+            [currency]="current.currency"
+            [contract]="current"
+            (dataChanged)="refreshContractData()">
+          </app-contract-downpayment-payments>
+        </div>
+
+        <!-- HOA -->
+        <div class="cdp-tab" [class.is-on]="activeTab() === 'hoa'">
+          <app-contract-hoa-payments
+            [contractId]="current.id"
+            [currency]="current.currency"
+            [contractStatus]="current.status"
+            [contract]="current"
+            (dataChanged)="refreshContractData()">
+          </app-contract-hoa-payments>
+        </div>
+
+        <!-- DOCUMENTOS -->
+        <div class="cdp-tab" [class.is-on]="activeTab() === 'documents'">
+          <app-contract-documents [contractId]="current.id" (countChange)="onDocumentCount($event)"></app-contract-documents>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER FIJO (solo en Editar) -->
+    @if (activeTab() === 'edit') {
+      <footer class="cdp-foot">
+        <button type="button" class="cdp-btn cdp-btn--danger" [disabled]="deleting()" (click)="deleteContract()">
+          <lucide-icon [img]="TrashIcon" [size]="14"></lucide-icon>
+          {{ deleting() ? 'Eliminando…' : 'Eliminar contrato' }}
+        </button>
+        <div class="cdp-foot__save">
+          <span class="cdp-foot__state" [class.is-dirty]="formDirty()">
+            {{ formDirty() ? 'Cambios sin guardar' : 'Sin cambios' }}
+          </span>
+          <button type="button" class="cdp-btn cdp-btn--primary" [disabled]="saving()" (click)="saveContract()">
+            {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+          </button>
+        </div>
+      </footer>
+    }
+  } @else if (loading()) {
+    <!-- Esqueleto mientras carga -->
+    <div class="cdp__scroll" aria-busy="true" aria-label="Cargando contrato">
+      <header class="cdp-head">
+        <div class="cdp-head__lead">
+          <span class="cdp-skel cdp-skel--icon"></span>
+          <div class="cdp-head__body">
+            <span class="cdp-skel cdp-skel--title"></span>
+            <span class="cdp-skel cdp-skel--line"></span>
+          </div>
+        </div>
+      </header>
+      <div class="cdp-strip">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="cdp-strip__cell">
+            <span class="cdp-skel cdp-skel--label"></span>
+            <span class="cdp-skel cdp-skel--value"></span>
+          </div>
         }
-        </div>
       </div>
-
-      <div class="tab-content" [class.active]="activeTab() === 'payments'">
-        <app-contract-payments
-          [contractId]="current.id"
-          [currency]="current.currency"
-          [contractStatus]="current.status"
-          [contract]="current"
-          (dataChanged)="refreshContractData()">
-        </app-contract-payments>
-      </div>
-
-      <div class="tab-content" [class.active]="activeTab() === 'down_payments'">
-        <app-contract-downpayment-payments
-          [contractId]="current.id"
-          [currency]="current.currency"
-          [contract]="current"
-          (dataChanged)="refreshContractData()">
-        </app-contract-downpayment-payments>
-      </div>
-
-      <div class="tab-content" [class.active]="activeTab() === 'hoa'">
-        <app-contract-hoa-payments
-          [contractId]="current.id"
-          [currency]="current.currency"
-          [contractStatus]="current.status"
-          [contract]="current"
-          (dataChanged)="refreshContractData()">
-        </app-contract-hoa-payments>
-      </div>
-
-      <div class="tab-content" [class.active]="activeTab() === 'documents'">
-        <app-contract-documents [contractId]="current.id"></app-contract-documents>
-      </div>
-
     </div>
-
-  <div class="page-footer">
-    <app-button
-      class="footer-delete"
-      text="Eliminar contrato"
-      variant="danger-outline"
-      [fullWidth]="false"
-      size="sm"
-      [loading]="deleting()"
-      (clicked)="deleteContract()">
-    </app-button>
-
-    <div class="page-footer__save">
-      <span>{{ form.dirty ? 'Cambios sin guardar' : 'Sin cambios sin guardar' }}</span>
-      <app-button
-        class="footer-save"
-        text="Guardar cambios"
-        [fullWidth]="false"
-        size="sm"
-        [loading]="saving()"
-        (clicked)="saveContract()">
-      </app-button>
-    </div>
-  </div>
+  }
 </div>
-
-<div *ngIf="loading()" class="contract-detail-page py-10 text-center text-gray-500">Cargando contrato...</div>

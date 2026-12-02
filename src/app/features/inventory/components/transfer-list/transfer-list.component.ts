@@ -1,15 +1,22 @@
-import { Component, OnInit, signal, computed, ViewChild, TemplateRef, HostListener, ElementRef } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  TemplateRef,
+  ViewChild,
+  computed,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
+import { ArrowRight, LucideAngularModule, Plus, Search, X } from 'lucide-angular';
 import { InventoryTransferService } from '../../services/inventory-transfer.service';
 import { InventoryService } from '../../services/inventory.service';
 import { InventoryTransfer, TransferFilters, TransferProductSummary } from '../../models/inventory-transfer.model';
-import {
-  InventoryLocationFiscal,
-  InventoryLocationBranch,
-  InventoryLocationWarehouse,
-} from '../../models/inventory-location.model';
+import { InventoryLocationFiscal } from '../../models/inventory-location.model';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IDatatableConfig, IPaginationEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { TransferDetailDialogComponent } from '../transfer-detail-dialog/transfer-detail-dialog.component';
@@ -17,18 +24,51 @@ import { CreateTransferDialogComponent } from '../create-transfer-dialog/create-
 import { formatCompactBusinessDate } from '../../../../core/utils/api-datetime.util';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PERMISSIONS } from '../../../../core/config/permissions.config';
-import { transferStatusLabel, transferStatusTone } from '../../utils/transfer-status.util';
-import { ListFilter } from 'lucide-angular';
-import { LucideAngularModule } from 'lucide-angular';
+import { transferStatusLabel, transferStatusLpTone } from '../../utils/transfer-status.util';
 import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
-import { ToastService } from '../../../../core/services/toast.service';
+import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
+import {
+  FilterChip,
+  FilterChipsComponent,
+  PageHeaderComponent,
+  StatStripComponent,
+  StatStripItem,
+} from '../../../../core/components/list-page';
 import {
   TransferLocationView,
   fiscalOptionLabel,
   fromTransferWarehouse,
-  isSameFiscal,
   shortFiscalLabel,
 } from '../../utils/transfer-location.util';
+
+/** Opción del select de ubicación: razón social, sucursal o almacén en una sola lista. */
+interface LocationOption {
+  /** `f:<id>`, `b:<id>` o `w:<id>`. */
+  value: string;
+  label: string;
+  fiscalId: string;
+  branchId: string;
+  warehouseId: string;
+  /** Texto corto para el chip. */
+  chip: string;
+}
+
+interface StatusCell {
+  key: string | null;
+  label: string;
+  meta: string;
+  tone?: 'late' | 'good';
+}
+
+/** Estados que filtran desde la tira de stats (el backend acepta `status`). */
+const STATUS_CELLS: StatusCell[] = [
+  { key: null, label: 'Todas', meta: 'Sin filtro de estado' },
+  { key: 'pending', label: 'Pendientes', meta: 'Por enviar o recibir', tone: 'late' },
+  { key: 'in_transit', label: 'En envío', meta: 'En camino al destino' },
+  { key: 'received', label: 'Recibidas', meta: 'Completas en destino', tone: 'good' },
+  { key: 'received_with_difference', label: 'Con diferencia', meta: 'Recibidas incompletas' },
+  { key: 'cancelled', label: 'Canceladas', meta: 'Stock devuelto' },
+];
 
 @Component({
   selector: 'app-transfer-list',
@@ -39,19 +79,45 @@ import {
     DatatableWrapperComponent,
     LucideAngularModule,
     FilterClearButtonComponent,
+    EmptyStageComponent,
+    PageHeaderComponent,
+    StatStripComponent,
+    FilterChipsComponent,
   ],
   templateUrl: './transfer-list.component.html',
   styleUrl: './transfer-list.component.scss',
 })
-export class TransferListComponent implements OnInit {
+export class TransferListComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('tableTemplate') tableTemplate!: TemplateRef<unknown>;
 
-  readonly ListFilter = ListFilter;
+  readonly Plus = Plus;
+  readonly Search = Search;
+  readonly X = X;
+  readonly ArrowRight = ArrowRight;
+  readonly Math = Math;
+  readonly cardSkeletonSlots = [1, 2, 3, 4];
+
+  /** Columnas que se ocultan primero si la tabla no cabe; su dato pasa debajo de otra celda. */
+  private static readonly COLLAPSE_ORDER = ['created_by', 'created_at'];
+  private static readonly RENDER_SLACK = 1.12;
+  private static readonly ALL_COLUMNS = [
+    { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: false, width: 120 },
+    { name: 'Productos', prop: 'product_name', sortable: false, canAutoResize: true, width: 230 },
+    { name: 'Origen → destino', prop: 'route', sortable: false, canAutoResize: true, width: 300 },
+    { name: 'Estado', prop: 'status', sortable: false, canAutoResize: false, width: 170 },
+    { name: 'Creó', prop: 'created_by', sortable: false, canAutoResize: false, width: 150 },
+    { name: 'Fecha', prop: 'created_at', sortable: false, canAutoResize: false, width: 96 },
+  ];
+
+  private resizeObserver?: ResizeObserver;
+  readonly hiddenColumns = signal<ReadonlySet<string>>(new Set());
 
   productHover = signal<{ top: number; left: number; products: TransferProductSummary[] } | null>(null);
   private productHideTimer: ReturnType<typeof setTimeout> | null = null;
 
+  // Filtros aplicados
   searchTerm = signal('');
+  statusFilter = signal<string | null>(null);
   sourceFiscalId = signal('');
   sourceBranchId = signal('');
   sourceWarehouseId = signal('');
@@ -61,44 +127,103 @@ export class TransferListComponent implements OnInit {
   createdFrom = signal('');
   createdTo = signal('');
 
-  filtersOpen = signal(false);
-  draftSourceFiscalId = signal('');
-  draftSourceBranchId = signal('');
-  draftSourceWarehouseId = signal('');
-  draftDestFiscalId = signal('');
-  draftDestBranchId = signal('');
-  draftDestWarehouseId = signal('');
-  draftCreatedFrom = signal('');
-  draftCreatedTo = signal('');
-
   locations = signal<InventoryLocationFiscal[]>([]);
 
-  draftSourceBranches = computed(() =>
-    this.locations().find(f => f.id === this.draftSourceFiscalId())?.branches ?? []
+  /** Razón social → sucursal → almacén en una sola lista (con sangría). */
+  readonly locationOptions = computed<LocationOption[]>(() => {
+    const options: LocationOption[] = [];
+    const indent = '   ';
+    for (const fiscal of this.locations()) {
+      const fiscalName = fiscalOptionLabel(fiscal);
+      options.push({
+        value: `f:${fiscal.id}`,
+        label: fiscalName,
+        fiscalId: fiscal.id,
+        branchId: '',
+        warehouseId: '',
+        chip: fiscal.razon_social?.trim() || fiscalName,
+      });
+      for (const branch of fiscal.branches ?? []) {
+        options.push({
+          value: `b:${branch.id}`,
+          label: `${indent}${branch.name}`,
+          fiscalId: fiscal.id,
+          branchId: branch.id,
+          warehouseId: '',
+          chip: branch.name,
+        });
+        for (const warehouse of branch.warehouses ?? []) {
+          options.push({
+            value: `w:${warehouse.id}`,
+            label: `${indent}${indent}${warehouse.name}`,
+            fiscalId: fiscal.id,
+            branchId: branch.id,
+            warehouseId: warehouse.id,
+            chip: `${branch.name} · ${warehouse.name}`,
+          });
+        }
+      }
+    }
+    return options;
+  });
+
+  readonly sourceValue = computed(() =>
+    this.locationValue(this.sourceFiscalId(), this.sourceBranchId(), this.sourceWarehouseId())
   );
-  draftSourceWarehouses = computed(() =>
-    this.draftSourceBranches().find(b => b.id === this.draftSourceBranchId())?.warehouses ?? []
-  );
-  draftDestBranches = computed(() =>
-    this.locations().find(f => f.id === this.draftDestFiscalId())?.branches ?? []
-  );
-  draftDestWarehouses = computed(() =>
-    this.draftDestBranches().find(b => b.id === this.draftDestBranchId())?.warehouses ?? []
+  readonly destValue = computed(() =>
+    this.locationValue(this.destFiscalId(), this.destBranchId(), this.destWarehouseId())
   );
 
-  private transfersData = signal<InventoryTransfer[]>([]);
+  readonly hasActiveFilters = computed(
+    () =>
+      !!(
+        this.searchTerm().trim() ||
+        this.statusFilter() ||
+        this.sourceFiscalId() ||
+        this.destFiscalId() ||
+        this.createdFrom() ||
+        this.createdTo()
+      )
+  );
+
+  readonly activeChips = computed<FilterChip[]>(() => {
+    const chips: FilterChip[] = [];
+    const term = this.searchTerm().trim();
+    if (term) chips.push({ key: 'search', label: `"${term}"` });
+    const status = this.statusFilter();
+    if (status) chips.push({ key: 'status', label: `Estado: ${transferStatusLabel(status)}` });
+    const source = this.findOption(this.sourceValue());
+    if (source) chips.push({ key: 'source', label: `Origen: ${source.chip}` });
+    const dest = this.findOption(this.destValue());
+    if (dest) chips.push({ key: 'dest', label: `Destino: ${dest.chip}` });
+    if (this.createdFrom()) chips.push({ key: 'from', label: `Desde ${formatCompactBusinessDate(this.createdFrom())}` });
+    if (this.createdTo()) chips.push({ key: 'to', label: `Hasta ${formatCompactBusinessDate(this.createdTo())}` });
+    return chips;
+  });
+
   private paginationState = signal({ page: 1, limit: 20 });
-  private totalResultsState = signal(0);
+
+  /**
+   * Tira de estados. No hay endpoint de conteos por estado, así que solo la celda
+   * activa muestra el total (viene de la respuesta del listado); no se agregan llamadas.
+   */
+  readonly statItems = computed<StatStripItem[]>(() => {
+    const active = this.statusFilter();
+    const config = this.table_config();
+    const total = config.loading ? null : config.totalResults ?? null;
+    return STATUS_CELLS.map((cell) => ({
+      key: cell.key,
+      label: cell.label,
+      count: cell.key === active ? total : null,
+      meta: cell.meta,
+      tone: cell.tone,
+      hint: cell.key ? `Ver transferencias: ${transferStatusLabel(cell.key)}` : 'Ver todas las transferencias',
+    }));
+  });
 
   table_config = signal<IDatatableConfig>({
     rows: [],
-    columns: [
-      { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: false, width: 120 },
-      { name: 'Producto', prop: 'product_name', sortable: false, canAutoResize: true, width: 200 },
-      { name: 'Ruta', prop: 'route', sortable: false, canAutoResize: true, width: 260 },
-      { name: 'Estado', prop: 'status', sortable: false, canAutoResize: false, width: 168 },
-      { name: 'Fecha', prop: 'created_at', sortable: false, canAutoResize: false, width: 110 },
-    ],
+    columns: TransferListComponent.ALL_COLUMNS,
     externalPaging: true,
     externalSorting: false,
     page: 1,
@@ -115,18 +240,8 @@ export class TransferListComponent implements OnInit {
     private inventoryService: InventoryService,
     private dialog: MatDialog,
     private authService: AuthService,
-    private toast: ToastService,
     private host: ElementRef<HTMLElement>
   ) {}
-
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    if (!this.filtersOpen()) return;
-    const target = event.target as Node | null;
-    if (target && !this.host.nativeElement.querySelector('.filters-anchor')?.contains(target)) {
-      this.closeFilters();
-    }
-  }
 
   get canCreateTransfer(): boolean {
     return (
@@ -142,6 +257,43 @@ export class TransferListComponent implements OnInit {
     this.loadTransfers();
   }
 
+  ngAfterViewInit(): void {
+    const body = this.host.nativeElement.querySelector('.list-body') as HTMLElement | null;
+    if (!body || typeof ResizeObserver === 'undefined') return;
+    this.resizeObserver = new ResizeObserver(() => this.fitColumns(body.clientWidth));
+    this.resizeObserver.observe(body);
+  }
+
+  ngOnDestroy(): void {
+    this.resizeObserver?.disconnect();
+    if (this.productHideTimer) clearTimeout(this.productHideTimer);
+  }
+
+  showColumn(prop: string): boolean {
+    return !this.hiddenColumns().has(prop);
+  }
+
+  /** Oculta columnas de menor prioridad hasta que la tabla quepa (nunca scroll horizontal). */
+  private fitColumns(available: number): void {
+    if (!available) return;
+    const columns = TransferListComponent.ALL_COLUMNS;
+    const hidden = new Set<string>();
+    const widthOf = () =>
+      columns.filter((column) => !hidden.has(column.prop)).reduce((sum, column) => sum + column.width, 0) *
+      TransferListComponent.RENDER_SLACK;
+    for (const prop of TransferListComponent.COLLAPSE_ORDER) {
+      if (widthOf() <= available - 24) break;
+      hidden.add(prop);
+    }
+    const current = this.hiddenColumns();
+    if (hidden.size === current.size && [...hidden].every((prop) => current.has(prop))) return;
+    this.hiddenColumns.set(hidden);
+    this.table_config.update((config) => ({
+      ...config,
+      columns: columns.filter((column) => !hidden.has(column.prop)),
+    }));
+  }
+
   private loadLocations(): void {
     this.inventoryService.getLocations().subscribe({
       next: (locations) => this.locations.set(locations),
@@ -149,18 +301,19 @@ export class TransferListComponent implements OnInit {
   }
 
   loadTransfers(): void {
-    this.table_config.update(c => ({ ...c, loading: true }));
+    this.table_config.update((c) => ({ ...c, loading: true }));
 
     const { page, limit } = this.paginationState();
     const sourceFiscal = this.sourceFiscalId() || undefined;
-    const sourceBranch = sourceFiscal ? (this.sourceBranchId() || undefined) : undefined;
-    const sourceWarehouse = sourceBranch ? (this.sourceWarehouseId() || undefined) : undefined;
+    const sourceBranch = sourceFiscal ? this.sourceBranchId() || undefined : undefined;
+    const sourceWarehouse = sourceBranch ? this.sourceWarehouseId() || undefined : undefined;
     const destFiscal = this.destFiscalId() || undefined;
-    const destBranch = destFiscal ? (this.destBranchId() || undefined) : undefined;
-    const destWarehouse = destBranch ? (this.destWarehouseId() || undefined) : undefined;
+    const destBranch = destFiscal ? this.destBranchId() || undefined : undefined;
+    const destWarehouse = destBranch ? this.destWarehouseId() || undefined : undefined;
 
     const filters: TransferFilters = {
-      search: this.searchTerm() || undefined,
+      search: this.searchTerm().trim() || undefined,
+      status: this.statusFilter() || undefined,
       source_fiscal_configuration_id: sourceFiscal,
       source_billing_branch_id: sourceBranch,
       source_warehouse_id: sourceWarehouse,
@@ -174,98 +327,99 @@ export class TransferListComponent implements OnInit {
     this.transferService.getTransfers(filters, { page, limit }).subscribe({
       next: (response) => {
         const transfers = response.data || [];
-        this.transfersData.set(transfers);
-        this.totalResultsState.set(response.total || 0);
-        this.table_config.update(c => ({
+        this.table_config.update((c) => ({
           ...c,
           rows: transfers,
           totalResults: response.total || 0,
           page,
+          limit,
           hasNext: page < (response.totalPages || 1),
           loading: false,
         }));
       },
       error: () => {
-        this.table_config.update(c => ({ ...c, loading: false }));
+        this.table_config.update((c) => ({ ...c, loading: false }));
       },
     });
   }
 
+  private reload(): void {
+    this.paginationState.update((p) => ({ ...p, page: 1 }));
+    this.loadTransfers();
+  }
+
   onSearch(): void {
-    this.paginationState.update(p => ({ ...p, page: 1 }));
-    this.loadTransfers();
+    this.reload();
   }
 
-  onFilterChange(): void {
-    this.paginationState.update(p => ({ ...p, page: 1 }));
-    this.loadTransfers();
+  clearSearch(): void {
+    this.searchTerm.set('');
+    this.reload();
   }
 
-  get hasPanelFilters(): boolean {
-    return !!(
-      this.sourceFiscalId() ||
-      this.sourceBranchId() ||
-      this.sourceWarehouseId() ||
-      this.destFiscalId() ||
-      this.destBranchId() ||
-      this.destWarehouseId() ||
-      this.createdFrom() ||
-      this.createdTo()
-    );
+  onStatSelect(key: string | null): void {
+    // Repetir el clic en la celda activa quita el filtro.
+    this.statusFilter.set(key === this.statusFilter() ? null : key);
+    this.reload();
   }
 
-  get panelFilterCount(): number {
-    return [
-      this.sourceFiscalId(),
-      this.sourceBranchId(),
-      this.sourceWarehouseId(),
-      this.destFiscalId(),
-      this.destBranchId(),
-      this.destWarehouseId(),
-      this.createdFrom(),
-      this.createdTo(),
-    ].filter(Boolean).length;
+  onSourceChange(value: string): void {
+    const option = this.findOption(value);
+    this.sourceFiscalId.set(option?.fiscalId ?? '');
+    this.sourceBranchId.set(option?.branchId ?? '');
+    this.sourceWarehouseId.set(option?.warehouseId ?? '');
+    this.reload();
   }
 
-  get hasActiveFilters(): boolean {
-    return !!(this.searchTerm() || this.hasPanelFilters);
+  onDestChange(value: string): void {
+    const option = this.findOption(value);
+    this.destFiscalId.set(option?.fiscalId ?? '');
+    this.destBranchId.set(option?.branchId ?? '');
+    this.destWarehouseId.set(option?.warehouseId ?? '');
+    this.reload();
   }
 
-  toggleFilters(): void {
-    if (this.filtersOpen()) {
-      this.closeFilters();
-      return;
+  onFromChange(value: string): void {
+    this.createdFrom.set(value || '');
+    this.reload();
+  }
+
+  onToChange(value: string): void {
+    this.createdTo.set(value || '');
+    this.reload();
+  }
+
+  removeChip(key: string): void {
+    switch (key) {
+      case 'search':
+        this.searchTerm.set('');
+        break;
+      case 'status':
+        this.statusFilter.set(null);
+        break;
+      case 'source':
+        this.sourceFiscalId.set('');
+        this.sourceBranchId.set('');
+        this.sourceWarehouseId.set('');
+        break;
+      case 'dest':
+        this.destFiscalId.set('');
+        this.destBranchId.set('');
+        this.destWarehouseId.set('');
+        break;
+      case 'from':
+        this.createdFrom.set('');
+        break;
+      case 'to':
+        this.createdTo.set('');
+        break;
     }
-    this.draftSourceFiscalId.set(this.sourceFiscalId());
-    this.draftSourceBranchId.set(this.sourceBranchId());
-    this.draftSourceWarehouseId.set(this.sourceWarehouseId());
-    this.draftDestFiscalId.set(this.destFiscalId());
-    this.draftDestBranchId.set(this.destBranchId());
-    this.draftDestWarehouseId.set(this.destWarehouseId());
-    this.draftCreatedFrom.set(this.createdFrom());
-    this.draftCreatedTo.set(this.createdTo());
-    this.filtersOpen.set(true);
-  }
-
-  closeFilters(): void {
-    this.filtersOpen.set(false);
-  }
-
-  applyFilters(): void {
-    this.sourceFiscalId.set(this.draftSourceFiscalId());
-    this.sourceBranchId.set(this.draftSourceBranchId());
-    this.sourceWarehouseId.set(this.draftSourceWarehouseId());
-    this.destFiscalId.set(this.draftDestFiscalId());
-    this.destBranchId.set(this.draftDestBranchId());
-    this.destWarehouseId.set(this.draftDestWarehouseId());
-    this.createdFrom.set(this.draftCreatedFrom());
-    this.createdTo.set(this.draftCreatedTo());
-    this.filtersOpen.set(false);
-    this.onFilterChange();
+    this.reload();
   }
 
   clearFilters(): void {
     this.searchTerm.set('');
+    this.statusFilter.set(null);
     this.sourceFiscalId.set('');
     this.sourceBranchId.set('');
     this.sourceWarehouseId.set('');
@@ -274,38 +428,7 @@ export class TransferListComponent implements OnInit {
     this.destWarehouseId.set('');
     this.createdFrom.set('');
     this.createdTo.set('');
-    this.draftSourceFiscalId.set('');
-    this.draftSourceBranchId.set('');
-    this.draftSourceWarehouseId.set('');
-    this.draftDestFiscalId.set('');
-    this.draftDestBranchId.set('');
-    this.draftDestWarehouseId.set('');
-    this.draftCreatedFrom.set('');
-    this.draftCreatedTo.set('');
-    this.filtersOpen.set(false);
-    this.onFilterChange();
-  }
-
-  onDraftSourceFiscalChange(id: string): void {
-    this.draftSourceFiscalId.set(id);
-    this.draftSourceBranchId.set('');
-    this.draftSourceWarehouseId.set('');
-  }
-
-  onDraftSourceBranchChange(id: string): void {
-    this.draftSourceBranchId.set(id);
-    this.draftSourceWarehouseId.set('');
-  }
-
-  onDraftDestFiscalChange(id: string): void {
-    this.draftDestFiscalId.set(id);
-    this.draftDestBranchId.set('');
-    this.draftDestWarehouseId.set('');
-  }
-
-  onDraftDestBranchChange(id: string): void {
-    this.draftDestBranchId.set(id);
-    this.draftDestWarehouseId.set('');
+    this.reload();
   }
 
   onPageChange(event: IPaginationEvent): void {
@@ -314,24 +437,19 @@ export class TransferListComponent implements OnInit {
   }
 
   openCreate(): void {
-    this.dialog.open(CreateTransferDialogComponent, {
-      data: {},
-      width: 'min(1120px, 96vw)',
-      height: 'min(860px, 92vh)',
-      maxWidth: '96vw',
-      maxHeight: '92vh',
-      panelClass: 'transfer-dialog-panel',
-    }).afterClosed().subscribe((success) => {
-      if (success) this.loadTransfers();
-    });
-  }
-
-  statusLabel(status: string | null | undefined): string {
-    return transferStatusLabel(status);
-  }
-
-  statusTone(status: string | null | undefined): string {
-    return transferStatusTone(status);
+    this.dialog
+      .open(CreateTransferDialogComponent, {
+        data: {},
+        width: 'min(1120px, 96vw)',
+        height: 'min(860px, 92vh)',
+        maxWidth: '96vw',
+        maxHeight: '92vh',
+        panelClass: 'transfer-dialog-panel',
+      })
+      .afterClosed()
+      .subscribe((success) => {
+        if (success) this.loadTransfers();
+      });
   }
 
   openTransferDetail(transfer: InventoryTransfer, event?: Event): void {
@@ -339,7 +457,7 @@ export class TransferListComponent implements OnInit {
     this.dialog
       .open(TransferDetailDialogComponent, {
         data: { transferId: transfer.id },
-        width: 'min(1100px, 96vw)',
+        width: 'min(980px, 96vw)',
         maxWidth: '96vw',
         maxHeight: '92vh',
       })
@@ -349,20 +467,17 @@ export class TransferListComponent implements OnInit {
       });
   }
 
-  formatDate(dateString: string): string {
+  // ---------- Presentación ----------
+  statusLabel(status: string | null | undefined): string {
+    return transferStatusLabel(status);
+  }
+
+  statusTone(status: string | null | undefined): string {
+    return transferStatusLpTone(status);
+  }
+
+  formatDate(dateString: string | null | undefined): string {
     return formatCompactBusinessDate(dateString);
-  }
-
-  fiscalLabel(fiscal: InventoryLocationFiscal): string {
-    return fiscalOptionLabel(fiscal);
-  }
-
-  branchLabel(branch: InventoryLocationBranch): string {
-    return branch.name;
-  }
-
-  warehouseLabel(wh: InventoryLocationWarehouse): string {
-    return wh.name;
   }
 
   sourceView(transfer: InventoryTransfer): TransferLocationView {
@@ -373,8 +488,20 @@ export class TransferListComponent implements OnInit {
     return fromTransferWarehouse(transfer.destination_warehouse);
   }
 
-  fiscalRelation(transfer: InventoryTransfer): boolean | null {
-    return isSameFiscal(this.sourceView(transfer), this.destView(transfer));
+  branchName(view: TransferLocationView): string {
+    return view.branchCode || '—';
+  }
+
+  /** Línea secundaria de una parada: almacén · clave de razón social. */
+  stopSub(view: TransferLocationView): string {
+    const fiscal = shortFiscalLabel(view);
+    return [view.warehouseName !== '—' ? view.warehouseName : '', fiscal !== '—' ? fiscal : '']
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  stopTitle(view: TransferLocationView): string {
+    return [view.fiscalName, view.branchCode, view.warehouseName].filter(Boolean).join(' · ');
   }
 
   hasManyProducts(item: InventoryTransfer): boolean {
@@ -385,12 +512,13 @@ export class TransferListComponent implements OnInit {
     return item.products?.length || item.products_count || 0;
   }
 
-  branchName(view: TransferLocationView): string {
-    return view.branchCode || '—';
+  itemsLabel(item: InventoryTransfer): string {
+    const count = Math.max(1, this.productCount(item));
+    return count === 1 ? '1 producto' : `${count} productos`;
   }
 
-  fiscalShort(view: TransferLocationView): string {
-    return shortFiscalLabel(view);
+  creatorName(item: InventoryTransfer): string {
+    return item.created_by_user?.name || '—';
   }
 
   showProductList(event: MouseEvent, item: InventoryTransfer): void {
@@ -434,6 +562,28 @@ export class TransferListComponent implements OnInit {
     const products = item.products ?? [];
     const uom = item.uom_name || products[0]?.uom_name || '';
     return `${this.formatQty(item.total_quantity || products[0]?.quantity)} ${uom}`.trim();
+  }
+
+  /** Resumen de productos para la tarjeta: nombre del único producto o "N productos". */
+  productSummary(item: InventoryTransfer): string {
+    if (this.hasManyProducts(item)) {
+      const names = (item.products ?? []).map((product) => product.product_name).filter(Boolean);
+      return names.slice(0, 2).join(', ') + (names.length > 2 ? '…' : '');
+    }
+    const sku = this.productSubtitle(item);
+    return [this.productTitle(item), sku].filter(Boolean).join(' · ');
+  }
+
+  private findOption(value: string): LocationOption | undefined {
+    if (!value) return undefined;
+    return this.locationOptions().find((option) => option.value === value);
+  }
+
+  private locationValue(fiscalId: string, branchId: string, warehouseId: string): string {
+    if (warehouseId) return `w:${warehouseId}`;
+    if (branchId) return `b:${branchId}`;
+    if (fiscalId) return `f:${fiscalId}`;
+    return '';
   }
 
   private formatQty(value: string | number | undefined): string {

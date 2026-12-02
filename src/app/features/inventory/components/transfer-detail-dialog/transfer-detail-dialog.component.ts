@@ -6,7 +6,12 @@ import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf
 import { InventoryTransferService } from '../../services/inventory-transfer.service';
 import { InventoryTransfer, TransferLine, TransferProductSummary } from '../../models/inventory-transfer.model';
 import { RemoveTrailingZerosPipe } from '../../../../core/pipes/remove-trailing-zeros.pipe';
-import { BUSINESS_TIME_ZONE, formatApiDate, parseApiDateTime } from '../../../../core/utils/api-datetime.util';
+import {
+  BUSINESS_TIME_ZONE,
+  formatApiDate,
+  formatCompactBusinessDate,
+  parseApiDateTime,
+} from '../../../../core/utils/api-datetime.util';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { BatchDetailDialogComponent } from '../batch-detail-dialog/batch-detail-dialog.component';
 import { BATCH_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/batch-detail-dialog.config';
@@ -21,7 +26,7 @@ import {
   isSameFiscal,
   transferNeedsShipping,
 } from '../../utils/transfer-location.util';
-import { transferStatusLabel, transferStatusTone } from '../../utils/transfer-status.util';
+import { transferStatusLabel, transferStatusLpTone, transferStatusTone } from '../../utils/transfer-status.util';
 import { SHIPPING_PERMISSIONS } from '../../../logistics/config/permissions.config';
 import { Shipping } from '../../../logistics/models/shipping.model';
 import { Truck, truckBusyLabel, truckSelectLabel } from '../../../logistics/models/truck.model';
@@ -35,6 +40,16 @@ import { UserDetailModalComponent } from '../../../rbac-tenant-ui/components/use
 import { TransferReceptionDialogComponent } from '../transfer-reception-dialog/transfer-reception-dialog.component';
 import { PERMISSIONS } from '../../../../core/config/permissions.config';
 import { ConfirmDialogComponent } from '../../../rbac-tenant-ui/components/confirm-dialog/confirm-dialog.component';
+
+/** Paso de la línea de tiempo del detalle. */
+interface TimelineStep {
+  key: string;
+  label: string;
+  sub: string;
+  state: 'done' | 'current' | 'todo' | 'warn' | 'bad';
+}
+
+const RECEIVED_STATUSES = ['received', 'received_with_difference', 'completed'];
 
 @Component({
   selector: 'app-transfer-detail-dialog',
@@ -72,11 +87,12 @@ export class TransferDetailDialogComponent implements OnInit {
   loadingShipOptions = signal(false);
   savingShipping = signal(false);
 
-  shippingDate = this.today();
-  truckId = '';
-  driverId = '';
-  notes = '';
-  existingShippingId = '';
+  // Formulario de envío (signals: la app no usa zone.js).
+  shippingDate = signal(this.today());
+  truckId = signal('');
+  driverId = signal('');
+  notes = signal('');
+  existingShippingId = signal('');
 
   private changed = false;
 
@@ -104,8 +120,8 @@ export class TransferDetailDialogComponent implements OnInit {
     return transferNeedsShipping(source, dest);
   });
 
-  selectedTruck = computed(() => this.trucks().find((truck) => truck.id === this.truckId) ?? null);
-  selectedDriver = computed(() => this.drivers().find((driver) => driver.id === this.driverId) ?? null);
+  selectedTruck = computed(() => this.trucks().find((truck) => truck.id === this.truckId()) ?? null);
+  selectedDriver = computed(() => this.drivers().find((driver) => driver.id === this.driverId()) ?? null);
 
   productGroups = computed(() => {
     const transfer = this.transfer();
@@ -131,6 +147,58 @@ export class TransferDetailDialogComponent implements OnInit {
     }));
   });
 
+  /** ¿Alguna línea ya trae cantidad recibida? Muestra la columna "Recibido". */
+  hasReceivedQuantities = computed(() =>
+    (this.transfer()?.lines ?? []).some((line) => line.quantity_received != null && line.quantity_received !== '')
+  );
+
+  /**
+   * Pasos de la transferencia: Creada → Envío (si cambia de sucursal) → Recibida.
+   * Si se canceló, el último paso es "Cancelada".
+   */
+  timeline = computed<TimelineStep[]>(() => {
+    const t = this.transfer();
+    if (!t) return [];
+    const status = t.status ?? 'pending';
+    const shipped = status === 'in_transit' || RECEIVED_STATUSES.includes(status);
+    const received = RECEIVED_STATUSES.includes(status);
+    const steps: TimelineStep[] = [
+      { key: 'created', label: 'Creada', sub: this.formatCompact(t.created_at), state: 'done' },
+    ];
+
+    if (status === 'cancelled') {
+      steps.push({ key: 'cancelled', label: 'Cancelada', sub: 'Stock devuelto al origen', state: 'bad' });
+      return steps;
+    }
+
+    if (this.needsShipping()) {
+      steps.push({
+        key: 'shipping',
+        label: shipped ? 'Enviada' : t.shipping_id ? 'Envío asignado' : 'Por enviar',
+        sub: t.shipping_date
+          ? this.formatCompact(t.shipping_date)
+          : t.shipping_id
+            ? t.shipping_status || 'Creado'
+            : 'Sin envío',
+        state: shipped ? 'done' : 'current',
+      });
+    }
+
+    steps.push({
+      key: 'received',
+      label: status === 'received_with_difference' ? 'Recibida con diferencia' : 'Recibida',
+      sub: received ? this.formatCompact(t.received_at) : status === 'in_transit' || !this.needsShipping() ? 'Por recibir' : '',
+      state: received
+        ? status === 'received_with_difference'
+          ? 'warn'
+          : 'done'
+        : status === 'in_transit' || !this.needsShipping()
+          ? 'current'
+          : 'todo',
+    });
+    return steps;
+  });
+
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: { transferId: string },
     private dialogRef: MatDialogRef<TransferDetailDialogComponent>,
@@ -140,7 +208,10 @@ export class TransferDetailDialogComponent implements OnInit {
     private auth: AuthService,
     private truckService: TruckService,
     private shippingService: ShippingService,
-  ) {}
+  ) {
+    // Especificación de modal de Transferencias (radio, sombra, pantalla completa en celular).
+    this.dialogRef.addPanelClass('trf-modal-panel');
+  }
 
   ngOnInit(): void {
     this.transferService.getTransferById(this.data.transferId).subscribe({
@@ -272,6 +343,30 @@ export class TransferDetailDialogComponent implements OnInit {
     return `${day}, ${time}`;
   }
 
+  /** Fecha corta "Ago 3 26"; vacío si no hay fecha. */
+  formatCompact(value: string | null | undefined): string {
+    if (!value) return '';
+    const formatted = formatCompactBusinessDate(value);
+    return formatted === '—' ? '' : formatted;
+  }
+
+  /** Fecha corta + hora: "Ago 3 26 · 4:15 p.m.". */
+  formatDateTime(value: string | null | undefined): string {
+    const date = parseApiDateTime(value);
+    if (!date) return '—';
+    const time = new Intl.DateTimeFormat('es-MX', {
+      timeZone: BUSINESS_TIME_ZONE,
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    }).format(date);
+    return `${formatCompactBusinessDate(value)} · ${time}`;
+  }
+
+  statusLpTone(status: string | null | undefined): string {
+    return transferStatusLpTone(status);
+  }
+
   formatShippingDate(dateString: string | null | undefined): string {
     if (!dateString) return '';
     return formatApiDate(dateString, 'long');
@@ -348,7 +443,7 @@ export class TransferDetailDialogComponent implements OnInit {
       this.shippingService.getDrivers().subscribe({
         next: (users) => {
           this.drivers.set((users ?? []).filter((user) => this.isActiveDriver(user)));
-          this.driverId = keepId;
+          this.driverId.set(keepId);
         },
       });
     });
@@ -369,7 +464,7 @@ export class TransferDetailDialogComponent implements OnInit {
       this.truckService.getTrucks(this.truckQuery()).subscribe({
         next: (res) => {
           this.trucks.set(res.data ?? []);
-          this.truckId = keepId;
+          this.truckId.set(keepId);
         },
       });
     });
@@ -392,7 +487,7 @@ export class TransferDetailDialogComponent implements OnInit {
       this.toast.error('La transferencia no tiene sucursal de origen');
       return;
     }
-    if (!this.truckId || !this.driverId || !this.shippingDate) {
+    if (!this.truckId() || !this.driverId() || !this.shippingDate()) {
       this.toast.error('Indica fecha, unidad y chofer');
       return;
     }
@@ -404,11 +499,11 @@ export class TransferDetailDialogComponent implements OnInit {
     this.savingShipping.set(true);
     this.shippingService
       .createShipping({
-        shipping_date: this.shippingDate,
-        driver_id: this.driverId,
-        truck_id: this.truckId,
+        shipping_date: this.shippingDate(),
+        driver_id: this.driverId(),
+        truck_id: this.truckId(),
         billing_branch_id: branchId,
-        notes: this.notes.trim() || undefined,
+        notes: this.notes().trim() || undefined,
         orders: [],
         inventory_transfer_ids: [transfer.id],
       })
@@ -428,12 +523,12 @@ export class TransferDetailDialogComponent implements OnInit {
   addToExistingShipping(): void {
     const transfer = this.transfer();
     if (!transfer) return;
-    if (!this.existingShippingId) {
+    if (!this.existingShippingId()) {
       this.toast.error('Elige un envío');
       return;
     }
     this.savingShipping.set(true);
-    this.shippingService.addTransfers(this.existingShippingId, [transfer.id]).subscribe({
+    this.shippingService.addTransfers(this.existingShippingId(), [transfer.id]).subscribe({
       next: () => {
         this.savingShipping.set(false);
         this.toast.success(`${transfer.folio} se agregó al envío`);

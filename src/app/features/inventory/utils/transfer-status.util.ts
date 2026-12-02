@@ -32,3 +32,20 @@ export function transferStatusTone(status: string | null | undefined): string {
       return 'muted';
   }
 }
+
+/** Tono para `.lp-status[data-tone]` de la estructura base (punto + texto). */
+export function transferStatusLpTone(status: string | null | undefined): 'good' | 'warn' | 'bad' | 'info' | 'neutral' {
+  switch (status) {
+    case 'pending':
+      return 'warn';
+    case 'in_transit':
+      return 'info';
+    case 'received':
+    case 'completed':
+      return 'good';
+    case 'received_with_difference':
+      return 'bad';
+    default:
+      return 'neutral';
+  }
+}

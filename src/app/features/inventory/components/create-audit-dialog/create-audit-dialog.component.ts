@@ -2,7 +2,7 @@ import { Component, Inject, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { ClipboardCheck, Search, X } from 'lucide-angular';
+import { AlertTriangle, ClipboardCheck, Search, X } from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
 import { InventoryAuditService } from '../../services/inventory-audit.service';
 import { InventoryService } from '../../services/inventory.service';
@@ -43,6 +43,7 @@ export class CreateAuditDialogComponent implements OnInit {
   readonly X = X;
   readonly Search = Search;
   readonly ClipboardCheck = ClipboardCheck;
+  readonly AlertTriangle = AlertTriangle;
 
   locations = signal<InventoryLocationFiscal[]>([]);
   fiscalId = signal('');
@@ -77,7 +78,10 @@ export class CreateAuditDialogComponent implements OnInit {
     private auditService: InventoryAuditService,
     private inventoryService: InventoryService,
     private toast: ToastService
-  ) {}
+  ) {
+    // Estilo del modal de auditorías (styles/_audit-modal.scss), sin depender de quién lo abra.
+    this.dialogRef.addPanelClass('aud-modal-panel');
+  }
 
   ngOnInit(): void {
     this.inventoryService.getLocations().subscribe({

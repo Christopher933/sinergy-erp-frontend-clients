@@ -1,56 +1,139 @@
-<div class="transfer-detail">
-  <div class="transfer-detail__header">
-    <div class="transfer-detail__heading">
-      <h2 class="transfer-detail__title">{{ transfer()?.folio || 'Transferencia' }}</h2>
+<div class="trf-modal detail">
+  <header class="trf-modal__head">
+    <div class="trf-modal__heading">
+      <h2 class="trf-modal__title lp-num">{{ transfer()?.folio || 'Transferencia' }}</h2>
       @if (transfer(); as current) {
-        <span class="transfer-status" [class]="'transfer-status transfer-status--' + statusTone(current.status)">
-          {{ statusLabel(current.status) }}
-        </span>
+        <span class="lp-status" [attr.data-tone]="statusLpTone(current.status)">{{ statusLabel(current.status) }}</span>
       }
     </div>
-    <div class="transfer-detail__actions">
-      @if (transfer(); as current) {
-        @if (canReceive(current)) {
-          <button type="button" class="transfer-detail__receive-btn" (click)="openReception()">
-            Recibir
-          </button>
-        }
-        @if (canCancel(current)) {
-          <button type="button" class="transfer-detail__cancel-btn" (click)="cancelTransfer()">
-            Cancelar
-          </button>
-        }
-        <button
-          type="button"
-          class="transfer-detail__pdf-btn"
-          (click)="downloadPdf()"
-          [disabled]="downloadingPdf()">
-          <lucide-icon [img]="Download" class="w-4 h-4"></lucide-icon>
-          {{ downloadingPdf() ? 'Descargando...' : 'Descargar PDF' }}
-        </button>
-      }
-      <button type="button" class="transfer-detail__close" (click)="close()" aria-label="Cerrar">
-        <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
-      </button>
-    </div>
-  </div>
+    <button type="button" class="trf-modal__close" (click)="close()" aria-label="Cerrar">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </header>
 
   @if (loading()) {
-    <div class="transfer-detail__loading">
+    <div class="trf-modal__loading">
       <app-spinner></app-spinner>
     </div>
   } @else if (transfer(); as t) {
-    <div class="transfer-detail__body">
-      @if (!needsShipping() && !t.shipping_id) {
-        <p class="position-note">Transferencia de posición dentro de la misma sucursal. No lleva envío.</p>
-      } @else if (t.shipping_id || needsShipping()) {
-        <section class="ship-panel">
-          <div class="ship-panel__head">
-            <h3>Envío</h3>
-            @if (t.shipping_id && canReadShipping()) {
-              <button type="button" class="ship-panel__link" (click)="openShipping()">Ver envío</button>
+    <div class="trf-modal__body">
+      <!-- Origen → destino -->
+      <section class="trf-section">
+        @if (!needsShipping() && sameBranchContext()) {
+          <p class="route-context">Misma sucursal · {{ sameBranchContext() }}</p>
+        }
+        <div class="route">
+          <div class="route__stop route__stop--from">
+            <span class="route__kicker">Origen</span>
+            @if (sourceLocation(); as loc) {
+              @if (!needsShipping()) {
+                <strong class="route__place">{{ loc.warehouseName }}</strong>
+              } @else {
+                <app-transfer-location-path [location]="loc" [showRfc]="true" [withState]="true" variant="detail"></app-transfer-location-path>
+              }
             }
           </div>
+          <div class="route__arrow" aria-hidden="true">
+            <lucide-icon [img]="ArrowRight" [size]="16"></lucide-icon>
+          </div>
+          <div class="route__stop route__stop--to">
+            <span class="route__kicker">Destino</span>
+            @if (destLocation(); as loc) {
+              @if (!needsShipping()) {
+                <strong class="route__place">{{ loc.warehouseName }}</strong>
+              } @else {
+                <app-transfer-location-path [location]="loc" [showRfc]="true" [withState]="true" variant="detail"></app-transfer-location-path>
+              }
+            }
+          </div>
+        </div>
+        @if (needsShipping() && fiscalRelation() === true) {
+          <span class="fiscal-chip fiscal-chip--same">Misma razón social</span>
+        } @else if (fiscalRelation() === false) {
+          <span class="fiscal-chip fiscal-chip--change">Cambio de razón social</span>
+        }
+      </section>
+
+      <!-- Pasos -->
+      <section class="trf-section">
+        <ol class="steps" aria-label="Avance de la transferencia">
+          @for (step of timeline(); track step.key) {
+            <li class="steps__item" [attr.data-state]="step.state" [attr.aria-current]="step.state === 'current' ? 'step' : null">
+              <span class="steps__dot" aria-hidden="true">
+                @if (step.state === 'done' || step.state === 'warn') {
+                  <lucide-icon [img]="Check" [size]="11"></lucide-icon>
+                } @else if (step.state === 'bad') {
+                  <lucide-icon [img]="X" [size]="11"></lucide-icon>
+                }
+              </span>
+              <span class="steps__text">
+                <strong>{{ step.label }}</strong>
+                @if (step.sub) {
+                  <small>{{ step.sub }}</small>
+                }
+              </span>
+            </li>
+          }
+        </ol>
+      </section>
+
+      <!-- Datos generales -->
+      <section class="trf-section">
+        <dl class="facts">
+          <div class="facts__item">
+            <dt>Productos</dt>
+            <dd>
+              @if (productGroups().length > 1) {
+                {{ productGroups().length }} productos
+              } @else {
+                {{ t.product_name }} <small>{{ t.product_sku }}</small>
+              }
+            </dd>
+          </div>
+          <div class="facts__item">
+            <dt>Cantidad</dt>
+            <dd class="lp-num">
+              @if (productGroups().length > 1) {
+                Varias unidades
+              } @else {
+                {{ t.total_quantity | removeTrailingZeros }} {{ t.uom_name }}
+              }
+            </dd>
+          </div>
+          <div class="facts__item">
+            <dt>Creó</dt>
+            <dd>{{ t.created_by_user?.name || '—' }}</dd>
+          </div>
+          <div class="facts__item">
+            <dt>Fecha</dt>
+            <dd class="lp-num">{{ formatDateTime(t.created_at) }}</dd>
+          </div>
+          @if (t.notes) {
+            <div class="facts__item facts__item--full">
+              <dt>Notas</dt>
+              <dd>{{ t.notes }}</dd>
+            </div>
+          }
+          @if (t.reception_notes) {
+            <div class="facts__item facts__item--full">
+              <dt>Notas de recepción</dt>
+              <dd>{{ t.reception_notes }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      <!-- Envío -->
+      @if (!needsShipping() && !t.shipping_id) {
+        <p class="position-note trf-section">Transferencia de posición dentro de la misma sucursal. No lleva envío.</p>
+      } @else if (t.shipping_id || needsShipping()) {
+        <section class="trf-section ship-panel">
+          <h3 class="trf-section__title">
+            Envío
+            @if (t.shipping_id && canReadShipping()) {
+              <button type="button" class="trf-link" (click)="openShipping()">Ver envío</button>
+            }
+          </h3>
 
           @if (t.shipping_id) {
             <p class="ship-panel__summary">
@@ -71,238 +154,187 @@
               Sale de la sucursal y necesita un envío. La mercancía sigue apartada hasta que tenga un envío ligado.
             </p>
             @if (canAssignShipping(t)) {
-            <div class="ship-panel__modes">
-              <button type="button" [class.is-on]="shipMode() === 'new'" (click)="shipMode.set('new')">
-                Nuevo envío
-              </button>
-              <button type="button" [class.is-on]="shipMode() === 'existing'" (click)="shipMode.set('existing')">
-                Agregar a uno existente
-              </button>
-            </div>
-
-            @if (loadingShipOptions()) {
-              <div class="ship-panel__loading"><app-spinner></app-spinner></div>
-            } @else if (shipMode() === 'new') {
-              <div class="ship-panel__grid">
-                <label>
-                  Fecha
-                  <input type="date" [(ngModel)]="shippingDate" />
-                </label>
-                <div class="ship-panel__field">
-                  <div class="ship-panel__field-label">
-                    <span>Unidad</span>
-                    <span class="ship-panel__actions">
-                      @if (selectedTruck(); as truck) {
-                        <span
-                          class="ship-panel__mark"
-                          [class.is-bad]="!truck.carta_porte_ready"
-                          [title]="markTitle(truck.carta_porte_ready, truck.carta_porte_missing)">
-                          <lucide-icon [img]="truck.carta_porte_ready ? Check : CircleAlert" [size]="16"></lucide-icon>
-                        </span>
-                      }
-                      <button type="button" [disabled]="!truckId" (click)="editTruck()">Editar</button>
-                    </span>
-                  </div>
-                  <select [(ngModel)]="truckId">
-                    <option value="">Selecciona unidad</option>
-                    @for (truck of trucks(); track truck.id) {
-                      <option [value]="truck.id" [disabled]="!!truck.active_shipping_id">
-                        {{ truckSelectLabel(truck) }}{{ truck.active_shipping_id ? ' · ' + truckBusyLabel(truck) : '' }}
-                      </option>
-                    }
-                  </select>
-                  @if (showOtherBranchTrucks()) {
-                    <button type="button" (click)="toggleOtherTrucks()">
-                      {{ includeOtherTrucks() ? 'Solo mis sucursales' : 'Ver otras sucursales' }}
-                    </button>
-                  }
-                </div>
-                <div class="ship-panel__field">
-                  <div class="ship-panel__field-label">
-                    <span>Chofer</span>
-                    <span class="ship-panel__actions">
-                      @if (selectedDriver(); as driver) {
-                        <span
-                          class="ship-panel__mark"
-                          [class.is-bad]="!driver.carta_porte_ready"
-                          [title]="markTitle(driver.carta_porte_ready, driver.carta_porte_missing)">
-                          <lucide-icon [img]="driver.carta_porte_ready ? Check : CircleAlert" [size]="16"></lucide-icon>
-                        </span>
-                      }
-                      <button type="button" [disabled]="!driverId" (click)="editDriver()">Editar</button>
-                    </span>
-                  </div>
-                  <select [(ngModel)]="driverId">
-                    <option value="">Selecciona chofer</option>
-                    @for (driver of drivers(); track driver.id) {
-                      <option [value]="driver.id">{{ driverName(driver) }}</option>
-                    }
-                  </select>
-                </div>
-                <label class="ship-panel__full">
-                  Notas
-                  <textarea rows="2" [(ngModel)]="notes" placeholder="Salida de bodega…"></textarea>
-                </label>
-              </div>
-              <div class="ship-panel__footer">
-                <button type="button" class="ship-panel__primary" [disabled]="savingShipping()" (click)="createShipping()">
-                  {{ savingShipping() ? 'Creando…' : 'Crear envío' }}
+              <div class="tabs" role="tablist" aria-label="Tipo de envío">
+                <button type="button" role="tab" class="tabs__tab" [class.is-on]="shipMode() === 'new'" [attr.aria-selected]="shipMode() === 'new'" (click)="shipMode.set('new')">
+                  Nuevo envío
+                </button>
+                <button type="button" role="tab" class="tabs__tab" [class.is-on]="shipMode() === 'existing'" [attr.aria-selected]="shipMode() === 'existing'" (click)="shipMode.set('existing')">
+                  Agregar a uno existente
                 </button>
               </div>
-            } @else {
-              @if (!openShippings().length) {
-                <p class="ship-panel__hint">No hay envíos creados en la sucursal de origen.</p>
-              } @else {
-                <label class="ship-panel__full">
-                  Envío
-                  <select [(ngModel)]="existingShippingId">
-                    <option value="">Selecciona un envío</option>
-                    @for (shipping of openShippings(); track shipping.id) {
-                      <option [value]="shipping.id">{{ shippingOptionLabel(shipping) }}</option>
+
+              @if (loadingShipOptions()) {
+                <div class="ship-panel__loading"><app-spinner></app-spinner></div>
+              } @else if (shipMode() === 'new') {
+                <div class="trf-grid">
+                  <label class="trf-field">
+                    <span class="trf-field__label">Fecha</span>
+                    <input type="date" class="trf-input" [ngModel]="shippingDate()" (ngModelChange)="shippingDate.set($event)" />
+                  </label>
+                  <div class="trf-field">
+                    <span class="trf-field__label">
+                      <span>Unidad</span>
+                      <span class="ship-panel__actions">
+                        @if (selectedTruck(); as truck) {
+                          <span
+                            class="ship-panel__mark"
+                            [class.is-bad]="!truck.carta_porte_ready"
+                            [title]="markTitle(truck.carta_porte_ready, truck.carta_porte_missing)">
+                            <lucide-icon [img]="truck.carta_porte_ready ? Check : CircleAlert" [size]="15"></lucide-icon>
+                          </span>
+                        }
+                        <button type="button" class="trf-link" [disabled]="!truckId()" (click)="editTruck()">Editar</button>
+                      </span>
+                    </span>
+                    <select class="trf-input" [ngModel]="truckId()" (ngModelChange)="truckId.set($event)" aria-label="Unidad">
+                      <option value="">Selecciona unidad</option>
+                      @for (truck of trucks(); track truck.id) {
+                        <option [value]="truck.id" [disabled]="!!truck.active_shipping_id">
+                          {{ truckSelectLabel(truck) }}{{ truck.active_shipping_id ? ' · ' + truckBusyLabel(truck) : '' }}
+                        </option>
+                      }
+                    </select>
+                    @if (showOtherBranchTrucks()) {
+                      <button type="button" class="trf-link ship-panel__toggle" (click)="toggleOtherTrucks()">
+                        {{ includeOtherTrucks() ? 'Solo mis sucursales' : 'Ver otras sucursales' }}
+                      </button>
                     }
-                  </select>
-                </label>
+                  </div>
+                  <div class="trf-field">
+                    <span class="trf-field__label">
+                      <span>Chofer</span>
+                      <span class="ship-panel__actions">
+                        @if (selectedDriver(); as driver) {
+                          <span
+                            class="ship-panel__mark"
+                            [class.is-bad]="!driver.carta_porte_ready"
+                            [title]="markTitle(driver.carta_porte_ready, driver.carta_porte_missing)">
+                            <lucide-icon [img]="driver.carta_porte_ready ? Check : CircleAlert" [size]="15"></lucide-icon>
+                          </span>
+                        }
+                        <button type="button" class="trf-link" [disabled]="!driverId()" (click)="editDriver()">Editar</button>
+                      </span>
+                    </span>
+                    <select class="trf-input" [ngModel]="driverId()" (ngModelChange)="driverId.set($event)" aria-label="Chofer">
+                      <option value="">Selecciona chofer</option>
+                      @for (driver of drivers(); track driver.id) {
+                        <option [value]="driver.id">{{ driverName(driver) }}</option>
+                      }
+                    </select>
+                  </div>
+                  <label class="trf-field trf-field--full">
+                    <span class="trf-field__label">Notas</span>
+                    <textarea class="trf-input" rows="2" [ngModel]="notes()" (ngModelChange)="notes.set($event)" placeholder="Salida de bodega…"></textarea>
+                  </label>
+                </div>
                 <div class="ship-panel__footer">
-                  <button type="button" class="ship-panel__primary" [disabled]="savingShipping()" (click)="addToExistingShipping()">
-                    {{ savingShipping() ? 'Agregando…' : 'Agregar a este envío' }}
+                  <button type="button" class="trf-btn trf-btn--primary" [disabled]="savingShipping()" (click)="createShipping()">
+                    {{ savingShipping() ? 'Creando…' : 'Crear envío' }}
                   </button>
                 </div>
+              } @else {
+                @if (!openShippings().length) {
+                  <p class="ship-panel__hint">No hay envíos creados en la sucursal de origen.</p>
+                } @else {
+                  <label class="trf-field">
+                    <span class="trf-field__label">Envío</span>
+                    <select class="trf-input" [ngModel]="existingShippingId()" (ngModelChange)="existingShippingId.set($event)">
+                      <option value="">Selecciona un envío</option>
+                      @for (shipping of openShippings(); track shipping.id) {
+                        <option [value]="shipping.id">{{ shippingOptionLabel(shipping) }}</option>
+                      }
+                    </select>
+                  </label>
+                  <div class="ship-panel__footer">
+                    <button type="button" class="trf-btn trf-btn--primary" [disabled]="savingShipping()" (click)="addToExistingShipping()">
+                      {{ savingShipping() ? 'Agregando…' : 'Agregar a este envío' }}
+                    </button>
+                  </div>
+                }
               }
             }
-            }
           }
         </section>
       }
 
-      @if (!needsShipping() && sameBranchContext()) {
-        <p class="route-context">{{ sameBranchContext() }}</p>
-      }
-      <div class="route-cards">
-        <div class="route-card">
-          <span class="route-card__kicker">Origen</span>
-          @if (sourceLocation(); as loc) {
-            @if (!needsShipping()) {
-              <strong class="route-card__place">{{ loc.warehouseName }}</strong>
-            } @else {
-              <app-transfer-location-path
-                [location]="loc"
-                [showRfc]="true"
-                [withState]="true"
-                variant="detail">
-              </app-transfer-location-path>
-            }
+      <!-- Productos y lotes -->
+      <section class="trf-section">
+        <h3 class="trf-section__title">Productos y lotes</h3>
+        <div class="products">
+          @for (group of productGroups(); track group.product_id + group.uom_id) {
+            <article class="product">
+              <header class="product__head">
+                <strong class="product__name">{{ group.product_name }}</strong>
+                <span class="product__meta lp-num">{{ group.product_sku }} · {{ group.quantity | removeTrailingZeros }} {{ group.uom_name }}</span>
+              </header>
+              @if (group.lines.length > 0) {
+                <table class="lines">
+                  <thead>
+                    <tr>
+                      <th>Lote origen</th>
+                      <th class="lines__num">Cantidad</th>
+                      @if (hasReceivedQuantities()) {
+                        <th class="lines__num">Recibido</th>
+                      }
+                      <th>Lote destino</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (line of group.lines; track line.source_batch_number + line.destination_batch_number) {
+                      <tr>
+                        <td data-label="Lote origen">
+                          @if (sourceBatchId(line); as batchId) {
+                            <button type="button" class="batch-link" (click)="openBatchDetail(batchId, $event)">{{ line.source_batch_number }}</button>
+                          } @else {
+                            {{ line.source_batch_number }}
+                          }
+                          @if (line.measure_label) {
+                            <span class="lines__sub"> · {{ line.measure_label }}</span>
+                          }
+                        </td>
+                        <td class="lines__num lp-num" data-label="Cantidad">{{ line.quantity | removeTrailingZeros }} {{ line.uom_name || group.uom_name }}</td>
+                        @if (hasReceivedQuantities()) {
+                          <td class="lines__num lp-num" data-label="Recibido">
+                            @if (line.quantity_received != null && line.quantity_received !== '') {
+                              {{ line.quantity_received | removeTrailingZeros }}
+                            } @else {
+                              <span class="lines__sub">—</span>
+                            }
+                          </td>
+                        }
+                        <td data-label="Lote destino">
+                          @if (destinationBatchId(line); as batchId) {
+                            <button type="button" class="batch-link" (click)="openBatchDetail(batchId, $event)">{{ line.destination_batch_number }}</button>
+                          } @else {
+                            {{ line.destination_batch_number || '—' }}
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            </article>
           }
         </div>
-        <lucide-icon [img]="ArrowRight" [size]="18" class="route-cards__arrow"></lucide-icon>
-        <div class="route-card route-card--dest">
-          <span class="route-card__kicker">Destino</span>
-          @if (destLocation(); as loc) {
-            @if (!needsShipping()) {
-              <strong class="route-card__place">{{ loc.warehouseName }}</strong>
-            } @else {
-              <app-transfer-location-path
-                [location]="loc"
-                [showRfc]="true"
-                [withState]="true"
-                variant="detail">
-              </app-transfer-location-path>
-            }
-          }
-        </div>
-      </div>
+      </section>
+    </div>
 
-      @if (needsShipping() && fiscalRelation() === true) {
-        <span class="fiscal-chip fiscal-chip--same">Misma razón</span>
-      } @else if (fiscalRelation() === false) {
-        <span class="fiscal-chip fiscal-chip--change">Cambio de razón social</span>
-      }
-
-      <div class="info-grid">
-        <div class="info-item">
-          <span class="info-item__label">Productos</span>
-          <span class="info-item__value">
-            @if (productGroups().length > 1) {
-              {{ productGroups().length }} productos
-            } @else {
-              {{ t.product_name }} ({{ t.product_sku }})
-            }
-          </span>
-        </div>
-        <div class="info-item">
-          <span class="info-item__label">Cantidad total</span>
-          <span class="info-item__value info-item__value--highlight">
-            @if (productGroups().length > 1) {
-              {{ productGroups().length }} productos
-            } @else {
-              {{ t.total_quantity | removeTrailingZeros }} {{ t.uom_name }}
-            }
-          </span>
-        </div>
-        <div class="info-item">
-          <span class="info-item__label">Creado por</span>
-          <span class="info-item__value">{{ t.created_by_user?.name || '—' }}</span>
-        </div>
-        <div class="info-item">
-          <span class="info-item__label">Fecha</span>
-          <span class="info-item__value">{{ formatDate(t.created_at) }}</span>
-        </div>
-        @if (t.notes) {
-          <div class="info-item info-item--full">
-            <span class="info-item__label">Notas</span>
-            <span class="info-item__value">{{ t.notes }}</span>
-          </div>
+    <footer class="trf-modal__foot">
+      <button type="button" class="trf-btn" (click)="downloadPdf()" [disabled]="downloadingPdf()">
+        <lucide-icon [img]="Download" [size]="14"></lucide-icon>
+        {{ downloadingPdf() ? 'Descargando…' : 'Descargar PDF' }}
+      </button>
+      <div class="trf-modal__foot-actions">
+        @if (canCancel(t)) {
+          <button type="button" class="trf-btn trf-btn--danger" (click)="cancelTransfer()">Cancelar transferencia</button>
+        }
+        @if (canReceive(t)) {
+          <button type="button" class="trf-btn trf-btn--primary" (click)="openReception()">Recibir</button>
+        } @else {
+          <button type="button" class="trf-btn" (click)="close()">Cerrar</button>
         }
       </div>
-
-      @for (group of productGroups(); track group.product_id + group.uom_id) {
-        <section class="lines-section">
-          <div class="product-block__head">
-            <h3 class="lines-section__title">{{ group.product_name }}</h3>
-            <span class="product-block__meta">
-              {{ group.product_sku }} · {{ group.quantity | removeTrailingZeros }} {{ group.uom_name }}
-            </span>
-          </div>
-          @if (group.lines.length > 0) {
-            <table class="lines-table">
-              <thead>
-                <tr>
-                  <th>Lote origen</th>
-                  <th class="text-right">Cantidad</th>
-                  <th>Lote destino creado</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (line of group.lines; track line.source_batch_number + line.destination_batch_number) {
-                  <tr>
-                    <td>
-                      @if (sourceBatchId(line); as batchId) {
-                        <button type="button" class="batch-link" (click)="openBatchDetail(batchId, $event)">
-                          {{ line.source_batch_number }}
-                        </button>
-                      } @else {
-                        {{ line.source_batch_number }}
-                      }
-                      @if (line.measure_label) {
-                        <span class="text-xs text-gray-500"> · {{ line.measure_label }}</span>
-                      }
-                    </td>
-                    <td class="text-right">{{ line.quantity | removeTrailingZeros }} {{ line.uom_name || group.uom_name }}</td>
-                    <td>
-                      @if (destinationBatchId(line); as batchId) {
-                        <button type="button" class="batch-link" (click)="openBatchDetail(batchId, $event)">
-                          {{ line.destination_batch_number }}
-                        </button>
-                      } @else {
-                        {{ line.destination_batch_number }}
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          }
-        </section>
-      }
-    </div>
+    </footer>
   }
 </div>

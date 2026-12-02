@@ -1,13 +1,15 @@
-<div class="dialog-container">
-  <div class="dialog-header">
-    <h2 class="dialog-title">{{ title }}</h2>
-    <button type="button" (click)="close()" class="close-button" [disabled]="submitting()">
-      <lucide-icon [img]="X" [size]="20"></lucide-icon>
+<div class="cdlg">
+  <header class="cdlg__head">
+    <div class="cdlg__heading">
+      <h2 class="cdlg__title">{{ title }}</h2>
+    </div>
+    <button type="button" class="cdlg__close" (click)="close()" [disabled]="submitting()" aria-label="Cerrar">
+      <lucide-icon [img]="X" [size]="16"></lucide-icon>
     </button>
-  </div>
+  </header>
 
-  <div class="dialog-content" [formGroup]="form">
-    <p class="text-sm text-gray-600 mb-4">
+  <div class="cdlg__body" [formGroup]="form">
+    <p class="cdlg__intro">
       Indica la fecha de <strong>inicio</strong> de las cuotas. El <strong>fin</strong> se calcula solo con los
       {{ paymentMonths || '—' }} meses del contrato. La cuota sale del saldo que queda después del enganche.
     </p>
@@ -40,49 +42,38 @@
 
     <p class="field-label">Fecha de inicio</p>
     <div class="date-grid">
-      <label class="field">
-        <span>Día</span>
+      <label class="cdlg__field">
+        <span class="cdlg__label">Día</span>
         <select formControlName="day">
           <option *ngFor="let day of days" [ngValue]="day">{{ day }}</option>
         </select>
       </label>
 
-      <label class="field">
-        <span>Mes</span>
+      <label class="cdlg__field">
+        <span class="cdlg__label">Mes</span>
         <select formControlName="month">
           <option *ngFor="let month of months" [ngValue]="month.value">{{ month.label }}</option>
         </select>
       </label>
 
-      <label class="field">
-        <span>Año</span>
+      <label class="cdlg__field">
+        <span class="cdlg__label">Año</span>
         <input type="number" min="2000" max="2100" formControlName="year">
       </label>
     </div>
 
-    <div class="summary-grid">
-      <div class="summary-card">
-        <p class="summary-card__label">Inicio</p>
-        <p class="summary-card__value">{{ startDate ? (startDate | localDate:'mediumDate') : '—' }}</p>
-      </div>
-      <div class="summary-card">
-        <p class="summary-card__label">Fin</p>
-        <p class="summary-card__value">{{ endDate ? (endDate | localDate:'mediumDate') : '—' }}</p>
-      </div>
-      <div class="summary-card">
-        <p class="summary-card__label">Meses</p>
-        <p class="summary-card__value">{{ paymentMonths || '—' }}</p>
-      </div>
-      <div class="summary-card">
-        <p class="summary-card__label">Cuota mensual</p>
-        <p class="summary-card__value">
-          {{ monthlyPayment != null ? (monthlyPayment | currency:data.currency) : '—' }}
-        </p>
+    <div class="cdlg__summary summary-grid">
+      <div><span>Inicio</span><strong>{{ startDate ? (startDate | localDate:'MMM d yy') : '—' }}</strong></div>
+      <div><span>Fin</span><strong>{{ endDate ? (endDate | localDate:'MMM d yy') : '—' }}</strong></div>
+      <div><span>Meses</span><strong>{{ paymentMonths || '—' }}</strong></div>
+      <div>
+        <span>Cuota mensual</span>
+        <strong>{{ monthlyPayment != null ? (monthlyPayment | currency:data.currency) : '—' }}</strong>
       </div>
     </div>
   </div>
 
-  <div class="dialog-footer">
+  <footer class="cdlg__foot">
     <app-button
       text="Cancelar"
       variant="secondary"
@@ -97,5 +88,5 @@
       [disabled]="form.invalid || !startDate"
       (clicked)="submit()">
     </app-button>
-  </div>
+  </footer>
 </div>

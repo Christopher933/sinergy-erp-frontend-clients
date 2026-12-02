@@ -80,8 +80,8 @@ Con `.list-page` el layout quita el padding de `.main-workspace` (no hace falta 
 
 | Vista | Estado |
 |---|---|
-| Leads, Proveedores, Cotizaciones, Órdenes de venta, Órdenes de compra | Usan los componentes base |
+| Leads, Proveedores, Cotizaciones, Órdenes de venta, Órdenes de compra, Inventario | Usan los componentes base |
 | Contratos, Clientes, Lotes, CRM, Reservaciones, Empleados | Diseño nuevo (estilos propios; migrar a los componentes base cuando se toquen) |
 | Fichas: cliente, lead, empleado · Divino Dashboard | Diseño nuevo (no son listados) |
 | POS (tomar pedido) | Catálogo rediseñado (máx. 3 columnas, carga ligera de fotos) |
-| Resto (inventario, logística, mesa de control, reportes, caja…) | Pendiente, una por una |
+| Resto (logística, mesa de control, reportes, caja…) | Pendiente, una por una |

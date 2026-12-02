@@ -1,30 +1,19 @@
-.modal-container {
-  display: flex;
-  flex-direction: column;
-  max-height: 90vh;
-}
+@use '../../styles/contract-dialog';
 
-.modal-header,
-.modal-footer {
+// Casilla "Registrar como pagado ahora" (34px de alto para el dedo).
+.paid-check {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid #e5e7eb;
-}
+  gap: 0.5rem;
+  min-height: 34px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #374151;
+  cursor: pointer;
 
-.modal-footer {
-  border-bottom: 0;
-  border-top: 1px solid #e5e7eb;
-  justify-content: flex-end;
-  gap: 0.75rem;
-}
-
-.modal-body {
-  padding: 1.25rem;
-  overflow-y: auto;
-}
-
-.close-button {
-  color: #6b7280;
+  input {
+    width: 16px;
+    height: 16px;
+    accent-color: #2563eb;
+  }
 }

@@ -1,58 +1,53 @@
-<div class="modal-container">
-  <div class="modal-header">
-    <div>
-      <h2 class="text-xl font-semibold text-gray-800">Registrar Pago de Enganche</h2>
-      <p class="text-sm text-gray-600 mt-1">
-        Pago #{{ data.payment.payment_number }} - Monto pendiente:
-        <span class="font-semibold text-orange-600">{{ amountPending | currency:data.currency }}</span>
-      </p>
+<div class="cdlg">
+  <header class="cdlg__head">
+    <div class="cdlg__heading">
+      <h2 class="cdlg__title">Registrar pago de enganche</h2>
+      <p class="cdlg__sub">Pago #{{ data.payment.payment_number }} · pendiente <strong>{{ amountPending | currency:data.currency }}</strong></p>
     </div>
-    <button (click)="close()" class="close-button" type="button">
-      <lucide-icon [img]="X" [size]="20"></lucide-icon>
+    <button type="button" class="cdlg__close" (click)="close()" aria-label="Cerrar">
+      <lucide-icon [img]="X" [size]="16"></lucide-icon>
     </button>
-  </div>
+  </header>
 
-  <div class="modal-body">
-    <form [formGroup]="form" class="space-y-4">
-      <div>
+  <div class="cdlg__body">
+    <form [formGroup]="form" class="cdlg__grid">
+      <div class="cdlg__field">
         <app-input
-          label="Monto a Pagar"
+          label="Monto a pagar"
           type="number"
           placeholder="Ingresa el monto"
           [form_control]="form.get('amount')">
         </app-input>
-        <p *ngIf="form.get('amount')?.hasError('maxAmount')" class="text-xs text-red-600 mt-1">
+        <p *ngIf="form.get('amount')?.hasError('maxAmount')" class="cdlg__hint cdlg__hint--error">
           El monto no puede exceder {{ amountPending | currency:data.currency }}
         </p>
-        <p *ngIf="!form.get('amount')?.hasError('maxAmount') && form.get('amount')?.value" class="text-xs mt-1" [class.text-green-600]="isFullPayment" [class.text-blue-600]="!isFullPayment">
+        <p *ngIf="!form.get('amount')?.hasError('maxAmount') && form.get('amount')?.value" class="cdlg__hint" [class.cdlg__hint--ok]="isFullPayment" [class.cdlg__hint--info]="!isFullPayment">
           {{ paymentTypeMessage }}
         </p>
       </div>
 
-      <app-input label="Fecha de Pago" type="date" [form_control]="form.get('payment_date')"></app-input>
+      <div class="cdlg__field">
+        <app-input label="Fecha de pago" type="date" [form_control]="form.get('payment_date')"></app-input>
+      </div>
 
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">
-          Método de Pago <span class="text-red-500">*</span>
-        </label>
+      <div class="cdlg__field">
+        <label>Método de pago *</label>
         <app-select [config]="paymentMethodSelectConfig"></app-select>
       </div>
 
-      <app-input label="Número de Referencia" type="text" placeholder="Ej: REF123456" [form_control]="form.get('reference_number')"></app-input>
+      <div class="cdlg__field">
+        <app-input label="Número de referencia" type="text" placeholder="Ej: REF123456" [form_control]="form.get('reference_number')"></app-input>
+      </div>
 
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Notas</label>
-        <textarea
-          formControlName="notes"
-          rows="3"
-          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          placeholder="Notas adicionales sobre el pago de enganche..."></textarea>
+      <div class="cdlg__field cdlg__field--wide">
+        <label>Notas</label>
+        <textarea formControlName="notes" rows="3" placeholder="Notas adicionales sobre el pago de enganche..."></textarea>
       </div>
     </form>
   </div>
 
-  <div class="modal-footer">
-    <app-button text="Cancelar" custom_class="btn_secondary" (clicked)="close()"></app-button>
-    <app-button text="Registrar Pago" custom_class="btn_primary" [loading]="saving()" (clicked)="save()"></app-button>
-  </div>
+  <footer class="cdlg__foot">
+    <app-button text="Cancelar" custom_class="btn_secondary" [fullWidth]="false" (clicked)="close()"></app-button>
+    <app-button text="Registrar pago" custom_class="btn_primary" [fullWidth]="false" [loading]="saving()" (clicked)="save()"></app-button>
+  </footer>
 </div>

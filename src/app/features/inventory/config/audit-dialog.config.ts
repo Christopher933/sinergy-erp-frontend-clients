@@ -8,7 +8,7 @@ export const AUDIT_DETAIL_DIALOG_OPTIONS = {
 } as const;
 
 export const CREATE_AUDIT_DIALOG_OPTIONS = {
-  width: 'min(1100px, 96vw)',
+  width: 'min(880px, 96vw)',
   height: 'min(760px, 92vh)',
   maxWidth: '96vw',
   maxHeight: '92vh',

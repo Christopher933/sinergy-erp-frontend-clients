@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, Inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
@@ -16,11 +17,12 @@ import { ReceiptBrandingComponent } from '../receipt-branding/receipt-branding.c
 @Component({
   selector: 'app-send-payment-email-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReceiptBrandingComponent],
+  imports: [CommonModule, FormsModule, LucideAngularModule, ReceiptBrandingComponent],
   templateUrl: './send-payment-email-modal.component.html',
   styleUrls: ['./send-payment-email-modal.component.scss'],
 })
 export class SendPaymentEmailModalComponent implements OnInit {
+  readonly X = X;
   compose = signal<PaymentReceiptCompose | null>(null);
   template = signal<PaymentReceiptTemplate | null>(null);
   loading = signal(true);

@@ -14,7 +14,6 @@ import { UomCatalogItem } from '../../../purchase-orders/models/receipt.model';
 import { ProductService } from '../../../settings/services/product.service';
 import { BatchAuditHistoryEntry, InventoryAudit, InventoryAuditStatus } from '../../models/inventory-audit.model';
 import { BatchTransferHistoryEntry } from '../../models/inventory-transfer.model';
-import { RemoveTrailingZerosPipe } from '../../../../core/pipes/remove-trailing-zeros.pipe';
 import { formatApiDate } from '../../../../core/utils/api-datetime.util';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { PERMISSIONS } from '../../../../core/config/permissions.config';
@@ -29,7 +28,7 @@ import { WarehouseService } from '../../../settings/services/warehouse.service';
 import { CreateTransferDialogComponent } from '../create-transfer-dialog/create-transfer-dialog.component';
 import { TransferDetailDialogComponent } from '../transfer-detail-dialog/transfer-detail-dialog.component';
 import { AUDIT_DETAIL_DIALOG_OPTIONS } from '../../config/audit-dialog.config';
-import { X, Package, MapPin, FileText, Calendar, ShoppingCart, ArrowRight, Edit, ImageUp, ArrowRightLeft, ArrowUpRight, ArrowDownLeft, Stamp, Ruler, Eye, ClipboardCheck, CircleDollarSign, RefreshCw } from 'lucide-angular';
+import { X, Edit, ImageUp, ArrowRightLeft, ClipboardCheck, RefreshCw, ChevronRight } from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
 import { formatPedimentoDisplay, formatPurchaseOrderUnitCost, formatVendorInvoiceDisplay, parsePurchaseOrderDecimal } from '../../../purchase-orders/utils/purchase-order-display.util';
 import { canViewPurchaseOrderRealCost } from '../../../purchase-orders/utils/purchase-order-real-cost-access.util';
@@ -42,11 +41,34 @@ import {
   lineVariance,
   parseAuditQty,
 } from '../../utils/inventory-audit.util';
+import {
+  formatBatchMoney,
+  formatBatchQty,
+  formatBatchShortDate,
+  toBatchNumber,
+} from '../../utils/batch-detail-format.util';
+
+export type BatchDetailTab = 'general' | 'margen' | 'movimientos' | 'transferencias' | 'auditorias' | 'foto' | 'etiqueta';
+
+/** Fila de costo del resumen de stock (solo con permiso de margen/costo real). */
+export interface BatchCostRow {
+  label: string;
+  value: string;
+  currency?: string;
+  hint?: string;
+}
+
+/** Conteo del resumen de movimientos. */
+export interface BatchMovementCount {
+  key: string;
+  label: string;
+  value: number;
+}
 
 @Component({
   selector: 'app-batch-detail-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, RemoveTrailingZerosPipe, LucideAngularModule, SpinnerComponent, InventoryBatchMovementsTabComponent, InventoryMarginPanelComponent],
+  imports: [CommonModule, FormsModule, LucideAngularModule, SpinnerComponent, InventoryBatchMovementsTabComponent, InventoryMarginPanelComponent],
   templateUrl: './batch-detail-dialog.component.html',
   styleUrl: './batch-detail-dialog.component.scss',
   host: {
@@ -54,12 +76,13 @@ import {
   },
 })
 export class BatchDetailDialogComponent implements OnInit {
-  X = X; Package = Package; MapPin = MapPin; FileText = FileText; RefreshCw = RefreshCw;
-  Calendar = Calendar; ShoppingCart = ShoppingCart; ArrowRight = ArrowRight; Edit = Edit;
-  ImageUp = ImageUp; ArrowRightLeft = ArrowRightLeft;
-  ArrowUpRight = ArrowUpRight; ArrowDownLeft = ArrowDownLeft; Stamp = Stamp; Ruler = Ruler; Eye = Eye;
-  ClipboardCheck = ClipboardCheck;
-  CircleDollarSign = CircleDollarSign;
+  readonly X = X;
+  readonly RefreshCw = RefreshCw;
+  readonly Edit = Edit;
+  readonly ImageUp = ImageUp;
+  readonly ArrowRightLeft = ArrowRightLeft;
+  readonly ClipboardCheck = ClipboardCheck;
+  readonly ChevronRight = ChevronRight;
 
   batch = signal<InventoryBatch | null>(null);
   loading = signal(true);
@@ -84,18 +107,23 @@ export class BatchDetailDialogComponent implements OnInit {
   newUomDescription = signal('');
   savingNewUom = signal(false);
 
-  activeTab = 'general';
+  /** Tab visible; signal porque la app no usa zone.js. */
+  readonly activeTab = signal<BatchDetailTab>('general');
+
+  setTab(tab: BatchDetailTab): void {
+    this.activeTab.set(tab);
+  }
 
   get canViewMargin(): boolean {
     return canViewInventoryMargin(this.authService);
   }
 
-  get tabs(): Array<{ id: string; label: string; count?: number }> {
+  get tabs(): Array<{ id: BatchDetailTab; label: string; count?: number }> {
     return [
       { id: 'general', label: 'General' },
-      ...(this.canViewMargin ? [{ id: 'margen', label: 'Margen' }] : []),
+      ...(this.canViewMargin ? [{ id: 'margen' as const, label: 'Margen' }] : []),
       { id: 'movimientos', label: 'Movimientos', count: this.movementsCount },
-      { id: 'transferencias', label: 'Transferencias' },
+      { id: 'transferencias', label: 'Transferencias', count: this.transferHistory.length || undefined },
       { id: 'auditorias', label: 'Auditorías', count: this.auditsLoading() ? undefined : (this.visibleAuditHistory.length || undefined) },
       { id: 'foto', label: 'Foto' },
       { id: 'etiqueta', label: 'Etiqueta' },
@@ -944,5 +972,127 @@ export class BatchDetailDialogComponent implements OnInit {
 
   formatDate(dateString: string): string {
     return formatApiDate(dateString, 'long');
+  }
+
+  // ---------- Formato del modal (fechas `MMM d yy`, números es-MX) ----------
+
+  shortDate(value: string | null | undefined): string {
+    return formatBatchShortDate(value);
+  }
+
+  qty(value: string | number | null | undefined): string {
+    return formatBatchQty(value);
+  }
+
+  // ---------- Resumen de stock ----------
+
+  get initialQty(): number {
+    return toBatchNumber(this.batch()?.initial_quantity) ?? 0;
+  }
+
+  get availableQty(): number {
+    const b = this.batch();
+    return toBatchNumber(b?.available_quantity ?? b?.quantity_available ?? b?.quantity) ?? 0;
+  }
+
+  get consumedQty(): number {
+    return toBatchNumber(this.batch()?.quantity_consumed) ?? 0;
+  }
+
+  /** Porcentaje consumido sobre la cantidad inicial (0–100). */
+  get consumedPercent(): number {
+    const initial = this.initialQty;
+    if (initial <= 0) return 0;
+    return Math.min(100, Math.max(0, Math.round((this.consumedQty / initial) * 100)));
+  }
+
+  /** Costo unitario para valorizar el disponible: real MXN si se puede ver, si no el del proveedor. */
+  private get valuationUnitCost(): { amount: number; currency: string } | null {
+    const b = this.batch();
+    if (!b) return null;
+    if (this.hasRealCost) {
+      const real = toBatchNumber(b.real_unit_cost_mxn);
+      if (real !== null) return { amount: real, currency: 'MXN' };
+    }
+    if (this.showVendorCost) {
+      const vendor = toBatchNumber(b.unit_cost);
+      if (vendor !== null) return { amount: vendor, currency: this.vendorCostCurrency() };
+    }
+    return null;
+  }
+
+  /** Costos del lote; vacío sin permiso (mismas reglas que la card COSTOS anterior). */
+  get costRows(): BatchCostRow[] {
+    const b = this.batch();
+    if (!b || !this.showCostsCard) return [];
+    const rows: BatchCostRow[] = [];
+    if (this.showVendorCost) {
+      rows.push({ label: 'Costo proveedor', value: this.formatBatchCost(b.unit_cost), currency: this.vendorCostCurrency() });
+    }
+    if (this.hasRealCost) {
+      if (b.real_unit_cost_usd != null) {
+        rows.push({ label: 'Costo real', value: this.formatBatchCost(b.real_unit_cost_usd), currency: 'USD' });
+      }
+      if (b.real_unit_cost_mxn != null) {
+        rows.push({ label: 'Costo real', value: this.formatBatchCost(b.real_unit_cost_mxn), currency: 'MXN' });
+      }
+      rows.push({ label: 'T.C. aduana', value: this.formatBatchRate(b.customs_exchange_rate) });
+    }
+    if (this.canViewMargin) {
+      rows.push({
+        label: 'Precio sugerido',
+        value: this.formatSuggestedPrice(b.suggested_unit_price),
+        currency: b.suggested_price_currency || 'MXN',
+      });
+    }
+    const cost = this.valuationUnitCost;
+    if (cost && this.availableQty > 0) {
+      rows.push({
+        label: 'Valor disponible',
+        value: formatBatchMoney(cost.amount * this.availableQty),
+        currency: cost.currency,
+        hint: 'Disponible × costo unitario',
+      });
+    }
+    return rows;
+  }
+
+  // ---------- Detalles ----------
+
+  get locationLabel(): string {
+    const b = this.batch();
+    return [b?.razon_social?.trim(), b?.sucursal?.trim()].filter(Boolean).join(' · ');
+  }
+
+  get hasMeasure(): boolean {
+    return !!this.batch()?.measure_label?.trim();
+  }
+
+  /** Campos sin dato que no se pueden editar: van juntos en una línea gris. */
+  get emptyDetailLabels(): string[] {
+    const b = this.batch();
+    if (!b) return [];
+    const empty: string[] = [];
+    if (!b.purchase_order_folio) empty.push('Requisición');
+    if (!this.locationLabel) empty.push('Ubicación');
+    if (!this.sourceTag && !this.showTagPencil) empty.push('TAG');
+    if (!this.hasMeasure && !this.showMeasurePencil) empty.push('Medida');
+    return empty;
+  }
+
+  // ---------- Resumen de movimientos ----------
+
+  get movementCounts(): BatchMovementCount[] {
+    const byType = this.batch()?.movement_summary?.by_type;
+    return [
+      { key: 'orders', label: 'Ventas', value: this.summaryOrders },
+      { key: 'out', label: 'Transf. salida', value: Number(byType?.transfers_out ?? 0) || 0 },
+      { key: 'in', label: 'Transf. entrada', value: Number(byType?.transfers_in ?? 0) || 0 },
+      { key: 'adjust', label: 'Ajustes', value: Number(byType?.adjustments ?? 0) || 0 },
+    ];
+  }
+
+  get hasMovementActivity(): boolean {
+    return this.movementCounts.some((item) => item.value > 0);
   }
 }

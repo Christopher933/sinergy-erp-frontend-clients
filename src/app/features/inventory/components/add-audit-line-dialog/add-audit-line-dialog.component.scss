@@ -1,133 +1,63 @@
-.add-line {
-  display: flex;
-  flex-direction: column;
+// Agregar lote a una auditoría con el estándar de modal (styles/_audit-modal.scss).
+@use '../../styles/audit-modal' as modal;
+
+@include modal.panel;
+@include modal.chrome;
+
+// Sin alto fijo en la config: el modal crece con el contenido hasta el 88vh del panel.
+.aud-modal {
   max-height: 88vh;
-  background: #fff;
-  padding: 1.15rem 1.25rem 1.25rem;
-}
-
-.add-line__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.35rem;
-
-  h2 {
-    margin: 0;
-    font-size: 1.05rem;
-    font-weight: 650;
-    color: #111827;
-  }
-}
-
-.add-line__hint {
-  margin: 0 0 0.9rem;
-  font-size: 0.8125rem;
-  color: #6b7280;
-}
-
-.icon-btn {
-  border: none;
-  background: none;
-  color: #9ca3af;
-  cursor: pointer;
-  padding: 0.3rem;
-  border-radius: 0.4rem;
-
-  &:hover {
-    background: #f3f4f6;
-    color: #374151;
-  }
 }
 
 .search-row {
-  position: relative;
   display: flex;
   gap: 0.5rem;
-  margin-bottom: 0.9rem;
+  margin-bottom: 12px;
+}
+
+.search-row__field {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .search-row__icon {
   position: absolute;
-  left: 0.75rem;
   top: 50%;
+  left: 0.6rem;
+  z-index: 1;
+  color: #94a3b8;
   transform: translateY(-50%);
-  color: #9ca3af;
+  pointer-events: none;
 }
 
-.search-row input {
-  flex: 1;
-  height: 2.5rem;
-  padding: 0 0.8rem 0 2.25rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.6rem;
+.search-row__input:not(#aud-none) {
+  padding-left: 1.85rem !important;
+}
 
-  &:focus {
-    outline: none;
-    border-color: #818cf8;
+.cell-main {
+  font-weight: 650;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.cell-ink {
+  display: block;
+  color: #334155;
+}
+
+.cell-sub {
+  display: block;
+  font-size: 0.72rem;
+  color: #64748b;
+
+  &--inline {
+    display: inline;
   }
 }
 
-.btn-search,
-.btn-add {
-  height: 2.5rem;
-  padding: 0 0.85rem;
-  border-radius: 0.55rem;
-  border: 1px solid #c7d2fe;
-  background: #eef2ff;
-  color: #4338ca;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
+@media (max-width: 639px) {
+  .aud-modal {
+    max-height: 100dvh;
   }
-}
-
-.btn-add {
-  height: 1.9rem;
-}
-
-.empty {
-  padding: 1.5rem 0;
-  text-align: center;
-  color: #9ca3af;
-  font-size: 0.875rem;
-}
-
-.batch-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.8125rem;
-
-  th {
-    text-align: left;
-    font-size: 0.6875rem;
-    text-transform: uppercase;
-    color: #6b7280;
-    padding: 0.4rem 0.5rem;
-    border-bottom: 1px solid #e5e7eb;
-  }
-
-  td {
-    padding: 0.5rem;
-    border-bottom: 1px solid #f3f4f6;
-    color: #374151;
-  }
-}
-
-.sku {
-  font-size: 0.75rem;
-  color: #9ca3af;
-}
-
-.font-medium {
-  font-weight: 600;
-}
-
-.text-right {
-  text-align: right;
 }

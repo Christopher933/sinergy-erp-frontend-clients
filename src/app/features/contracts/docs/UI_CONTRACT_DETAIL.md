@@ -1,0 +1,25 @@
+# UI — Ficha de contrato (Editar, Pagos, Enganche, HOA, Documentos)
+
+## 2026-12-02 — Segunda pasada: menos ruido y sin datos repetidos
+
+- Tira de números neutra (etiqueta gris, valor oscuro). Solo hay color donde importa: total pagado en verde, saldo en ámbar (o rojo si hay vencidos), vencidos en rojo. Siguen las barras de enganche y % pagado.
+- "Fecha contrato" se cambió por **Próximo pago** (fecha + monto), **Vencido** (cuotas y monto) o **Liquidación** en contado. El candado de "solo lectura" va como tooltip en Precio total.
+- Editar: se quitó la sección Montos (repetía la tira). Una tarjeta **Contrato** en rejilla de 4 columnas (2 en iPad, 1 en celular): Estado, Fecha, Vendido por (2 columnas) y, en financiados, meses, primer pago e intereses. El número ya no va como input gris (es el título).
+- Todos los controles a 34px (también el autocompletado y la fecha nativa), con `:not(#x-none)` + `!important` contra la regla global de 40px.
+- Fiscal y notas: razón social y logo en una fila; logo como miniatura de 40px ("Sin logo") con botón Subir/Cambiar. Notas de 3 renglones que crece.
+- Tarjetas con título simple de 13px sin banda, padding 14px 16px, espacios de 12px.
+- Lote: "Vendido" en tono neutro. Cliente: rejilla de 2 columnas y teléfono con lada normalizada (antes salía "++52").
+- Header: flecha, "Contratos /" y número en una sola línea; Contado como etiqueta gris.
+- Pagos, Enganche y HOA: banda de totales neutra, botones de la barra como `lp-btn`; en contado se quitó la banda Precio/Abonado/Pendiente (repetía la tira). En Pagos se quitó el conteo repetido del encabezado de la tabla.
+- Por qué: el usuario pidió pulir más la UI. La primera pasada tenía demasiados colores, datos repetidos y controles de alturas distintas.
+
+## 2026-12-02 — Rediseño de la ficha
+
+- Header compacto con línea: regresar, "Contratos / CONT-x", estado (`lp-status`), tipo de venta, cliente y lote como enlaces, fechas `MMM d yy`, botón Estado de cuenta. Se quitó la barra de breadcrumb aparte.
+- Tira de 6 números con la moneda del contrato junto a cada monto.
+- Tabs de 36px fijas al hacer scroll, con conteo en Pagos y Documentos.
+- Editar en 2 columnas desde 1280px: formulario a la izquierda; lote (con esqueleto en lugar de "Cargando lote…") y cliente a la derecha. Footer fijo solo en Editar: Eliminar a la izquierda, "Cambios sin guardar" + Guardar a la derecha. El estado "sucio" ahora es un signal y se limpia al guardar.
+- Pagos, Enganche y HOA: tarjetas planas, tabla densa desde 1280px y tarjetas abajo, estado con punto, vencidos resaltados, totales arriba. Estilos compartidos en `styles/_payment-ui.scss`.
+- Documentos: lista con ícono por tipo, fecha, tamaño, estado y acciones; estado vacío con botón.
+- Diálogos de la ficha con el spec de modal (`styles/_contract-dialog.scss`): radio 14px, header 56px, campos de 34px en 2 columnas, footer fijo, pantalla completa en celular.
+- Por qué: la ficha anterior tenía campos de alturas distintas, montos de solo lectura como inputs deshabilitados y mucho espacio vacío.

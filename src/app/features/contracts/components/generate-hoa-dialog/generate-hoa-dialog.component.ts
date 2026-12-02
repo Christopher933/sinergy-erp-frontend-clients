@@ -2,6 +2,7 @@ import { Component, Inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { Contract } from '../../models/contract.model';
 import { HoaPayment } from '../../models/hoa-payment.model';
 
@@ -15,175 +16,108 @@ export interface GenerateHoaDialogData {
 @Component({
   selector: 'app-generate-hoa-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule],
   template: `
-    <div class="dialog-overlay">
-      <div class="dialog-container">
-        <div class="dialog-header">
-          <h2 class="text-xl font-semibold text-gray-900">Generar cuotas HOA</h2>
-          <button
-            type="button"
-            (click)="closeDialog()"
-            class="text-gray-400 hover:text-gray-600 transition-colors">
-            ✕
-          </button>
+    <div class="cdlg">
+      <header class="cdlg__head">
+        <div class="cdlg__heading">
+          <h2 class="cdlg__title">Generar cuotas HOA</h2>
+          <p class="cdlg__sub">Contrato <strong>{{ data.contract.contract_number }}</strong></p>
         </div>
+        <button type="button" class="cdlg__close" (click)="closeDialog()" aria-label="Cerrar">
+          <lucide-icon [img]="X" [size]="16"></lucide-icon>
+        </button>
+      </header>
 
-        <form [formGroup]="form" (ngSubmit)="onSubmit()">
-          <div class="dialog-body">
-            <p class="text-sm text-gray-600 mb-4">
-              Genera cuotas mensuales de HOA para el contrato <strong>{{ data.contract.contract_number }}</strong>.
-              Puedes ejecutar esta acción varias veces para agregar más meses.
-            </p>
-            <p *ngIf="data.suggestedFirstPaymentDate" class="text-xs text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 mb-4">
-              Sugerencia: el mes siguiente al último vencimiento existente es
-              <strong>{{ data.suggestedFirstPaymentDate }}</strong> (puedes cambiarlo).
-            </p>
+      <form class="cdlg__form" [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="cdlg__body">
+          <p class="cdlg__intro">
+            Genera cuotas mensuales de HOA. Puedes ejecutar esta acción varias veces para agregar más meses.
+          </p>
+          <p *ngIf="data.suggestedFirstPaymentDate" class="cdlg__note">
+            Sugerencia: el mes siguiente al último vencimiento existente es
+            <strong>{{ data.suggestedFirstPaymentDate }}</strong> (puedes cambiarlo).
+          </p>
 
-            <div class="space-y-4">
-              <!-- Fecha inicial -->
-              <div>
-                <label for="first_payment_date" class="block text-sm font-medium text-gray-700 mb-1">
-                  Fecha del primer mes
-                </label>
+          <div class="cdlg__grid">
+            <div class="cdlg__field">
+              <label for="first_payment_date">Fecha del primer mes</label>
+              <input
+                id="first_payment_date"
+                type="date"
+                formControlName="first_payment_date"
+                [class.is-invalid]="form.get('first_payment_date')?.invalid && form.get('first_payment_date')?.touched">
+              <p *ngIf="form.get('first_payment_date')?.invalid && form.get('first_payment_date')?.touched"
+                 class="cdlg__hint cdlg__hint--error">
+                La fecha inicial es requerida
+              </p>
+            </div>
+
+            <div class="cdlg__field">
+              <label for="payments_count">Cantidad de meses</label>
+              <input
+                id="payments_count"
+                type="number"
+                min="1"
+                step="1"
+                formControlName="payments_count"
+                [class.is-invalid]="form.get('payments_count')?.invalid && form.get('payments_count')?.touched">
+              <p *ngIf="form.get('payments_count')?.invalid && form.get('payments_count')?.touched"
+                 class="cdlg__hint cdlg__hint--error">
+                La cantidad debe ser mayor a 0
+              </p>
+            </div>
+
+            <div class="cdlg__field">
+              <label for="payment_day">Día de vencimiento (default 5)</label>
+              <input
+                id="payment_day"
+                type="number"
+                min="1"
+                max="31"
+                step="1"
+                formControlName="payment_day"
+                [class.is-invalid]="form.get('payment_day')?.invalid && form.get('payment_day')?.touched">
+              <p *ngIf="form.get('payment_day')?.invalid && form.get('payment_day')?.touched"
+                 class="cdlg__hint cdlg__hint--error">
+                El día debe estar entre 1 y 31
+              </p>
+            </div>
+
+            <div class="cdlg__field">
+              <label for="monthly_amount">Monto mensual</label>
+              <div class="money-field">
+                <span>$</span>
                 <input
-                  id="first_payment_date"
-                  type="date"
-                  formControlName="first_payment_date"
-                  class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  [class.border-red-500]="form.get('first_payment_date')?.invalid && form.get('first_payment_date')?.touched">
-                <p *ngIf="form.get('first_payment_date')?.invalid && form.get('first_payment_date')?.touched"
-                   class="mt-1 text-xs text-red-600">
-                  La fecha inicial es requerida
-                </p>
-              </div>
-
-              <!-- Cantidad de pagos -->
-              <div>
-                <label for="payments_count" class="block text-sm font-medium text-gray-700 mb-1">
-                  Cantidad de meses
-                </label>
-                <input
-                  id="payments_count"
-                  type="number"
-                  min="1"
-                  step="1"
-                  formControlName="payments_count"
-                  class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  [class.border-red-500]="form.get('payments_count')?.invalid && form.get('payments_count')?.touched">
-                <p *ngIf="form.get('payments_count')?.invalid && form.get('payments_count')?.touched"
-                   class="mt-1 text-xs text-red-600">
-                  La cantidad debe ser mayor a 0
-                </p>
-              </div>
-
-              <!-- Día de pago mensual -->
-              <div>
-                <label for="payment_day" class="block text-sm font-medium text-gray-700 mb-1">
-                  Día de vencimiento (default 5)
-                </label>
-                <input
-                  id="payment_day"
-                  type="number"
-                  min="1"
-                  max="31"
-                  step="1"
-                  formControlName="payment_day"
-                  class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                  [class.border-red-500]="form.get('payment_day')?.invalid && form.get('payment_day')?.touched">
-                <p *ngIf="form.get('payment_day')?.invalid && form.get('payment_day')?.touched"
-                   class="mt-1 text-xs text-red-600">
-                  El día debe estar entre 1 y 31
-                </p>
-              </div>
-
-              <!-- Monto mensual -->
-              <div>
-                <label for="monthly_amount" class="block text-sm font-medium text-gray-700 mb-1">
-                  Monto Mensual
-                </label>
-                <div class="relative">
-                  <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">$</span>
-                  <input
-                    id="monthly_amount"
+                  id="monthly_amount"
                   type="number"
                   step="0.01"
                   min="0.01"
                   formControlName="monthly_amount"
                   placeholder="Ej. 1500.00"
-                    class="w-full rounded-lg border border-gray-300 pl-7 pr-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                    [class.border-red-500]="form.get('monthly_amount')?.invalid && form.get('monthly_amount')?.touched">
-                </div>
-                <p *ngIf="form.get('monthly_amount')?.invalid && form.get('monthly_amount')?.touched"
-                   class="mt-1 text-xs text-red-600">
-                  El monto es requerido y debe ser mayor a 0
-                </p>
+                  [class.is-invalid]="form.get('monthly_amount')?.invalid && form.get('monthly_amount')?.touched">
               </div>
+              <p *ngIf="form.get('monthly_amount')?.invalid && form.get('monthly_amount')?.touched"
+                 class="cdlg__hint cdlg__hint--error">
+                El monto es requerido y debe ser mayor a 0
+              </p>
             </div>
           </div>
+        </div>
 
-          <div class="dialog-footer">
-            <button
-              type="button"
-              (click)="closeDialog()"
-              class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              [disabled]="form.invalid || generating()"
-              class="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-              {{ generating() ? 'Generando...' : 'Generar cuotas' }}
-            </button>
-          </div>
-        </form>
-      </div>
+        <footer class="cdlg__foot">
+          <button type="button" class="cdlg__btn" (click)="closeDialog()">Cancelar</button>
+          <button type="submit" class="cdlg__btn cdlg__btn--primary" [disabled]="form.invalid || generating()">
+            {{ generating() ? 'Generando…' : 'Generar cuotas' }}
+          </button>
+        </footer>
+      </form>
     </div>
   `,
-  styles: [`
-    .dialog-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(0, 0, 0, 0.5);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 1000;
-    }
-
-    .dialog-container {
-      background: white;
-      border-radius: 12px;
-      width: 90%;
-      max-width: 500px;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-    }
-
-    .dialog-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 1.5rem;
-      border-bottom: 1px solid #e5e7eb;
-    }
-
-    .dialog-body {
-      padding: 1.5rem;
-    }
-
-    .dialog-footer {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.75rem;
-      padding: 1.5rem;
-      border-top: 1px solid #e5e7eb;
-    }
-  `]
+  styleUrl: './generate-hoa-dialog.component.scss'
 })
 export class GenerateHoaDialogComponent {
+  readonly X = X;
   form: FormGroup;
   generating = signal(false);
 

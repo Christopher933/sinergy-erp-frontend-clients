@@ -1,206 +1,205 @@
-<div class="composer">
-  <header class="composer__header">
-    <div class="composer__title-row">
-      <div class="composer__icon" aria-hidden="true">
-        <lucide-icon [img]="ArrowRightLeft" [size]="18"></lucide-icon>
-      </div>
-      <div>
-        <h2 class="composer__title">Transferir inventario</h2>
-        <p class="composer__subtitle">Queda pendiente: el stock sale del origen y el destino lo cuenta al recibir.</p>
-      </div>
+<div class="trf-modal composer">
+  <header class="trf-modal__head">
+    <div class="trf-modal__heading">
+      <h2 class="trf-modal__title">Nueva transferencia</h2>
+      <span class="trf-modal__sub composer__hint">El stock sale del origen al confirmar; el destino lo cuenta al recibir.</span>
     </div>
-    <button type="button" class="composer__close" (click)="close()" aria-label="Cerrar">
+    <button type="button" class="trf-modal__close" (click)="close()" aria-label="Cerrar">
       <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
   </header>
 
   @if (bootstrapping()) {
-    <div class="composer__loading">
+    <div class="trf-modal__loading">
       <app-spinner></app-spinner>
     </div>
   } @else {
-    <div class="composer__body">
-      <aside class="route">
-        <section class="route-card route-card--from">
-          <div class="route-card__head">
-            <span class="route-card__kicker">Origen</span>
-            @if (originWarehouseName()) {
-              <strong>{{ originWarehouseName() }}</strong>
+    <div class="trf-modal__body">
+      <!-- Ruta: origen y destino en dos columnas (una en celular) -->
+      <section class="trf-section">
+        <h3 class="trf-section__title">Ruta</h3>
+        <div class="route">
+          <div class="route-side route-side--from" role="group" aria-label="Origen">
+            <div class="route-side__head">
+              <span class="route-side__kicker">Origen</span>
+              @if (originWarehouseName()) {
+                <strong>{{ originWarehouseName() }}</strong>
+              }
+            </div>
+            <label class="trf-field">
+              <span class="trf-field__label">Razón social</span>
+              <select class="trf-input" [ngModel]="originFiscalId()" (ngModelChange)="onOriginFiscalChange($event)">
+                <option value="">Seleccionar…</option>
+                @for (fiscal of activeLocations(); track fiscal.id) {
+                  <option [value]="fiscal.id">{{ fiscalLabel(fiscal) }}</option>
+                }
+              </select>
+            </label>
+            <label class="trf-field">
+              <span class="trf-field__label">Sucursal</span>
+              <select
+                class="trf-input"
+                [ngModel]="originBranchId()"
+                (ngModelChange)="onOriginBranchChange($event)"
+                [disabled]="!originFiscalId()">
+                <option value="">{{ originFiscalId() ? 'Seleccionar…' : 'Elige razón social' }}</option>
+                @for (branch of originBranches(); track branch.id) {
+                  <option [value]="branch.id">{{ branchLabel(branch) }}</option>
+                }
+              </select>
+            </label>
+            <label class="trf-field">
+              <span class="trf-field__label">Almacén</span>
+              <select
+                class="trf-input"
+                [ngModel]="originWarehouseId()"
+                (ngModelChange)="onOriginWarehouseChange($event)"
+                [disabled]="!originBranchId()">
+                <option value="">{{ originBranchId() ? 'Seleccionar…' : 'Elige sucursal' }}</option>
+                @for (warehouse of originWarehouses(); track warehouse.id) {
+                  <option [value]="warehouse.id">{{ warehouseLabel(warehouse) }}</option>
+                }
+              </select>
+            </label>
+          </div>
+
+          <div class="route__bridge" aria-hidden="true">
+            <lucide-icon [img]="ArrowRight" [size]="14"></lucide-icon>
+          </div>
+
+          <div class="route-side route-side--to" role="group" aria-label="Destino">
+            <div class="route-side__head">
+              <span class="route-side__kicker">Destino</span>
+              @if (destWarehouseName()) {
+                <strong>{{ destWarehouseName() }}</strong>
+              } @else {
+                <em>Sin elegir</em>
+              }
+            </div>
+            <label class="trf-field">
+              <span class="trf-field__label">Razón social</span>
+              <select class="trf-input" [ngModel]="destFiscalId()" (ngModelChange)="onDestFiscalChange($event)">
+                <option value="">Seleccionar…</option>
+                @for (fiscal of destinationTree(); track fiscal.id) {
+                  <option [value]="fiscal.id">{{ fiscalLabel(fiscal) }}</option>
+                }
+              </select>
+            </label>
+            <label class="trf-field">
+              <span class="trf-field__label">Sucursal</span>
+              <select
+                class="trf-input"
+                [ngModel]="destBranchId()"
+                (ngModelChange)="onDestBranchChange($event)"
+                [disabled]="!destFiscalId()">
+                <option value="">{{ destFiscalId() ? 'Seleccionar…' : 'Elige razón social' }}</option>
+                @for (branch of destBranches(); track branch.id) {
+                  <option [value]="branch.id">{{ branchLabel(branch) }}</option>
+                }
+              </select>
+            </label>
+            <label class="trf-field">
+              <span class="trf-field__label">Almacén</span>
+              <select
+                class="trf-input"
+                [ngModel]="destWarehouseId()"
+                (ngModelChange)="onDestWarehouseChange($event)"
+                [disabled]="!destBranchId()">
+                <option value="">{{ destBranchId() ? 'Seleccionar…' : 'Elige sucursal' }}</option>
+                @for (warehouse of destWarehouses(); track warehouse.id) {
+                  <option [value]="warehouse.id">{{ warehouseLabel(warehouse) }}</option>
+                }
+              </select>
+            </label>
+            @if (originBranchId() && destBranchId() === originBranchId()) {
+              <span class="trf-field__note">Misma sucursal: solo cambia de posición y no lleva envío.</span>
             }
           </div>
-          <label class="field">
-            <span>Razón social</span>
-            <select [ngModel]="originFiscalId()" (ngModelChange)="onOriginFiscalChange($event)">
-              <option value="">Seleccionar...</option>
-              @for (fiscal of activeLocations(); track fiscal.id) {
-                <option [value]="fiscal.id">{{ fiscalLabel(fiscal) }}</option>
-              }
-            </select>
-          </label>
-          <label class="field">
-            <span>Sucursal</span>
-            <select
-              [ngModel]="originBranchId()"
-              (ngModelChange)="onOriginBranchChange($event)"
-              [disabled]="!originFiscalId()">
-              <option value="">Seleccionar...</option>
-              @for (branch of originBranches(); track branch.id) {
-                <option [value]="branch.id">{{ branchLabel(branch) }}</option>
-              }
-            </select>
-          </label>
-          <label class="field">
-            <span>Almacén</span>
-            <select
-              [ngModel]="originWarehouseId()"
-              (ngModelChange)="onOriginWarehouseChange($event)"
-              [disabled]="!originBranchId()">
-              <option value="">Seleccionar...</option>
-              @for (warehouse of originWarehouses(); track warehouse.id) {
-                <option [value]="warehouse.id">{{ warehouseLabel(warehouse) }}</option>
-              }
-            </select>
-          </label>
-        </section>
-
-        <div class="route-bridge" aria-hidden="true">
-          <span class="route-bridge__line"></span>
-          <span class="route-bridge__icon">
-            <lucide-icon [img]="ArrowRight" [size]="14"></lucide-icon>
-          </span>
-          <span class="route-bridge__line"></span>
         </div>
 
-        <section class="route-card route-card--to">
-          <div class="route-card__head">
-            <span class="route-card__kicker">Destino</span>
-            @if (destWarehouseName()) {
-              <strong>{{ destWarehouseName() }}</strong>
-            } @else {
-              <em>Sin elegir</em>
-            }
-          </div>
-          <label class="field">
-            <span>Razón social</span>
-            <select [ngModel]="destFiscalId()" (ngModelChange)="onDestFiscalChange($event)">
-              <option value="">Seleccionar...</option>
-              @for (fiscal of destinationTree(); track fiscal.id) {
-                <option [value]="fiscal.id">{{ fiscalLabel(fiscal) }}</option>
-              }
-            </select>
-          </label>
-          <label class="field">
-            <span>Sucursal</span>
-            <select
-              [ngModel]="destBranchId()"
-              (ngModelChange)="onDestBranchChange($event)"
-              [disabled]="!destFiscalId()">
-              <option value="">Seleccionar...</option>
-              @for (branch of destBranches(); track branch.id) {
-                <option [value]="branch.id">{{ branchLabel(branch) }}</option>
-              }
-            </select>
-          </label>
-          <label class="field">
-            <span>Almacén</span>
-            <select
-              [ngModel]="destWarehouseId()"
-              (ngModelChange)="onDestWarehouseChange($event)"
-              [disabled]="!destBranchId()">
-              <option value="">Seleccionar...</option>
-              @for (warehouse of destWarehouses(); track warehouse.id) {
-                <option [value]="warehouse.id">{{ warehouseLabel(warehouse) }}</option>
-              }
-            </select>
-            @if (originBranchId() && destBranchId() === originBranchId()) {
-              <em class="field__note">Misma sucursal: solo cambia de posición y no lleva envío.</em>
-            }
-          </label>
-        </section>
-
-        <label class="field field--notes">
-          <span>Notas</span>
+        <label class="trf-field route__notes">
+          <span class="trf-field__label">Notas <small>Opcional</small></span>
           <textarea
-            rows="3"
-            placeholder="Opcional. Ej. surtir mostrador del centro"
+            class="trf-input"
+            rows="2"
+            placeholder="Ej. surtir mostrador del centro"
             [ngModel]="notes()"
             (ngModelChange)="notes.set($event)"></textarea>
         </label>
-      </aside>
+      </section>
 
-      <section class="cart">
-        <div class="cart__search">
-          <div class="search-box">
-            <lucide-icon [img]="Search" [size]="16" class="search-box__icon"></lucide-icon>
-            <input
-              type="search"
-              placeholder="Buscar producto por nombre o SKU"
-              [ngModel]="search()"
-              (ngModelChange)="onSearchInput($event)"
-              [disabled]="!originWarehouseId()"
-              aria-label="Buscar producto"
-            />
-          </div>
-
-          @if (!originWarehouseId()) {
-            <p class="search-hint">Elige el almacén de origen para ver productos con stock.</p>
-          } @else if (searching()) {
-            <p class="search-hint">Buscando stock...</p>
-          } @else if (searched() && candidates().length === 0) {
-            <p class="search-hint">No hay productos con stock para esa búsqueda.</p>
-          } @else if (candidates().length > 0) {
-            <ul class="results">
-              @for (item of candidates(); track item.product_id + item.uom_id) {
-                <li class="results__item">
-                  <div class="results__copy">
-                    <strong>{{ item.product_name }}</strong>
-                    <span>{{ item.product_sku }} · {{ item.uom_name }} · {{ formatQty(item.total_available_quantity) }} disp.</span>
-                  </div>
-                  @if (isInCart(item)) {
-                    <span class="results__added">Agregado</span>
-                  } @else {
-                    <button
-                      type="button"
-                      class="btn-add"
-                      (click)="addProduct(item)"
-                      [disabled]="addingKey() === itemKey(item)">
-                      <lucide-icon [img]="Plus" [size]="14"></lucide-icon>
-                      {{ addingKey() === itemKey(item) ? 'Agregando' : 'Agregar' }}
-                    </button>
-                  }
-                </li>
-              }
-            </ul>
+      <!-- Productos -->
+      <section class="trf-section">
+        <h3 class="trf-section__title">
+          Productos
+          @if (cart().length) {
+            <span class="cart__count">{{ cart().length }}</span>
           }
+        </h3>
+
+        <div class="search-box" [class.is-disabled]="!originWarehouseId()">
+          <lucide-icon [img]="Search" [size]="15" class="search-box__icon"></lucide-icon>
+          <input
+            type="search"
+            class="search-box__input"
+            placeholder="Buscar producto por nombre o SKU"
+            [ngModel]="search()"
+            (ngModelChange)="onSearchInput($event)"
+            [disabled]="!originWarehouseId()"
+            aria-label="Buscar producto" />
         </div>
 
-        <div class="cart__list">
+        @if (!originWarehouseId()) {
+          <p class="search-hint">Elige el almacén de origen para ver productos con stock.</p>
+        } @else if (searching()) {
+          <p class="search-hint">Buscando stock…</p>
+        } @else if (searched() && candidates().length === 0) {
+          <p class="search-hint">No hay productos con stock para esa búsqueda.</p>
+        } @else if (candidates().length > 0) {
+          <ul class="results">
+            @for (item of candidates(); track item.product_id + item.uom_id) {
+              <li class="results__item">
+                <div class="results__copy">
+                  <strong>{{ item.product_name }}</strong>
+                  <span>{{ item.product_sku }} · {{ item.uom_name }} · {{ formatQty(item.total_available_quantity) }} disp.</span>
+                </div>
+                @if (isInCart(item)) {
+                  <span class="results__added">Agregado</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="trf-btn trf-btn--sm"
+                    (click)="addProduct(item)"
+                    [disabled]="addingKey() === itemKey(item)">
+                    <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+                    {{ addingKey() === itemKey(item) ? 'Agregando' : 'Agregar' }}
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        <div class="cart">
           @if (cart().length === 0) {
             <div class="cart-empty">
-              <div class="cart-empty__icon">
-                <lucide-icon [img]="Package" [size]="22"></lucide-icon>
-              </div>
-              <h3>Todavía no hay productos</h3>
-              <p>Busca arriba y agrégalos. Puedes sumar varios antes de confirmar, o dejar uno solo.</p>
+              <lucide-icon [img]="Package" [size]="20" class="cart-empty__icon"></lucide-icon>
+              <p><strong>Todavía no hay productos.</strong> Búscalos arriba y agrégalos; puedes sumar varios antes de confirmar.</p>
             </div>
           } @else {
             @for (item of cart(); track item.key) {
               <article class="product-card">
                 <header class="product-card__head">
-                  <div>
-                    <h3>{{ item.product_name }}</h3>
-                    <p>{{ item.product_sku }} · {{ item.uom_name }}</p>
+                  <div class="product-card__name">
+                    <h4>{{ item.product_name }}</h4>
+                    <p>{{ item.product_sku }} · {{ item.uom_name }} · Disponible {{ formatQty(item.total_available) }}</p>
                   </div>
+                  <span class="product-card__qty lp-num">{{ formatQty(itemQuantity(item)) }} <small>a transferir</small></span>
+                  <button type="button" class="trf-link" (click)="fillProduct(item.key)">Todo</button>
                   <button type="button" class="btn-icon" (click)="removeProduct(item.key)" aria-label="Quitar producto">
                     <lucide-icon [img]="Trash2" [size]="15"></lucide-icon>
                   </button>
                 </header>
-
-                <div class="product-card__meta">
-                  <span>Disponible {{ formatQty(item.total_available) }} {{ item.uom_name }}</span>
-                  <span class="product-card__qty">{{ formatQty(itemQuantity(item)) }} a transferir</span>
-                  <button type="button" class="btn-text" (click)="fillProduct(item.key)">Todo</button>
-                </div>
 
                 <ul class="lots">
                   @for (lot of item.lots; track lot.batch.batch_id; let i = $index) {
@@ -211,7 +210,7 @@
                           [checked]="lot.selected"
                           [disabled]="toNum(lot.batch.available_quantity) <= 0"
                           (change)="toggleLot(item.key, i, $any($event.target).checked)"
-                        />
+                          [attr.aria-label]="'Usar lote ' + lot.batch.batch_number" />
                       </label>
                       <div class="lot__info">
                         <strong>{{ lot.batch.batch_number }}</strong>
@@ -227,20 +226,21 @@
                       </div>
                       <div class="lot__avail">
                         <span>Disp.</span>
-                        <strong>{{ formatQty(lot.batch.available_quantity) }}</strong>
+                        <strong class="lp-num">{{ formatQty(lot.batch.available_quantity) }}</strong>
                       </div>
                       <div class="lot__qty">
                         @if (lot.selected) {
                           <input
                             type="number"
+                            class="trf-input lot__input"
                             [ngModel]="lot.quantity"
                             (ngModelChange)="updateQuantity(item.key, i, $event)"
                             min="0"
                             [max]="toNum(lot.batch.available_quantity)"
                             step="0.001"
-                            [attr.aria-label]="'Cantidad de ' + lot.batch.batch_number"
-                          />
-                          <button type="button" class="btn-max" (click)="fillLot(item.key, i)">Max</button>
+                            inputmode="decimal"
+                            [attr.aria-label]="'Cantidad de ' + lot.batch.batch_number" />
+                          <button type="button" class="trf-btn trf-btn--sm" (click)="fillLot(item.key, i)">Máx</button>
                           @if (lotError(lot); as err) {
                             <span class="lot__error">{{ err }}</span>
                           }
@@ -256,12 +256,12 @@
       </section>
     </div>
 
-    <footer class="composer__footer">
+    <footer class="trf-modal__foot">
       <div class="composer__summary">
         <span class="composer__route">
-          {{ originWarehouseName() || 'Origen' }}
-          <lucide-icon [img]="ArrowRight" [size]="14"></lucide-icon>
-          {{ destWarehouseName() || 'elige destino' }}
+          <span class="composer__route-end">{{ originWarehouseName() || 'Origen' }}</span>
+          <lucide-icon [img]="ArrowRight" [size]="13"></lucide-icon>
+          <span class="composer__route-end" [class.is-empty]="!destWarehouseName()">{{ destWarehouseName() || 'elige destino' }}</span>
         </span>
         <span class="composer__count">
           @if (readyItems().length === 0) {
@@ -274,15 +274,15 @@
           }
         </span>
       </div>
-      <div class="composer__actions">
-        <button type="button" class="btn-ghost" (click)="close()" [disabled]="submitting()">Cancelar</button>
+      <div class="trf-modal__foot-actions">
+        <button type="button" class="trf-btn" (click)="close()" [disabled]="submitting()">Cancelar</button>
         <button
           type="button"
-          class="btn-primary"
+          class="trf-btn trf-btn--primary"
           (click)="confirm()"
           [disabled]="!canSubmit()"
           [title]="submitHint()">
-          {{ submitting() ? 'Transfiriendo...' : 'Transferir' }}
+          {{ submitting() ? 'Transfiriendo…' : 'Transferir' }}
         </button>
       </div>
     </footer>

@@ -1,485 +1,528 @@
-<div class="purchase-order-list-container">
-  <div class="purchase-content">
-    <div class="px-4 pb-8">
-      <div class="sf-header">
-        <div class="sf-header__left">
-          <app-back-button title="Volver a inventario" (clicked)="goBack()" />
-          <div class="sf-header__titles">
-            <h2 class="sf-header__title">Existencia de inventarios</h2>
-            <p class="sf-header__subtitle">{{ subtitle }}</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          class="page-export-btn"
-          [disabled]="exporting() || rangeIncomplete || fiscalRequired || loading()"
-          (click)="downloadExcel()">
-          @if (exporting()) {
-            <i class="fi fi-rr-spinner animate-spin" aria-hidden="true"></i>
-            Descargando...
-          } @else {
-            <i class="fi fi-rr-download" aria-hidden="true"></i>
-            Descargar Excel
-          }
-        </button>
-      </div>
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page sf-page">
+  <app-page-header title="Existencia" [subtitle]="periodLabel()">
+    <!-- Volver: se proyecta con los tabs y se coloca antes del título (order: -1). -->
+    <a
+      pageTabs
+      routerLink="/inventory"
+      class="sf-back"
+      aria-label="Volver a inventario"
+      data-tip="Volver a inventario">
+      <lucide-icon [img]="ArrowLeft" [size]="15"></lucide-icon>
+    </a>
 
-      <div class="sf-panel">
-        <div class="sf-panel__top">
-          <div class="sf-view-toggle" role="group" aria-label="Vista del reporte">
+    <nav pageTabs class="list-tabs" aria-label="Vista del reporte">
+      <button type="button" [class.is-on]="view() === 'summary'" [attr.aria-pressed]="view() === 'summary'" (click)="setView('summary')">
+        Resumen
+      </button>
+      <button type="button" [class.is-on]="view() === 'totalized'" [attr.aria-pressed]="view() === 'totalized'" (click)="setView('totalized')">
+        Totalizado
+      </button>
+      <button type="button" [class.is-on]="view() === 'ledger'" [attr.aria-pressed]="view() === 'ledger'" (click)="setView('ledger')">
+        Flujo
+      </button>
+    </nav>
+
+    <button
+      pageActions
+      type="button"
+      class="lp-btn"
+      [disabled]="exporting() || rangeIncomplete() || fiscalRequired() || loading()"
+      (click)="downloadExcel()"
+      aria-label="Descargar Excel">
+      @if (exporting()) {
+        <lucide-icon [img]="Loader2" [size]="13" class="sf-spin"></lucide-icon>
+        <span class="sf-btn-label">Descargando…</span>
+      } @else {
+        <lucide-icon [img]="Download" [size]="13"></lucide-icon>
+        <span class="sf-btn-label">Descargar Excel</span>
+      }
+    </button>
+  </app-page-header>
+
+  <div class="list-body sf-body">
+    <div class="list-filters" role="search" aria-label="Filtros de existencia">
+      <div class="list-filters__fields">
+        <!-- Periodo: control segmentado de 28px -->
+        <div class="sf-seg" role="group" aria-label="Periodo del reporte">
+          @for (opt of periodOptions; track opt.value) {
             <button
               type="button"
-              class="sf-view-toggle__btn"
-              [class.sf-view-toggle__btn--active]="view === 'summary'"
-              [attr.aria-pressed]="view === 'summary'"
-              (click)="setView('summary')">
-              Resumen
+              class="sf-seg__btn"
+              [class.is-on]="datePreset() === opt.value"
+              [attr.aria-pressed]="datePreset() === opt.value"
+              (click)="onPeriodChange(opt.value)">
+              {{ opt.label }}
             </button>
-            <button
-              type="button"
-              class="sf-view-toggle__btn"
-              [class.sf-view-toggle__btn--active]="view === 'totalized'"
-              [attr.aria-pressed]="view === 'totalized'"
-              (click)="setView('totalized')">
-              Totalizado
-            </button>
-            <button
-              type="button"
-              class="sf-view-toggle__btn"
-              [class.sf-view-toggle__btn--active]="view === 'ledger'"
-              [attr.aria-pressed]="view === 'ledger'"
-              (click)="setView('ledger')">
-              Flujo
-            </button>
-          </div>
-
-          <app-report-period-selector
-            [period]="datePreset"
-            [dateFrom]="customDateFrom"
-            [dateTo]="customDateTo"
-            [includeYear]="true"
-            [monthAsServerPreset]="true"
-            dateFromId="sf-date-from"
-            dateToId="sf-date-to"
-            ariaLabel="Periodo del reporte"
-            (periodChange)="onPeriodChange($event)"
-            (rangeChange)="onRangeChange($event)" />
-        </div>
-
-        <div class="sf-filters" role="search" aria-label="Filtros de existencia">
-          <div class="sf-filters__field">
-            <label class="sf-filters__label" for="sf-fiscal">Razón social</label>
-            <select
-              id="sf-fiscal"
-              class="sf-filters__select"
-              [(ngModel)]="fiscalConfigurationId"
-              (change)="onFiscalChange()"
-              required>
-              <option value="" disabled>Selecciona…</option>
-              @for (fc of locations(); track fc.id) {
-                <option [value]="fc.id">{{ fc.razon_social }}</option>
-              }
-            </select>
-          </div>
-          <div class="sf-filters__field">
-            <label class="sf-filters__label" for="sf-branch">Sucursal</label>
-            <select
-              id="sf-branch"
-              class="sf-filters__select"
-              [(ngModel)]="billingBranchId"
-              [disabled]="!fiscalConfigurationId"
-              (change)="onBranchChange()">
-              <option value="">Todas</option>
-              @for (b of branchOptions(); track b.id) {
-                <option [value]="b.id">{{ b.name }}</option>
-              }
-            </select>
-          </div>
-          <div class="sf-filters__field">
-            <label class="sf-filters__label" for="sf-vendor">Proveedor</label>
-            <div class="sf-vendor-picker">
-              <input
-                id="sf-vendor"
-                type="text"
-                class="sf-filters__input sf-vendor-picker__input"
-                [(ngModel)]="vendorSearch"
-                [matAutocomplete]="autoVendor"
-                (ngModelChange)="onVendorSearchChange($event)"
-                (focus)="onVendorSearchFocus()"
-                (blur)="onVendorPickerBlur()"
-                placeholder="Buscar por nombre o RFC…"
-                autocomplete="off" />
-              <lucide-icon [img]="ChevronDown" [size]="16" class="sf-vendor-picker__chevron"></lucide-icon>
-            </div>
-            <mat-autocomplete
-              #autoVendor="matAutocomplete"
-              [displayWith]="displayVendor"
-              (optionSelected)="onVendorSelected($event.option.value)">
-              @if (loadingVendors && filteredVendors.length === 0) {
-                <mat-option disabled>Cargando proveedores...</mat-option>
-              } @else if (!loadingVendors && filteredVendors.length === 0 && vendorSearchTerm) {
-                <mat-option disabled>No se encontraron proveedores</mat-option>
-              } @else if (!loadingVendors && vendorOptions.length === 0) {
-                <mat-option disabled>No hay proveedores activos</mat-option>
-              }
-              <mat-option [value]="null">Todos</mat-option>
-              @for (vendor of filteredVendors; track vendor.id) {
-                <mat-option [value]="vendor">{{ vendor.display_name }}</mat-option>
-              }
-            </mat-autocomplete>
-          </div>
-          @if (view !== 'totalized') {
-            <div class="sf-filters__field sf-filters__field--grow">
-              <label class="sf-filters__label" for="sf-search">Buscar</label>
-              <input
-                id="sf-search"
-                type="text"
-                class="sf-filters__input"
-                [(ngModel)]="search"
-                (keyup.enter)="onSearch()"
-                placeholder="SKU o producto" />
-            </div>
           }
         </div>
-        @if (canViewMargin) {
-          <p class="sf-money-hint">
-            MXN · columnas agrupadas: <strong>Cant</strong>,
-            <span class="sf-legend sf-legend--cost">Costo</span>,
-            <span class="sf-legend sf-legend--sale">Venta</span>
-            · valores congelados al movimiento
-          </p>
+
+        @if (datePreset() === 'range') {
+          <div class="sf-range" aria-label="Rango de fechas">
+            <input
+              type="date"
+              class="sf-control sf-date"
+              [ngModel]="customDateFrom()"
+              (ngModelChange)="onRangeInput('from', $event)"
+              [max]="customDateTo() || undefined"
+              title="Fecha de inicio"
+              aria-label="Fecha de inicio" />
+            <span class="sf-range__sep" aria-hidden="true">—</span>
+            <input
+              type="date"
+              class="sf-control sf-date"
+              [ngModel]="customDateTo()"
+              (ngModelChange)="onRangeInput('to', $event)"
+              [min]="customDateFrom() || undefined"
+              title="Fecha de fin"
+              aria-label="Fecha de fin" />
+          </div>
+        }
+
+        <select
+          class="sf-control sf-select sf-select--fiscal"
+          [ngModel]="fiscalConfigurationId()"
+          (ngModelChange)="onFiscalChange($event)"
+          title="Razón social"
+          aria-label="Razón social"
+          required>
+          <option value="" disabled>Razón social…</option>
+          @for (fc of locations(); track fc.id) {
+            <option [value]="fc.id">{{ fc.razon_social }}</option>
+          }
+        </select>
+
+        <select
+          class="sf-control sf-select"
+          [ngModel]="billingBranchId()"
+          (ngModelChange)="onBranchChange($event)"
+          [disabled]="!fiscalConfigurationId()"
+          [title]="fiscalConfigurationId() ? 'Sucursal' : 'Elige una razón social primero'"
+          aria-label="Filtrar por sucursal">
+          <option value="">Todas las sucursales</option>
+          @for (b of branchOptions(); track b.id) {
+            <option [value]="b.id">{{ b.name }}</option>
+          }
+        </select>
+
+        <div class="sf-vendor">
+          <input
+            type="text"
+            class="sf-control sf-vendor__input"
+            [ngModel]="vendorSearch()"
+            [matAutocomplete]="autoVendor"
+            (ngModelChange)="onVendorSearchChange($event)"
+            (focus)="onVendorSearchFocus()"
+            (blur)="onVendorPickerBlur()"
+            placeholder="Proveedor"
+            title="Proveedor (nombre o RFC)"
+            aria-label="Filtrar por proveedor, nombre o RFC"
+            autocomplete="off" />
+          <lucide-icon [img]="ChevronDown" [size]="14" class="sf-vendor__chevron"></lucide-icon>
+        </div>
+        <mat-autocomplete
+          #autoVendor="matAutocomplete"
+          [displayWith]="displayVendor"
+          (optionSelected)="onVendorSelected($event.option.value)">
+          @if (loadingVendors() && filteredVendors().length === 0) {
+            <mat-option disabled>Cargando proveedores...</mat-option>
+          } @else if (!loadingVendors() && filteredVendors().length === 0 && vendorSearchTerm()) {
+            <mat-option disabled>No se encontraron proveedores</mat-option>
+          } @else if (!loadingVendors() && vendorOptions().length === 0) {
+            <mat-option disabled>No hay proveedores activos</mat-option>
+          }
+          <mat-option [value]="null">Todos</mat-option>
+          @for (vendor of filteredVendors(); track vendor.id) {
+            <mat-option [value]="vendor">{{ vendor.display_name }}</mat-option>
+          }
+        </mat-autocomplete>
+
+        @if (view() !== 'totalized') {
+          <div class="sf-search">
+            <lucide-icon [img]="Search" [size]="14" class="sf-search__icon"></lucide-icon>
+            <input
+              type="text"
+              class="sf-control sf-search__input"
+              [ngModel]="search()"
+              (ngModelChange)="search.set($event)"
+              (keyup.enter)="onSearch()"
+              placeholder="SKU o producto"
+              title="Escribe y presiona Enter"
+              aria-label="Buscar por SKU o producto" />
+            @if (search()) {
+              <button type="button" class="sf-search__clear" (click)="clearSearch()" aria-label="Quitar búsqueda">
+                <lucide-icon [img]="X" [size]="13"></lucide-icon>
+              </button>
+            }
+          </div>
         }
       </div>
 
-      @if (productId && view !== 'totalized') {
-        <div class="sf-product-chip" role="status">
-          <span>Filtrado por producto</span>
-          <button type="button" class="sf-product-chip__clear" (click)="clearProductFilter()">
-            Quitar filtro
-          </button>
-        </div>
-      }
+      <div class="sf-filters-end">
+        @if (canViewMargin()) {
+          <span
+            class="sf-note"
+            tabindex="0"
+            data-tip="Importes en MXN · valores congelados al movimiento"
+            aria-label="Importes en MXN, valores congelados al movimiento">
+            <lucide-icon [img]="Info" [size]="13"></lucide-icon>
+            <span class="sf-note__text">MXN</span>
+          </span>
+        }
+        <app-filter-clear-button [active]="hasActiveFilters()" (clear)="clearFilters()"></app-filter-clear-button>
+      </div>
+    </div>
 
-      <div class="sf-results">
-        @if (fiscalRequired) {
+    <app-filter-chips [chips]="activeChips()" (remove)="removeChip($event)"></app-filter-chips>
+
+    <div class="sf-results">
+      @if (fiscalRequired()) {
+        <div class="sf-state">
           <app-empty-stage
             [params]="emptyParams"
             message="Selecciona una razón social"
             sub_message="El reporte se calcula por sucursal dentro de esa razón social." />
-        } @else if (loading()) {
-          <div class="sf-loading" role="status">Cargando reporte…</div>
-        } @else if (view === 'summary') {
-          @if (summary().length === 0) {
+        </div>
+      } @else if (rangeIncomplete()) {
+        <div class="sf-state">
+          <app-empty-stage
+            [params]="emptyParams"
+            message="Completa el rango de fechas"
+            sub_message="Elige la fecha de inicio y la de fin." />
+        </div>
+      } @else if (loading()) {
+        <div class="sf-state sf-state--loading" role="status">Cargando reporte…</div>
+      } @else if (view() === 'summary') {
+        @if (summary().length === 0) {
+          <div class="sf-state">
             <app-empty-stage
               [params]="emptyParams"
               message="Sin movimientos en el periodo"
               sub_message="Prueba otro rango o cambia la sucursal." />
-          } @else {
-            <div class="sf-table-wrap">
-              <table class="sf-table sf-table--grouped">
-                <thead>
-                  <tr class="sf-head-groups">
-                    <th rowspan="2" class="sf-col-product sf-th-sticky">Producto</th>
-                    <th rowspan="2">Sucursal</th>
-                    <th rowspan="2">UOM</th>
-                    <th [attr.colspan]="canViewMargin ? 3 : 1" class="sf-group sf-group--ini">Inicial</th>
-                    <th [attr.colspan]="canViewMargin ? 2 : 1" class="sf-group sf-group--in">Compras</th>
-                    <th [attr.colspan]="canViewMargin ? 3 : 1" class="sf-group sf-group--out">Ventas</th>
-                    <th colspan="2" class="sf-group sf-group--xfer">Transf.</th>
-                    <th [attr.colspan]="canViewMargin ? 2 : 1" class="sf-group sf-group--adj">Ajustes</th>
-                    <th [attr.colspan]="canViewMargin ? 3 : 1" class="sf-group sf-group--fin">Final</th>
-                  </tr>
-                  <tr class="sf-head-subs">
-                    <th class="sf-num sf-group--ini">Cant</th>
-                    @if (canViewMargin) {
-                      <th class="sf-num sf-group--ini">Costo</th>
-                      <th class="sf-num sf-group--ini">Venta</th>
-                    }
-                    <th class="sf-num sf-group--in">Cant</th>
-                    @if (canViewMargin) {
-                      <th class="sf-num sf-group--in">Costo</th>
-                    }
-                    <th class="sf-num sf-group--out">Cant</th>
-                    @if (canViewMargin) {
-                      <th class="sf-num sf-group--out">COGS</th>
-                      <th class="sf-num sf-group--out">Ingreso</th>
-                    }
-                    <th class="sf-num sf-group--xfer">Ent.</th>
-                    <th class="sf-num sf-group--xfer">Sal.</th>
-                    <th class="sf-num sf-group--adj">Cant</th>
-                    @if (canViewMargin) {
-                      <th class="sf-num sf-group--adj">Costo</th>
-                    }
-                    <th class="sf-num sf-group--fin">Cant</th>
-                    @if (canViewMargin) {
-                      <th class="sf-num sf-group--fin">Costo</th>
-                      <th class="sf-num sf-group--fin">Venta</th>
-                    }
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of summary(); track row.product_id + row.billing_branch_id + row.uom_id) {
-                    <tr class="sf-row--click" (click)="openLedgerForProduct(row)">
-                      <td class="sf-col-product sf-th-sticky">
-                        <div class="sf-product-stack">
-                          <button
-                            type="button"
-                            class="sf-link-btn sf-ellipsis"
-                            [title]="row.product_name"
-                            (click)="openProductDetail(row.product_id, $event)">
-                            {{ row.product_name }}
-                          </button>
-                          <span class="sf-sku">{{ row.product_sku }}</span>
-                        </div>
-                      </td>
-                      <td><span class="dt-status-pill dt-status-pill--info">{{ row.billing_branch_name }}</span></td>
-                      <td><span class="dt-status-pill dt-status-pill--neutral">{{ row.uom_name }}</span></td>
-                      <td class="sf-num"><span class="sf-v sf-v--qty">{{ formatQty(row.opening_qty) }}</span></td>
-                      @if (canViewMargin) {
-                        <td class="sf-num"><span class="sf-v sf-v--cost">{{ formatMoney(row.opening_cost_mxn) }}</span></td>
-                        <td class="sf-num"><span class="sf-v sf-v--sale">{{ formatMoney(row.opening_sale_mxn) }}</span></td>
-                      }
-                      <td class="sf-num"><span class="sf-v sf-v--qty">{{ formatQty(row.purchases_qty) }}</span></td>
-                      @if (canViewMargin) {
-                        <td class="sf-num"><span class="sf-v sf-v--cost">{{ formatMoney(row.purchases_cost_mxn) }}</span></td>
-                      }
-                      <td class="sf-num"><span class="sf-v sf-v--qty">{{ formatQty(row.sales_qty) }}</span></td>
-                      @if (canViewMargin) {
-                        <td class="sf-num"><span class="sf-v sf-v--cost">{{ formatMoney(row.sales_cost_mxn) }}</span></td>
-                        <td class="sf-num"><span class="sf-v sf-v--sale">{{ formatMoney(row.sales_revenue_mxn) }}</span></td>
-                      }
-                      <td class="sf-num"><span class="sf-v sf-v--qty sf-v--in">{{ formatQty(row.transfer_in_qty) }}</span></td>
-                      <td class="sf-num"><span class="sf-v sf-v--qty sf-v--out">{{ formatQty(row.transfer_out_qty) }}</span></td>
-                      <td class="sf-num"><span class="sf-v sf-v--qty">{{ formatQty(row.adjustments_qty) }}</span></td>
-                      @if (canViewMargin) {
-                        <td class="sf-num"><span class="sf-v sf-v--cost">{{ formatMoney(row.adjustments_cost_mxn) }}</span></td>
-                      }
-                      <td class="sf-num"><span class="sf-v sf-v--qty sf-v--strong">{{ formatQty(row.closing_qty) }}</span></td>
-                      @if (canViewMargin) {
-                        <td class="sf-num"><span class="sf-v sf-v--cost sf-v--strong">{{ formatMoney(row.closing_cost_mxn) }}</span></td>
-                        <td class="sf-num"><span class="sf-v sf-v--sale sf-v--strong">{{ formatMoney(row.closing_sale_mxn) }}</span></td>
-                      }
-                    </tr>
+          </div>
+        } @else {
+          <!-- Escritorio (≥1280px): tabla agrupada -->
+          <div class="sf-table-wrap lp-desktop-only">
+            <table class="sf-table">
+              <thead>
+                <tr class="sf-head-groups">
+                  <th rowspan="2" class="sf-col-product sf-sticky">Producto</th>
+                  <th rowspan="2" class="sf-col-branch">Sucursal</th>
+                  @for (g of flowGroups(); track g.key) {
+                    <th [attr.colspan]="g.span" class="sf-group" [ngClass]="'g-' + g.key">{{ g.label }}</th>
                   }
-                </tbody>
-              </table>
-            </div>
-          }
-        } @else if (view === 'totalized') {
-          @if (totalized().length === 0) {
+                </tr>
+                <tr class="sf-head-subs">
+                  @for (col of flowColumns(); track col.key) {
+                    <th class="sf-num" [ngClass]="'g-' + col.group" [class.is-gstart]="groupStarts().has(col.key)">{{ col.label }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of summary(); track row.product_id + row.billing_branch_id + row.uom_id) {
+                  <tr class="sf-row--click" (click)="openLedgerForProduct(row)" title="Ver flujo del producto">
+                    <td class="sf-col-product sf-sticky">
+                      <button
+                        type="button"
+                        class="sf-product"
+                        [title]="row.product_name"
+                        (click)="openProductDetail(row.product_id, $event)">
+                        <span class="sf-product__name">{{ row.product_name }}</span>
+                        <span class="sf-product__sub">{{ row.product_sku }} · {{ row.uom_name }}</span>
+                      </button>
+                    </td>
+                    <td class="sf-col-branch"><span class="sf-branch" [title]="row.billing_branch_name">{{ row.billing_branch_name }}</span></td>
+                    @for (col of flowColumns(); track col.key) {
+                      <td [class]="cellClass(row, col)">{{ cellText(row, col) }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Tablet / celular: tarjetas -->
+          <div class="sf-cards lp-mobile-only">
+            @for (row of summary(); track row.product_id + row.billing_branch_id + row.uom_id) {
+              <article class="sf-card sf-card--click" (click)="openLedgerForProduct(row)">
+                <div class="sf-card__head">
+                  <button type="button" class="sf-product" (click)="openProductDetail(row.product_id, $event)">
+                    <span class="sf-product__name">{{ row.product_name }}</span>
+                    <span class="sf-product__sub">{{ row.product_sku }} · {{ row.uom_name }} · {{ row.billing_branch_name }}</span>
+                  </button>
+                  <span class="sf-card__go" aria-hidden="true">›</span>
+                </div>
+                <div class="sf-card__flow">
+                  <span class="sf-card__qty" [class.is-zero]="isZero(row.opening_qty)">
+                    <small>Inicial</small>{{ formatQty(row.opening_qty) }}
+                  </span>
+                  <span class="sf-card__arrow" aria-hidden="true">→</span>
+                  <span class="sf-card__qty sf-card__qty--final" [class.is-neg]="isNegative(row.closing_qty)">
+                    <small>Final</small>{{ formatQty(row.closing_qty) }}
+                  </span>
+                  @if (canViewMargin()) {
+                    <span class="sf-card__money">
+                      <small>Costo final</small>{{ formatMoney(row.closing_cost_mxn) }}
+                    </span>
+                  }
+                </div>
+                @if (movementsOf(row); as moves) {
+                  @if (moves.length) {
+                    <div class="sf-card__moves">
+                      @for (m of moves; track m.label) {
+                        <span class="sf-move" [attr.data-tone]="m.tone">{{ m.label }} <b>{{ m.value }}</b></span>
+                      }
+                    </div>
+                  } @else {
+                    <p class="sf-card__quiet">Sin movimientos en el periodo</p>
+                  }
+                }
+              </article>
+            }
+          </div>
+        }
+      } @else if (view() === 'totalized') {
+        @if (totalized().length === 0) {
+          <div class="sf-state">
             <app-empty-stage
               [params]="emptyParams"
               message="Sin totales en el periodo"
               sub_message="Prueba otro rango o incluye más sucursales." />
-          } @else {
-            <div class="sf-table-wrap">
-              <table class="sf-table sf-table--grouped">
-                <thead>
-                  <tr class="sf-head-groups">
-                    <th rowspan="2" class="sf-th-sticky">Sucursal</th>
-                    <th [attr.colspan]="canViewMargin ? 3 : 1" class="sf-group sf-group--ini">Inv. inicial</th>
-                    <th [attr.colspan]="canViewMargin ? 2 : 1" class="sf-group sf-group--in">Compras</th>
-                    <th [attr.colspan]="canViewMargin ? 3 : 1" class="sf-group sf-group--out">Ventas</th>
-                    <th colspan="2" class="sf-group sf-group--xfer">Transf.</th>
-                    <th [attr.colspan]="canViewMargin ? 2 : 1" class="sf-group sf-group--adj">Ajustes</th>
-                    <th [attr.colspan]="canViewMargin ? 3 : 1" class="sf-group sf-group--fin">Inv. final</th>
-                  </tr>
-                  <tr class="sf-head-subs">
-                    <th class="sf-num sf-group--ini">Cant</th>
-                    @if (canViewMargin) {
-                      <th class="sf-num sf-group--ini">Costo</th>
-                      <th class="sf-num sf-group--ini">Venta</th>
-                    }
-                    <th class="sf-num sf-group--in">Cant</th>
-                    @if (canViewMargin) {
-                      <th class="sf-num sf-group--in">Costo</th>
-                    }
-                    <th class="sf-num sf-group--out">Cant</th>
-                    @if (canViewMargin) {
-                      <th class="sf-num sf-group--out">COGS</th>
-                      <th class="sf-num sf-group--out">Ingreso</th>
-                    }
-                    <th class="sf-num sf-group--xfer">Ent.</th>
-                    <th class="sf-num sf-group--xfer">Sal.</th>
-                    <th class="sf-num sf-group--adj">Cant</th>
-                    @if (canViewMargin) {
-                      <th class="sf-num sf-group--adj">Costo</th>
-                    }
-                    <th class="sf-num sf-group--fin">Cant</th>
-                    @if (canViewMargin) {
-                      <th class="sf-num sf-group--fin">Costo</th>
-                      <th class="sf-num sf-group--fin">Venta</th>
-                    }
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of totalized(); track row.billing_branch_id) {
-                    <tr>
-                      <td class="sf-th-sticky">
-                        <div class="sf-branch-cell">
-                          <span class="dt-status-pill dt-status-pill--info">{{ row.billing_branch_name }}</span>
-                          <span class="sf-branch-cell__fiscal">{{ row.fiscal_configuration_name }}</span>
-                        </div>
-                      </td>
-                      <td class="sf-num"><span class="sf-v sf-v--qty">{{ formatQty(row.opening_qty) }}</span></td>
-                      @if (canViewMargin) {
-                        <td class="sf-num"><span class="sf-v sf-v--cost">{{ formatMoney(row.opening_cost_mxn) }}</span></td>
-                        <td class="sf-num"><span class="sf-v sf-v--sale">{{ formatMoney(row.opening_sale_mxn) }}</span></td>
-                      }
-                      <td class="sf-num"><span class="sf-v sf-v--qty">{{ formatQty(row.purchases_qty) }}</span></td>
-                      @if (canViewMargin) {
-                        <td class="sf-num"><span class="sf-v sf-v--cost">{{ formatMoney(row.purchases_cost_mxn) }}</span></td>
-                      }
-                      <td class="sf-num"><span class="sf-v sf-v--qty">{{ formatQty(row.sales_qty) }}</span></td>
-                      @if (canViewMargin) {
-                        <td class="sf-num"><span class="sf-v sf-v--cost">{{ formatMoney(row.sales_cost_mxn) }}</span></td>
-                        <td class="sf-num"><span class="sf-v sf-v--sale">{{ formatMoney(row.sales_revenue_mxn) }}</span></td>
-                      }
-                      <td class="sf-num"><span class="sf-v sf-v--qty sf-v--in">{{ formatQty(row.transfer_in_qty) }}</span></td>
-                      <td class="sf-num"><span class="sf-v sf-v--qty sf-v--out">{{ formatQty(row.transfer_out_qty) }}</span></td>
-                      <td class="sf-num"><span class="sf-v sf-v--qty">{{ formatQty(row.adjustments_qty) }}</span></td>
-                      @if (canViewMargin) {
-                        <td class="sf-num"><span class="sf-v sf-v--cost">{{ formatMoney(row.adjustments_cost_mxn) }}</span></td>
-                      }
-                      <td class="sf-num"><span class="sf-v sf-v--qty sf-v--strong">{{ formatQty(row.closing_qty) }}</span></td>
-                      @if (canViewMargin) {
-                        <td class="sf-num"><span class="sf-v sf-v--cost sf-v--strong">{{ formatMoney(row.closing_cost_mxn) }}</span></td>
-                        <td class="sf-num"><span class="sf-v sf-v--sale sf-v--strong">{{ formatMoney(row.closing_sale_mxn) }}</span></td>
-                      }
-                    </tr>
-                  }
-                </tbody>
-                <tfoot>
-                  <tr class="sf-totals">
-                    <td class="sf-th-sticky sf-totals__label">{{ totalizedFooterLabel }}</td>
-                    <td class="sf-num"><span class="sf-v sf-v--qty sf-v--strong">{{ formatQty(totalizedTotals().opening_qty) }}</span></td>
-                    @if (canViewMargin) {
-                      <td class="sf-num"><span class="sf-v sf-v--cost sf-v--strong">{{ formatMoney(totalizedTotals().opening_cost_mxn) }}</span></td>
-                      <td class="sf-num"><span class="sf-v sf-v--sale sf-v--strong">{{ formatMoney(totalizedTotals().opening_sale_mxn) }}</span></td>
-                    }
-                    <td class="sf-num"><span class="sf-v sf-v--qty sf-v--strong">{{ formatQty(totalizedTotals().purchases_qty) }}</span></td>
-                    @if (canViewMargin) {
-                      <td class="sf-num"><span class="sf-v sf-v--cost sf-v--strong">{{ formatMoney(totalizedTotals().purchases_cost_mxn) }}</span></td>
-                    }
-                    <td class="sf-num"><span class="sf-v sf-v--qty sf-v--strong">{{ formatQty(totalizedTotals().sales_qty) }}</span></td>
-                    @if (canViewMargin) {
-                      <td class="sf-num"><span class="sf-v sf-v--cost sf-v--strong">{{ formatMoney(totalizedTotals().sales_cost_mxn) }}</span></td>
-                      <td class="sf-num"><span class="sf-v sf-v--sale sf-v--strong">{{ formatMoney(totalizedTotals().sales_revenue_mxn) }}</span></td>
-                    }
-                    <td class="sf-num"><span class="sf-v sf-v--qty sf-v--strong">{{ formatQty(totalizedTotals().transfer_in_qty) }}</span></td>
-                    <td class="sf-num"><span class="sf-v sf-v--qty sf-v--strong">{{ formatQty(totalizedTotals().transfer_out_qty) }}</span></td>
-                    <td class="sf-num"><span class="sf-v sf-v--qty sf-v--strong">{{ formatQty(totalizedTotals().adjustments_qty) }}</span></td>
-                    @if (canViewMargin) {
-                      <td class="sf-num"><span class="sf-v sf-v--cost sf-v--strong">{{ formatMoney(totalizedTotals().adjustments_cost_mxn) }}</span></td>
-                    }
-                    <td class="sf-num"><span class="sf-v sf-v--qty sf-v--strong">{{ formatQty(totalizedTotals().closing_qty) }}</span></td>
-                    @if (canViewMargin) {
-                      <td class="sf-num"><span class="sf-v sf-v--cost sf-v--strong">{{ formatMoney(totalizedTotals().closing_cost_mxn) }}</span></td>
-                      <td class="sf-num"><span class="sf-v sf-v--sale sf-v--strong">{{ formatMoney(totalizedTotals().closing_sale_mxn) }}</span></td>
-                    }
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          }
+          </div>
         } @else {
-          @if (ledger().length === 0) {
+          <div class="sf-table-wrap lp-desktop-only">
+            <table class="sf-table">
+              <thead>
+                <tr class="sf-head-groups">
+                  <th rowspan="2" class="sf-col-product sf-sticky">Sucursal</th>
+                  @for (g of flowGroups(); track g.key) {
+                    <th [attr.colspan]="g.span" class="sf-group" [ngClass]="'g-' + g.key">{{ g.label }}</th>
+                  }
+                </tr>
+                <tr class="sf-head-subs">
+                  @for (col of flowColumns(); track col.key) {
+                    <th class="sf-num" [ngClass]="'g-' + col.group" [class.is-gstart]="groupStarts().has(col.key)">{{ col.label }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of totalized(); track row.billing_branch_id) {
+                  <tr>
+                    <td class="sf-col-product sf-sticky">
+                      <span class="sf-product sf-product--static">
+                        <span class="sf-product__name">{{ row.billing_branch_name }}</span>
+                        <span class="sf-product__sub">{{ row.fiscal_configuration_name }}</span>
+                      </span>
+                    </td>
+                    @for (col of flowColumns(); track col.key) {
+                      <td [class]="cellClass(row, col)">{{ cellText(row, col) }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr class="sf-totals">
+                  <td class="sf-col-product sf-sticky sf-totals__label">{{ totalizedFooterLabel() }}</td>
+                  @for (col of flowColumns(); track col.key) {
+                    <td [class]="cellClass(totalizedTotals(), col)">{{ cellText(totalizedTotals(), col) }}</td>
+                  }
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <div class="sf-cards lp-mobile-only">
+            @for (row of totalized(); track row.billing_branch_id) {
+              <article class="sf-card">
+                <div class="sf-card__head">
+                  <span class="sf-product sf-product--static">
+                    <span class="sf-product__name">{{ row.billing_branch_name }}</span>
+                    <span class="sf-product__sub">{{ row.fiscal_configuration_name }}</span>
+                  </span>
+                </div>
+                <div class="sf-card__flow">
+                  <span class="sf-card__qty" [class.is-zero]="isZero(row.opening_qty)">
+                    <small>Inicial</small>{{ formatQty(row.opening_qty) }}
+                  </span>
+                  <span class="sf-card__arrow" aria-hidden="true">→</span>
+                  <span class="sf-card__qty sf-card__qty--final" [class.is-neg]="isNegative(row.closing_qty)">
+                    <small>Final</small>{{ formatQty(row.closing_qty) }}
+                  </span>
+                  @if (canViewMargin()) {
+                    <span class="sf-card__money">
+                      <small>Costo final</small>{{ formatMoney(row.closing_cost_mxn) }}
+                    </span>
+                  }
+                </div>
+                @if (movementsOf(row); as moves) {
+                  @if (moves.length) {
+                    <div class="sf-card__moves">
+                      @for (m of moves; track m.label) {
+                        <span class="sf-move" [attr.data-tone]="m.tone">{{ m.label }} <b>{{ m.value }}</b></span>
+                      }
+                    </div>
+                  } @else {
+                    <p class="sf-card__quiet">Sin movimientos en el periodo</p>
+                  }
+                }
+              </article>
+            }
+            <article class="sf-card sf-card--total">
+              <div class="sf-card__head">
+                <span class="sf-product__name">{{ totalizedFooterLabel() }}</span>
+              </div>
+              <div class="sf-card__flow">
+                <span class="sf-card__qty"><small>Inicial</small>{{ formatQty(totalizedTotals().opening_qty) }}</span>
+                <span class="sf-card__arrow" aria-hidden="true">→</span>
+                <span class="sf-card__qty sf-card__qty--final"><small>Final</small>{{ formatQty(totalizedTotals().closing_qty) }}</span>
+                @if (canViewMargin()) {
+                  <span class="sf-card__money"><small>Costo final</small>{{ formatMoney(totalizedTotals().closing_cost_mxn) }}</span>
+                }
+              </div>
+            </article>
+          </div>
+        }
+      } @else {
+        @if (ledger().length === 0) {
+          <div class="sf-state">
             <app-empty-stage
               [params]="emptyParams"
               message="Sin flujo en el periodo"
               sub_message="Prueba otro rango o selecciona un producto desde el resumen." />
-          } @else {
-            <div class="sf-table-wrap">
-              <table class="sf-table sf-table--ledger">
-                <thead>
-                  <tr class="sf-head-groups">
-                    <th rowspan="2" class="sf-col-date">Fecha</th>
-                    <th rowspan="2" class="sf-col-product">Producto</th>
-                    <th rowspan="2">Sucursal</th>
-                    <th rowspan="2" class="sf-col-concept">Concepto</th>
-                    <th colspan="3" class="sf-group sf-group--qty">Cantidades</th>
-                    @if (canViewMargin) {
-                      <th colspan="2" class="sf-group sf-group--out">Movimiento $</th>
-                      <th rowspan="2" class="sf-num sf-group--fin">Inv. costo</th>
-                    }
-                    <th rowspan="2">Folio</th>
-                  </tr>
-                  <tr class="sf-head-subs">
-                    <th class="sf-num sf-group--qty">Entrada</th>
-                    <th class="sf-num sf-group--qty">Salida</th>
-                    <th class="sf-num sf-group--qty">Saldo</th>
-                    @if (canViewMargin) {
-                      <th class="sf-num sf-group--out">Costo</th>
-                      <th class="sf-num sf-group--out">Venta</th>
-                    }
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of ledger(); track row.id) {
-                    <tr [class.sf-row--opening]="row.is_opening">
-                      <td class="sf-col-date"><span class="sf-date">{{ formatDate(row.occurred_at, row.is_opening) }}</span></td>
-                      <td class="sf-col-product">
-                        <div class="sf-product-stack">
-                          <button
-                            type="button"
-                            class="sf-link-btn sf-ellipsis"
-                            [title]="row.product_name"
-                            (click)="openProductDetail(row.product_id, $event)">
-                            {{ row.product_name }}
-                          </button>
-                          <span class="sf-sku">{{ row.product_sku }}</span>
-                        </div>
-                      </td>
-                      <td><span class="dt-status-pill dt-status-pill--info">{{ row.billing_branch_name }}</span></td>
-                      <td class="sf-col-concept">
-                        <div class="sf-concept-stack">
-                          <span [class]="movementBadgeClass(row.movement_type)">{{ row.title }}</span>
-                          <p class="sf-concept-desc m-0" [title]="row.description">{{ row.description }}</p>
-                        </div>
-                      </td>
-                      <td class="sf-num"><span class="sf-v sf-v--qty" [class.sf-v--in]="!!row.quantity_in">{{ formatQty(row.quantity_in) }}</span></td>
-                      <td class="sf-num"><span class="sf-v sf-v--qty" [class.sf-v--out]="!!row.quantity_out">{{ formatQty(row.quantity_out) }}</span></td>
-                      <td class="sf-num"><span class="sf-v sf-v--qty sf-v--strong">{{ formatQty(row.balance_after) }}</span></td>
-                      @if (canViewMargin) {
-                        <td class="sf-num"><span class="sf-v sf-v--cost">{{ formatMoney(row.cost_amount_mxn) }}</span></td>
-                        <td class="sf-num"><span class="sf-v sf-v--sale">{{ formatMoney(row.sale_amount_mxn) }}</span></td>
-                        <td class="sf-num"><span class="sf-v sf-v--cost sf-v--strong">{{ formatMoney(row.cost_balance_after_mxn) }}</span></td>
-                      }
-                      <td>
-                        @if (row.reference_folio) {
-                          @if (canOpenReference(row)) {
-                            <button
-                              type="button"
-                              class="dt-folio-badge folio-open-btn"
-                              (click)="openReference(row, $event)">
-                              {{ row.reference_folio }}
-                            </button>
-                          } @else {
-                            <span class="dt-folio-badge">{{ row.reference_folio }}</span>
-                          }
-                        } @else {
-                          <span class="dt-cell-subtle">—</span>
-                        }
-                      </td>
-                    </tr>
+          </div>
+        } @else {
+          <div class="sf-table-wrap lp-desktop-only">
+            <table class="sf-table sf-table--ledger">
+              <thead>
+                <tr class="sf-head-groups">
+                  <th rowspan="2" class="sf-col-date">Fecha</th>
+                  <th rowspan="2" class="sf-col-product sf-sticky">Producto</th>
+                  <th rowspan="2" class="sf-col-branch">Sucursal</th>
+                  <th rowspan="2" class="sf-col-concept">Concepto</th>
+                  <th colspan="3" class="sf-group g-xfer">Cantidades</th>
+                  @if (canViewMargin()) {
+                    <th colspan="2" class="sf-group g-out">Movimiento $</th>
+                    <th rowspan="2" class="sf-num g-fin sf-group--solo">Inv. costo</th>
                   }
-                </tbody>
-              </table>
-            </div>
-          }
-        }
+                  <th rowspan="2" class="sf-col-folio">Folio</th>
+                </tr>
+                <tr class="sf-head-subs">
+                  <th class="sf-num g-xfer">Entrada</th>
+                  <th class="sf-num g-xfer">Salida</th>
+                  <th class="sf-num g-xfer">Saldo</th>
+                  @if (canViewMargin()) {
+                    <th class="sf-num g-out">Costo</th>
+                    <th class="sf-num g-out">Venta</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of ledger(); track row.id) {
+                  <tr [class.sf-row--opening]="row.is_opening">
+                    <td class="sf-col-date sf-date">{{ formatDate(row.occurred_at, row.is_opening) }}</td>
+                    <td class="sf-col-product sf-sticky">
+                      <button
+                        type="button"
+                        class="sf-product"
+                        [title]="row.product_name"
+                        (click)="openProductDetail(row.product_id, $event)">
+                        <span class="sf-product__name">{{ row.product_name }}</span>
+                        <span class="sf-product__sub">{{ row.product_sku }}</span>
+                      </button>
+                    </td>
+                    <td class="sf-col-branch"><span class="sf-branch" [title]="row.billing_branch_name">{{ row.billing_branch_name }}</span></td>
+                    <td class="sf-col-concept">
+                      <span class="sf-concept">
+                        <span class="lp-status" [attr.data-tone]="movementTone(row.movement_type)">{{ row.title }}</span>
+                        @if (row.description) {
+                          <span class="sf-concept__desc" [title]="row.description">{{ row.description }}</span>
+                        }
+                      </span>
+                    </td>
+                    <td class="sf-num g-xfer" [class.is-zero]="isZero(row.quantity_in)" [class.is-in]="!isZero(row.quantity_in)">
+                      {{ isZero(row.quantity_in) ? '0' : '+' + formatQty(row.quantity_in) }}
+                    </td>
+                    <td class="sf-num g-xfer" [class.is-zero]="isZero(row.quantity_out)" [class.is-out]="!isZero(row.quantity_out)">
+                      {{ isZero(row.quantity_out) ? '0' : '−' + formatQty(row.quantity_out) }}
+                    </td>
+                    <td class="sf-num g-xfer is-strong" [class.is-neg]="isNegative(row.balance_after)">{{ formatQty(row.balance_after) }}</td>
+                    @if (canViewMargin()) {
+                      <td class="sf-num g-out is-money" [class.is-zero]="isZero(row.cost_amount_mxn)">{{ formatMoney(row.cost_amount_mxn) }}</td>
+                      <td class="sf-num g-out is-money" [class.is-zero]="isZero(row.sale_amount_mxn)">{{ formatMoney(row.sale_amount_mxn) }}</td>
+                      <td class="sf-num g-fin is-final is-money" [class.is-neg]="isNegative(row.cost_balance_after_mxn)">{{ formatMoney(row.cost_balance_after_mxn) }}</td>
+                    }
+                    <td class="sf-col-folio">
+                      @if (row.reference_folio) {
+                        @if (canOpenReference(row)) {
+                          <button type="button" class="sf-folio sf-folio--link" (click)="openReference(row, $event)">
+                            {{ row.reference_folio }}
+                          </button>
+                        } @else {
+                          <span class="sf-folio">{{ row.reference_folio }}</span>
+                        }
+                      } @else {
+                        <span class="sf-faint">—</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
 
-        @if (!fiscalRequired && !loading() && total() > 0) {
-          <div class="sf-pagination">
-            <app-pagination
-              [total_results]="total()"
-              [page]="page"
-              [limit]="limit"
-              [limit_array]="pageSizeOptions"
-              (goPage)="onPageChange($event)" />
+          <div class="sf-cards lp-mobile-only">
+            @for (row of ledger(); track row.id) {
+              <article class="sf-card" [class.sf-card--opening]="row.is_opening">
+                <div class="sf-card__head">
+                  <span class="lp-status" [attr.data-tone]="movementTone(row.movement_type)">{{ row.title }}</span>
+                  <span class="sf-card__date">{{ formatDate(row.occurred_at, row.is_opening) }}</span>
+                </div>
+                <button type="button" class="sf-product" (click)="openProductDetail(row.product_id, $event)">
+                  <span class="sf-product__name">{{ row.product_name }}</span>
+                  <span class="sf-product__sub">{{ row.product_sku }} · {{ row.billing_branch_name }}</span>
+                </button>
+                @if (row.description) {
+                  <p class="sf-card__desc">{{ row.description }}</p>
+                }
+                <div class="sf-card__flow">
+                  @if (!isZero(row.quantity_in)) {
+                    <span class="sf-card__qty is-in"><small>Entrada</small>+{{ formatQty(row.quantity_in) }}</span>
+                  }
+                  @if (!isZero(row.quantity_out)) {
+                    <span class="sf-card__qty is-out"><small>Salida</small>−{{ formatQty(row.quantity_out) }}</span>
+                  }
+                  <span class="sf-card__qty sf-card__qty--final" [class.is-neg]="isNegative(row.balance_after)">
+                    <small>Saldo</small>{{ formatQty(row.balance_after) }}
+                  </span>
+                  @if (canViewMargin() && !isZero(row.cost_amount_mxn)) {
+                    <span class="sf-card__money"><small>Costo</small>{{ formatMoney(row.cost_amount_mxn) }}</span>
+                  }
+                  @if (row.reference_folio) {
+                    @if (canOpenReference(row)) {
+                      <button type="button" class="sf-folio sf-folio--link sf-card__folio" (click)="openReference(row, $event)">
+                        {{ row.reference_folio }}
+                      </button>
+                    } @else {
+                      <span class="sf-folio sf-card__folio">{{ row.reference_folio }}</span>
+                    }
+                  }
+                </div>
+              </article>
+            }
           </div>
         }
-      </div>
+      }
+
+      @if (!fiscalRequired() && !loading() && total() > 0) {
+        <div class="sf-pagination">
+          <app-pagination
+            [total_results]="total()"
+            [page]="page()"
+            [limit]="limit()"
+            [limit_array]="pageSizeOptions"
+            (goPage)="onPageChange($event)" />
+        </div>
+      }
     </div>
   </div>
 </div>

@@ -15,14 +15,10 @@
       </div>
     </div>
 
-    <app-button
-      *ngIf="showScheduleForm"
-      [text]="canGenerate ? 'Generar pagos' : 'Regenerar calendario'"
-      size="sm"
-      [fullWidth]="false"
-      [icon]="canGenerate ? Plus : RotateCcw"
-      (clicked)="openScheduleDialog()">
-    </app-button>
+    <button *ngIf="showScheduleForm" type="button" class="lp-btn lp-btn--primary pay-band__main" (click)="openScheduleDialog()">
+      <lucide-icon [img]="canGenerate ? Plus : RotateCcw" [size]="13"></lucide-icon>
+      {{ canGenerate ? 'Generar pagos' : 'Regenerar calendario' }}
+    </button>
   </div>
 
   <div *ngIf="stats() && payments().length > 0" class="stat-grid" [class.stat-grid--wide]="hasLateInterestConfig">
@@ -138,12 +134,6 @@
   <section *ngIf="!loading() && payments().length > 0" class="pay-sheet">
     <header class="pay-sheet__head">
       <h3>Calendario de pagos</h3>
-      <p *ngIf="stats()">
-        {{ stats()!.total_payments }} pagos
-        · {{ stats()!.paid_count }} pagados
-        · {{ partialCount }} parcial
-        · {{ pendingCount }} pendientes
-      </p>
     </header>
   <div class="payments-table-wrap">
     <table class="payments-table">

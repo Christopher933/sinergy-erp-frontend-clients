@@ -1,360 +1,272 @@
 <div class="batch-detail">
-  <div class="batch-detail__chrome">
-    <div class="batch-detail__header">
-      <div class="batch-detail__heading">
-        <div class="batch-detail__identity">
-          <div class="batch-detail__title-row">
-            <h2 class="batch-detail__title">{{ batch()?.batch_number || '...' }}</h2>
-            @if (batch()) {
-              <span class="batch-stock-pill" [class.batch-stock-pill--ok]="hasAvailableStock" [class.batch-stock-pill--empty]="!hasAvailableStock">
-                {{ hasAvailableStock ? 'Con stock' : 'Sin stock' }}
-              </span>
-            }
-          </div>
-          @if (batch()) {
-            <p class="batch-detail__product">
-              <span class="batch-detail__product-name">{{ batch()?.product_name || 'N/A' }}</span>
-              <span class="batch-detail__product-sku">SKU {{ batch()?.product_sku || '—' }}</span>
-            </p>
-          }
-        </div>
+  <!-- Header compacto: folio como título, estado, producto + SKU -->
+  <header class="bd-head">
+    <div class="bd-head__id">
+      <div class="bd-head__line">
+        <h2 class="bd-head__title">{{ batch()?.batch_number || '…' }}</h2>
+        @if (batch()) {
+          <span class="lp-status" [attr.data-tone]="hasAvailableStock ? 'good' : 'neutral'">
+            {{ hasAvailableStock ? 'Con stock' : 'Sin stock' }}
+          </span>
+        }
       </div>
-      <button type="button" class="batch-detail__close" (click)="refreshBatch()" aria-label="Refrescar lote" title="Refrescar lote">
-        <lucide-icon [img]="RefreshCw" class="w-5 h-5"></lucide-icon>
+      @if (batch()) {
+        <p class="bd-head__sub">
+          <span class="bd-head__product">{{ batch()?.product_name || 'N/A' }}</span>
+          <span class="bd-head__sku">SKU {{ batch()?.product_sku || '—' }}</span>
+        </p>
+      }
+    </div>
+    <div class="bd-head__actions">
+      <button type="button" class="bd-icon-btn" (click)="refreshBatch()" [disabled]="loading()" aria-label="Refrescar lote" title="Refrescar lote">
+        <lucide-icon [img]="RefreshCw" [size]="16"></lucide-icon>
       </button>
-      <button type="button" class="batch-detail__close" (click)="close()" aria-label="Cerrar">
-        <lucide-icon [img]="X" class="w-5 h-5"></lucide-icon>
+      <button type="button" class="bd-icon-btn" (click)="close()" aria-label="Cerrar" title="Cerrar">
+        <lucide-icon [img]="X" [size]="18"></lucide-icon>
       </button>
     </div>
+  </header>
 
-    <nav class="batch-detail__tabs" aria-label="Secciones del lote">
-      @for (tab of tabs; track tab.id) {
-        <button
-          type="button"
-          class="batch-detail__tab"
-          [class.active]="activeTab === tab.id"
-          (click)="activeTab = tab.id">
-          {{ tab.label }}
-          @if (tab.count != null) {
-            <span class="batch-detail__tab-count" [class.is-active]="activeTab === tab.id">{{ tab.count }}</span>
-          }
-        </button>
-      }
-    </nav>
-  </div>
+  <nav class="bd-tabs" aria-label="Secciones del lote">
+    @for (tab of tabs; track tab.id) {
+      <button
+        type="button"
+        class="bd-tab"
+        [class.is-active]="activeTab() === tab.id"
+        [attr.aria-current]="activeTab() === tab.id ? 'page' : null"
+        (click)="setTab(tab.id)">
+        {{ tab.label }}
+        @if (tab.count != null) {
+          <span class="bd-tab__count lp-num">{{ tab.count }}</span>
+        }
+      </button>
+    }
+  </nav>
 
-  <!-- Loading -->
   @if (loading()) {
-    <div class="batch-detail__loading">
+    <div class="bd-loading">
       <app-spinner></app-spinner>
     </div>
   }
 
   @if (!loading() && batch()) {
-    <div class="batch-detail__content">
-    @for (move of pendingMovements; track move.transfer_id) {
-      <div class="pending-move" [class.pending-move--position]="isPositionMove(move)">
-        <span>{{ pendingMoveText(move) }}</span>
-        <button type="button" class="pending-move__link" (click)="openTransferDetail(move.transfer_id)">
-          {{ isPositionMove(move) ? 'Ver movimiento' : 'Ver transferencia' }}
-        </button>
-      </div>
-    }
-    @if (batch()?.transferred_from_batch_number) {
-      <div class="transfer-origin-banner">
-        {{ originIsPositionMove ? 'Este lote proviene del cambio de posición del lote' : 'Este lote proviene de la transferencia del lote' }}
-        <button type="button" class="transfer-origin-banner__link" (click)="openOriginBatch()">
-          {{ batch()?.transferred_from_batch_number }}
-        </button>.
-      </div>
-    }
-
-    <!-- Tab: General -->
-    @if (activeTab === 'general') {
-      <div class="batch-detail__body">
-
-        <!-- Info Cards Row -->
-        <div class="info-cards">
-          <!-- Producto -->
-          <div class="info-card info-card--product clickable" (click)="openProductDetail()">
-            <div class="info-card__icon">
-              <lucide-icon [img]="Package" class="w-5 h-5"></lucide-icon>
-            </div>
-            <div class="info-card__content">
-              <span class="info-card__label">PRODUCTO</span>
-              <span class="info-card__value">{{ batch()?.product_name || 'N/A' }}</span>
-              <span class="info-card__sub">SKU: {{ batch()?.product_sku || '-' }}</span>
-            </div>
-            <lucide-icon [img]="ArrowRight" class="info-card__arrow w-4 h-4"></lucide-icon>
-          </div>
-
-          <!-- ALMACÉN -->
-          <div class="info-card info-card--warehouse clickable" (click)="openWarehouseDetail()">
-            <div class="info-card__icon">
-              <lucide-icon [img]="MapPin" class="w-5 h-5"></lucide-icon>
-            </div>
-            <div class="info-card__content">
-              <span class="info-card__label">ALMACÉN</span>
-              <span class="info-card__value">{{ batch()?.warehouse_name || 'N/A' }}</span>
-              <span class="info-card__sub">{{ batch()?.razon_social || '—' }} · {{ batch()?.sucursal || '—' }}</span>
-            </div>
-            @if (showWarehousePencil) {
-              <button
-                type="button"
-                class="tag-edit-btn"
-                (click)="openTransfer($event)"
-                title="Mover lote">
-                <lucide-icon [img]="Edit" class="w-4 h-4"></lucide-icon>
-              </button>
-            } @else {
-              <lucide-icon [img]="ArrowRight" class="info-card__arrow w-4 h-4"></lucide-icon>
-            }
-          </div>
+    <div class="bd-body">
+      @for (move of pendingMovements; track move.transfer_id) {
+        <div class="bd-note" [attr.data-tone]="isPositionMove(move) ? 'info' : 'warn'">
+          <span>{{ pendingMoveText(move) }}</span>
+          <button type="button" class="bd-link" (click)="openTransferDetail(move.transfer_id)">
+            {{ isPositionMove(move) ? 'Ver movimiento' : 'Ver transferencia' }}
+          </button>
         </div>
+      }
+      @if (batch()?.transferred_from_batch_number) {
+        <div class="bd-note" data-tone="info">
+          <span>
+            {{ originIsPositionMove ? 'Este lote proviene del cambio de posición del lote' : 'Este lote proviene de la transferencia del lote' }}
+            <button type="button" class="bd-link bd-mono" (click)="openOriginBatch()">{{ batch()?.transferred_from_batch_number }}</button>.
+          </span>
+        </div>
+      }
 
-        <div class="info-cards info-cards--codes">
-          <!-- Requisición -->
-          <div class="info-card info-card--code info-card--requisition" [class.clickable]="batch()?.purchase_order_id" (click)="openPurchaseOrder()">
-            <div class="info-card__icon">
-              <lucide-icon [img]="FileText" class="w-5 h-5"></lucide-icon>
+      <!-- Tab: General -->
+      @if (activeTab() === 'general') {
+        <!-- Stock: disponible grande, barra y costos (si hay permiso) -->
+        <section class="bd-stock" aria-label="Stock del lote">
+          <div class="bd-stock__main">
+            <span class="bd-kicker">Disponible</span>
+            <div class="bd-stock__value">
+              <span class="bd-stock__num lp-num" [class.is-empty]="!hasAvailableStock">{{ qty(availableQty) }}</span>
+              <span class="bd-stock__uom">{{ batch()?.uom_name }}</span>
             </div>
-            <div class="info-card__content">
-              <span class="info-card__label">REQUISICIÓN</span>
-              <span class="info-card__value">{{ purchaseOrderFolio }}</span>
+            <div
+              class="bd-bar"
+              role="progressbar"
+              aria-label="Disponible sobre la cantidad inicial"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="100 - consumedPercent">
+              <span class="bd-bar__fill" [style.width.%]="100 - consumedPercent"></span>
             </div>
-            @if (batch()?.purchase_order_id) {
-              <lucide-icon [img]="ArrowRight" class="info-card__arrow w-4 h-4"></lucide-icon>
-            }
+            <p class="bd-stock__line lp-num">
+              Inicial {{ qty(initialQty) }}
+              <span class="bd-dot" aria-hidden="true">·</span>
+              <span [class.bd-zero]="consumedQty === 0">Consumido {{ qty(consumedQty) }} ({{ consumedPercent }}%)</span>
+            </p>
           </div>
 
-          @if (pedimentoNumbers.length) {
-            <div class="info-card info-card--code info-card--pedimento">
-              <div class="info-card__icon">
-                <lucide-icon [img]="Stamp" class="w-5 h-5"></lucide-icon>
+          @if (costRows.length) {
+            <dl class="bd-costs">
+              @for (row of costRows; track $index) {
+                <div class="bd-costs__item" [title]="row.hint || ''">
+                  <dt>{{ row.label }}</dt>
+                  <dd class="lp-num">
+                    @if (row.currency) {
+                      <span class="bd-cur" [attr.data-cur]="row.currency">{{ row.currency }}</span>
+                    }
+                    {{ row.value }}
+                  </dd>
+                </div>
+              }
+            </dl>
+          }
+        </section>
+
+        <!-- Detalles: lista de definición, sin tarjetas vacías -->
+        <section class="bd-section">
+          <h3 class="bd-section__title">Detalles</h3>
+          <dl class="bd-dl">
+            <div class="bd-dl__row">
+              <dt>Producto</dt>
+              <dd>
+                <button type="button" class="bd-link bd-ellipsis" (click)="openProductDetail()" title="Ver producto">
+                  {{ batch()?.product_name || 'N/A' }}
+                </button>
+                <span class="bd-dl__sub">{{ batch()?.product_sku || '—' }}</span>
+              </dd>
+            </div>
+
+            <div class="bd-dl__row">
+              <dt>Almacén</dt>
+              <dd>
+                <button type="button" class="bd-link bd-ellipsis" (click)="openWarehouseDetail()" title="Ver almacén">
+                  {{ batch()?.warehouse_name || 'N/A' }}
+                </button>
+                @if (showWarehousePencil) {
+                  <button type="button" class="bd-mini-btn" (click)="openTransfer($event)" title="Mover lote" aria-label="Mover lote">
+                    <lucide-icon [img]="Edit" [size]="13"></lucide-icon>
+                  </button>
+                }
+              </dd>
+            </div>
+
+            @if (locationLabel) {
+              <div class="bd-dl__row">
+                <dt>Ubicación</dt>
+                <dd><span class="bd-ellipsis">{{ locationLabel }}</span></dd>
               </div>
-              <div class="info-card__content">
-                <span class="info-card__label">PEDIMENTO</span>
-                <span class="info-card__value">
+            }
+
+            <div class="bd-dl__row">
+              <dt>Fecha de entrada</dt>
+              <dd class="lp-num" [title]="formatDate(batch()?.created_at || '')">{{ shortDate(batch()?.created_at) }}</dd>
+            </div>
+
+            <div class="bd-dl__row">
+              <dt>Unidad</dt>
+              <dd>{{ batch()?.uom_name || '—' }}</dd>
+            </div>
+
+            @if (batch()?.purchase_order_folio) {
+              <div class="bd-dl__row">
+                <dt>Requisición</dt>
+                <dd>
+                  @if (batch()?.purchase_order_id) {
+                    <button type="button" class="bd-link bd-mono" (click)="openPurchaseOrder()" title="Ver orden de compra">{{ purchaseOrderFolio }}</button>
+                  } @else {
+                    <span class="bd-mono">{{ purchaseOrderFolio }}</span>
+                  }
+                </dd>
+              </div>
+            }
+
+            @if (pedimentoNumbers.length) {
+              <div class="bd-dl__row">
+                <dt>Pedimento</dt>
+                <dd class="bd-dl__list">
                   @for (number of pedimentoNumbers; track number) {
-                    <span class="info-card__invoice pedimento-value">{{ formatPedimento(number) }}</span>
+                    <span class="bd-mono">{{ formatPedimento(number) }}</span>
                   }
-                </span>
+                </dd>
               </div>
-            </div>
-          }
+            }
 
-          @if (vendorInvoiceNumbers.length) {
-            <div class="info-card info-card--code info-card--vendor-invoice">
-              <div class="info-card__icon">
-                <lucide-icon [img]="FileText" class="w-5 h-5"></lucide-icon>
-              </div>
-              <div class="info-card__content">
-                <span class="info-card__label">NO. FACTURA DE PROVEEDOR</span>
-                <span class="info-card__value">
+            @if (vendorInvoiceNumbers.length) {
+              <div class="bd-dl__row">
+                <dt>Factura proveedor</dt>
+                <dd class="bd-dl__list">
                   @for (invoice of vendorInvoiceNumbers; track invoice) {
-                    <span class="info-card__invoice">{{ invoice }}</span>
+                    <span class="bd-mono">{{ invoice }}</span>
                   }
-                </span>
+                </dd>
               </div>
-            </div>
+            }
+
+            @if (sourceTag || showTagPencil) {
+              <div class="bd-dl__row">
+                <dt>TAG</dt>
+                <dd>
+                  @if (sourceTag) {
+                    <span class="lp-tag">{{ sourceTag }}</span>
+                  } @else {
+                    <span class="bd-zero">Sin TAG</span>
+                  }
+                  @if (showTagPencil) {
+                    <button type="button" class="bd-mini-btn" (click)="openTagModal(); $event.stopPropagation()" title="Editar TAG" aria-label="Editar TAG">
+                      <lucide-icon [img]="Edit" [size]="13"></lucide-icon>
+                    </button>
+                  }
+                </dd>
+              </div>
+            }
+
+            @if (hasMeasure || showMeasurePencil) {
+              <div class="bd-dl__row">
+                <dt>Medida</dt>
+                <dd>
+                  <span [class.bd-zero]="!hasMeasure">{{ hasMeasure ? measureLabel : 'Sin medida' }}</span>
+                  @if (showMeasurePencil) {
+                    <button type="button" class="bd-mini-btn" (click)="openMeasureModal(); $event.stopPropagation()" title="Indicar medida" aria-label="Indicar medida">
+                      <lucide-icon [img]="Edit" [size]="13"></lucide-icon>
+                    </button>
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+          @if (emptyDetailLabels.length) {
+            <p class="bd-empty-line">Sin datos: {{ emptyDetailLabels.join(', ') }}</p>
           }
-        </div>
+        </section>
 
-        @if (showCostsCard) {
-          <div class="costs-card">
-            <div class="costs-card__header">
-              <div class="info-card__icon costs-card__icon">
-                <lucide-icon [img]="CircleDollarSign" class="w-5 h-5"></lucide-icon>
-              </div>
-              <span class="costs-card__title">COSTOS</span>
-            </div>
-            <div class="costs-card__grid">
-              @if (showVendorCost) {
-                <div class="costs-row">
-                  <span class="costs-row__label">Costo proveedor</span>
-                  <span class="costs-row__value">
-                    <span class="currency-badge" [class.currency-badge--usd]="vendorCostCurrency() === 'USD'">
-                      {{ vendorCostCurrency() }}
-                    </span>
-                    {{ formatBatchCost(batch()?.unit_cost) }}
-                  </span>
-                </div>
-              }
-              @if (hasRealCost) {
-                <div class="costs-row">
-                  <span class="costs-row__label">Costo real</span>
-                  <span class="costs-row__stack">
-                    <span class="costs-row__value costs-row__value--usd">
-                      <span class="currency-badge currency-badge--real-usd">USD</span>
-                      {{ formatBatchCost(batch()?.real_unit_cost_usd) }}
-                    </span>
-                    <span class="costs-row__value costs-row__value--mxn">
-                      <span class="currency-badge currency-badge--real-mxn">MXN</span>
-                      {{ formatBatchCost(batch()?.real_unit_cost_mxn) }}
-                    </span>
-                  </span>
-                </div>
-                <div class="costs-row">
-                  <span class="costs-row__label">T.C. aduana</span>
-                  <span class="costs-row__value">{{ formatBatchRate(batch()?.customs_exchange_rate) }}</span>
-                </div>
-              }
-              @if (canViewMargin) {
-              <div class="costs-row">
-                <span class="costs-row__label">Precio sugerido</span>
-                <span class="costs-row__value">
-                  <span class="currency-badge">{{ batch()?.suggested_price_currency || 'MXN' }}</span>
-                  {{ formatSuggestedPrice(batch()?.suggested_unit_price) }}
-                </span>
-              </div>
+        <!-- Movimientos: conteos en línea; clic abre el historial -->
+        <section class="bd-section">
+          <div class="bd-section__head">
+            <h3 class="bd-section__title">Movimientos</h3>
+            <button type="button" class="bd-text-btn" (click)="setTab('movimientos')">
+              Ver historial
+              <span class="lp-num">({{ movementsCount }})</span>
+              <lucide-icon [img]="ChevronRight" [size]="14"></lucide-icon>
+            </button>
+          </div>
+          @if (hasMovementActivity) {
+            <div class="bd-counts">
+              @for (item of movementCounts; track item.key) {
+                <button type="button" class="bd-count" [class.is-zero]="item.value === 0" (click)="setTab('movimientos')">
+                  <span class="bd-count__num lp-num">{{ item.value }}</span>
+                  <span class="bd-count__label">{{ item.label }}</span>
+                </button>
               }
             </div>
-          </div>
-        }
+          } @else {
+            <p class="bd-empty-line">Sin movimientos aparte de la entrada.</p>
+          }
+        </section>
+      }
 
-        <div class="meta-cards">
-          <!-- Fecha -->
-          <div class="info-card info-card--date">
-            <div class="info-card__icon">
-              <lucide-icon [img]="Calendar" class="w-5 h-5"></lucide-icon>
-            </div>
-            <div class="info-card__content">
-              <span class="info-card__label">FECHA DE ENTRADA</span>
-              <span class="info-card__value">{{ formatDate(batch()?.created_at || '') }}</span>
-            </div>
-          </div>
-
-          <!-- TAG -->
-          <div class="info-card info-card--tag" [class.info-card--editable]="showTagPencil">
-            <div class="info-card__icon">
-              <lucide-icon [img]="FileText" class="w-5 h-5"></lucide-icon>
-            </div>
-            <div class="info-card__content">
-              <span class="info-card__label">TAG</span>
-              <span class="info-card__value">{{ sourceTag || '—' }}</span>
-            </div>
-            @if (showTagPencil) {
-              <button type="button" class="tag-edit-btn" (click)="openTagModal(); $event.stopPropagation()" title="Editar TAG">
-                <lucide-icon [img]="Edit" class="w-4 h-4"></lucide-icon>
-              </button>
-            }
-          </div>
-
-          <div class="info-card info-card--measure" [class.info-card--editable]="showMeasurePencil">
-            <div class="info-card__icon">
-              <lucide-icon [img]="Ruler" class="w-5 h-5"></lucide-icon>
-            </div>
-            <div class="info-card__content">
-              <span class="info-card__label">MEDIDA</span>
-              <span class="info-card__value">{{ measureLabel }}</span>
-            </div>
-            @if (showMeasurePencil) {
-              <button type="button" class="tag-edit-btn" (click)="openMeasureModal(); $event.stopPropagation()" title="Indicar medida">
-                <lucide-icon [img]="Edit" class="w-4 h-4"></lucide-icon>
-              </button>
-            }
-          </div>
-        </div>
-
-        <!-- Inventario -->
-        <div class="inventory-section">
-          <div class="inventory-section__header">
-            <span class="inventory-section__title">Inventario</span>
-            <span class="inventory-section__percent" [class.green]="availablePercent > 50" [class.orange]="availablePercent <= 50 && availablePercent > 20" [class.red]="availablePercent <= 20">
-              {{ availablePercent }}%
-            </span>
-          </div>
-
-          <!-- Progress bar -->
-          <div class="progress-bar">
-            <div class="progress-bar__fill"
-              [class.green]="availablePercent > 50"
-              [class.orange]="availablePercent <= 50 && availablePercent > 20"
-              [class.red]="availablePercent <= 20"
-              [style.width.%]="availablePercent">
-            </div>
-          </div>
-
-          <!-- Quantities -->
-          <div class="quantities">
-            <div class="quantity-item quantity-item--initial">
-              <span class="quantity-item__label">Cantidad Inicial</span>
-              <span class="quantity-item__value">{{ batch()?.initial_quantity | removeTrailingZeros }} {{ batch()?.uom_name }}</span>
-            </div>
-            <div class="quantity-item quantity-item--available">
-              <span class="quantity-item__label">Disponible</span>
-              <span class="quantity-item__value green">{{ batch()?.available_quantity | removeTrailingZeros }} {{ batch()?.uom_name }}</span>
-            </div>
-            <div class="quantity-item quantity-item--consumed">
-              <span class="quantity-item__label">Consumido</span>
-              <span class="quantity-item__value">{{ batch()?.quantity_consumed | removeTrailingZeros }} {{ batch()?.uom_name }}</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Resumen de Movimientos -->
-        <div class="movements-summary">
-          <h3 class="movements-summary__title">Resumen de Movimientos</h3>
-          <div class="movements-cards">
-            <div class="movement-card movement-card--total">
-              <div class="movement-card__icon-wrap">
-                <lucide-icon [img]="FileText" class="w-5 h-5"></lucide-icon>
-              </div>
-              <span class="movement-card__label">Total Movimientos</span>
-              <span class="movement-card__value">{{ batch()?.movement_summary?.total_movements ?? 0 }}</span>
-            </div>
-            <div class="movement-card movement-card--orders">
-              <div class="movement-card__icon-wrap">
-                <lucide-icon [img]="ShoppingCart" class="w-5 h-5"></lucide-icon>
-              </div>
-              <span class="movement-card__label">Órdenes</span>
-              <span class="movement-card__value">{{ summaryOrders }}</span>
-            </div>
-            <div class="movement-card movement-card--out">
-              <div class="movement-card__icon-wrap">
-                <lucide-icon [img]="ArrowUpRight" class="w-5 h-5"></lucide-icon>
-              </div>
-              <span class="movement-card__label">Transferencias salida</span>
-              <span class="movement-card__value">{{ batch()?.movement_summary?.by_type?.transfers_out ?? 0 }}</span>
-            </div>
-            <div class="movement-card movement-card--in">
-              <div class="movement-card__icon-wrap">
-                <lucide-icon [img]="ArrowDownLeft" class="w-5 h-5"></lucide-icon>
-              </div>
-              <span class="movement-card__label">Transferencias entrada</span>
-              <span class="movement-card__value">{{ batch()?.movement_summary?.by_type?.transfers_in ?? 0 }}</span>
-            </div>
-            <div class="movement-card movement-card--adjust">
-              <div class="movement-card__icon-wrap">
-                <lucide-icon [img]="Edit" class="w-5 h-5"></lucide-icon>
-              </div>
-              <span class="movement-card__label">Ajustes</span>
-              <span class="movement-card__value">{{ batch()?.movement_summary?.by_type?.adjustments ?? 0 }}</span>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    }
-
-    @if (canViewMargin && activeTab === 'margen') {
-      <div class="batch-detail__body">
+      <!-- Tab: Margen -->
+      @if (canViewMargin && activeTab() === 'margen') {
         @if (batch()?.margin_detail) {
           <app-inventory-margin-panel
             [explanation]="batch()?.margin_detail"
             costLabel="Costo">
           </app-inventory-margin-panel>
         } @else {
-          <div class="empty-tab">
-            <p>No hay datos para explicar el margen de este lote</p>
-          </div>
+          <div class="bd-empty">No hay datos para explicar el margen de este lote.</div>
         }
-      </div>
-    }
+      }
 
-    <!-- Tab: Movimientos -->
-    @if (activeTab === 'movimientos') {
-      <div class="batch-detail__body">
+      <!-- Tab: Movimientos -->
+      @if (activeTab() === 'movimientos') {
         <app-inventory-batch-movements-tab
           [batchId]="data.batchId"
           [movements]="batch()?.movements"
@@ -362,237 +274,204 @@
           (openReference)="onMovementReference($event)"
           (movementsLoaded)="onMovementsLoaded($event)">
         </app-inventory-batch-movements-tab>
-      </div>
-    }
+      }
 
-    <!-- Tab: Transferencias -->
-    @if (activeTab === 'transferencias') {
-      <div class="batch-detail__body">
-        @if (canCreateTransfer) {
-          <div class="transfer-action-bar">
-            <button
-              type="button"
-              class="transfer-action-btn"
-              [disabled]="!canTransfer"
-              (click)="openTransfer()"
-              [title]="canTransfer ? 'Transferir este lote' : 'Sin stock disponible'">
-              <lucide-icon [img]="ArrowRightLeft" class="w-4 h-4"></lucide-icon>
-              Transferir este lote
-            </button>
-          </div>
-        }
-
-        @if (transferHistory.length === 0) {
-          <div class="empty-tab">
-            <p>Sin transferencias registradas para este lote</p>
-          </div>
-        } @else {
-          <div class="history-card">
-          <table class="transfer-history-table">
-            <thead>
-              <tr>
-                <th>Folio</th>
-                <th>Dirección</th>
-                <th class="text-right">Cantidad</th>
-                <th>Lote relacionado</th>
-                <th>Almacén</th>
-                <th>Fecha</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (entry of transferHistory; track entry.transfer_folio + entry.direction + entry.quantity) {
-                <tr>
-                  <td>
-                    @if (entry.transfer_id) {
-                      <button type="button" class="folio-link" (click)="openTransferDetail(entry.transfer_id)">
-                        {{ entry.transfer_folio }}
-                      </button>
-                    } @else {
-                      {{ entry.transfer_folio }}
-                    }
-                  </td>
-                  <td>
-                    <span class="direction-badge" [class.direction-badge--out]="entry.direction === 'out'" [class.direction-badge--in]="entry.direction === 'in'">
-                      @if (entry.direction === 'out') {
-                        <lucide-icon [img]="ArrowUpRight" class="w-3 h-3"></lucide-icon>
-                      } @else {
-                        <lucide-icon [img]="ArrowDownLeft" class="w-3 h-3"></lucide-icon>
-                      }
-                      {{ directionLabel(entry.direction) }}
-                    </span>
-                  </td>
-                  <td class="text-right">{{ entry.quantity | removeTrailingZeros }}</td>
-                  <td>
-                    @if (entry.related_batch_id) {
-                      <button type="button" class="folio-link" (click)="openRelatedBatch(entry.related_batch_id)">
-                        {{ entry.related_batch_number }}
-                      </button>
-                    } @else {
-                      {{ entry.related_batch_number }}
-                    }
-                  </td>
-                  <td>{{ entry.warehouse_name }}</td>
-                  <td>{{ entry.created_at ? formatDate(entry.created_at) : '—' }}</td>
-                  <td>
-                    @if (entry.transfer_id) {
-                      <button
-                        type="button"
-                        class="transfer-detail-btn"
-                        (click)="openTransferDetail(entry.transfer_id)">
-                        <lucide-icon [img]="Eye" class="w-3.5 h-3.5"></lucide-icon>
-                        Detalle de transferencia
-                      </button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          </div>
-        }
-      </div>
-    }
-
-    <!-- Tab: Auditorías -->
-    @if (activeTab === 'auditorias') {
-      <div class="batch-detail__body">
-        @if (auditsLoading()) {
-          <div class="empty-tab empty-tab--loading">
-            <app-spinner></app-spinner>
-          </div>
-        } @else {
-          @if (canCount && !openAuditId()) {
-            <div class="transfer-action-bar">
+      <!-- Tab: Transferencias -->
+      @if (activeTab() === 'transferencias') {
+        <section class="bd-section">
+          <div class="bd-section__head">
+            <h3 class="bd-section__title">Transferencias</h3>
+            @if (canCreateTransfer) {
               <button
                 type="button"
-                class="transfer-action-btn"
-                (click)="startOrContinueAudit()"
-                [disabled]="startingAudit()">
-                <lucide-icon [img]="ClipboardCheck" class="w-4 h-4"></lucide-icon>
-                {{ startingAudit() ? 'Creando...' : 'Contar este lote' }}
+                class="lp-btn lp-btn--primary"
+                [disabled]="!canTransfer"
+                (click)="openTransfer()"
+                [title]="canTransfer ? 'Transferir este lote' : 'Sin stock disponible'">
+                <lucide-icon [img]="ArrowRightLeft" [size]="14"></lucide-icon>
+                Transferir este lote
               </button>
-            </div>
-          }
+            }
+          </div>
 
-          @if (visibleAuditHistory.length === 0) {
-            <div class="empty-tab">
-              <p>Sin auditorías registradas para este lote</p>
-            </div>
+          @if (transferHistory.length === 0) {
+            <p class="bd-empty-line">Sin transferencias registradas para este lote.</p>
           } @else {
-            <div class="history-card">
-            <table class="transfer-history-table">
+            <table class="bd-table">
               <thead>
                 <tr>
                   <th>Folio</th>
-                  <th class="text-right">Sistema</th>
-                  <th class="text-right">Contado</th>
-                  <th class="text-right">Varianza</th>
-                  <th>Contó</th>
-                  <th>Autorizó</th>
+                  <th>Dirección</th>
+                  <th class="is-num">Cantidad</th>
+                  <th>Lote relacionado</th>
+                  <th>Almacén</th>
                   <th>Fecha</th>
-                  <th>Motivo</th>
+                  <th><span class="sr-only">Acciones</span></th>
                 </tr>
               </thead>
               <tbody>
-                @for (entry of visibleAuditHistory; track auditId(entry) || entry.folio) {
-                  <tr [class.is-open-audit]="isOpenAudit(entry)">
-                    <td>
-                      <div class="audit-folio-cell">
-                        <div>
-                          @if (auditId(entry)) {
-                            <button type="button" class="folio-link" (click)="openAuditDetail(entry)">
-                              {{ entry.folio }}
-                            </button>
-                          } @else {
-                            {{ entry.folio }}
-                          }
-                          @if (entry.status) {
-                            <div class="sku-sub">{{ auditStatus(entry) }}</div>
-                          }
-                        </div>
-                        @if (auditId(entry)) {
-                          <button
-                            type="button"
-                            class="transfer-detail-btn"
-                            (click)="openAuditDetail(entry)">
-                            {{ isOpenAudit(entry) ? 'Continuar' : 'Ver' }}
-                          </button>
-                        }
-                      </div>
-                    </td>
-                    <td class="text-right">{{ qtyLabel(entry.system_quantity) }}</td>
-                    <td class="text-right">{{ qtyLabel(entry.counted_quantity) }}</td>
-                    <td class="text-right" [class.positive]="auditVarianceClass(entry) === 'positive'" [class.negative]="auditVarianceClass(entry) === 'negative'">
-                      @if (auditVariance(entry) === null) {
-                        —
+                @for (entry of transferHistory; track entry.transfer_folio + entry.direction + entry.quantity) {
+                  <tr>
+                    <td data-label="Folio">
+                      @if (entry.transfer_id) {
+                        <button type="button" class="bd-link bd-mono" (click)="openTransferDetail(entry.transfer_id)">{{ entry.transfer_folio }}</button>
                       } @else {
-                        {{ auditVariance(entry) | removeTrailingZeros }}
+                        <span class="bd-mono">{{ entry.transfer_folio }}</span>
                       }
                     </td>
-                    <td>{{ auditUser(entry, 'counted_by_user') }}</td>
-                    <td>{{ auditUser(entry, 'authorized_by_user') }}</td>
-                    <td>{{ formatDate(entry.authorized_at || entry.posted_at || entry.counted_at || '') }}</td>
-                    <td>{{ entry.reason || '—' }}</td>
+                    <td data-label="Dirección">
+                      <span class="lp-status" [attr.data-tone]="entry.direction === 'out' ? 'warn' : 'info'">{{ directionLabel(entry.direction) }}</span>
+                    </td>
+                    <td data-label="Cantidad" class="is-num lp-num">{{ qty(entry.quantity) }}</td>
+                    <td data-label="Lote relacionado">
+                      @if (entry.related_batch_id) {
+                        <button type="button" class="bd-link bd-mono" (click)="openRelatedBatch(entry.related_batch_id)">{{ entry.related_batch_number }}</button>
+                      } @else {
+                        <span class="bd-mono">{{ entry.related_batch_number || '—' }}</span>
+                      }
+                    </td>
+                    <td data-label="Almacén">{{ entry.warehouse_name || '—' }}</td>
+                    <td data-label="Fecha" class="lp-num">{{ shortDate(entry.created_at) }}</td>
+                    <td class="is-action">
+                      @if (entry.transfer_id) {
+                        <button type="button" class="bd-text-btn" (click)="openTransferDetail(entry.transfer_id)">
+                          Detalle
+                          <lucide-icon [img]="ChevronRight" [size]="14"></lucide-icon>
+                        </button>
+                      }
+                    </td>
                   </tr>
                 }
               </tbody>
             </table>
-            </div>
           }
-        }
-      </div>
-    }
+        </section>
+      }
 
-    <!-- Tab: Foto -->
-    @if (activeTab === 'foto') {
-      <div class="batch-detail__body">
-        <div class="photo-tab">
-          <div class="photo-tab__preview">
-            @if (batchPhotoUrl; as photoUrl) {
-              <a [href]="photoUrl" target="_blank" rel="noopener noreferrer">
-                <img [src]="photoUrl" [alt]="'Foto del lote ' + (batch()?.batch_number || '')" />
-              </a>
-            } @else {
-              <div class="photo-tab__empty">
-                <p>Este lote no tiene foto aún.</p>
-              </div>
+      <!-- Tab: Auditorías -->
+      @if (activeTab() === 'auditorias') {
+        <section class="bd-section">
+          <div class="bd-section__head">
+            <h3 class="bd-section__title">Auditorías</h3>
+            @if (!auditsLoading() && canCount && !openAuditId()) {
+              <button
+                type="button"
+                class="lp-btn lp-btn--primary"
+                (click)="startOrContinueAudit()"
+                [disabled]="startingAudit()">
+                <lucide-icon [img]="ClipboardCheck" [size]="14"></lucide-icon>
+                {{ startingAudit() ? 'Creando...' : 'Contar este lote' }}
+              </button>
             }
           </div>
 
+          @if (auditsLoading()) {
+            <div class="bd-loading bd-loading--inline">
+              <app-spinner></app-spinner>
+            </div>
+          } @else if (visibleAuditHistory.length === 0) {
+            <p class="bd-empty-line">Sin auditorías registradas para este lote.</p>
+          } @else {
+            <table class="bd-table">
+              <thead>
+                <tr>
+                  <th>Folio</th>
+                  <th class="is-num">Sistema</th>
+                  <th class="is-num">Contado</th>
+                  <th class="is-num">Varianza</th>
+                  <th>Contó</th>
+                  <th>Autorizó</th>
+                  <th>Fecha</th>
+                  <th>Motivo</th>
+                  <th><span class="sr-only">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (entry of visibleAuditHistory; track auditId(entry) || entry.folio) {
+                  <tr [class.is-open]="isOpenAudit(entry)">
+                    <td data-label="Folio">
+                      <div class="lp-cell">
+                        @if (auditId(entry)) {
+                          <button type="button" class="bd-link bd-mono" (click)="openAuditDetail(entry)">{{ entry.folio }}</button>
+                        } @else {
+                          <span class="bd-mono">{{ entry.folio }}</span>
+                        }
+                        @if (entry.status) {
+                          <span class="lp-status" [attr.data-tone]="isOpenAudit(entry) ? 'warn' : 'neutral'">{{ auditStatus(entry) }}</span>
+                        }
+                      </div>
+                    </td>
+                    <td data-label="Sistema" class="is-num lp-num">{{ qty(entry.system_quantity) }}</td>
+                    <td data-label="Contado" class="is-num lp-num">{{ qty(entry.counted_quantity) }}</td>
+                    <td
+                      data-label="Varianza"
+                      class="is-num lp-num"
+                      [class.is-up]="auditVarianceClass(entry) === 'positive'"
+                      [class.is-down]="auditVarianceClass(entry) === 'negative'"
+                      [class.bd-zero]="auditVariance(entry) === 0">
+                      {{ auditVariance(entry) === null ? '—' : qty(auditVariance(entry)) }}
+                    </td>
+                    <td data-label="Contó">{{ auditUser(entry, 'counted_by_user') }}</td>
+                    <td data-label="Autorizó">{{ auditUser(entry, 'authorized_by_user') }}</td>
+                    <td data-label="Fecha" class="lp-num">{{ shortDate(entry.authorized_at || entry.posted_at || entry.counted_at) }}</td>
+                    <td data-label="Motivo">{{ entry.reason || '—' }}</td>
+                    <td class="is-action">
+                      @if (auditId(entry)) {
+                        <button type="button" class="bd-text-btn" (click)="openAuditDetail(entry)">
+                          {{ isOpenAudit(entry) ? 'Continuar' : 'Ver' }}
+                          <lucide-icon [img]="ChevronRight" [size]="14"></lucide-icon>
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </section>
+      }
+
+      <!-- Tab: Foto -->
+      @if (activeTab() === 'foto') {
+        <section class="bd-section">
+          <div class="bd-section__head">
+            <h3 class="bd-section__title">Foto del lote</h3>
+            <button
+              type="button"
+              class="lp-btn"
+              (click)="openPhotoPicker(batchPhotoInput)"
+              [disabled]="uploadingPhoto()">
+              @if (uploadingPhoto()) {
+                Subiendo...
+              } @else {
+                <lucide-icon [img]="ImageUp" [size]="14"></lucide-icon>
+                {{ batchPhotoUrl ? 'Reemplazar foto' : 'Subir foto' }}
+              }
+            </button>
+          </div>
           <input
             #batchPhotoInput
             type="file"
-            class="hidden-file-input"
+            class="bd-file-input"
             accept="image/*"
             (change)="onPhotoSelected($event)"
           />
-
-          <button
-            type="button"
-            class="photo-tab__upload-btn"
-            (click)="openPhotoPicker(batchPhotoInput)"
-            [disabled]="uploadingPhoto()"
-          >
-            @if (uploadingPhoto()) {
-              <span>Subiendo...</span>
+          <div class="bd-photo">
+            @if (batchPhotoUrl; as photoUrl) {
+              <a [href]="photoUrl" target="_blank" rel="noopener noreferrer" title="Abrir foto en otra pestaña">
+                <img [src]="photoUrl" [alt]="'Foto del lote ' + (batch()?.batch_number || '')" />
+              </a>
             } @else {
-              <lucide-icon [img]="ImageUp" class="w-4 h-4"></lucide-icon>
-              <span>{{ batchPhotoUrl ? 'Reemplazar foto' : 'Subir foto' }}</span>
+              <p class="bd-empty-line">Este lote no tiene foto aún.</p>
             }
-          </button>
-        </div>
-      </div>
-    }
+          </div>
+        </section>
+      }
 
-    <!-- Tab: Etiqueta -->
-    @if (activeTab === 'etiqueta') {
-      <div class="batch-detail__body">
-        <div class="empty-tab">
-          <p>Sin etiqueta configurada</p>
-        </div>
-      </div>
-    }
+      <!-- Tab: Etiqueta -->
+      @if (activeTab() === 'etiqueta') {
+        <div class="bd-empty">Sin etiqueta configurada.</div>
+      }
     </div>
   }
 </div>
