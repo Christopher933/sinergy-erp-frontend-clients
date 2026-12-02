@@ -1,135 +1,183 @@
-<div class="dialog-container">
-  <div class="dialog-header">
-    <h2>Gestionar Listas de Precios</h2>
-    <button class="close-btn" (click)="close()" type="button">
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-        <path d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"/>
+<div class="cd">
+  <header class="cd__head">
+    <div class="cd__titles">
+      <h2 class="cd__title">Listas de precio</h2>
+      <p class="cd__subtitle">Número, margen sobre costo y lista para márgenes</p>
+    </div>
+    <button type="button" class="cd__close" (click)="close()" title="Cerrar" aria-label="Cerrar">
+      <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
       </svg>
+    </button>
+  </header>
+
+  <div class="cd__toolbar">
+    <label class="cd-search">
+      <i class="fi fi-rr-search" aria-hidden="true"></i>
+      <input
+        type="search"
+        class="form-input cd-input"
+        placeholder="Buscar lista"
+        aria-label="Buscar lista"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)" />
+    </label>
+    <button type="button" class="cd-btn cd-btn--primary" (click)="addNew()" [disabled]="isCreating()">
+      <i class="fi fi-rr-plus" aria-hidden="true"></i> Nueva lista
     </button>
   </div>
 
-  <div class="dialog-content">
-    <div class="dialog-actions">
-      <button class="btn btn--sm btn--primary" (click)="addNew()" type="button">+ Crear Nueva</button>
-    </div>
-    <p class="field-hint">La lista predeterminada solo define el precio de los márgenes. Ventas y punto de venta no cambian.</p>
+  <div class="cd__body">
+    <p class="cd-hint">La lista marcada para «Márgenes» solo define el precio de los márgenes. Ventas y punto de venta no cambian.</p>
 
-    <div *ngIf="loading" class="loading-state">
-      <app-spinner></app-spinner>
-    </div>
+    @if (isCreating()) {
+      <div class="cd-form cd-form--standalone">
+        <p class="cd-section-title">Nueva lista</p>
+        <ng-container [ngTemplateOutlet]="formFields"></ng-container>
+      </div>
+    }
 
-    <div *ngIf="!loading && priceLists.length === 0" class="empty-state">
-      <p>No hay listas de precios</p>
-    </div>
-
-    <table *ngIf="!loading && priceLists.length > 0" class="data-table">
-      <thead>
-        <tr>
-          <th>NÚMERO</th>
-          <th>NOMBRE</th>
-          <th>MARGEN</th>
-          <th>PARA MÁRGENES</th>
-          <th>DESCRIPCIÓN</th>
-          <th>ACCIONES</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let list of priceLists; let i = index">
-          <td>
-            <input
-              *ngIf="list.editing"
-              type="text"
-              inputmode="numeric"
-              class="num-input"
-              [(ngModel)]="list.list_number"
-              placeholder="1">
-            <span *ngIf="!list.editing" class="num-pill">{{ list.list_number ?? '—' }}</span>
-          </td>
-          <td>
-            <input 
-              *ngIf="list.editing" 
-              type="text" 
-              class="form-input form-input--inline" 
-              [(ngModel)]="list.name"
-              placeholder="Nombre">
-            <span *ngIf="!list.editing">{{ list.name }}</span>
-          </td>
-          <td>
-            <label *ngIf="list.editing" class="margin-input">
-              <input
-                type="text"
-                inputmode="decimal"
-                [(ngModel)]="list.margin_percent"
-                placeholder="0">
-              <span>%</span>
-            </label>
-            <span *ngIf="!list.editing">{{ marginLabel(list) }}</span>
-          </td>
-          <td>
-            <label *ngIf="list.isNew" class="margin-check">
-              <input type="checkbox" [(ngModel)]="list.is_margin_default">
-              Usar
-            </label>
-            <button
-              *ngIf="!list.isNew"
-              type="button"
-              class="margin-flag"
-              [class.margin-flag--on]="list.is_margin_default"
-              [disabled]="marginSaving || list.editing"
-              (click)="toggleMarginDefault(list)"
-              [title]="list.is_margin_default
-                ? 'Esta lista es el precio de los márgenes. Clic para quitarla.'
-                : 'Usar esta lista como precio de los márgenes. No cambia ventas.'">
-              {{ list.is_margin_default ? 'Predeterminada' : 'Usar' }}
-            </button>
-          </td>
-          <td>
-            <input 
-              *ngIf="list.editing" 
-              type="text" 
-              class="form-input form-input--inline" 
-              [(ngModel)]="list.description"
-              placeholder="Descripción">
-            <span *ngIf="!list.editing">{{ list.description || '—' }}</span>
-          </td>
-          <td>
-            <div class="row-actions">
-              <button 
-                *ngIf="!list.editing" 
-                class="btn-icon" 
-                (click)="edit(i)" 
-                type="button" 
-                title="Editar">
-                <i class="fi fi-rr-pencil"></i>
-              </button>
-              <button 
-                *ngIf="list.editing" 
-                class="btn-icon btn-icon--success" 
-                (click)="save(i)" 
-                type="button" 
-                title="Guardar">
-                <i class="fi fi-rr-check"></i>
-              </button>
-              <button 
-                *ngIf="list.editing" 
-                class="btn-icon" 
-                (click)="cancel(i)" 
-                type="button" 
-                title="Cancelar">
-                <i class="fi fi-rr-cross"></i>
-              </button>
-              <button 
-                *ngIf="!list.editing" 
-                class="btn-icon btn-icon--danger" 
-                (click)="delete(i)" 
-                type="button" 
-                title="Eliminar">
-                <i class="fi fi-rr-trash"></i>
-              </button>
+    @if (loading() && priceLists().length === 0) {
+      <div class="cd-empty">Cargando listas…</div>
+    } @else if (priceLists().length === 0) {
+      <div class="cd-empty">
+        <strong>No hay listas de precios</strong>
+        Crea la primera con «Nueva lista».
+      </div>
+    } @else if (filtered().length === 0) {
+      <div class="cd-empty">Sin resultados para «{{ search() }}».</div>
+    } @else {
+      <div class="cd-list">
+        @for (list of filtered(); track list.id) {
+          @if (editingId() === list.id) {
+            <div class="cd-form">
+              <p class="cd-section-title">Editar lista</p>
+              <ng-container [ngTemplateOutlet]="formFields"></ng-container>
             </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+          } @else if (confirmingId() === list.id) {
+            <div class="cd-row cd-row--danger">
+              <p class="cd-confirm">¿Eliminar la lista «{{ list.name }}»?</p>
+              <div class="cd-row__actions">
+                <button type="button" class="cd-btn cd-btn--sm" (click)="confirmingId.set(null)" [disabled]="saving()">Cancelar</button>
+                <button type="button" class="cd-btn cd-btn--sm cd-btn--danger" (click)="delete(list)" [disabled]="saving()">
+                  {{ saving() ? 'Eliminando…' : 'Eliminar' }}
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="cd-row">
+              <span class="cd-row__badge" title="Número de lista">{{ list.list_number ?? '—' }}</span>
+              <div class="cd-row__main">
+                <p class="cd-row__name"><span>{{ list.name }}</span></p>
+                <p class="cd-row__meta">
+                  {{ ruleLabel(list) }}{{ list.description ? ' · ' + list.description : '' }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="cd-flag"
+                [class.is-on]="list.is_margin_default"
+                [disabled]="marginSaving()"
+                (click)="toggleMarginDefault(list)"
+                [title]="list.is_margin_default
+                  ? 'Esta lista es el precio de los márgenes. Clic para quitarla.'
+                  : 'Usar esta lista como precio de los márgenes. No cambia ventas.'">
+                {{ list.is_margin_default ? 'Márgenes' : 'Usar en márgenes' }}
+              </button>
+              <span class="lp-status cd-row__status" [attr.data-tone]="isActive(list) ? null : 'neutral'" [title]="isActive(list) ? 'Activa' : 'Inactiva'">
+                {{ isActive(list) ? 'Activa' : 'Inactiva' }}
+              </span>
+              <div class="cd-row__actions">
+                <button type="button" class="cd-icon-btn" (click)="edit(list)" title="Editar" aria-label="Editar">
+                  <i class="fi fi-rr-pencil"></i>
+                </button>
+                <button type="button" class="cd-icon-btn cd-icon-btn--danger" (click)="askDelete(list)" [disabled]="saving()" title="Eliminar" aria-label="Eliminar">
+                  <i class="fi fi-rr-trash"></i>
+                </button>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    }
   </div>
+
+  <footer class="cd__foot">
+    @if (editor()) {
+      <button type="button" class="cd-btn" (click)="cancel()">Cancelar</button>
+      <button type="button" class="cd-btn cd-btn--primary" (click)="save()" [disabled]="saving()">
+        {{ saving() ? 'Guardando…' : (isCreating() ? 'Crear lista' : 'Guardar cambios') }}
+      </button>
+    } @else {
+      <span class="cd__foot-note">{{ priceLists().length }} {{ priceLists().length === 1 ? 'lista' : 'listas' }}</span>
+      <button type="button" class="cd-btn" (click)="close()">Cerrar</button>
+    }
+  </footer>
 </div>
+
+<ng-template #formFields>
+  <div class="cd-form__grid">
+    <div class="cd-field">
+      <label class="cd-label" for="pl-name">Nombre <em>*</em></label>
+      <input
+        id="pl-name"
+        type="text"
+        class="form-input cd-input"
+        placeholder="ej: Mayoreo"
+        [value]="draft().name"
+        (input)="updateDraft('name', $any($event.target).value)"
+        (keydown.enter)="save()" />
+    </div>
+    <div class="cd-field">
+      <label class="cd-label" for="pl-number">Número</label>
+      <input
+        id="pl-number"
+        type="text"
+        inputmode="numeric"
+        class="form-input cd-input"
+        placeholder="1"
+        [value]="draft().list_number"
+        (input)="updateDraft('list_number', $any($event.target).value)"
+        (keydown.enter)="save()" />
+      <span class="cd-field__hint">Entero del 1 al 9999</span>
+    </div>
+    <div class="cd-field">
+      <label class="cd-label" for="pl-margin">Margen sobre costo</label>
+      <div class="cd-affix">
+        <input
+          id="pl-margin"
+          type="text"
+          inputmode="decimal"
+          class="form-input cd-input"
+          placeholder="0"
+          [value]="draft().margin_percent"
+          (input)="updateDraft('margin_percent', $any($event.target).value)"
+          (keydown.enter)="save()" />
+        <span>%</span>
+      </div>
+      <span class="cd-field__hint">Vacío = precio manual</span>
+    </div>
+    <div class="cd-field">
+      <label class="cd-label" for="pl-description">Descripción</label>
+      <input
+        id="pl-description"
+        type="text"
+        class="form-input cd-input"
+        placeholder="Opcional"
+        [value]="draft().description"
+        (input)="updateDraft('description', $any($event.target).value)"
+        (keydown.enter)="save()" />
+    </div>
+    @if (isCreating()) {
+      <div class="cd-field cd-field--full">
+        <label class="cd-check">
+          <input
+            type="checkbox"
+            [checked]="draft().is_margin_default"
+            (change)="updateDraft('is_margin_default', $any($event.target).checked)" />
+          Usar esta lista como precio de los márgenes
+        </label>
+      </div>
+    }
+  </div>
+</ng-template>

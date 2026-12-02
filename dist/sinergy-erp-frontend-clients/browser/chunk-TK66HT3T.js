@@ -1,1 +1,0 @@
-import"./chunk-DKMFL4TP.js";var t=[{path:"",loadComponent:()=>import("./chunk-XROFAHYE.js").then(o=>o.SelfInvoicePortalComponent),title:"Facturar tu compra"},{path:":code",loadComponent:()=>import("./chunk-XROFAHYE.js").then(o=>o.SelfInvoicePortalComponent),title:"Facturar tu compra"}];export{t as SELF_INVOICE_ROUTES};

@@ -1,13 +1,14 @@
-import { Component, OnInit, signal, TemplateRef, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
-import { IDatatableConfig } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
+import { Download, Loader2, LucideAngularModule } from 'lucide-angular';
 import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
 import {
-  ReportPeriod,
-  ReportPeriodSelectorComponent,
-} from '../../../../core/components/report-period-selector/report-period-selector.component';
+  FilterChip,
+  FilterChipsComponent,
+  PageHeaderComponent,
+  StatStripComponent,
+  StatStripItem,
+} from '../../../../core/components/list-page';
 import { ToastService } from '../../../../core/services/toast.service';
 import { FiscalConfigurationService } from '../../../settings/services/fiscal-configuration.service';
 import { BranchService } from '../../../settings/services/branch.service';
@@ -24,35 +25,53 @@ import {
   CustomerSalesRow,
 } from '../../models/customer-sales-report.model';
 
+const DEFAULT_VIEW_LABEL = 'Top de clientes por sucursal / razón social (Ventas y total comprado)';
+
+/** Mismos presets que el Reporte de ventas; Rango pide fechas. */
+const PERIOD_OPTIONS: { value: CustomerSalesReportPeriod; label: string }[] = [
+  { value: 'today', label: 'Hoy' },
+  { value: 'week', label: 'Semana' },
+  { value: 'month', label: 'Mes' },
+  { value: 'year', label: 'Año' },
+  { value: 'range', label: 'Rango' },
+];
+
 @Component({
   selector: 'app-customer-sales-report',
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
-    DatatableWrapperComponent,
-    ReportPeriodSelectorComponent,
+    LucideAngularModule,
     EmptyStageComponent,
+    PageHeaderComponent,
+    StatStripComponent,
+    FilterChipsComponent,
   ],
   templateUrl: './customer-sales-report.component.html',
   styleUrl: './customer-sales-report.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerSalesReportComponent implements OnInit {
-  @ViewChild('tableTemplate') tableTemplate: TemplateRef<unknown>;
+  readonly icons = { Download, Loader2 };
+  readonly periodOptions = PERIOD_OPTIONS;
 
-  datePreset: CustomerSalesReportPeriod = 'month';
-  customDateFrom = '';
-  customDateTo = '';
-  fiscalConfigurationId = '';
-  billingBranchId = '';
+  // ---- Filtros (signals: la app es zoneless) ----
+  readonly datePreset = signal<CustomerSalesReportPeriod>('month');
+  readonly customDateFrom = signal('');
+  readonly customDateTo = signal('');
+  readonly fiscalConfigurationId = signal('');
+  readonly billingBranchId = signal('');
 
-  fiscalConfigurations: FiscalConfiguration[] = [];
-  branches: Branch[] = [];
+  readonly fiscalConfigurations = signal<FiscalConfiguration[]>([]);
+  readonly branches = signal<Branch[]>([]);
 
-  summary = signal<CustomerSalesReportSummary | null>(null);
-  filtersApplied = signal<CustomerSalesReportFiltersApplied | null>(null);
-  viewLabel = signal('Top de clientes por sucursal / razón social (Ventas y total comprado)');
-  exporting = signal(false);
+  // ---- Datos ----
+  readonly summary = signal<CustomerSalesReportSummary | null>(null);
+  readonly filtersApplied = signal<CustomerSalesReportFiltersApplied | null>(null);
+  readonly viewLabel = signal(DEFAULT_VIEW_LABEL);
+  readonly rows = signal<CustomerSalesRow[]>([]);
+  readonly loading = signal(false);
+  readonly exporting = signal(false);
 
   readonly emptyParams = {
     icon_size: 28,
@@ -62,22 +81,84 @@ export class CustomerSalesReportComponent implements OnInit {
     wrapper_icon_circle: true,
   };
 
-  table_config = signal<IDatatableConfig>({
-    rows: [],
-    columns: this.buildColumns(),
-    externalPaging: false,
-    externalSorting: false,
-    page: 1,
-    limit: 50,
-    totalResults: 0,
-    loading: false,
-    emptyState: {
-      title: 'Sin top de clientes en este periodo.',
-      subtitle: 'Prueba otro rango o todas las sucursales.',
-    },
-    columnMode: 'force',
-    reorderable: false,
+  readonly rangeIncomplete = computed(
+    () => this.datePreset() === 'range' && (!this.customDateFrom() || !this.customDateTo())
+  );
+
+  readonly subtitle = computed(() => {
+    const viewLabel = this.viewLabel();
+    const periodLabel = this.filtersApplied()?.period_label?.trim();
+    if (viewLabel && periodLabel) {
+      return `${viewLabel} · ${periodLabel}`;
+    }
+    return viewLabel || periodLabel || 'Reporte de ventas clientes';
   });
+
+  /** Cuatro cards, una pregunta cada una: cuántos clientes, cuántas órdenes, cuánto y ticket. */
+  readonly stats = computed<StatStripItem[]>(() => {
+    const s = this.summary();
+    const top = s?.top ?? null;
+    return [
+      {
+        key: 'customers',
+        label: 'Clientes',
+        count: this.formatInt(s?.customers_count ?? 0),
+        meta: top ? `Líder: ${top.name}` : 'Sin compras en el periodo',
+        hint: top
+          ? `Líder: ${top.name} · ${this.formatCurrency(top.amount)} · ${top.sales_count} órdenes`
+          : null,
+        clickable: false,
+      },
+      {
+        key: 'orders',
+        label: 'Órdenes',
+        count: this.formatInt(s?.total_sales_count ?? 0),
+        meta: 'Registradas en el periodo',
+        clickable: false,
+      },
+      {
+        key: 'amount',
+        label: 'Total comprado',
+        amount: this.formatCurrency(s?.total_amount ?? 0),
+        meta: 'Monto (MXN)',
+        clickable: false,
+      },
+      {
+        key: 'ticket',
+        label: 'Ticket promedio',
+        amount: this.formatCurrency(s?.average_ticket ?? 0),
+        meta: 'Total ÷ órdenes',
+        clickable: false,
+      },
+    ];
+  });
+
+  readonly chips = computed<FilterChip[]>(() => {
+    const chips: FilterChip[] = [];
+    const fiscalId = this.fiscalConfigurationId();
+    if (fiscalId) {
+      const fc = this.fiscalConfigurations().find((f) => f.id === fiscalId);
+      chips.push({ key: 'fiscal', label: fc?.razon_social || 'Razón social' });
+    }
+    const branchId = this.billingBranchId();
+    if (branchId) {
+      const branch = this.branches().find((b) => b.id === branchId);
+      chips.push({ key: 'branch', label: branch ? this.branchLabel(branch) : 'Sucursal' });
+    }
+    return chips;
+  });
+
+  readonly branchBars = computed<CustomerSalesReportSummaryBranch[]>(() => this.summary()?.branches ?? []);
+
+  private readonly maxBranchAmount = computed(() =>
+    Math.max(...this.branchBars().map((b) => b.amount || 0), 0)
+  );
+
+  readonly emptyTitle = 'Sin top de clientes en este periodo.';
+
+  readonly emptySubtitle = computed(() =>
+    this.billingBranchId() ? 'Prueba otro rango o todas las sucursales.' : 'Prueba otro rango.'
+  );
 
   constructor(
     private customerSalesReportService: CustomerSalesReportService,
@@ -92,71 +173,80 @@ export class CustomerSalesReportComponent implements OnInit {
     this.loadReport();
   }
 
-  get rangeIncomplete(): boolean {
-    return this.datePreset === 'range' && (!this.customDateFrom || !this.customDateTo);
-  }
+  // ---- Filtros ----
 
-  get subtitle(): string {
-    const viewLabel = this.viewLabel();
-    const periodLabel = this.filtersApplied()?.period_label?.trim();
-    if (viewLabel && periodLabel) {
-      return `${viewLabel} · ${periodLabel}`;
-    }
-    return viewLabel || periodLabel || 'Reporte de ventas clientes';
-  }
-
-  get emptyTitle(): string {
-    return 'Sin top de clientes en este periodo.';
-  }
-
-  get emptySubtitle(): string {
-    return this.billingBranchId ? 'Prueba otro rango o todas las sucursales.' : 'Prueba otro rango.';
-  }
-
-  get branchBars(): CustomerSalesReportSummaryBranch[] {
-    return this.summary()?.branches ?? [];
-  }
-
-  onPeriodChange(preset: ReportPeriod): void {
-    this.datePreset = preset;
+  setPeriod(preset: CustomerSalesReportPeriod): void {
+    this.datePreset.set(preset);
     if (preset === 'range') {
+      if (!this.rangeIncomplete()) {
+        this.loadReport();
+      }
       return;
     }
-    this.customDateFrom = '';
-    this.customDateTo = '';
+    this.customDateFrom.set('');
+    this.customDateTo.set('');
     this.loadReport();
   }
 
-  onRangeChange(range: { dateFrom: string; dateTo: string }): void {
-    this.customDateFrom = range.dateFrom;
-    this.customDateTo = range.dateTo;
-    this.datePreset = 'range';
+  onDateFromChange(value: string): void {
+    this.customDateFrom.set(value || '');
+    this.datePreset.set('range');
     this.loadReport();
   }
 
-  onFiscalConfigChange(): void {
-    this.billingBranchId = '';
-    this.loadBranches(this.fiscalConfigurationId || undefined);
+  onDateToChange(value: string): void {
+    this.customDateTo.set(value || '');
+    this.datePreset.set('range');
     this.loadReport();
+  }
+
+  onFiscalConfigChange(value: string): void {
+    this.fiscalConfigurationId.set(value || '');
+    // Cascada: cambiar razón social reinicia la sucursal.
+    this.billingBranchId.set('');
+    this.loadBranches(value || undefined);
+    this.loadReport();
+  }
+
+  onBranchChange(value: string): void {
+    this.billingBranchId.set(value || '');
+    this.loadReport();
+  }
+
+  clearFilter(key: string): void {
+    if (key === 'fiscal') {
+      this.onFiscalConfigChange('');
+    } else if (key === 'branch') {
+      this.onBranchChange('');
+    }
+  }
+
+  clearAll(): void {
+    if (this.fiscalConfigurationId()) {
+      this.onFiscalConfigChange('');
+    } else {
+      this.onBranchChange('');
+    }
   }
 
   onTryAnotherRange(): void {
     const to = this.startOfDay(new Date());
     const from = new Date(to);
     from.setDate(from.getDate() - 30);
-    this.datePreset = 'range';
-    this.customDateFrom = this.toInputDate(from);
-    this.customDateTo = this.toInputDate(to);
+    this.datePreset.set('range');
+    this.customDateFrom.set(this.toInputDate(from));
+    this.customDateTo.set(this.toInputDate(to));
     this.loadReport();
   }
 
   clearBranchFilter(): void {
-    this.billingBranchId = '';
-    this.loadReport();
+    this.onBranchChange('');
   }
 
+  // ---- Acciones ----
+
   downloadExcel(): void {
-    if (this.rangeIncomplete || this.exporting()) {
+    if (this.rangeIncomplete() || this.exporting()) {
       return;
     }
 
@@ -174,47 +264,37 @@ export class CustomerSalesReportComponent implements OnInit {
   }
 
   loadReport(): void {
-    if (this.rangeIncomplete) {
+    if (this.rangeIncomplete()) {
       return;
     }
 
-    this.table_config.update((c) => ({ ...c, loading: true }));
+    this.loading.set(true);
 
     this.customerSalesReportService.getTopCustomers(this.currentQuery()).subscribe({
       next: (res) => {
         this.summary.set(res.summary);
         this.filtersApplied.set(res.filters_applied ?? null);
-        this.viewLabel.set(
-          res.view_label?.trim() ||
-            'Top de clientes por sucursal / razón social (Ventas y total comprado)'
-        );
-        const rows = (res.rows ?? []).map((r) => this.mapRow(r));
-        this.table_config.update((c) => ({
-          ...c,
-          rows,
-          totalResults: res.summary?.customers_count ?? rows.length,
-          loading: false,
-        }));
+        this.viewLabel.set(res.view_label?.trim() || DEFAULT_VIEW_LABEL);
+        this.rows.set((res.rows ?? []).map((r) => this.mapRow(r)));
+        this.loading.set(false);
       },
       error: () => {
         this.summary.set(null);
         this.filtersApplied.set(null);
-        this.table_config.update((c) => ({
-          ...c,
-          rows: [],
-          totalResults: 0,
-          loading: false,
-        }));
+        this.rows.set([]);
+        this.loading.set(false);
       },
     });
   }
+
+  // ---- Helpers de plantilla ----
 
   branchLabel(b: Branch): string {
     return b.display_name?.trim() || `${b.city} (${b.code})`;
   }
 
   branchBarWidth(branch: CustomerSalesReportSummaryBranch): number {
-    const max = Math.max(...this.branchBars.map((b) => b.amount || 0), 0);
+    const max = this.maxBranchAmount();
     if (max <= 0) {
       return 0;
     }
@@ -233,13 +313,20 @@ export class CustomerSalesReportComponent implements OnInit {
     }).format(Number(value));
   }
 
+  formatInt(value: number | null | undefined): string {
+    return new Intl.NumberFormat('es-MX').format(Number(value) || 0);
+  }
+
+  // ---- Privados ----
+
   private currentQuery(): CustomerSalesReportQueryParams {
+    const isRange = this.datePreset() === 'range';
     return {
-      period: this.datePreset,
-      fiscal_configuration_id: this.fiscalConfigurationId || undefined,
-      billing_branch_id: this.billingBranchId || undefined,
-      date_from: this.datePreset === 'range' ? this.customDateFrom : undefined,
-      date_to: this.datePreset === 'range' ? this.customDateTo : undefined,
+      period: this.datePreset(),
+      fiscal_configuration_id: this.fiscalConfigurationId() || undefined,
+      billing_branch_id: this.billingBranchId() || undefined,
+      date_from: isRange ? this.customDateFrom() : undefined,
+      date_to: isRange ? this.customDateTo() : undefined,
     };
   }
 
@@ -258,12 +345,8 @@ export class CustomerSalesReportComponent implements OnInit {
 
   private loadFiscalConfigurations(): void {
     this.fiscalConfigService.listFiscalConfigurations({ status: 'active', limit: 100 }).subscribe({
-      next: (res) => {
-        this.fiscalConfigurations = res.data ?? [];
-      },
-      error: () => {
-        this.fiscalConfigurations = [];
-      },
+      next: (res) => this.fiscalConfigurations.set(res.data ?? []),
+      error: () => this.fiscalConfigurations.set([]),
     });
   }
 
@@ -273,24 +356,9 @@ export class CustomerSalesReportComponent implements OnInit {
       : this.branchService.getAllBranches();
 
     request$.subscribe({
-      next: (branches) => {
-        this.branches = branches ?? [];
-      },
-      error: () => {
-        this.branches = [];
-      },
+      next: (branches) => this.branches.set(branches ?? []),
+      error: () => this.branches.set([]),
     });
-  }
-
-  private buildColumns() {
-    return [
-      { name: '#', prop: 'rank', sortable: false, canAutoResize: false, width: 60 },
-      { name: 'Cliente', prop: 'customerName', sortable: false, canAutoResize: true, width: 220 },
-      { name: 'RFC', prop: 'customerRfc', sortable: false, canAutoResize: false, width: 130 },
-      { name: 'Ventas', prop: 'salesCount', sortable: false, canAutoResize: false, width: 90 },
-      { name: 'Total comprado', prop: 'totalPurchased', sortable: false, canAutoResize: false, width: 150 },
-      { name: 'Ticket', prop: 'averageTicket', sortable: false, canAutoResize: false, width: 130 },
-    ];
   }
 
   private mapRow(r: CustomerSalesReportApiRow): CustomerSalesRow {

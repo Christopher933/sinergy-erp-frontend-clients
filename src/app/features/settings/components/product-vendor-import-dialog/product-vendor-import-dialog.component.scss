@@ -1,337 +1,559 @@
-@use '../../../../../base/brand-buttons' as brand;
+// Importar costos y precios — estándar de modales (chico: min(520px, 96vw); celular: pantalla completa).
 
-.import-dialog {
-  display: flex;
-  flex-direction: column;
-  min-width: min(100%, 28rem);
-  max-height: 90vh;
+$ink: #0f172a;
+$muted: #64748b;
+$label: #475569;
+$faint: #94a3b8;
+$divider: #f1f5f9;
+$border: #e2e8f0;
+$accent: #2563eb;
+$focus: #6366f1;
+$danger: #dc2626;
+$phone: 639.98px;
+
+::ng-deep .cdk-overlay-pane.mat-mdc-dialog-panel.pvi-pane,
+::ng-deep .cdk-overlay-pane.pvi-pane {
+  width: min(520px, 96vw) !important;
+  max-width: 96vw !important;
+  max-height: 92dvh !important;
+
+  .mat-mdc-dialog-container {
+    max-width: none !important;
+    --mdc-dialog-container-shape: 14px;
+    --mat-dialog-container-shape: 14px;
+  }
+
+  .mat-mdc-dialog-surface {
+    border-radius: 14px !important;
+    background: #fff;
+    box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.35) !important;
+    overflow: hidden !important;
+  }
+
+  @media (max-width: $phone) {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+
+    .mat-mdc-dialog-surface {
+      border-radius: 0 !important;
+    }
+  }
 }
 
-.import-dialog__header {
+:host {
+  display: block;
+}
+
+.pvi {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+  background: #fff;
+  color: $ink;
+
+  @media (max-width: $phone) {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+}
+
+// ---------- Header ----------
+.pvi-head {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 1rem 1.125rem 0.75rem;
-  border-bottom: 1px solid #e8ecf0;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 12px 8px 20px;
+  border-bottom: 1px solid $divider;
+  box-sizing: border-box;
 }
 
-.import-dialog__title {
+.pvi-head__titles {
+  min-width: 0;
+}
+
+.pvi-head__title {
   margin: 0;
   font-size: 1rem;
   font-weight: 700;
-  color: #0f172a;
+  line-height: 1.3;
+  color: $ink;
 }
 
-.import-dialog__close {
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #fff;
-  color: #64748b;
+.pvi-head__sub {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: $muted;
+}
+
+.pvi-close {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-
-  &:hover:not(:disabled) {
-    background: #f8fafc;
-    color: #334155;
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-}
-
-.import-dialog__body {
-  padding: 1rem 1.125rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  overflow: auto;
-}
-
-.import-dialog__disclaimer {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: #64748b;
-  line-height: 1.45;
-}
-
-.import-dialog__label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #475569;
-  letter-spacing: 0.01em;
-}
-
-.import-dialog__type {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.35rem;
-  padding: 0.25rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: #f8fafc;
-}
-
-.import-dialog__type-btn {
-  appearance: none;
-  margin: 0;
-  height: 2.125rem;
-  border: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #64748b;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  font-family: inherit;
+  color: $muted;
+  font-size: 1.1rem;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 
-  &:hover:not(:disabled):not(.import-dialog__type-btn--active) {
-    background: #fff;
-    color: #334155;
+  i {
+    display: flex;
+  }
+
+  &:hover:not(:disabled) {
+    background: $divider;
+    color: $ink;
   }
 
   &:disabled {
-    opacity: 0.6;
+    opacity: 0.5;
     cursor: not-allowed;
   }
+}
 
-  &--active {
-    background: #fff;
-    color: #312e81;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+// ---------- Pasos ----------
+.pvi-steps {
+  flex-shrink: 0;
+  display: flex;
+  gap: 18px;
+  margin: 0;
+  padding: 0 20px;
+  border-bottom: 1px solid $divider;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
-.import-dialog__picker {
-  position: relative;
+.pvi-steps__item {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: $faint;
+  font-size: 0.8rem;
+  white-space: nowrap;
+
+  &.is-on {
+    color: $accent;
+    font-weight: 650;
+    border-bottom-color: $accent;
+  }
+
+  &.is-done {
+    color: $label;
+  }
 }
 
-.import-dialog__input {
-  width: 100%;
-  height: 2.25rem;
-  border: 1px solid #dbe4f0;
+.pvi-steps__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: $divider;
+  font-size: 0.66rem;
+  font-weight: 700;
+
+  .is-on & {
+    background: $accent;
+    color: #fff;
+  }
+
+  .is-done & {
+    background: #dcfce7;
+    color: #047857;
+  }
+}
+
+// ---------- Cuerpo ----------
+.pvi-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pvi-note {
+  margin: 0;
+  padding: 8px 10px;
   border-radius: 8px;
-  padding: 0 0.75rem;
-  font-size: 0.875rem;
-  color: #0f172a;
-  background: #fff;
-  font-family: inherit;
+  background: #f8fafc;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: $label;
+}
+
+.pvi-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  & + & {
+    padding-top: 16px;
+    border-top: 1px solid $divider;
+  }
+}
+
+.pvi-section__title {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: $faint;
+}
+
+.pvi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+
+  @media (max-width: $phone) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pvi-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.pvi-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: $label;
+}
+
+// `:not(#pm-none)` sube la especificidad sobre la regla global de select/input de styles.scss.
+.pvi-input:not(#pm-none) {
+  width: 100% !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 10px !important;
+  border: 1px solid $border !important;
+  border-radius: 8px !important;
+  background-color: #fff !important;
+  color: $ink;
+  font-size: 0.8125rem !important;
+  box-shadow: none !important;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &::placeholder {
+    color: $faint;
+  }
 
   &:focus {
-    outline: none;
-    border-color: #818cf8;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    border-color: $focus !important;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15) !important;
   }
 
-  &:disabled {
-    background: #f8fafc;
-    color: #64748b;
+  &:disabled,
+  &[readonly] {
+    background-color: #f8fafc !important;
+    color: $muted;
+  }
+
+  @media (max-width: $phone) {
+    font-size: 16px !important;
   }
 }
 
-.import-dialog__select {
+select.pvi-input:not(#pm-none) {
+  padding-right: 28px !important;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e") !important;
+  background-position: right 8px center !important;
+  background-repeat: no-repeat !important;
+  background-size: 16px 16px !important;
   cursor: pointer;
 }
 
-.import-dialog__preview {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: #334155;
-  line-height: 1.4;
-
-  &--muted {
-    color: #64748b;
-  }
+.pvi-template {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
-.import-dialog__error {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: #dc2626;
+.pvi-template__copy {
+  flex: 1 1 200px;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: $muted;
 }
 
-.import-dialog__dropzone {
-  border: 1px dashed #cbd5e1;
-  border-radius: 10px;
-  background: #f8fafc;
-  padding: 1rem 0.875rem;
+.pvi-drop {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
+  justify-content: center;
+  gap: 4px;
+  min-height: 112px;
+  padding: 14px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
   text-align: center;
   cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
 
-  &--active {
-    border-color: #6366f1;
-    background: #eef2ff;
+  &:hover,
+  &.is-active {
+    border-color: $accent;
+    background: #f5f9ff;
   }
 
-  &--has-file {
-    background: #fff;
+  &.has-file {
     border-style: solid;
-    border-color: #c7d2fe;
+    border-color: #bbf7d0;
+    background: #f0fdf4;
   }
 
-  &--disabled {
-    opacity: 0.65;
+  &.is-disabled {
+    opacity: 0.6;
     pointer-events: none;
   }
 }
 
-.import-dialog__file-input {
+.pvi-drop__icon {
+  display: flex;
+  font-size: 1.25rem;
+  color: $faint;
+
+  .has-file & {
+    color: #047857;
+  }
+}
+
+.pvi-drop__title,
+.pvi-drop__name {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: $label;
+}
+
+.pvi-drop__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: $ink;
+}
+
+.pvi-file-input {
   display: none;
 }
 
-.import-dialog__dropzone-title,
-.import-dialog__file-name {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: #334155;
-  word-break: break-all;
-}
-
-.import-dialog__link {
-  border: none;
+.pvi-link {
+  padding: 0;
+  border: 0;
   background: none;
-  color: #4338ca;
-  font-size: 0.8125rem;
+  color: $accent;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
-  padding: 0;
-  font-family: inherit;
 
   &:hover:not(:disabled) {
     text-decoration: underline;
   }
 
   &:disabled {
-    color: #94a3b8;
+    opacity: 0.55;
     cursor: not-allowed;
   }
 }
 
-.import-dialog__result {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.import-dialog__result-summary {
+.pvi-preview {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  color: #0f172a;
+  color: $ink;
+
+  &--muted {
+    font-weight: 400;
+    color: $muted;
+  }
 }
 
-.import-dialog__errors {
-  max-height: 10rem;
-  overflow: auto;
-  border: 1px solid #fecaca;
+.pvi-error {
+  margin: 0;
+  padding: 8px 10px;
   border-radius: 8px;
   background: #fef2f2;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: $danger;
+}
+
+.pvi-result {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #047857;
+
+  &.has-errors {
+    color: #b45309;
+  }
+}
+
+.pvi-errors {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
 
   table {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.75rem;
-  }
-
-  th,
-  td {
-    text-align: left;
-    padding: 0.4rem 0.55rem;
-    border-bottom: 1px solid #fecaca;
-    color: #7f1d1d;
-    vertical-align: top;
+    color: #334155;
   }
 
   th {
-    font-weight: 700;
-    background: #fee2e2;
     position: sticky;
     top: 0;
+    padding: 6px 10px;
+    border-bottom: 1px solid #e5e7eb;
+    background: #fff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: left;
+    color: $faint;
   }
 
-  tr:last-child td {
-    border-bottom: none;
+  td {
+    padding: 6px 10px;
+    border-bottom: 1px solid $divider;
+    vertical-align: top;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
   }
 }
 
-.import-dialog__footer {
+.pvi-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+// ---------- Footer ----------
+.pvi-foot {
+  flex-shrink: 0;
   display: flex;
   justify-content: flex-end;
-  gap: 0.5rem;
-  padding: 0.75rem 1.125rem 1rem;
-  border-top: 1px solid #e8ecf0;
+  gap: 8px;
+  padding: 10px 20px;
+  border-top: 1px solid $divider;
+
+  @media (max-width: $phone) {
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+
+    .pvi-btn {
+      flex: 1 1 0;
+      justify-content: center;
+    }
+  }
 }
 
-.import-dialog__btn {
-  border: none;
-  border-radius: 8px;
-  height: 32px;
-  box-sizing: border-box;
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0 0.75rem;
-  cursor: pointer;
+.pvi-btn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  font-family: inherit;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  i {
+    display: flex;
+    font-size: 0.8em;
+  }
 
   &:disabled {
-    opacity: 0.65;
+    opacity: 0.55;
     cursor: not-allowed;
   }
 
-  &--cancel {
-    background: #f1f5f9;
-    color: #475569;
-
-    &:hover:not(:disabled) {
-      background: #e2e8f0;
-    }
+  &--sm {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 0.75rem;
   }
 
-  &--secondary {
+  &--ghost {
+    border-color: $border;
     background: #fff;
-    color: #4338ca;
-    border: 1px solid #c7d2fe;
+    color: #334155;
 
     &:hover:not(:disabled) {
-      background: #eef2ff;
+      background: #f8fafc;
     }
   }
 
   &--primary {
-    @include brand.brand-btn-primary;
-    height: 32px;
-    box-sizing: border-box;
-    border-radius: 8px;
-    padding: 0 0.75rem;
-    font-size: 0.75rem;
+    border-color: $accent;
+    background: $accent;
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      border-color: #1d4ed8;
+      background: #1d4ed8;
+    }
   }
 }
 
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
+.pvi-spin {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: pvi-spin 0.7s linear infinite;
+
+  &--dark {
+    border-color: rgba(37, 99, 235, 0.25);
+    border-top-color: $accent;
   }
+}
+
+@keyframes pvi-spin {
   to {
     transform: rotate(360deg);
   }
-}
-
-.animate-spin {
-  animation: spin 1s linear infinite;
 }

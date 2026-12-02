@@ -1,182 +1,203 @@
-<div class="dialog">
-  <div class="dialog__header">
-    <h2>Gestionar Categorías</h2>
-    <button (click)="close()" class="close">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<div class="cd">
+  <header class="cd__head">
+    <div class="cd__titles">
+      <h2 class="cd__title">Categorías</h2>
+      <p class="cd__subtitle">Abre una categoría para ver y editar sus subcategorías</p>
+    </div>
+    <button type="button" class="cd__close" (click)="close()" title="Cerrar" aria-label="Cerrar">
+      <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
       </svg>
     </button>
-  </div>
+  </header>
 
-  <div class="tabs">
-    <button 
-      class="tab"
-      [class.active]="activeTab() === 'categories'"
-      (click)="activeTab.set('categories')">
-      Categorías
-    </button>
-    <button 
-      class="tab"
-      [class.active]="activeTab() === 'subcategories'"
-      (click)="activeTab.set('subcategories')"
-      [disabled]="!selectedCategoryId()">
-      Subcategorías
-    </button>
-  </div>
-
-  <div class="dialog__body">
-    <!-- Categories Tab -->
-    <div class="tab-content" [class.active]="activeTab() === 'categories'">
-      <!-- Create Button -->
-      <div *ngIf="!isCreating()" class="header-actions">
-        <button (click)="startCreating()" class="create-btn">
-          + Crear Nueva
-        </button>
-      </div>
-
-      <!-- Create Form -->
-      <form *ngIf="isCreating()" [formGroup]="form" class="create-form">
-        <div>
-          <label class="form-label">Nombre</label>
-          <input type="text" formControlName="name" class="form-input" placeholder="Nombre de la categoría" />
-        </div>
-        <div>
-          <label class="form-label">Descripción</label>
-          <textarea formControlName="description" class="form-input" rows="2" placeholder="Descripción opcional"></textarea>
-        </div>
-        <div class="form-actions">
-          <button (click)="cancelCreating()" type="button" class="btn btn--secondary">
-            Cancelar
-          </button>
-          <button (click)="saveCategory()" [disabled]="form.invalid || saving()" class="btn btn--primary">
-            {{ saving() ? 'Guardando...' : 'Guardar' }}
-          </button>
-        </div>
-      </form>
-
-      <!-- Categories List -->
-      <div *ngIf="!isCreating()" class="items-list">
-        <div *ngIf="categories().length === 0" class="empty-state">
-          <p>No hay categorías</p>
-        </div>
-
-        <div *ngFor="let cat of categories()" class="item-card">
-          <div *ngIf="editingCategoryId() !== cat.id" class="item-view">
-            <div class="item-info" (click)="selectCategory(cat.id)">
-              <p class="item-name">{{ cat.name }}</p>
-              <p class="item-description">{{ cat.description }}</p>
-            </div>
-            <div class="item-actions">
-              <button (click)="startEditingCategory(cat)" class="icon-btn" title="Editar">
-                <i class="fi fi-rr-pencil"></i>
-              </button>
-              <button (click)="deleteCategory(cat)" [disabled]="saving()" class="icon-btn icon-btn--danger" title="Eliminar">
-                <i class="fi fi-rr-trash"></i>
-              </button>
-            </div>
-          </div>
-
-          <!-- Edit Mode -->
-          <div *ngIf="editingCategoryId() === cat.id" class="item-edit">
-            <div>
-              <label class="form-label">Nombre</label>
-              <input type="text" [(ngModel)]="editingCategoryForm[cat.id].name" class="form-input form-input--sm" />
-            </div>
-            <div>
-              <label class="form-label">Descripción</label>
-              <textarea [(ngModel)]="editingCategoryForm[cat.id].description" class="form-input form-input--sm" rows="2"></textarea>
-            </div>
-            <div class="form-actions">
-              <button (click)="cancelEditingCategory()" type="button" class="btn btn--sm btn--secondary">
-                Cancelar
-              </button>
-              <button (click)="saveEditCategory(cat)" [disabled]="saving()" class="btn btn--sm btn--primary">
-                {{ saving() ? 'Guardando...' : 'Guardar' }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Subcategories Tab -->
-    <div class="tab-content" [class.active]="activeTab() === 'subcategories'">
-      <!-- Create Button -->
-      <div *ngIf="!isCreatingSubcategory()" class="header-actions">
-        <button (click)="startCreatingSubcategory()" class="create-btn">
-          + Crear Nueva
-        </button>
-      </div>
-
-      <!-- Create Form -->
-      <form *ngIf="isCreatingSubcategory()" [formGroup]="form" class="create-form">
-        <div>
-          <label class="form-label">Nombre</label>
-          <input type="text" formControlName="name" class="form-input" placeholder="Nombre de la subcategoría" />
-        </div>
-        <div>
-          <label class="form-label">Descripción</label>
-          <textarea formControlName="description" class="form-input" rows="2" placeholder="Descripción opcional"></textarea>
-        </div>
-        <div class="form-actions">
-          <button (click)="cancelCreatingSubcategory()" type="button" class="btn btn--secondary">
-            Cancelar
-          </button>
-          <button (click)="saveSubcategory()" [disabled]="form.invalid || saving()" class="btn btn--primary">
-            {{ saving() ? 'Guardando...' : 'Guardar' }}
-          </button>
-        </div>
-      </form>
-
-      <!-- Subcategories List -->
-      <div *ngIf="!isCreatingSubcategory()" class="items-list">
-        <div *ngIf="subcategories().length === 0" class="empty-state">
-          <p>No hay subcategorías</p>
-        </div>
-
-        <div *ngFor="let subcat of subcategories()" class="item-card">
-          <div *ngIf="editingSubcategoryId() !== subcat.id" class="item-view">
-            <div class="item-info">
-              <p class="item-name">{{ subcat.name }}</p>
-              <p class="item-description">{{ subcat.description }}</p>
-            </div>
-            <div class="item-actions">
-              <button (click)="startEditingSubcategory(subcat)" class="icon-btn" title="Editar">
-                <i class="fi fi-rr-pencil"></i>
-              </button>
-              <button (click)="deleteSubcategory(subcat)" [disabled]="saving()" class="icon-btn icon-btn--danger" title="Eliminar">
-                <i class="fi fi-rr-trash"></i>
-              </button>
-            </div>
-          </div>
-
-          <!-- Edit Mode -->
-          <div *ngIf="editingSubcategoryId() === subcat.id" class="item-edit">
-            <div>
-              <label class="form-label">Nombre</label>
-              <input type="text" [(ngModel)]="editingSubcategoryForm[subcat.id].name" class="form-input form-input--sm" />
-            </div>
-            <div>
-              <label class="form-label">Descripción</label>
-              <textarea [(ngModel)]="editingSubcategoryForm[subcat.id].description" class="form-input form-input--sm" rows="2"></textarea>
-            </div>
-            <div class="form-actions">
-              <button (click)="cancelEditingSubcategory()" type="button" class="btn btn--sm btn--secondary">
-                Cancelar
-              </button>
-              <button (click)="saveEditSubcategory(subcat)" [disabled]="saving()" class="btn btn--sm btn--primary">
-                {{ saving() ? 'Guardando...' : 'Guardar' }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="dialog__footer">
-    <button (click)="close()" class="btn btn--secondary">
-      Cerrar
+  <div class="cd__toolbar">
+    <label class="cd-search">
+      <i class="fi fi-rr-search" aria-hidden="true"></i>
+      <input
+        type="search"
+        class="form-input cd-input"
+        placeholder="Buscar categoría o subcategoría"
+        aria-label="Buscar categoría o subcategoría"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)" />
+    </label>
+    <button type="button" class="cd-btn cd-btn--primary" (click)="startCreating()" [disabled]="isCreatingCategory()">
+      <i class="fi fi-rr-plus" aria-hidden="true"></i> Nueva categoría
     </button>
   </div>
+
+  <div class="cd__body">
+    @if (isCreatingCategory()) {
+      <div class="cd-form cd-form--standalone">
+        <p class="cd-section-title">Nueva categoría</p>
+        <ng-container [ngTemplateOutlet]="formFields" [ngTemplateOutletContext]="{ prefix: 'cat-new' }"></ng-container>
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="cd-empty">Cargando categorías…</div>
+    } @else if (categories().length === 0) {
+      <div class="cd-empty">
+        <strong>No hay categorías</strong>
+        Crea la primera con «Nueva categoría».
+      </div>
+    } @else if (nodes().length === 0) {
+      <div class="cd-empty">Sin resultados para «{{ search() }}».</div>
+    } @else {
+      <div class="cd-list">
+        @for (node of nodes(); track node.category.id) {
+          @let cat = node.category;
+
+          <!-- Categoría -->
+          @if (isEditing('category', cat.id)) {
+            <div class="cd-form">
+              <p class="cd-section-title">Editar categoría</p>
+              <ng-container [ngTemplateOutlet]="formFields" [ngTemplateOutletContext]="{ prefix: 'cat-edit' }"></ng-container>
+            </div>
+          } @else if (isConfirming('category', cat.id)) {
+            <div class="cd-row cd-row--danger">
+              <p class="cd-confirm">¿Eliminar la categoría «{{ cat.name }}»?</p>
+              <div class="cd-row__actions">
+                <button type="button" class="cd-btn cd-btn--sm" (click)="confirming.set(null)" [disabled]="saving()">Cancelar</button>
+                <button type="button" class="cd-btn cd-btn--sm cd-btn--danger" (click)="deleteCategory(cat)" [disabled]="saving()">
+                  {{ saving() ? 'Eliminando…' : 'Eliminar' }}
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="cd-row">
+              <button
+                type="button"
+                class="cd-row__expander"
+                [class.is-open]="node.open"
+                (click)="toggleCategory(cat)"
+                [attr.aria-expanded]="node.open"
+                [title]="node.open ? 'Ocultar subcategorías' : 'Ver subcategorías'">
+                <i class="fi fi-rr-angle-small-right" aria-hidden="true"></i>
+              </button>
+              <div class="cd-row__main cd-row__main--clickable" (click)="toggleCategory(cat)">
+                <p class="cd-row__name"><span>{{ cat.name }}</span></p>
+                @if (categoryMeta(node)) {
+                  <p class="cd-row__meta">{{ categoryMeta(node) }}</p>
+                }
+              </div>
+              <span class="lp-status cd-row__status" [attr.data-tone]="isActive(cat) ? null : 'neutral'" [title]="isActive(cat) ? 'Activa' : 'Inactiva'">
+                {{ isActive(cat) ? 'Activa' : 'Inactiva' }}
+              </span>
+              <div class="cd-row__actions">
+                <button type="button" class="cd-icon-btn" (click)="startCreatingSubcategory(cat)" title="Agregar subcategoría" aria-label="Agregar subcategoría">
+                  <i class="fi fi-rr-plus-small"></i>
+                </button>
+                <button type="button" class="cd-icon-btn" (click)="startEditingCategory(cat)" title="Editar" aria-label="Editar">
+                  <i class="fi fi-rr-pencil"></i>
+                </button>
+                <button type="button" class="cd-icon-btn cd-icon-btn--danger" (click)="askDelete('category', cat)" [disabled]="saving()" title="Eliminar" aria-label="Eliminar">
+                  <i class="fi fi-rr-trash"></i>
+                </button>
+              </div>
+            </div>
+          }
+
+          <!-- Subcategorías -->
+          @if (node.open) {
+            @if (!node.loaded && loadingSubs().has(cat.id)) {
+              <p class="cd-child-note">Cargando subcategorías…</p>
+            } @else if (node.loaded && node.children.length === 0 && !isCreatingSubFor(cat.id)) {
+              <p class="cd-child-note">Sin subcategorías</p>
+            }
+
+            @for (sub of node.children; track sub.id) {
+              @if (isEditing('subcategory', sub.id)) {
+                <div class="cd-form cd-form--child">
+                  <p class="cd-section-title">Editar subcategoría</p>
+                  <ng-container [ngTemplateOutlet]="formFields" [ngTemplateOutletContext]="{ prefix: 'sub-edit' }"></ng-container>
+                </div>
+              } @else if (isConfirming('subcategory', sub.id)) {
+                <div class="cd-row cd-row--child cd-row--danger">
+                  <p class="cd-confirm">¿Eliminar la subcategoría «{{ sub.name }}»?</p>
+                  <div class="cd-row__actions">
+                    <button type="button" class="cd-btn cd-btn--sm" (click)="confirming.set(null)" [disabled]="saving()">Cancelar</button>
+                    <button type="button" class="cd-btn cd-btn--sm cd-btn--danger" (click)="deleteSubcategory(sub, cat.id)" [disabled]="saving()">
+                      {{ saving() ? 'Eliminando…' : 'Eliminar' }}
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <div class="cd-row cd-row--child">
+                  <div class="cd-row__main">
+                    <p class="cd-row__name"><span>{{ sub.name }}</span></p>
+                    @if (sub.description) {
+                      <p class="cd-row__meta">{{ sub.description }}</p>
+                    }
+                  </div>
+                  <span class="lp-status cd-row__status" [attr.data-tone]="isActive(sub) ? null : 'neutral'" [title]="isActive(sub) ? 'Activa' : 'Inactiva'">
+                    {{ isActive(sub) ? 'Activa' : 'Inactiva' }}
+                  </span>
+                  <div class="cd-row__actions">
+                    <button type="button" class="cd-icon-btn" (click)="startEditingSubcategory(sub, cat.id)" title="Editar" aria-label="Editar">
+                      <i class="fi fi-rr-pencil"></i>
+                    </button>
+                    <button type="button" class="cd-icon-btn cd-icon-btn--danger" (click)="askDelete('subcategory', sub)" [disabled]="saving()" title="Eliminar" aria-label="Eliminar">
+                      <i class="fi fi-rr-trash"></i>
+                    </button>
+                  </div>
+                </div>
+              }
+            }
+
+            @if (isCreatingSubFor(cat.id)) {
+              <div class="cd-form cd-form--child">
+                <p class="cd-section-title">Nueva subcategoría en {{ cat.name }}</p>
+                <ng-container [ngTemplateOutlet]="formFields" [ngTemplateOutletContext]="{ prefix: 'sub-new' }"></ng-container>
+              </div>
+            } @else if (node.loaded) {
+              <button type="button" class="cd-add-child" (click)="startCreatingSubcategory(cat)">
+                <i class="fi fi-rr-plus" aria-hidden="true"></i> Agregar subcategoría
+              </button>
+            }
+          }
+        }
+      </div>
+    }
+  </div>
+
+  <footer class="cd__foot">
+    @if (editor()) {
+      <button type="button" class="cd-btn" (click)="cancelEditor()">Cancelar</button>
+      <button type="button" class="cd-btn cd-btn--primary" (click)="submit()" [disabled]="!canSave()">
+        {{ saving() ? 'Guardando…' : submitLabel() }}
+      </button>
+    } @else {
+      <span class="cd__foot-note">{{ categories().length }} {{ categories().length === 1 ? 'categoría' : 'categorías' }}</span>
+      <button type="button" class="cd-btn" (click)="close()">Cerrar</button>
+    }
+  </footer>
 </div>
+
+<ng-template #formFields let-prefix="prefix">
+  <div class="cd-form__grid">
+    <div class="cd-field">
+      <label class="cd-label" [attr.for]="prefix + '-name'">Nombre <em>*</em></label>
+      <input
+        [id]="prefix + '-name'"
+        type="text"
+        class="form-input cd-input"
+        placeholder="Nombre"
+        [value]="draft().name"
+        (input)="updateDraft('name', $any($event.target).value)"
+        (keydown.enter)="submit()" />
+    </div>
+    <div class="cd-field">
+      <label class="cd-label" [attr.for]="prefix + '-description'">Descripción</label>
+      <input
+        [id]="prefix + '-description'"
+        type="text"
+        class="form-input cd-input"
+        placeholder="Opcional"
+        [value]="draft().description"
+        (input)="updateDraft('description', $any($event.target).value)"
+        (keydown.enter)="submit()" />
+    </div>
+  </div>
+</ng-template>

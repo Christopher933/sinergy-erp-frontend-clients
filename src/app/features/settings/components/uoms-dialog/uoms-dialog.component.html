@@ -1,99 +1,129 @@
-<div class="dialog">
-  <div class="dialog__header">
-    <h2>Catálogo de unidades de medida</h2>
-    <button (click)="close()" class="close">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<div class="cd">
+  <header class="cd__head">
+    <div class="cd__titles">
+      <h2 class="cd__title">Unidades de medida</h2>
+      <p class="cd__subtitle">Catálogo que usan los productos</p>
+    </div>
+    <button type="button" class="cd__close" (click)="close()" title="Cerrar" aria-label="Cerrar">
+      <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
       </svg>
     </button>
-  </div>
+  </header>
 
-  <div class="dialog__body">
-    <!-- Create Button -->
-    <div *ngIf="!isCreating()" class="header-actions">
-      <button (click)="startCreating()" type="button" class="create-btn">
-        + Nueva unidad
-      </button>
-    </div>
-
-    <!-- Create Form -->
-    <form *ngIf="isCreating()" [formGroup]="form" class="create-form">
-      <div>
-        <label class="form-label">Nombre</label>
-        <input type="text" formControlName="name" class="form-input" placeholder="ej: Pieza, Caja, Pallet" />
-      </div>
-      <div>
-        <label class="form-label">Descripción</label>
-        <textarea formControlName="description" class="form-input" rows="2" placeholder="Descripción opcional"></textarea>
-      </div>
-      <div class="form-actions">
-        <button (click)="cancelCreating()" type="button" class="btn btn--secondary">
-          Cancelar
-        </button>
-        <button (click)="saveUOM()" type="button" [disabled]="form.invalid || saving()" class="btn btn--primary">
-          {{ saving() ? 'Guardando...' : 'Guardar' }}
-        </button>
-      </div>
-    </form>
-
-    <!-- UOMs List -->
-    <div *ngIf="!isCreating()" class="uoms-list">
-      <div *ngIf="uoms().length === 0" class="empty-state">
-        <p>No hay unidades de medida en el catálogo</p>
-      </div>
-
-      <div *ngFor="let uom of uoms()" class="uom-card">
-        <!-- View Mode -->
-        <div *ngIf="editingUomId() !== uom.id" class="uom-view">
-          <div class="uom-info">
-            <p class="uom-name">{{ uom.name }}</p>
-            <p class="uom-description">{{ uom.description }}</p>
-            <p class="uom-date">{{ uom.created_at | date: 'MMMM d' }}</p>
-          </div>
-          <div class="uom-actions">
-            <button (click)="startEditing(uom)" type="button" class="icon-btn" title="Editar">
-              <i class="fi fi-rr-pencil"></i>
-            </button>
-            <button (click)="deleteUOM(uom)" [disabled]="saving()" class="icon-btn icon-btn--danger" title="Eliminar">
-              <i class="fi fi-rr-trash"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- Edit Mode -->
-        <div *ngIf="editingUomId() === uom.id" class="uom-edit">
-          <div>
-            <label class="form-label">Nombre</label>
-            <input
-              type="text"
-              class="form-input form-input--sm"
-              [ngModel]="editingDraft().name"
-              (ngModelChange)="updateDraft('name', $event)" />
-          </div>
-          <div>
-            <label class="form-label">Descripción</label>
-            <textarea
-              class="form-input form-input--sm"
-              rows="2"
-              [ngModel]="editingDraft().description"
-              (ngModelChange)="updateDraft('description', $event)"></textarea>
-          </div>
-          <div class="form-actions">
-            <button (click)="cancelEditing()" type="button" class="btn btn--sm btn--secondary">
-              Cancelar
-            </button>
-            <button (click)="saveEdit(uom)" type="button" [disabled]="saving() || !editingDraft().name.trim()" class="btn btn--sm btn--primary">
-              {{ saving() ? 'Guardando...' : 'Guardar' }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="dialog__footer">
-    <button (click)="close()" type="button" class="btn btn--secondary">
-      Cerrar
+  <div class="cd__toolbar">
+    <label class="cd-search">
+      <i class="fi fi-rr-search" aria-hidden="true"></i>
+      <input
+        type="search"
+        class="form-input cd-input"
+        placeholder="Buscar unidad"
+        aria-label="Buscar unidad"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)" />
+    </label>
+    <button type="button" class="cd-btn cd-btn--primary" (click)="startCreating()" [disabled]="isCreating()">
+      <i class="fi fi-rr-plus" aria-hidden="true"></i> Nueva unidad
     </button>
   </div>
+
+  <div class="cd__body">
+    @if (isCreating()) {
+      <div class="cd-form cd-form--standalone">
+        <p class="cd-section-title">Nueva unidad</p>
+        <ng-container [ngTemplateOutlet]="formFields"></ng-container>
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="cd-empty">Cargando unidades…</div>
+    } @else if (uoms().length === 0) {
+      <div class="cd-empty">
+        <strong>No hay unidades de medida</strong>
+        Crea la primera con «Nueva unidad».
+      </div>
+    } @else if (filtered().length === 0) {
+      <div class="cd-empty">Sin resultados para «{{ search() }}».</div>
+    } @else {
+      <div class="cd-list">
+        @for (uom of filtered(); track uom.id) {
+          @if (editingId() === uom.id) {
+            <div class="cd-form">
+              <p class="cd-section-title">Editar unidad</p>
+              <ng-container [ngTemplateOutlet]="formFields"></ng-container>
+            </div>
+          } @else if (confirmingId() === uom.id) {
+            <div class="cd-row cd-row--danger">
+              <p class="cd-confirm">¿Eliminar «{{ uom.name }}»?</p>
+              <div class="cd-row__actions">
+                <button type="button" class="cd-btn cd-btn--sm" (click)="confirmingId.set(null)" [disabled]="saving()">Cancelar</button>
+                <button type="button" class="cd-btn cd-btn--sm cd-btn--danger" (click)="deleteUOM(uom)" [disabled]="saving()">
+                  {{ saving() ? 'Eliminando…' : 'Eliminar' }}
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="cd-row" [title]="uom.created_at ? 'Creada ' + (uom.created_at | date: 'MMM d yy') : ''">
+              <div class="cd-row__main">
+                <p class="cd-row__name"><span>{{ uom.name }}</span></p>
+                @if (meta(uom)) {
+                  <p class="cd-row__meta">{{ meta(uom) }}</p>
+                }
+              </div>
+              <span class="lp-status cd-row__status" [attr.data-tone]="isActive(uom) ? null : 'neutral'" [title]="isActive(uom) ? 'Activa' : 'Inactiva'">
+                {{ isActive(uom) ? 'Activa' : 'Inactiva' }}
+              </span>
+              <div class="cd-row__actions">
+                <button type="button" class="cd-icon-btn" (click)="startEditing(uom)" title="Editar" aria-label="Editar">
+                  <i class="fi fi-rr-pencil"></i>
+                </button>
+                <button type="button" class="cd-icon-btn cd-icon-btn--danger" (click)="askDelete(uom)" [disabled]="saving()" title="Eliminar" aria-label="Eliminar">
+                  <i class="fi fi-rr-trash"></i>
+                </button>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    }
+  </div>
+
+  <footer class="cd__foot">
+    @if (editor()) {
+      <button type="button" class="cd-btn" (click)="cancelEditor()">Cancelar</button>
+      <button type="button" class="cd-btn cd-btn--primary" (click)="submit()" [disabled]="!canSave()">
+        {{ saving() ? 'Guardando…' : (isCreating() ? 'Crear unidad' : 'Guardar cambios') }}
+      </button>
+    } @else {
+      <span class="cd__foot-note">{{ uoms().length }} {{ uoms().length === 1 ? 'unidad' : 'unidades' }}</span>
+      <button type="button" class="cd-btn" (click)="close()">Cerrar</button>
+    }
+  </footer>
 </div>
+
+<ng-template #formFields>
+  <div class="cd-form__grid">
+    <div class="cd-field">
+      <label class="cd-label" for="uom-name">Nombre <em>*</em></label>
+      <input
+        id="uom-name"
+        type="text"
+        class="form-input cd-input"
+        placeholder="ej: Pieza, Caja, Pallet"
+        [value]="draft().name"
+        (input)="updateDraft('name', $any($event.target).value)"
+        (keydown.enter)="submit()" />
+    </div>
+    <div class="cd-field">
+      <label class="cd-label" for="uom-description">Descripción</label>
+      <input
+        id="uom-description"
+        type="text"
+        class="form-input cd-input"
+        placeholder="Opcional"
+        [value]="draft().description"
+        (input)="updateDraft('description', $any($event.target).value)"
+        (keydown.enter)="submit()" />
+    </div>
+  </div>
+</ng-template>

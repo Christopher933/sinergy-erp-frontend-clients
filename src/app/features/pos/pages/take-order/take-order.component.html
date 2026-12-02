@@ -1,15 +1,13 @@
 <div #posRoot class="pos-take-root notranslate" translate="no" posOverlayHost [class.pos-take-root--fullscreen]="isFullscreen()">
   <div class="pos-take-layout" [class.pos-take-layout--locked]="!isCobranzaTerminal() && !canSell()">
     @if (!isCobranzaTerminal() && !canSell()) {
-      <div class="pos-lock-overlay" aria-hidden="true">
-        <div class="pos-lock-card">
-          <lucide-icon [img]="User" class="pos-lock-card__icon" />
-          <h3>Identifica al vendedor</h3>
-          <p>Ingresa el código del vendedor POS para cargar el catálogo y registrar ventas.</p>
-          <button type="button" class="pos-btn pos-btn--primary pos-btn--lg" (click)="openSellerCodeDialog()">
-            <span>Ingresar código</span>
-          </button>
-        </div>
+      <div class="pos-lock-overlay">
+        <app-pos-seller-code-panel
+          [loading]="sellerCodeLoading()"
+          [error]="sellerCodeError()"
+          [cancellable]="!!previousSeller()"
+          (submitted)="submitSellerCode($event)"
+          (cancelled)="cancelSellerChange()" />
       </div>
     }
 
@@ -63,7 +61,7 @@
             <span class="pos-meta__v">{{ posState.sellerDisplayName() }}</span>
           </button>
         } @else if (posState.needsSellerCode()) {
-          <button type="button" class="pos-meta pos-meta--action" (click)="openSellerCodeDialog()" title="Ingresar código de vendedor">
+          <button type="button" class="pos-meta pos-meta--action" (click)="focusSellerCodePanel()" title="Ingresar código de vendedor">
             <span class="pos-meta__k">Vendedor</span>
             <span class="pos-meta__v">Código</span>
           </button>

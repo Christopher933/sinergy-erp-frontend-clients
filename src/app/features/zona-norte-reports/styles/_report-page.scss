@@ -1,0 +1,598 @@
+// =============================================================================
+// Reportes (Reporte de ventas y Reporte de ventas clientes) — piezas compartidas.
+// Mismo lenguaje que Divino Dashboard y la guía de listados
+// (src/app/core/docs/UI_LIST_PAGE_STANDARD.md): barra de filtros de 28px (34px en
+// táctil), segmentados, tarjetas planas (borde 1px, radio 10px, sin sombra) y
+// movimiento ≤150ms. Lo usan los componentes con `@use`, así que queda encapsulado.
+// =============================================================================
+
+$rp-border: #e5e7eb;
+$rp-soft: #f1f5f9;
+$rp-ink: #0f172a;
+$rp-body: #334155;
+$rp-muted: #64748b;
+$rp-faint: #94a3b8;
+$rp-accent: #4338ca;
+$rp-accent-bg: #eef2ff;
+$rp-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+:host {
+  display: block;
+  min-height: 100%;
+}
+
+// ---------- Header -------------------------------------------------------------
+.sr-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  color: $rp-muted;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.sr-spin {
+  display: inline-flex;
+  animation: rp-spin 0.9s linear infinite;
+}
+
+@keyframes rp-spin {
+  to { transform: rotate(360deg); }
+}
+
+// ---------- Barra de filtros ---------------------------------------------------
+.sr-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.45rem 0.9rem;
+  background: #f8fafc;
+  border-bottom: 1px solid $rp-border;
+}
+
+.sr-toolbar__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.sr-toolbar__divider {
+  flex-shrink: 0;
+  width: 1px;
+  height: 18px;
+  background: $rp-border;
+}
+
+// Segmentado (vista y periodo).
+.sr-seg {
+  display: inline-flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 2px;
+  gap: 2px;
+  background: #fff;
+  border: 1px solid $rp-border;
+  border-radius: 6px;
+}
+
+.sr-seg__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: $rp-muted;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+
+  &:hover:not(.is-on) {
+    color: $rp-body;
+    background: #f8fafc;
+  }
+
+  &.is-on {
+    background: $rp-accent-bg;
+    color: $rp-accent;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 1px;
+  }
+}
+
+// Selects y fechas nativos a 28px. `:not(#rp-none)` le gana a la regla global de
+// `select`/`input` de styles.scss (40px con !important).
+.sr-toolbar select.sr-select:not(#rp-none),
+.sr-toolbar input.sr-date:not(#rp-none) {
+  box-sizing: border-box;
+  height: 28px !important;
+  min-height: 28px !important;
+  margin: 0 !important;
+  border: 1px solid $rp-border !important;
+  border-radius: 6px !important;
+  background-color: #fff !important;
+  box-shadow: none !important;
+  color: #1f2937 !important;
+  font-size: 0.75rem !important;
+  font-weight: 500 !important;
+  line-height: 26px !important;
+  transition: border-color 0.12s ease;
+
+  &:hover {
+    border-color: #d1d5db !important;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: #a5b4fc !important;
+    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.12) !important;
+  }
+}
+
+.sr-toolbar select.sr-select:not(#rp-none) {
+  width: 180px !important;
+  max-width: 100%;
+  padding: 0 1.6rem 0 0.55rem !important;
+  background-image: $rp-chevron !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.4rem center !important;
+  background-size: 14px !important;
+  appearance: none;
+  text-overflow: ellipsis;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.sr-toolbar input.sr-date:not(#rp-none) {
+  width: 132px !important;
+  padding: 0 0.45rem !important;
+}
+
+.sr-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.sr-range__sep {
+  color: $rp-faint;
+  font-size: 0.75rem;
+}
+
+.sr-range__hint {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #b45309;
+  white-space: nowrap;
+}
+
+// ---------- Cuerpo ---------------------------------------------------------------
+.sr-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.sr-note {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1e40af;
+  font-size: 0.75rem;
+}
+
+// Tarjeta plana.
+.sr-card {
+  min-width: 0;
+  border: 1px solid $rp-border;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.sr-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.8rem;
+  border-bottom: 1px solid $rp-soft;
+}
+
+.sr-card__title {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: $rp-ink;
+}
+
+.sr-card__meta {
+  font-size: 0.7rem;
+  color: $rp-faint;
+  white-space: nowrap;
+}
+
+.is-dimmed {
+  opacity: 0.6;
+  transition: opacity 0.15s ease;
+}
+
+// ---------- Barras por sucursal ------------------------------------------------
+.sr-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.6rem 0.8rem 0.7rem;
+}
+
+.sr-bars__row {
+  display: grid;
+  grid-template-columns: minmax(80px, 160px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.75rem;
+}
+
+.sr-bars__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: $rp-body;
+}
+
+.sr-bars__track {
+  height: 6px;
+  border-radius: 999px;
+  background: $rp-soft;
+  overflow: hidden;
+}
+
+.sr-bars__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #6366f1;
+  transition: width 0.15s ease;
+}
+
+.sr-bars__meta {
+  color: $rp-muted;
+  white-space: nowrap;
+}
+
+// ---------- Progreso de metas --------------------------------------------------
+.sr-progress {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: $rp-soft;
+  overflow: hidden;
+}
+
+.sr-progress--row {
+  flex: 1 1 auto;
+  height: 4px;
+  min-width: 48px;
+}
+
+.sr-progress__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.15s ease;
+
+  &--success { background: #10b981; }
+  &--warning { background: #f59e0b; }
+  &--danger { background: #f43f5e; }
+}
+
+.sr-tone--success { color: #047857; }
+.sr-tone--warning { color: #b45309; }
+.sr-tone--danger { color: #e11d48; }
+
+// ---------- Tabla --------------------------------------------------------------
+.sr-table-wrap {
+  overflow-x: auto;
+}
+
+.sr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  color: $rp-body;
+
+  th,
+  td {
+    padding: 5px 0.8rem;
+    text-align: left;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-top: 7px;
+    padding-bottom: 7px;
+    background: #f8fafc;
+    border-bottom: 1px solid $rp-border;
+    color: $rp-muted;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  tbody td {
+    border-bottom: 1px solid $rp-soft;
+  }
+
+  tfoot th,
+  tfoot td {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    border-top: 1px solid $rp-border;
+    background: #f8fafc;
+    color: $rp-ink;
+    font-weight: 700;
+  }
+
+  .is-num {
+    text-align: right;
+  }
+}
+
+.sr-row {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+
+  &:hover,
+  &:focus-visible {
+    background: #f8fafc;
+    outline: none;
+  }
+
+  &:focus-visible {
+    box-shadow: inset 2px 0 0 #6366f1;
+  }
+
+  &:hover .lp-row-go {
+    color: $rp-muted;
+  }
+}
+
+.sr-col-go {
+  width: 1%;
+  text-align: right;
+}
+
+.sr-strong {
+  font-weight: 700;
+  color: $rp-ink;
+}
+
+.sr-foot-sub {
+  margin-left: 0.25rem;
+  font-weight: 500;
+  color: $rp-muted;
+}
+
+.sr-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// ---------- Tarjetas (< 1280px) --------------------------------------------------
+.sr-feed {
+  padding: 0.5rem;
+}
+
+.sr-feed > * + * {
+  margin-top: 0.45rem;
+}
+
+.sr-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid $rp-border;
+  border-radius: 10px;
+  background: #fff;
+  color: $rp-body;
+  font-size: 0.78rem;
+  text-align: left;
+}
+
+button.sr-item {
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+
+  &:hover {
+    border-color: #c7d2fe;
+    background: #fafbff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 1px;
+  }
+}
+
+.sr-item--total {
+  background: #f8fafc;
+}
+
+.sr-item__top,
+.sr-item__sub,
+.sr-item__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.sr-item__sub,
+.sr-item__line {
+  color: $rp-muted;
+}
+
+.sr-item__amount {
+  flex-shrink: 0;
+  font-size: 0.88rem;
+  font-weight: 750;
+  color: $rp-ink;
+}
+
+// ---------- Skeleton y vacío ---------------------------------------------------
+.sr-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.7rem 0.8rem;
+}
+
+.sr-skeleton__row {
+  height: 26px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #f8fafc 0%, #eef2f7 50%, #f8fafc 100%);
+  background-size: 200% 100%;
+  animation: rp-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes rp-pulse {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+.sr-empty {
+  padding: 1.5rem 1rem 1.25rem;
+}
+
+.sr-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+// ---------- Táctil (iPad / celular): controles de 34px --------------------------
+@media (max-width: 1023px) {
+  .sr-toolbar {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .sr-toolbar__divider {
+    display: none;
+  }
+
+  .sr-seg {
+    height: 34px;
+    border-radius: 8px;
+  }
+
+  .sr-seg__btn {
+    padding: 0 0.7rem;
+    font-size: 0.8rem;
+  }
+
+  .sr-toolbar select.sr-select:not(#rp-none),
+  .sr-toolbar input.sr-date:not(#rp-none) {
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: 8px !important;
+    font-size: 0.85rem !important;
+    line-height: 32px !important;
+  }
+
+  .sr-toolbar__group--fields {
+    flex: 1 1 100%;
+  }
+
+  .sr-toolbar select.sr-select:not(#rp-none) {
+    flex: 1 1 160px;
+    width: auto !important;
+  }
+}
+
+// Celular: segmentados a todo el ancho; fechas a 16px para que iOS no haga zoom.
+@media (max-width: 640px) {
+  .sr-seg {
+    width: 100%;
+  }
+
+  .sr-seg__btn {
+    flex: 1 1 0;
+    padding: 0 0.3rem;
+  }
+
+  .sr-toolbar__group {
+    width: 100%;
+  }
+
+  .sr-range {
+    width: 100%;
+  }
+
+  .sr-toolbar input.sr-date:not(#rp-none) {
+    flex: 1 1 0;
+    width: auto !important;
+    font-size: 16px !important;
+  }
+
+  .sr-toolbar select.sr-select:not(#rp-none) {
+    flex-basis: 100%;
+    font-size: 16px !important;
+  }
+
+  .sr-bars__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .sr-bars__track {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-spin,
+  .sr-skeleton__row {
+    animation: none;
+  }
+
+  .sr-seg__btn,
+  .sr-row,
+  .sr-bars__fill,
+  .sr-progress__fill,
+  .is-dimmed {
+    transition: none;
+  }
+}

@@ -1,42 +1,102 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ProductService } from '../../services/product.service';
 import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 
+type CatalogKind = 'category' | 'subcategory';
+
+/** Formulario en línea abierto: crear/editar categoría o subcategoría. */
+interface CategoryEditor {
+  kind: CatalogKind;
+  mode: 'create' | 'edit';
+  /** Registro que se edita (modo edit). */
+  id?: string;
+  /** Categoría padre (subcategorías). */
+  categoryId?: string;
+}
+
+interface CategoryDraft {
+  name: string;
+  description: string;
+}
+
+/** Fila visible del árbol: la categoría y las subcategorías que se muestran debajo. */
+interface CategoryNode {
+  category: any;
+  open: boolean;
+  loaded: boolean;
+  children: any[];
+}
+
 @Component({
   selector: 'app-categories-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule],
+  imports: [CommonModule],
   templateUrl: './categories-dialog.component.html',
   styleUrl: './categories-dialog.component.scss'
 })
 export class CategoriesDialogComponent implements OnInit {
-  form: FormGroup;
-  categories = signal<any[]>([]);
-  subcategories = signal<any[]>([]);
-  selectedCategoryId = signal<string | null>(null);
-  saving = signal(false);
-  activeTab = signal<'categories' | 'subcategories'>('categories');
-  isCreating = signal(false);
-  isCreatingSubcategory = signal(false);
-  editingCategoryId = signal<string | null>(null);
-  editingSubcategoryId = signal<string | null>(null);
-  editingCategoryForm: { [key: string]: any } = {};
-  editingSubcategoryForm: { [key: string]: any } = {};
+  private readonly productService = inject(ProductService);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  readonly dialogRef = inject(MatDialogRef<CategoriesDialogComponent>);
 
-  constructor(
-    private fb: FormBuilder,
-    private productService: ProductService,
-    private snackBar: MatSnackBar,
-    public dialogRef: MatDialogRef<CategoriesDialogComponent>
-  ) {
-    this.form = this.fb.group({
-      name: ['', Validators.required],
-      description: ['']
-    });
+  readonly categories = signal<any[]>([]);
+  /** Subcategorías ya cargadas, por id de categoría. */
+  readonly subsByCategory = signal<Record<string, any[]>>({});
+  readonly loadingSubs = signal<ReadonlySet<string>>(new Set());
+  readonly expanded = signal<ReadonlySet<string>>(new Set());
+  readonly loading = signal(true);
+  readonly saving = signal(false);
+  readonly search = signal('');
+  readonly editor = signal<CategoryEditor | null>(null);
+  readonly draft = signal<CategoryDraft>({ name: '', description: '' });
+  readonly confirming = signal<{ kind: CatalogKind; id: string } | null>(null);
+
+  readonly isCreatingCategory = computed(() => {
+    const editor = this.editor();
+    return editor?.kind === 'category' && editor.mode === 'create';
+  });
+  readonly canSave = computed(() => !this.saving() && !!this.draft().name.trim());
+  readonly submitLabel = computed(() => {
+    const editor = this.editor();
+    if (!editor || editor.mode === 'edit') return 'Guardar cambios';
+    return editor.kind === 'category' ? 'Crear categoría' : 'Crear subcategoría';
+  });
+
+  /** Árbol filtrado por la búsqueda (busca también en subcategorías ya cargadas). */
+  readonly nodes = computed<CategoryNode[]>(() => {
+    const term = this.search().trim().toLowerCase();
+    const subs = this.subsByCategory();
+    const expanded = this.expanded();
+    const matches = (item: any) =>
+      [item.name, item.description].some((value) => String(value ?? '').toLowerCase().includes(term));
+
+    const result: CategoryNode[] = [];
+    for (const category of this.categories()) {
+      const loaded = Object.prototype.hasOwnProperty.call(subs, category.id);
+      const children = subs[category.id] ?? [];
+      if (!term) {
+        result.push({ category, open: expanded.has(category.id), loaded, children });
+        continue;
+      }
+      const selfMatch = matches(category);
+      const childMatches = children.filter(matches);
+      if (!selfMatch && childMatches.length === 0) continue;
+      result.push({
+        category,
+        open: expanded.has(category.id) || (!selfMatch && childMatches.length > 0),
+        loaded,
+        children: selfMatch ? children : childMatches
+      });
+    }
+    return result;
+  });
+
+  constructor() {
+    this.dialogRef.addPanelClass('catalog-modal-panel');
   }
 
   ngOnInit(): void {
@@ -47,250 +107,256 @@ export class CategoriesDialogComponent implements OnInit {
     this.productService.getCategories().subscribe({
       next: (res) => {
         this.categories.set(res.data);
+        this.loading.set(false);
       },
       error: () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Error al cargar categorías', type: 'error' },
-          duration: 3000
-        });
+        this.loading.set(false);
+        this.notify('Error al cargar categorías', 'error');
       }
     });
-  }
-
-  startCreating(): void {
-    this.isCreating.set(true);
-    this.form.reset();
-  }
-
-  cancelCreating(): void {
-    this.isCreating.set(false);
-    this.form.reset();
-  }
-
-  saveCategory(): void {
-    if (!this.form.valid) return;
-    this.saving.set(true);
-    
-    const categoryData = {
-      name: this.form.get('name')?.value,
-      description: this.form.get('description')?.value || ''
-    };
-
-    this.productService.createCategory(categoryData).subscribe({
-      next: () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Categoría creada exitosamente', type: 'success' },
-          duration: 3000
-        });
-        this.isCreating.set(false);
-        this.form.reset();
-        this.loadCategories();
-        this.saving.set(false);
-      },
-      error: () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Error al crear categoría', type: 'error' },
-          duration: 3000
-        });
-        this.saving.set(false);
-      }
-    });
-  }
-
-  startEditingCategory(category: any): void {
-    this.editingCategoryId.set(category.id);
-    this.editingCategoryForm[category.id] = { name: category.name, description: category.description };
-  }
-
-  cancelEditingCategory(): void {
-    this.editingCategoryId.set(null);
-    this.editingCategoryForm = {};
-  }
-
-  saveEditCategory(category: any): void {
-    if (!this.editingCategoryForm[category.id]?.name) return;
-    this.saving.set(true);
-
-    const updateData = {
-      name: this.editingCategoryForm[category.id].name,
-      description: this.editingCategoryForm[category.id].description || ''
-    };
-
-    this.productService.updateCategory(category.id, updateData).subscribe({
-      next: () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Categoría actualizada exitosamente', type: 'success' },
-          duration: 3000
-        });
-        this.editingCategoryId.set(null);
-        this.editingCategoryForm = {};
-        this.loadCategories();
-        this.saving.set(false);
-      },
-      error: () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Error al actualizar categoría', type: 'error' },
-          duration: 3000
-        });
-        this.saving.set(false);
-      }
-    });
-  }
-
-  deleteCategory(category: any): void {
-    if (!confirm('¿Estás seguro de que deseas eliminar esta categoría?')) return;
-    this.saving.set(true);
-
-    this.productService.deleteCategory(category.id).subscribe({
-      next: () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Categoría eliminada exitosamente', type: 'success' },
-          duration: 3000
-        });
-        this.loadCategories();
-        this.saving.set(false);
-      },
-      error: () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Error al eliminar categoría', type: 'error' },
-          duration: 3000
-        });
-        this.saving.set(false);
-      }
-    });
-  }
-
-  startCreatingSubcategory(): void {
-    this.isCreatingSubcategory.set(true);
-    this.form.reset();
-  }
-
-  cancelCreatingSubcategory(): void {
-    this.isCreatingSubcategory.set(false);
-    this.form.reset();
-  }
-
-  saveSubcategory(): void {
-    if (!this.form.valid || !this.selectedCategoryId()) return;
-    this.saving.set(true);
-    
-    const subcategoryData = {
-      category_id: this.selectedCategoryId(),
-      name: this.form.get('name')?.value,
-      description: this.form.get('description')?.value || ''
-    };
-
-    this.productService.createSubCategory(subcategoryData).subscribe({
-      next: () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Subcategoría creada exitosamente', type: 'success' },
-          duration: 3000
-        });
-        this.isCreatingSubcategory.set(false);
-        this.form.reset();
-        if (this.selectedCategoryId()) {
-          this.loadSubcategories(this.selectedCategoryId()!);
-        }
-        this.saving.set(false);
-      },
-      error: () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Error al crear subcategoría', type: 'error' },
-          duration: 3000
-        });
-        this.saving.set(false);
-      }
-    });
-  }
-
-  startEditingSubcategory(subcategory: any): void {
-    this.editingSubcategoryId.set(subcategory.id);
-    this.editingSubcategoryForm[subcategory.id] = { name: subcategory.name, description: subcategory.description };
-  }
-
-  cancelEditingSubcategory(): void {
-    this.editingSubcategoryId.set(null);
-    this.editingSubcategoryForm = {};
-  }
-
-  saveEditSubcategory(subcategory: any): void {
-    if (!this.editingSubcategoryForm[subcategory.id]?.name) return;
-    this.saving.set(true);
-
-    const updateData = {
-      name: this.editingSubcategoryForm[subcategory.id].name,
-      description: this.editingSubcategoryForm[subcategory.id].description || ''
-    };
-
-    this.productService.updateSubCategory(subcategory.id, updateData).subscribe({
-      next: () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Subcategoría actualizada exitosamente', type: 'success' },
-          duration: 3000
-        });
-        this.editingSubcategoryId.set(null);
-        this.editingSubcategoryForm = {};
-        if (this.selectedCategoryId()) {
-          this.loadSubcategories(this.selectedCategoryId()!);
-        }
-        this.saving.set(false);
-      },
-      error: () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Error al actualizar subcategoría', type: 'error' },
-          duration: 3000
-        });
-        this.saving.set(false);
-      }
-    });
-  }
-
-  deleteSubcategory(subcategory: any): void {
-    if (!confirm('¿Estás seguro de que deseas eliminar esta subcategoría?')) return;
-    this.saving.set(true);
-
-    this.productService.deleteSubCategory(subcategory.id).subscribe({
-      next: () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Subcategoría eliminada exitosamente', type: 'success' },
-          duration: 3000
-        });
-        if (this.selectedCategoryId()) {
-          this.loadSubcategories(this.selectedCategoryId()!);
-        }
-        this.saving.set(false);
-      },
-      error: () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Error al eliminar subcategoría', type: 'error' },
-          duration: 3000
-        });
-        this.saving.set(false);
-      }
-    });
-  }
-
-  selectCategory(categoryId: string): void {
-    this.selectedCategoryId.set(categoryId);
-    this.activeTab.set('subcategories');
-    this.loadSubcategories(categoryId);
   }
 
   private loadSubcategories(categoryId: string): void {
+    this.loadingSubs.update((set) => new Set(set).add(categoryId));
     this.productService.getSubCategories(categoryId).subscribe({
       next: (res) => {
-        this.subcategories.set(res.data);
+        this.subsByCategory.update((map) => ({ ...map, [categoryId]: res.data }));
+        this.doneLoadingSubs(categoryId);
       },
       error: () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Error al cargar subcategorías', type: 'error' },
-          duration: 3000
-        });
+        this.doneLoadingSubs(categoryId);
+        this.notify('Error al cargar subcategorías', 'error');
       }
     });
+  }
+
+  private doneLoadingSubs(categoryId: string): void {
+    this.loadingSubs.update((set) => {
+      const next = new Set(set);
+      next.delete(categoryId);
+      return next;
+    });
+  }
+
+  /** Abre/cierra la categoría; al abrir recarga sus subcategorías. */
+  toggleCategory(category: any): void {
+    const isOpen = this.expanded().has(category.id);
+    this.expanded.update((set) => {
+      const next = new Set(set);
+      if (isOpen) next.delete(category.id);
+      else next.add(category.id);
+      return next;
+    });
+    if (!isOpen) this.loadSubcategories(category.id);
+  }
+
+  private ensureExpanded(categoryId: string): void {
+    if (this.expanded().has(categoryId)) return;
+    this.expanded.update((set) => new Set(set).add(categoryId));
+    this.loadSubcategories(categoryId);
+  }
+
+  // ---------- Formulario en línea ----------
+
+  startCreating(): void {
+    this.openEditor({ kind: 'category', mode: 'create' }, { name: '', description: '' });
+  }
+
+  startEditingCategory(category: any): void {
+    this.openEditor(
+      { kind: 'category', mode: 'edit', id: category.id },
+      { name: category.name ?? '', description: category.description ?? '' }
+    );
+  }
+
+  startCreatingSubcategory(category: any): void {
+    this.ensureExpanded(category.id);
+    this.openEditor({ kind: 'subcategory', mode: 'create', categoryId: category.id }, { name: '', description: '' });
+  }
+
+  startEditingSubcategory(subcategory: any, categoryId: string): void {
+    this.openEditor(
+      { kind: 'subcategory', mode: 'edit', id: subcategory.id, categoryId },
+      { name: subcategory.name ?? '', description: subcategory.description ?? '' }
+    );
+  }
+
+  isEditing(kind: CatalogKind, id: string): boolean {
+    const editor = this.editor();
+    return editor?.kind === kind && editor.mode === 'edit' && editor.id === id;
+  }
+
+  isCreatingSubFor(categoryId: string): boolean {
+    const editor = this.editor();
+    return editor?.kind === 'subcategory' && editor.mode === 'create' && editor.categoryId === categoryId;
+  }
+
+  isConfirming(kind: CatalogKind, id: string): boolean {
+    const confirming = this.confirming();
+    return confirming?.kind === kind && confirming.id === id;
+  }
+
+  cancelEditor(): void {
+    this.editor.set(null);
+  }
+
+  updateDraft(field: keyof CategoryDraft, value: string): void {
+    this.draft.update((draft) => ({ ...draft, [field]: value }));
+  }
+
+  private openEditor(editor: CategoryEditor, draft: CategoryDraft): void {
+    this.confirming.set(null);
+    this.draft.set(draft);
+    this.editor.set(editor);
+    setTimeout(() => this.host.nativeElement.querySelector('.cd-form input')?.focus());
+  }
+
+  /** Guarda lo que esté abierto en el formulario en línea. */
+  submit(): void {
+    const editor = this.editor();
+    if (!editor || !this.canSave()) return;
+    if (editor.kind === 'category') {
+      if (editor.mode === 'create') this.saveCategory();
+      else this.saveEditCategory(editor.id!);
+    } else {
+      if (editor.mode === 'create') this.saveSubcategory(editor.categoryId!);
+      else this.saveEditSubcategory(editor.id!, editor.categoryId);
+    }
+  }
+
+  private payload(): CategoryDraft {
+    const draft = this.draft();
+    return { name: draft.name.trim(), description: draft.description.trim() || '' };
+  }
+
+  private saveCategory(): void {
+    this.saving.set(true);
+    this.productService.createCategory(this.payload()).subscribe({
+      next: () => {
+        this.notify('Categoría creada exitosamente', 'success');
+        this.editor.set(null);
+        this.loadCategories();
+        this.saving.set(false);
+      },
+      error: () => {
+        this.notify('Error al crear categoría', 'error');
+        this.saving.set(false);
+      }
+    });
+  }
+
+  private saveEditCategory(id: string): void {
+    this.saving.set(true);
+    this.productService.updateCategory(id, this.payload()).subscribe({
+      next: () => {
+        this.notify('Categoría actualizada exitosamente', 'success');
+        this.editor.set(null);
+        this.loadCategories();
+        this.saving.set(false);
+      },
+      error: () => {
+        this.notify('Error al actualizar categoría', 'error');
+        this.saving.set(false);
+      }
+    });
+  }
+
+  private saveSubcategory(categoryId: string): void {
+    this.saving.set(true);
+    this.productService.createSubCategory({ category_id: categoryId, ...this.payload() }).subscribe({
+      next: () => {
+        this.notify('Subcategoría creada exitosamente', 'success');
+        this.editor.set(null);
+        this.loadSubcategories(categoryId);
+        this.saving.set(false);
+      },
+      error: () => {
+        this.notify('Error al crear subcategoría', 'error');
+        this.saving.set(false);
+      }
+    });
+  }
+
+  private saveEditSubcategory(id: string, categoryId?: string): void {
+    this.saving.set(true);
+    this.productService.updateSubCategory(id, this.payload()).subscribe({
+      next: () => {
+        this.notify('Subcategoría actualizada exitosamente', 'success');
+        this.editor.set(null);
+        if (categoryId) this.loadSubcategories(categoryId);
+        this.saving.set(false);
+      },
+      error: () => {
+        this.notify('Error al actualizar subcategoría', 'error');
+        this.saving.set(false);
+      }
+    });
+  }
+
+  // ---------- Eliminar (confirmación en la fila) ----------
+
+  askDelete(kind: CatalogKind, item: any): void {
+    this.editor.set(null);
+    this.confirming.set({ kind, id: item.id });
+  }
+
+  deleteCategory(category: any): void {
+    this.saving.set(true);
+    this.productService.deleteCategory(category.id).subscribe({
+      next: () => {
+        this.notify('Categoría eliminada exitosamente', 'success');
+        this.confirming.set(null);
+        this.loadCategories();
+        this.saving.set(false);
+      },
+      error: () => {
+        this.notify('Error al eliminar categoría', 'error');
+        this.saving.set(false);
+      }
+    });
+  }
+
+  deleteSubcategory(subcategory: any, categoryId: string): void {
+    this.saving.set(true);
+    this.productService.deleteSubCategory(subcategory.id).subscribe({
+      next: () => {
+        this.notify('Subcategoría eliminada exitosamente', 'success');
+        this.confirming.set(null);
+        this.loadSubcategories(categoryId);
+        this.saving.set(false);
+      },
+      error: () => {
+        this.notify('Error al eliminar subcategoría', 'error');
+        this.saving.set(false);
+      }
+    });
+  }
+
+  // ---------- Vista ----------
+
+  isActive(item: any): boolean {
+    return item?.status !== 'inactive' && item?.is_active !== false;
+  }
+
+  categoryMeta(node: CategoryNode): string {
+    const parts: string[] = [];
+    if (node.loaded) {
+      const count = (this.subsByCategory()[node.category.id] ?? []).length;
+      parts.push(count === 1 ? '1 subcategoría' : `${count} subcategorías`);
+    }
+    const description = String(node.category.description ?? '').trim();
+    if (description) parts.push(description);
+    return parts.join(' · ');
   }
 
   close(): void {
     this.dialogRef.close();
+  }
+
+  private notify(message: string, type: 'success' | 'error'): void {
+    this.snackBar.openFromComponent(CustomSnackbarComponent, {
+      data: { message, type },
+      duration: 3000
+    });
   }
 }

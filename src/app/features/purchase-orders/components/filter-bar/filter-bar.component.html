@@ -262,6 +262,6 @@
   </div>
 
   @if (hasActiveFilters || externalActive) {
-    <button type="button" class="list-filters__clear" (click)="clearFilters()">Limpiar todos</button>
+    <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearFilters()">Limpiar todos</button>
   }
 </div>

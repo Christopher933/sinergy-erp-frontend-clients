@@ -1,0 +1,10 @@
+# UI — Catálogo de productos (/products)
+
+## 2026-12-02 — Estructura base
+
+- Header "Productos" con "Nuevo producto o servicio" como botón principal. Unidades, Listas de precio y Categorías, y Descargar / Importar (según permiso), como botones de ícono de 28px con tooltip (`data-tip`).
+- Tira de stats sin llamadas extra: Catálogo / Productos / Servicios / Deshabilitados filtran y muestran el total del API en la celda del filtro activo; "En esta página" resume fotos y productos sin categoría de la página visible.
+- Filtros de 28px en línea (búsqueda, Tipo, Estado) con chips y "Limpiar filtros" de ícono. Se quitó la hoja de filtros móvil.
+- Tabla desde 1280px: miniatura de 32px (carga diferida, tamaño fijo), nombre + SKU, Tipo, Categoría (+ subcategoría), Clave SAT, SKU externo, Actualizado (`MMM d yy`) y Estado con punto. Si no cabe, se ocultan columnas en este orden: Actualizado → SKU externo → Clave SAT → Tipo → Categoría; su dato pasa debajo de otra celda.
+- Tarjetas abajo de 1280px con foto a la izquierda y paginación Anterior / Siguiente.
+- Filtros y estado de la plantilla pasaron a signals (la app no usa zone.js).

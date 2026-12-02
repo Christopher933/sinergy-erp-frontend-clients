@@ -57,7 +57,7 @@
 
           @if (employeeChips.length) {
             <div class="list-filters__meta">
-              <button type="button" class="list-filters__clear" (click)="clearEmployeeFilters()">Limpiar todos</button>
+              <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearEmployeeFilters()">Limpiar todos</button>
             </div>
           }
         </div>
@@ -222,7 +222,7 @@
 
           @if (leaveChips.length) {
             <div class="list-filters__meta">
-              <button type="button" class="list-filters__clear" (click)="clearLeaveFilters()">Limpiar todos</button>
+              <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearLeaveFilters()">Limpiar todos</button>
             </div>
           }
         </div>
@@ -416,7 +416,7 @@
 
           @if (overtimeChips.length) {
             <div class="list-filters__meta">
-              <button type="button" class="list-filters__clear" (click)="clearOvertimeFilters()">Limpiar todos</button>
+              <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearOvertimeFilters()">Limpiar todos</button>
             </div>
           }
         </div>

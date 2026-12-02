@@ -6,7 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ToastService } from '../../../../core/services/toast.service';
 import { ToastType } from '../../../../core/models/toast.model';
-import { TabComponent, TabItem } from '../../../../core/components/tab/tab.component';
+import { TabItem } from '../../../../core/components/tab/tab.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { ProductService } from '../../services/product.service';
 import { FiscalConfigurationService } from '../../services/fiscal-configuration.service';
@@ -38,7 +38,7 @@ import { canViewInventoryMargin } from '../../../inventory/utils/inventory-margi
 @Component({
   selector: 'app-product-detail-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TabComponent, SpinnerComponent, InventoryMarginPanelComponent],
+  imports: [CommonModule, FormsModule, SpinnerComponent, InventoryMarginPanelComponent],
   templateUrl: './product-detail-modal.component.html',
   styleUrls: ['./product-detail-modal.component.scss']
 })
@@ -87,13 +87,13 @@ export class ProductDetailModalComponent implements OnInit {
     const productLocked = !this.isPersistedProduct;
     const uomLocked = productLocked || !this.hasAssignedUoms;
     const tabs: TabItem[] = [
-      { id: 'detalles', title: 'Detalles' },
-      { id: 'uoms', title: 'UOMs', disabled: productLocked },
+      { id: 'detalles', title: 'General' },
+      { id: 'uoms', title: 'Unidades', disabled: productLocked },
       { id: 'precios', title: 'Precios', disabled: uomLocked },
       { id: 'descuentos', title: 'Descuentos', disabled: uomLocked },
     ];
     if (this.canViewMargin) {
-      tabs.push({ id: 'costos', title: 'Costos de Proveedor', disabled: uomLocked });
+      tabs.push({ id: 'costos', title: 'Proveedores', disabled: uomLocked });
     }
     if (this.product?.item_kind !== 'service' && this.canViewMargin) {
       tabs.push({ id: 'margen', title: 'Margen', disabled: productLocked });
@@ -189,6 +189,25 @@ export class ProductDetailModalComponent implements OnInit {
     this.cdr.detectChanges();
   }
 
+  /** Por qué una pestaña está bloqueada (tooltip de la pestaña). */
+  tabLockHint(tab: TabItem): string | null {
+    if (!tab.disabled) return null;
+    return this.isPersistedProduct
+      ? 'Asigna al menos una unidad para habilitar esta sección'
+      : 'Primero crea el producto';
+  }
+
+  /** Miniaturas de todas las fotos del producto (la primera es la principal). */
+  get productPhotoThumbs(): { id: string; url: string; name: string }[] {
+    return (this.product?.photos ?? [])
+      .map((photo, index) => ({
+        id: photo.id || `photo-${index}`,
+        url: photo.signed_url || photo.s3_key || '',
+        name: photo.file_name || `Foto ${index + 1}`,
+      }))
+      .filter((photo) => !!photo.url);
+  }
+
   get productPhotoUrl(): string | null {
     if (!this.product) return null;
     if (typeof this.product.photo === 'string' && this.product.photo.trim().length > 0) {
@@ -248,6 +267,8 @@ export class ProductDetailModalComponent implements OnInit {
     private ngZone: NgZone,
     private auth: AuthService,
   ) {
+    // Clase propia del panel: tamaño, radio y pantalla completa en celular (ver SCSS).
+    this.dialogRef.addPanelClass?.('pdm-pane');
     const originalClose = this.dialogRef.close.bind(this.dialogRef);
     this.dialogRef.close = ((result?: unknown) => {
       originalClose(result === undefined ? this.listChanged : result);

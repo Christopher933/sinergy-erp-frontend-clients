@@ -1,671 +1,782 @@
-<div class="modal-container">
-  <div class="modal-header">
-    <h2>{{ isNew ? 'Crear Usuario' : 'Editar Usuario' }}</h2>
-    <button class="close-btn" (click)="close()" type="button" aria-label="Cerrar">
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+<!-- Ícono de ojo para mostrar / ocultar contraseña -->
+<ng-template #eyeIcon let-open>
+  @if (!open) {
+    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+    </svg>
+  } @else {
+    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-4.803m5.596-3.856a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+    </svg>
+  }
+</ng-template>
+
+<div class="ud">
+  <!-- HEADER: identidad -->
+  <header class="ud-head">
+    <div class="ud-head__mark" [class.ud-head__mark--new]="isNew" aria-hidden="true">
+      @if (photoUrl()) {
+        <img [src]="photoUrl()" alt="">
+      } @else if (isNew) {
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14M5 12h14"/>
+        </svg>
+      } @else {
+        {{ headerInitials() }}
+      }
+    </div>
+    <div class="ud-head__body">
+      @if (isNew || !headerUser()) {
+        <h2 class="ud-head__title">{{ isNew ? 'Nuevo usuario' : 'Editar usuario' }}</h2>
+        <p class="ud-head__sub">{{ isNew ? 'Datos de acceso, POS, empleado y sucursales' : 'Datos del usuario' }}</p>
+      } @else {
+        <div class="ud-head__line">
+          <h2 class="ud-head__title">{{ headerUser()!.name }}</h2>
+          <span class="ud-status" [attr.data-tone]="headerUser()!.statusCode === 'active' ? 'good' : (headerUser()!.statusCode === 'deleted' ? 'bad' : 'neutral')">
+            {{ headerUser()!.statusLabel }}
+          </span>
+        </div>
+        <p class="ud-head__sub">{{ headerUser()!.email }}</p>
+      }
+    </div>
+    <button class="ud-close" (click)="close()" type="button" aria-label="Cerrar">
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"/>
       </svg>
     </button>
-  </div>
+  </header>
 
-  <div *ngIf="loading()" class="loading-container">
-    <div class="spinner"></div>
-    <p>Cargando...</p>
-  </div>
+  <!-- TABS -->
+  @if (!loading()) {
+    <nav class="ud-tabs" role="tablist" aria-label="Secciones del usuario">
+      @for (tab of tabs; track tab.id) {
+        <button
+          type="button"
+          role="tab"
+          [class.is-on]="activeTab === tab.id"
+          [attr.aria-selected]="activeTab === tab.id"
+          (click)="onTabChange(tab.id)">
+          {{ tab.title }}
+        </button>
+      }
+    </nav>
+  }
 
-  <div *ngIf="!loading()" class="modal-content" [formGroup]="form">
-    <app-tab [tabs]="tabs" [activeTabId]="activeTab" (tabChange)="onTabChange($event)"></app-tab>
-
-    <div class="tab-content">
-      <div *ngIf="isPosEditLockedByOpenCut()" class="open-cut-banner" role="status">
-        <p class="open-cut-banner__title">Corte global abierto</p>
-        <p class="open-cut-banner__text">
-          No se puede cambiar el tipo POS ni la sucursal mientras hay un corte abierto. Cierra el corte en el POS primero.
-        </p>
-      </div>
-
-      <!-- Información general -->
-      <div *ngIf="activeTab === 'general'" class="tab-pane">
-        <div class="form-grid">
-          <div class="form-field">
-            <label class="form-label">Nombre *</label>
-            <input type="text" class="form-input" formControlName="first_name" placeholder="Juan">
-            <p *ngIf="form.get('first_name')?.invalid && form.get('first_name')?.touched" class="field-error">
-              Este campo es obligatorio
-            </p>
-          </div>
-
-          <div class="form-field">
-            <label class="form-label">Apellido *</label>
-            <input type="text" class="form-input" formControlName="last_name" placeholder="Pérez">
-            <p *ngIf="form.get('last_name')?.invalid && form.get('last_name')?.touched" class="field-error">
-              Este campo es obligatorio
-            </p>
-          </div>
-
-          <div class="form-field form-field--full">
-            <label class="form-label">Correo electrónico *</label>
-            <input type="email" class="form-input" formControlName="email" placeholder="juan@example.com">
-            <p *ngIf="form.get('email')?.invalid && form.get('email')?.touched" class="field-error">
-              Ingresa un correo válido
-            </p>
-          </div>
-
-          <div class="form-field form-field--full">
-            <label class="form-label">Teléfono</label>
-            <input type="tel" class="form-input" formControlName="phone" placeholder="+52 1234567890">
-          </div>
-
-          <div class="form-field form-field--full" *ngIf="!isNew">
-            <label class="form-label">Estatus</label>
-            <select class="form-input" formControlName="status_id">
-              <option *ngFor="let item of selectableStatuses" [ngValue]="item.id">{{ item.name }}</option>
-            </select>
-            <p class="field-hint" *ngIf="isOwnProfile">No puedes cambiar el estatus de tu propia cuenta.</p>
-          </div>
-
-          <ng-container *ngIf="isNew">
-            <div class="form-field form-field--full">
-              <label class="form-label">Contraseña *</label>
-              <div class="input-with-toggle">
-                <input
-                  [type]="showPassword() ? 'text' : 'password'"
-                  class="form-input"
-                  formControlName="password"
-                  placeholder="Ingresa una contraseña">
-                <button type="button" class="toggle-btn" (click)="togglePasswordVisibility()" aria-label="Mostrar contraseña">
-                  <svg *ngIf="!showPassword()" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                  </svg>
-                  <svg *ngIf="showPassword()" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-4.803m5.596-3.856a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <div class="form-field form-field--full">
-              <label class="form-label">Confirmar contraseña *</label>
-              <div class="input-with-toggle">
-                <input
-                  [type]="showConfirmPassword() ? 'text' : 'password'"
-                  class="form-input"
-                  formControlName="confirm_password"
-                  placeholder="Confirma tu contraseña">
-                <button type="button" class="toggle-btn" (click)="toggleConfirmPasswordVisibility()" aria-label="Mostrar contraseña">
-                  <svg *ngIf="!showConfirmPassword()" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                  </svg>
-                  <svg *ngIf="showConfirmPassword()" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-4.803m5.596-3.856a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                  </svg>
-                </button>
-              </div>
-              <p
-                *ngIf="form.get('confirm_password')?.touched && form.get('confirm_password')?.value !== form.get('password')?.value"
-                class="field-error">
-                Las contraseñas no coinciden
-              </p>
-            </div>
-          </ng-container>
-
-          <div class="form-field form-field--full">
-            <label class="toggle-row">
-              <input type="checkbox" class="toggle-checkbox" formControlName="is_driver">
-              <span class="toggle-label">Es chofer</span>
-            </label>
-            <p class="field-hint">
-              Pide licencia y RFC. Sin esos datos no se puede timbrar la carta porte del viaje.
-            </p>
-          </div>
-
-          <ng-container *ngIf="form.get('is_driver')?.value">
-            <div class="form-field">
-              <label class="form-label">Número de licencia *</label>
-              <input type="text" class="form-input" formControlName="driver_license_number" placeholder="A1234567" maxlength="30">
-              <p *ngIf="form.get('driver_license_number')?.invalid && form.get('driver_license_number')?.touched" class="field-error">
-                La licencia es obligatoria
-              </p>
-            </div>
-            <div class="form-field">
-              <label class="form-label">RFC *</label>
-              <input type="text" class="form-input" formControlName="driver_rfc" placeholder="XAXX010101000" maxlength="13">
-              <p *ngIf="form.get('driver_rfc')?.invalid && form.get('driver_rfc')?.touched" class="field-error">
-                El RFC es obligatorio (12 o 13 caracteres)
-              </p>
-            </div>
-          </ng-container>
-
-          <div class="form-field form-field--full">
-            <label class="toggle-row">
-              <input type="checkbox" class="toggle-checkbox" formControlName="is_crm_admin">
-              <span class="toggle-label">Administrador de CRM</span>
-            </label>
-            <p class="field-hint">
-              Puede ver y dar seguimiento a las actividades de todos los usuarios en el portal CRM.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <!-- POS -->
-      <div *ngIf="activeTab === 'pos'" class="tab-pane">
-        <div class="form-grid form-grid--single">
-          <div class="form-field form-field--full">
-            <label class="toggle-row" [class.toggle-row--disabled]="isPosEditLockedByOpenCut()">
-              <input
-                type="checkbox"
-                class="toggle-checkbox"
-                formControlName="is_pos_user"
-                [attr.aria-disabled]="isPosEditLockedByOpenCut()">
-              <span class="toggle-label">Usuario de tipo POS</span>
-            </label>
-            <p class="field-hint">
-              Las terminales POS requieren sucursal asignada. <strong>Ventas</strong> solo captura pedidos;
-              <strong>Caja</strong> maneja el corte del día y el cobro. Un <strong>gerente</strong> puede operar ambos.
-            </p>
-          </div>
-
-          <div class="form-field form-field--full" *ngIf="form.get('is_pos_user')?.value">
-            <span class="form-label">Tipo de terminal *</span>
-            <div class="pos-type-options">
-              <label
-                *ngFor="let option of posUserTypeOptions"
-                class="pos-type-option"
-                [class.pos-type-option--selected]="form.get('pos_user_type')?.value === option.value"
-                [class.pos-type-option--disabled]="isPosEditLockedByOpenCut()">
-                <input
-                  type="radio"
-                  formControlName="pos_user_type"
-                  [value]="option.value">
-                <span class="pos-type-option__content">
-                  <span class="pos-type-option__label">{{ option.label }}</span>
-                  <span class="pos-type-option__desc">{{ option.description }}</span>
-                </span>
-              </label>
-            </div>
-            <p
-              *ngIf="form.get('pos_user_type')?.invalid && form.get('pos_user_type')?.touched"
-              class="field-error">
-              Selecciona un tipo de terminal
-            </p>
-            <p *ngIf="!form.get('is_manager')?.value" class="field-hint">
-              Un POS normal es Ventas o Caja. Si además es gerente, puede elegir Ventas y caja.
-            </p>
-            <p *ngIf="showPosTypeChangeWarning()" class="field-hint field-hint--warning">
-              Cambiar el tipo de terminal afecta el menú al iniciar sesión (Ventas, Caja, o ambas).
-            </p>
-          </div>
-
-          <div class="form-field form-field--full">
-            <label class="form-label">Código</label>
-            <input
-              type="number"
-              class="form-input"
-              formControlName="pos_user_code"
-              placeholder="Ej. 33456"
-              min="1"
-              step="1">
-            <p *ngIf="form.get('pos_user_code')?.invalid && form.get('pos_user_code')?.touched" class="field-error">
-              Ingresa un número entero mayor a 0
-            </p>
-            <p class="field-hint">Número que se teclea al vender. Opcional, único por organización.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Empleado (RH / nómina) -->
-      <div *ngIf="activeTab === 'employee'" class="tab-pane">
-        <div class="form-field form-field--full">
-          <label class="toggle-row">
-            <input type="checkbox" class="toggle-checkbox" formControlName="is_employee">
-            <span class="toggle-label">Marcar como empleado</span>
-          </label>
-          <p class="field-hint">
-            Activa esta opción para gestionar datos de RH y nómina. Los días de vacaciones se calculan
-            automáticamente conforme a la Ley Federal del Trabajo (reforma "Vacaciones Dignas").
-          </p>
-        </div>
-
-        <ng-container *ngIf="form.get('is_employee')?.value" formGroupName="employee">
-          <!-- Foto (solo empleados existentes) -->
-          <div class="employee-photo-row">
-            <div class="employee-photo">
-              <img *ngIf="photoUrl()" [src]="photoUrl()" alt="Foto del empleado">
-              <div *ngIf="!photoUrl()" class="employee-photo__placeholder">Sin foto</div>
-            </div>
-            <div class="employee-photo__actions">
-              <label class="photo-upload-btn" [class.photo-upload-btn--disabled]="!employeeId() || uploadingPhoto()">
-                <input type="file" accept="image/*" (change)="onPhotoSelected($event)" [disabled]="!employeeId() || uploadingPhoto()" hidden>
-                {{ uploadingPhoto() ? 'Subiendo...' : (photoUrl() ? 'Cambiar foto' : 'Subir foto') }}
-              </label>
-              <p class="field-hint" *ngIf="!employeeId()">
-                Guarda el empleado para poder subir su foto.
-              </p>
-            </div>
-          </div>
-
-          <div class="form-grid">
-            <div class="form-field">
-              <label class="form-label">Puesto *</label>
-              <input type="text" class="form-input" formControlName="position" placeholder="Cajero">
-              <p *ngIf="form.get('employee.position')?.invalid && form.get('employee.position')?.touched" class="field-error">
-                Este campo es obligatorio
-              </p>
-            </div>
-
-            <div class="form-field">
-              <label class="form-label">Departamento</label>
-              <input type="text" class="form-input" formControlName="department" placeholder="Ventas">
-            </div>
-
-            <div class="form-field">
-              <label class="form-label">Fecha de ingreso *</label>
-              <input type="date" class="form-input" formControlName="hire_date">
-              <p *ngIf="form.get('employee.hire_date')?.invalid && form.get('employee.hire_date')?.touched" class="field-error">
-                Este campo es obligatorio
-              </p>
-            </div>
-
-            <div class="form-field">
-              <label class="form-label">Fecha de nacimiento</label>
-              <input type="date" class="form-input" formControlName="birth_date">
-            </div>
-
-            <div class="form-field">
-              <label class="form-label">Código de empleado</label>
-              <input type="text" class="form-input" formControlName="employee_code" placeholder="EMP-001">
-            </div>
-
-            <div class="form-field">
-              <label class="form-label">RFC</label>
-              <input type="text" class="form-input" formControlName="rfc" placeholder="PEPJ900101ABC" maxlength="13">
-              <p *ngIf="form.get('employee.rfc')?.invalid && form.get('employee.rfc')?.touched" class="field-error">
-                El RFC debe tener 12 o 13 caracteres
-              </p>
-            </div>
-
-            <div class="form-field">
-              <label class="form-label">CURP</label>
-              <input type="text" class="form-input" formControlName="curp" placeholder="PEPJ900101HDFRRN09" maxlength="18">
-              <p *ngIf="form.get('employee.curp')?.invalid && form.get('employee.curp')?.touched" class="field-error">
-                El CURP debe tener exactamente 18 caracteres
-              </p>
-            </div>
-
-            <div class="form-field">
-              <label class="form-label">NSS</label>
-              <input type="text" class="form-input" formControlName="nss" placeholder="12345678901" maxlength="11">
-              <p *ngIf="form.get('employee.nss')?.invalid && form.get('employee.nss')?.touched" class="field-error">
-                El NSS debe tener exactamente 11 dígitos
-              </p>
-            </div>
-          </div>
-
-          <h4 class="employee-section-title">Horario laboral</h4>
-          <p class="field-hint">Lunes a domingo. Marca descanso o pon entrada y salida.</p>
-          <app-work-schedule-section
-            [source]="'employee'"
-            [schedule]="workSchedule()"
-            [canEdit]="true"
-            [persist]="false"
-            (draftChange)="onScheduleDraft($event)">
-          </app-work-schedule-section>
-
-          <h4 class="employee-section-title">Vacaciones</h4>
-          <div class="form-grid">
-            <div class="form-field">
-              <label class="form-label">Días de arrastre</label>
-              <input type="number" class="form-input" formControlName="vacation_carryover_days" min="0" step="0.5" placeholder="0">
-              <p class="field-hint">
-                Días extra o no tomados el año anterior. Se suman a los días de ley (art. 76).
-              </p>
-            </div>
-          </div>
-
-          <h4 class="employee-section-title">Nómina</h4>
-          <div class="form-grid">
-            <div class="form-field">
-              <label class="form-label">Salario mensual (MXN) *</label>
-              <input type="number" class="form-input" formControlName="monthly_salary" placeholder="12000" min="0" step="0.01">
-              <p *ngIf="form.get('employee.monthly_salary')?.invalid && form.get('employee.monthly_salary')?.touched" class="field-error">
-                Ingresa el salario mensual
-              </p>
-            </div>
-
-            <div class="form-field">
-              <label class="form-label">Frecuencia de pago</label>
-              <select class="form-input" formControlName="payment_frequency">
-                <option *ngFor="let opt of paymentFrequencyOptions" [value]="opt.value">{{ opt.label }}</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Preview de cálculos (Ley mexicana) -->
-          <div class="employee-preview">
-            <div class="preview-card">
-              <span class="preview-card__label">Antigüedad</span>
-              <span class="preview-card__value">{{ yearsOfService() }} año(s)</span>
-            </div>
-            <div class="preview-card">
-              <span class="preview-card__label">Vacaciones / año (LFT)</span>
-              <span class="preview-card__value">{{ entitledVacationDays() }} días</span>
-            </div>
-            <div class="preview-card">
-              <span class="preview-card__label">Arrastre</span>
-              <span class="preview-card__value">{{ carryoverDaysPreview() }} días</span>
-            </div>
-            <div class="preview-card">
-              <span class="preview-card__label">Disponibles (est.)</span>
-              <span class="preview-card__value">{{ previewAvailableDays() }} días</span>
-            </div>
-            <div class="preview-card">
-              <span class="preview-card__label">Salario diario</span>
-              <span class="preview-card__value">{{ payrollPreview().daily_salary | currency:'MXN':'symbol-narrow':'1.2-2' }}</span>
-            </div>
-            <div class="preview-card">
-              <span class="preview-card__label">Pago quincenal</span>
-              <span class="preview-card__value">{{ payrollPreview().biweekly_salary | currency:'MXN':'symbol-narrow':'1.2-2' }}</span>
-            </div>
-            <div class="preview-card">
-              <span class="preview-card__label">Pago semanal</span>
-              <span class="preview-card__value">{{ payrollPreview().weekly_salary | currency:'MXN':'symbol-narrow':'1.2-2' }}</span>
-            </div>
-            <div class="preview-card">
-              <span class="preview-card__label">Salario anual</span>
-              <span class="preview-card__value">{{ payrollPreview().annual_salary | currency:'MXN':'symbol-narrow':'1.0-0' }}</span>
-            </div>
-          </div>
-
-          <h4 class="employee-section-title">Datos bancarios</h4>
-          <div class="form-grid">
-            <div class="form-field">
-              <label class="form-label">Banco</label>
-              <input type="text" class="form-input" formControlName="bank_name" placeholder="BBVA">
-            </div>
-            <div class="form-field">
-              <label class="form-label">CLABE</label>
-              <input type="text" class="form-input" formControlName="clabe" placeholder="012345678901234567" maxlength="18">
-              <p *ngIf="form.get('employee.clabe')?.invalid && form.get('employee.clabe')?.touched" class="field-error">
-                La CLABE debe tener exactamente 18 dígitos
-              </p>
-            </div>
-            <div class="form-field">
-              <label class="form-label">Cuenta bancaria</label>
-              <input type="text" class="form-input" formControlName="bank_account" placeholder="0123456789">
-            </div>
-          </div>
-        </ng-container>
-      </div>
-
-      <!-- Gerente (usuarios a cargo) -->
-      <div *ngIf="activeTab === 'manager'" class="tab-pane">
-        <div class="form-field form-field--full">
-          <label class="toggle-row" [class.toggle-row--disabled]="persistingManager()">
-            <input
-              type="checkbox"
-              class="toggle-checkbox"
-              formControlName="is_manager"
-              [attr.aria-disabled]="persistingManager()">
-            <span class="toggle-label">Es gerente</span>
-          </label>
-          <p class="field-hint">
-            Actívalo para asignar personas a cargo aquí mismo. Un usuario solo puede tener un responsable.
-          </p>
-        </div>
-
-        <ng-container *ngIf="form.get('is_manager')?.value">
-          <p class="field-hint" *ngIf="!canManageReports">
-            {{ isNew
-              ? 'Guarda el usuario para poder agregar personas a cargo.'
-              : (persistingManager() ? 'Guardando…' : 'Activando gerente…') }}
-          </p>
-
-          <div class="report-assign" *ngIf="canManageReports">
-            <label class="form-label" for="manager-report-select">Agregar usuario</label>
-            <div class="report-assign__row">
-              <select
-                id="manager-report-select"
-                class="form-input"
-                [value]="selectedReportUserId()"
-                (change)="onReportUserSelected($event)"
-                [disabled]="addingReport()">
-                <option value="">Selecciona un usuario…</option>
-                <option *ngFor="let user of assignableUsers()" [value]="user.id">
-                  {{ reportDisplayName(user) }} — {{ user.email }}
-                </option>
-              </select>
-              <button
-                type="button"
-                class="report-assign__btn"
-                [disabled]="!selectedReportUserId() || addingReport()"
-                (click)="addReport()">
-                {{ addingReport() ? 'Agregando…' : 'Agregar' }}
-              </button>
-            </div>
-            <p class="field-hint" *ngIf="assignableUsers().length === 0">
-              No hay usuarios disponibles. Excluye al gerente, a los ya asignados y a quienes ya tienen responsable.
-            </p>
-          </div>
-
-          <div *ngIf="canManageReports && loadingReports()" class="empty-state">
-            <p>Cargando usuarios a cargo…</p>
-          </div>
-
-          <ul *ngIf="!loadingReports() && reports().length > 0" class="report-list">
-            <li *ngFor="let report of reports()" class="report-item">
-              <div class="report-item__content">
-                <p class="report-item__name">{{ reportDisplayName(report) }}</p>
-                <p class="report-item__email">{{ report.email }}</p>
-              </div>
-              <button
-                type="button"
-                class="report-item__remove"
-                [disabled]="!canManageReports || removingReportId() === report.id"
-                (click)="removeReport(report.id)">
-                {{ removingReportId() === report.id ? 'Quitando…' : 'Quitar' }}
-              </button>
-            </li>
-          </ul>
-
-          <div *ngIf="canManageReports && !loadingReports() && reports().length === 0" class="empty-state">
-            <p>Sin usuarios a cargo.</p>
-          </div>
-        </ng-container>
-      </div>
-
-      <!-- Sucursales asignadas -->
-      <div *ngIf="activeTab === 'branches'" class="tab-pane">
-        <p class="field-hint branches-intro">
-          Marca las sucursales que puede usar. Una debe ser principal (default).
-          En POS, si tiene más de una, elige en cuál opera (inventario y corte).
-          Sin ninguna, un usuario no POS ve todas.
-        </p>
-
-        <div *ngIf="branches().length > 0" class="branch-list">
-          <label
-            *ngIf="!form.get('is_pos_user')?.value"
-            class="branch-item"
-            [class.branch-item--selected]="isAllBranchesSelected()"
-            [class.branch-item--disabled]="isPosEditLockedByOpenCut()">
-            <input
-              type="checkbox"
-              [checked]="isAllBranchesSelected()"
-              (change)="selectAllBranches()">
-            <span class="branch-item__name">Sin restricción / Todas las sucursales</span>
-          </label>
-
-          <div
-            *ngFor="let branch of branches()"
-            class="branch-item"
-            [class.branch-item--selected]="isBranchOptionSelected(branch.id)"
-            [class.branch-item--disabled]="isPosEditLockedByOpenCut() && isPrimaryBranch(branch.id) && originalActiveLocked(branch.id)">
-            <label class="branch-item__pick">
-              <input
-                type="checkbox"
-                [checked]="isBranchOptionSelected(branch.id)"
-                [disabled]="isPosEditLockedByOpenCut() && originalActiveLocked(branch.id)"
-                (change)="toggleBranch(branch.id)">
-              <span class="branch-item__name">{{ branchLabel(branch) }}</span>
-            </label>
-            <button
-              type="button"
-              class="branch-item__primary"
-              [class.branch-item__primary--on]="isPrimaryBranch(branch.id)"
-              [disabled]="!isBranchOptionSelected(branch.id)"
-              (click)="setPrimaryBranch(branch.id)">
-              {{ isPrimaryBranch(branch.id) ? 'Principal' : 'Hacer principal' }}
-            </button>
-          </div>
-        </div>
-
-        <p
-          *ngIf="form.get('is_pos_user')?.value && selectedBranchIds().length === 0 && form.get('billing_branch_id')?.touched"
-          class="field-error branches-error">
-          Selecciona al menos una sucursal para usuarios POS
-        </p>
-
-        <div *ngIf="branches().length === 0" class="empty-state">
-          <p>No hay sucursales configuradas.</p>
-        </div>
-
-        <div class="warehouse-assign">
-          <h3 class="warehouse-assign__title">Almacén(es) Mesa de Control</h3>
-          <p class="field-hint">
-            Recorta el tablero a estos almacenes para el rol jefe de almacén.
-            Si el usuario tiene sucursales, solo se listan almacenes de esas sucursales.
-          </p>
-
-          <div *ngIf="availableWarehouses().length > 0" class="branch-list">
-            <label
-              *ngFor="let warehouse of availableWarehouses()"
-              class="branch-item"
-              [class.branch-item--selected]="isWarehouseSelected(warehouse.id)">
-              <input
-                type="checkbox"
-                [checked]="isWarehouseSelected(warehouse.id)"
-                (change)="toggleWarehouse(warehouse.id)">
-              <span class="branch-item__name">{{ warehouseLabel(warehouse) }}</span>
-            </label>
-          </div>
-
-          <div *ngIf="availableWarehouses().length === 0" class="empty-state">
-            <p *ngIf="selectedBranchIds().length; else noWarehouses">
-              No hay almacenes en las sucursales seleccionadas.
-            </p>
-            <ng-template #noWarehouses>
-              <p>No hay almacenes configurados.</p>
-            </ng-template>
-          </div>
-        </div>
-      </div>
-
-      <!-- Seguridad: perfil propio o User:Reset_Password -->
-      <div *ngIf="activeTab === 'security' && showSecurityTab" class="tab-pane" [formGroup]="passwordForm">
-        <p class="field-hint security-intro">
-          <ng-container *ngIf="isOwnProfile; else resetOthersHint">
-            Cambia tu contraseña. Debe tener al menos 8 caracteres y coincidir en ambos campos.
-          </ng-container>
-          <ng-template #resetOthersHint>
-            Restablece la contraseña de este usuario. Debe tener al menos 8 caracteres y coincidir en ambos campos.
-            El usuario seguirá con su sesión hasta que expire.
-          </ng-template>
-        </p>
-
-        <div class="form-grid form-grid--single">
-          <div class="form-field form-field--full">
-            <label class="form-label">Nueva contraseña *</label>
-            <div class="input-with-toggle">
-              <input
-                [type]="showPassword() ? 'text' : 'password'"
-                class="form-input"
-                formControlName="new_password"
-                autocomplete="new-password"
-                placeholder="Mínimo 8 caracteres">
-              <button type="button" class="toggle-btn" (click)="togglePasswordVisibility()" aria-label="Mostrar contraseña">
-                <svg *ngIf="!showPassword()" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                </svg>
-                <svg *ngIf="showPassword()" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-4.803m5.596-3.856a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                </svg>
-              </button>
-            </div>
-            <p
-              *ngIf="passwordForm.get('new_password')?.touched && passwordForm.get('new_password')?.errors?.['required']"
-              class="field-error">
-              Este campo es obligatorio
-            </p>
-            <p
-              *ngIf="passwordForm.get('new_password')?.touched && passwordForm.get('new_password')?.errors?.['minlength']"
-              class="field-error">
-              La contraseña debe tener al menos 8 caracteres
-            </p>
-          </div>
-
-          <div class="form-field form-field--full">
-            <label class="form-label">Confirmar contraseña *</label>
-            <div class="input-with-toggle">
-              <input
-                [type]="showConfirmPassword() ? 'text' : 'password'"
-                class="form-input"
-                formControlName="confirm_password"
-                autocomplete="new-password"
-                placeholder="Repite la nueva contraseña">
-              <button type="button" class="toggle-btn" (click)="toggleConfirmPasswordVisibility()" aria-label="Mostrar contraseña">
-                <svg *ngIf="!showConfirmPassword()" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                </svg>
-                <svg *ngIf="showConfirmPassword()" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-4.803m5.596-3.856a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                </svg>
-              </button>
-            </div>
-            <p
-              *ngIf="passwordForm.get('confirm_password')?.touched && passwordForm.get('confirm_password')?.value !== passwordForm.get('new_password')?.value"
-              class="field-error">
-              Las contraseñas no coinciden
-            </p>
-          </div>
-        </div>
-
-        <p *ngIf="passwordError()" class="field-error security-error">{{ passwordError() }}</p>
-      </div>
+  <!-- BODY -->
+  @if (loading()) {
+    <div class="ud-body ud-body--loading">
+      <div class="ud-spinner" aria-hidden="true"></div>
+      <p>Cargando…</p>
     </div>
-  </div>
+  } @else {
+    <div class="ud-body" [formGroup]="form">
+      @if (isPosEditLockedByOpenCut()) {
+        <div class="ud-note ud-note--warn" role="status">
+          <strong>Corte global abierto.</strong>
+          No se puede cambiar el tipo POS ni la sucursal mientras hay un corte abierto. Cierra el corte en el POS primero.
+        </div>
+      }
 
-  <div *ngIf="!loading()" class="modal-footer">
-    <ng-container *ngIf="activeTab === 'security'; else defaultFooter">
-      <app-button
-        text="Cancelar"
-        custom_class="btn_secondary"
-        [disabled]="changingPassword()"
-        (clicked)="cancelPasswordChange()">
-      </app-button>
-      <app-button
-        [text]="passwordSubmitLabel"
-        custom_class="btn_primary"
-        [loading]="changingPassword()"
-        (clicked)="changePassword()">
-      </app-button>
-    </ng-container>
-    <ng-template #defaultFooter>
-      <app-button
-        text="Cancelar"
-        custom_class="btn_secondary"
-        [disabled]="saving()"
-        (clicked)="close()">
-      </app-button>
-      <app-button
-        [text]="isNew ? 'Crear' : 'Guardar cambios'"
-        custom_class="btn_primary"
-        [loading]="saving()"
-        (clicked)="save()">
-      </app-button>
-    </ng-template>
-  </div>
+      <!-- ── Información general ── -->
+      @if (activeTab === 'general') {
+        <div class="tab-pane">
+          <section class="ud-section">
+            <h3 class="ud-section__title">Datos personales</h3>
+            <div class="ud-grid">
+              <div class="ud-field">
+                <label class="ud-label" for="ud-first-name">Nombre *</label>
+                <input id="ud-first-name" type="text" class="ud-input" formControlName="first_name" placeholder="Juan">
+                @if (form.get('first_name')?.invalid && form.get('first_name')?.touched) {
+                  <p class="ud-error">Este campo es obligatorio</p>
+                }
+              </div>
+
+              <div class="ud-field">
+                <label class="ud-label" for="ud-last-name">Apellido *</label>
+                <input id="ud-last-name" type="text" class="ud-input" formControlName="last_name" placeholder="Pérez">
+                @if (form.get('last_name')?.invalid && form.get('last_name')?.touched) {
+                  <p class="ud-error">Este campo es obligatorio</p>
+                }
+              </div>
+
+              <div class="ud-field">
+                <label class="ud-label" for="ud-email">Correo electrónico *</label>
+                <input id="ud-email" type="email" class="ud-input" formControlName="email" placeholder="juan@example.com" autocomplete="off">
+                @if (form.get('email')?.invalid && form.get('email')?.touched) {
+                  <p class="ud-error">Ingresa un correo válido</p>
+                }
+              </div>
+
+              <div class="ud-field">
+                <label class="ud-label" for="ud-phone">Teléfono</label>
+                <input id="ud-phone" type="tel" class="ud-input" formControlName="phone" placeholder="+52 1234567890">
+              </div>
+
+              @if (!isNew) {
+                <div class="ud-field">
+                  <label class="ud-label" for="ud-status">Estatus</label>
+                  <select id="ud-status" class="ud-input" formControlName="status_id">
+                    @for (item of selectableStatuses; track item.id) {
+                      <option [ngValue]="item.id">{{ item.name }}</option>
+                    }
+                  </select>
+                  @if (isOwnProfile) {
+                    <p class="ud-hint">No puedes cambiar el estatus de tu propia cuenta.</p>
+                  }
+                </div>
+              }
+            </div>
+          </section>
+
+          @if (isNew) {
+            <section class="ud-section">
+              <h3 class="ud-section__title">Acceso</h3>
+              <div class="ud-grid">
+                <div class="ud-field">
+                  <label class="ud-label" for="ud-password">Contraseña *</label>
+                  <div class="ud-secret">
+                    <input
+                      id="ud-password"
+                      [type]="showPassword() ? 'text' : 'password'"
+                      class="ud-input"
+                      formControlName="password"
+                      autocomplete="new-password"
+                      placeholder="Ingresa una contraseña">
+                    <button type="button" class="ud-secret__toggle" (click)="togglePasswordVisibility()"
+                      [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                      <ng-container *ngTemplateOutlet="eyeIcon; context: { $implicit: showPassword() }"></ng-container>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="ud-field">
+                  <label class="ud-label" for="ud-password-confirm">Confirmar contraseña *</label>
+                  <div class="ud-secret">
+                    <input
+                      id="ud-password-confirm"
+                      [type]="showConfirmPassword() ? 'text' : 'password'"
+                      class="ud-input"
+                      formControlName="confirm_password"
+                      autocomplete="new-password"
+                      placeholder="Confirma la contraseña">
+                    <button type="button" class="ud-secret__toggle" (click)="toggleConfirmPasswordVisibility()"
+                      [attr.aria-label]="showConfirmPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                      <ng-container *ngTemplateOutlet="eyeIcon; context: { $implicit: showConfirmPassword() }"></ng-container>
+                    </button>
+                  </div>
+                  @if (form.get('confirm_password')?.touched && form.get('confirm_password')?.value !== form.get('password')?.value) {
+                    <p class="ud-error">Las contraseñas no coinciden</p>
+                  }
+                </div>
+              </div>
+            </section>
+          }
+
+          <section class="ud-section">
+            <h3 class="ud-section__title">Funciones</h3>
+            <div class="ud-rows">
+              <label class="ud-row">
+                <span class="ud-row__text">
+                  <span class="ud-row__label">Es chofer</span>
+                  <span class="ud-row__hint">Pide licencia y RFC. Sin esos datos no se puede timbrar la carta porte del viaje.</span>
+                </span>
+                <input type="checkbox" class="ud-switch" formControlName="is_driver">
+              </label>
+
+              @if (form.get('is_driver')?.value) {
+                <div class="ud-row ud-row--nested">
+                  <div class="ud-grid ud-grid--fill">
+                    <div class="ud-field">
+                      <label class="ud-label" for="ud-license">Número de licencia *</label>
+                      <input id="ud-license" type="text" class="ud-input" formControlName="driver_license_number" placeholder="A1234567" maxlength="30">
+                      @if (form.get('driver_license_number')?.invalid && form.get('driver_license_number')?.touched) {
+                        <p class="ud-error">La licencia es obligatoria</p>
+                      }
+                    </div>
+                    <div class="ud-field">
+                      <label class="ud-label" for="ud-driver-rfc">RFC *</label>
+                      <input id="ud-driver-rfc" type="text" class="ud-input" formControlName="driver_rfc" placeholder="XAXX010101000" maxlength="13">
+                      @if (form.get('driver_rfc')?.invalid && form.get('driver_rfc')?.touched) {
+                        <p class="ud-error">El RFC es obligatorio (12 o 13 caracteres)</p>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+
+              <label class="ud-row">
+                <span class="ud-row__text">
+                  <span class="ud-row__label">Administrador de CRM</span>
+                  <span class="ud-row__hint">Puede ver y dar seguimiento a las actividades de todos los usuarios en el portal CRM.</span>
+                </span>
+                <input type="checkbox" class="ud-switch" formControlName="is_crm_admin">
+              </label>
+            </div>
+          </section>
+        </div>
+      }
+
+      <!-- ── POS ── -->
+      @if (activeTab === 'pos') {
+        <div class="tab-pane">
+          <section class="ud-section">
+            <h3 class="ud-section__title">Punto de venta</h3>
+            <div class="ud-rows">
+              <label class="ud-row" [class.ud-row--disabled]="isPosEditLockedByOpenCut()">
+                <span class="ud-row__text">
+                  <span class="ud-row__label">Usuario de tipo POS</span>
+                  <span class="ud-row__hint">
+                    Las terminales POS requieren sucursal asignada. <strong>Ventas</strong> solo captura pedidos;
+                    <strong>Caja</strong> maneja el corte del día y el cobro. Un <strong>gerente</strong> puede operar ambos.
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  class="ud-switch"
+                  formControlName="is_pos_user"
+                  [attr.aria-disabled]="isPosEditLockedByOpenCut()">
+              </label>
+            </div>
+          </section>
+
+          @if (form.get('is_pos_user')?.value) {
+            <section class="ud-section">
+              <h3 class="ud-section__title">Tipo de terminal *</h3>
+              <div class="ud-choices" role="radiogroup" aria-label="Tipo de terminal">
+                @for (option of posUserTypeOptions; track option.value) {
+                  <label
+                    class="ud-choice"
+                    [class.is-on]="form.get('pos_user_type')?.value === option.value"
+                    [class.is-disabled]="isPosEditLockedByOpenCut()">
+                    <input type="radio" formControlName="pos_user_type" [value]="option.value">
+                    <span class="ud-choice__text">
+                      <span class="ud-choice__label">{{ option.label }}</span>
+                      <span class="ud-choice__desc">{{ option.description }}</span>
+                    </span>
+                  </label>
+                }
+              </div>
+              @if (form.get('pos_user_type')?.invalid && form.get('pos_user_type')?.touched) {
+                <p class="ud-error">Selecciona un tipo de terminal</p>
+              }
+              @if (!form.get('is_manager')?.value) {
+                <p class="ud-hint">Un POS normal es Ventas o Caja. Si además es gerente, puede elegir Ventas y caja.</p>
+              }
+              @if (showPosTypeChangeWarning()) {
+                <p class="ud-note ud-note--warn">Cambiar el tipo de terminal afecta el menú al iniciar sesión (Ventas, Caja, o ambas).</p>
+              }
+            </section>
+          }
+
+          <section class="ud-section">
+            <h3 class="ud-section__title">Código de venta</h3>
+            <div class="ud-grid">
+              <div class="ud-field">
+                <label class="ud-label" for="ud-pos-code">Código</label>
+                <input
+                  id="ud-pos-code"
+                  type="number"
+                  inputmode="numeric"
+                  class="ud-input"
+                  formControlName="pos_user_code"
+                  placeholder="Ej. 33456"
+                  min="1"
+                  step="1">
+                @if (form.get('pos_user_code')?.invalid && form.get('pos_user_code')?.touched) {
+                  <p class="ud-error">Ingresa un número entero mayor a 0</p>
+                }
+                <p class="ud-hint">Número que se teclea al vender. Opcional, único por organización.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      }
+
+      <!-- ── Empleado (RH / nómina) ── -->
+      @if (activeTab === 'employee') {
+        <div class="tab-pane">
+          <section class="ud-section">
+            <div class="ud-rows">
+              <label class="ud-row">
+                <span class="ud-row__text">
+                  <span class="ud-row__label">Marcar como empleado</span>
+                  <span class="ud-row__hint">
+                    Gestiona datos de RH y nómina. Los días de vacaciones se calculan conforme a la Ley Federal
+                    del Trabajo (reforma "Vacaciones Dignas").
+                  </span>
+                </span>
+                <input type="checkbox" class="ud-switch" formControlName="is_employee">
+              </label>
+            </div>
+          </section>
+
+          @if (form.get('is_employee')?.value) {
+            <ng-container formGroupName="employee">
+              <section class="ud-section">
+                <h3 class="ud-section__title">Puesto y datos</h3>
+                <div class="ud-photo">
+                  <div class="ud-photo__img">
+                    @if (photoUrl()) {
+                      <img [src]="photoUrl()" alt="Foto del empleado">
+                    } @else {
+                      <span>Sin foto</span>
+                    }
+                  </div>
+                  <div class="ud-photo__actions">
+                    <label class="ud-btn ud-btn--ghost" [class.is-disabled]="!employeeId() || uploadingPhoto()">
+                      <input type="file" accept="image/*" (change)="onPhotoSelected($event)" [disabled]="!employeeId() || uploadingPhoto()" hidden>
+                      {{ uploadingPhoto() ? 'Subiendo…' : (photoUrl() ? 'Cambiar foto' : 'Subir foto') }}
+                    </label>
+                    @if (!employeeId()) {
+                      <p class="ud-hint">Guarda el empleado para poder subir su foto.</p>
+                    }
+                  </div>
+                </div>
+
+                <div class="ud-grid">
+                  <div class="ud-field">
+                    <label class="ud-label" for="ud-position">Puesto *</label>
+                    <input id="ud-position" type="text" class="ud-input" formControlName="position" placeholder="Cajero">
+                    @if (form.get('employee.position')?.invalid && form.get('employee.position')?.touched) {
+                      <p class="ud-error">Este campo es obligatorio</p>
+                    }
+                  </div>
+
+                  <div class="ud-field">
+                    <label class="ud-label" for="ud-department">Departamento</label>
+                    <input id="ud-department" type="text" class="ud-input" formControlName="department" placeholder="Ventas">
+                  </div>
+
+                  <div class="ud-field">
+                    <label class="ud-label" for="ud-hire-date">Fecha de ingreso *</label>
+                    <input id="ud-hire-date" type="date" class="ud-input" formControlName="hire_date">
+                    @if (form.get('employee.hire_date')?.invalid && form.get('employee.hire_date')?.touched) {
+                      <p class="ud-error">Este campo es obligatorio</p>
+                    }
+                  </div>
+
+                  <div class="ud-field">
+                    <label class="ud-label" for="ud-birth-date">Fecha de nacimiento</label>
+                    <input id="ud-birth-date" type="date" class="ud-input" formControlName="birth_date">
+                  </div>
+
+                  <div class="ud-field">
+                    <label class="ud-label" for="ud-emp-code">Código de empleado</label>
+                    <input id="ud-emp-code" type="text" class="ud-input" formControlName="employee_code" placeholder="EMP-001">
+                  </div>
+
+                  <div class="ud-field">
+                    <label class="ud-label" for="ud-rfc">RFC</label>
+                    <input id="ud-rfc" type="text" class="ud-input" formControlName="rfc" placeholder="PEPJ900101ABC" maxlength="13">
+                    @if (form.get('employee.rfc')?.invalid && form.get('employee.rfc')?.touched) {
+                      <p class="ud-error">El RFC debe tener 12 o 13 caracteres</p>
+                    }
+                  </div>
+
+                  <div class="ud-field">
+                    <label class="ud-label" for="ud-curp">CURP</label>
+                    <input id="ud-curp" type="text" class="ud-input" formControlName="curp" placeholder="PEPJ900101HDFRRN09" maxlength="18">
+                    @if (form.get('employee.curp')?.invalid && form.get('employee.curp')?.touched) {
+                      <p class="ud-error">El CURP debe tener exactamente 18 caracteres</p>
+                    }
+                  </div>
+
+                  <div class="ud-field">
+                    <label class="ud-label" for="ud-nss">NSS</label>
+                    <input id="ud-nss" type="text" inputmode="numeric" class="ud-input" formControlName="nss" placeholder="12345678901" maxlength="11">
+                    @if (form.get('employee.nss')?.invalid && form.get('employee.nss')?.touched) {
+                      <p class="ud-error">El NSS debe tener exactamente 11 dígitos</p>
+                    }
+                  </div>
+                </div>
+              </section>
+
+              <section class="ud-section">
+                <h3 class="ud-section__title">Horario laboral</h3>
+                <p class="ud-hint">Lunes a domingo. Marca descanso o pon entrada y salida.</p>
+                <app-work-schedule-section
+                  class="ud-schedule"
+                  [source]="'employee'"
+                  [schedule]="workSchedule()"
+                  [canEdit]="true"
+                  [persist]="false"
+                  (draftChange)="onScheduleDraft($event)">
+                </app-work-schedule-section>
+              </section>
+
+              <section class="ud-section">
+                <h3 class="ud-section__title">Nómina y vacaciones</h3>
+                <div class="ud-grid">
+                  <div class="ud-field">
+                    <label class="ud-label" for="ud-salary">Salario mensual (MXN) *</label>
+                    <input id="ud-salary" type="number" inputmode="decimal" class="ud-input" formControlName="monthly_salary" placeholder="12000" min="0" step="0.01">
+                    @if (form.get('employee.monthly_salary')?.invalid && form.get('employee.monthly_salary')?.touched) {
+                      <p class="ud-error">Ingresa el salario mensual</p>
+                    }
+                  </div>
+
+                  <div class="ud-field">
+                    <label class="ud-label" for="ud-frequency">Frecuencia de pago</label>
+                    <select id="ud-frequency" class="ud-input" formControlName="payment_frequency">
+                      @for (opt of paymentFrequencyOptions; track opt.value) {
+                        <option [value]="opt.value">{{ opt.label }}</option>
+                      }
+                    </select>
+                  </div>
+
+                  <div class="ud-field">
+                    <label class="ud-label" for="ud-carryover">Días de arrastre</label>
+                    <input id="ud-carryover" type="number" inputmode="decimal" class="ud-input" formControlName="vacation_carryover_days" min="0" step="0.5" placeholder="0">
+                    <p class="ud-hint">Días extra o no tomados el año anterior. Se suman a los días de ley (art. 76).</p>
+                  </div>
+                </div>
+
+                <!-- Cálculo en vivo (Ley mexicana), solo lectura -->
+                <dl class="ud-facts">
+                  <div><dt>Antigüedad</dt><dd>{{ yearsOfService() }} año(s)</dd></div>
+                  <div><dt>Vacaciones / año (LFT)</dt><dd>{{ entitledVacationDays() }} días</dd></div>
+                  <div><dt>Arrastre</dt><dd>{{ carryoverDaysPreview() }} días</dd></div>
+                  <div><dt>Disponibles (est.)</dt><dd>{{ previewAvailableDays() }} días</dd></div>
+                  <div><dt>Salario diario</dt><dd>{{ payrollPreview().daily_salary | currency:'MXN':'symbol-narrow':'1.2-2' }}</dd></div>
+                  <div><dt>Pago quincenal</dt><dd>{{ payrollPreview().biweekly_salary | currency:'MXN':'symbol-narrow':'1.2-2' }}</dd></div>
+                  <div><dt>Pago semanal</dt><dd>{{ payrollPreview().weekly_salary | currency:'MXN':'symbol-narrow':'1.2-2' }}</dd></div>
+                  <div><dt>Salario anual</dt><dd>{{ payrollPreview().annual_salary | currency:'MXN':'symbol-narrow':'1.0-0' }}</dd></div>
+                </dl>
+              </section>
+
+              <section class="ud-section">
+                <h3 class="ud-section__title">Datos bancarios</h3>
+                <div class="ud-grid">
+                  <div class="ud-field">
+                    <label class="ud-label" for="ud-bank">Banco</label>
+                    <input id="ud-bank" type="text" class="ud-input" formControlName="bank_name" placeholder="BBVA">
+                  </div>
+                  <div class="ud-field">
+                    <label class="ud-label" for="ud-clabe">CLABE</label>
+                    <input id="ud-clabe" type="text" inputmode="numeric" class="ud-input" formControlName="clabe" placeholder="012345678901234567" maxlength="18">
+                    @if (form.get('employee.clabe')?.invalid && form.get('employee.clabe')?.touched) {
+                      <p class="ud-error">La CLABE debe tener exactamente 18 dígitos</p>
+                    }
+                  </div>
+                  <div class="ud-field">
+                    <label class="ud-label" for="ud-account">Cuenta bancaria</label>
+                    <input id="ud-account" type="text" inputmode="numeric" class="ud-input" formControlName="bank_account" placeholder="0123456789">
+                  </div>
+                </div>
+              </section>
+            </ng-container>
+          }
+        </div>
+      }
+
+      <!-- ── Gerente (usuarios a cargo) ── -->
+      @if (activeTab === 'manager') {
+        <div class="tab-pane">
+          <section class="ud-section">
+            <div class="ud-rows">
+              <label class="ud-row" [class.ud-row--disabled]="persistingManager()">
+                <span class="ud-row__text">
+                  <span class="ud-row__label">Es gerente</span>
+                  <span class="ud-row__hint">Asigna personas a cargo aquí mismo. Un usuario solo puede tener un responsable.</span>
+                </span>
+                <input
+                  type="checkbox"
+                  class="ud-switch"
+                  formControlName="is_manager"
+                  [attr.aria-disabled]="persistingManager()">
+              </label>
+            </div>
+          </section>
+
+          @if (form.get('is_manager')?.value) {
+            <section class="ud-section">
+              <h3 class="ud-section__title">
+                Personas a cargo
+                @if (reports().length) { <span class="ud-section__count">{{ reports().length }}</span> }
+              </h3>
+
+              @if (!canManageReports) {
+                <p class="ud-hint">
+                  {{ isNew
+                    ? 'Guarda el usuario para poder agregar personas a cargo.'
+                    : (persistingManager() ? 'Guardando…' : 'Activando gerente…') }}
+                </p>
+              } @else {
+                <div class="ud-field">
+                  <label class="ud-label" for="manager-report-select">Agregar usuario</label>
+                  <div class="ud-inline">
+                    <select
+                      id="manager-report-select"
+                      class="ud-input"
+                      [value]="selectedReportUserId()"
+                      (change)="onReportUserSelected($event)"
+                      [disabled]="addingReport()">
+                      <option value="">Selecciona un usuario…</option>
+                      @for (user of assignableUsers(); track user.id) {
+                        <option [value]="user.id">{{ reportDisplayName(user) }} — {{ user.email }}</option>
+                      }
+                    </select>
+                    <button
+                      type="button"
+                      class="ud-btn ud-btn--primary"
+                      [disabled]="!selectedReportUserId() || addingReport()"
+                      (click)="addReport()">
+                      {{ addingReport() ? 'Agregando…' : 'Agregar' }}
+                    </button>
+                  </div>
+                  @if (assignableUsers().length === 0) {
+                    <p class="ud-hint">
+                      No hay usuarios disponibles. Excluye al gerente, a los ya asignados y a quienes ya tienen responsable.
+                    </p>
+                  }
+                </div>
+              }
+
+              @if (canManageReports && loadingReports()) {
+                <p class="ud-empty">Cargando usuarios a cargo…</p>
+              }
+
+              @if (!loadingReports() && reports().length > 0) {
+                <ul class="ud-list">
+                  @for (report of reports(); track report.id) {
+                    <li class="ud-list__row">
+                      <span class="ud-list__mark" aria-hidden="true">{{ (reportDisplayName(report) || report.email || '?').slice(0, 1).toUpperCase() }}</span>
+                      <span class="ud-list__text">
+                        <span class="ud-list__main">{{ reportDisplayName(report) }}</span>
+                        <span class="ud-list__sub">{{ report.email }}</span>
+                      </span>
+                      <button
+                        type="button"
+                        class="ud-link ud-link--danger"
+                        [disabled]="!canManageReports || removingReportId() === report.id"
+                        (click)="removeReport(report.id)">
+                        {{ removingReportId() === report.id ? 'Quitando…' : 'Quitar' }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+
+              @if (canManageReports && !loadingReports() && reports().length === 0) {
+                <p class="ud-empty">Sin usuarios a cargo.</p>
+              }
+            </section>
+          }
+        </div>
+      }
+
+      <!-- ── Sucursales y almacenes ── -->
+      @if (activeTab === 'branches') {
+        <div class="tab-pane">
+          <section class="ud-section">
+            <h3 class="ud-section__title">
+              Sucursales
+              @if (branches().length) {
+                <span class="ud-section__count">{{ selectedBranchIds().length }} de {{ branches().length }}</span>
+              }
+            </h3>
+            <p class="ud-hint">
+              Marca las sucursales que puede usar. Una debe ser principal (default).
+              En POS, si tiene más de una, elige en cuál opera (inventario y corte).
+              Sin ninguna, un usuario no POS ve todas.
+            </p>
+
+            @if (branches().length > 0) {
+              @if (branches().length > listSearchThreshold) {
+                <input
+                  type="search"
+                  class="ud-input ud-search"
+                  placeholder="Buscar sucursal"
+                  aria-label="Buscar sucursal"
+                  [value]="branchQuery()"
+                  (input)="onBranchQuery($event)">
+              }
+
+              <div class="ud-list ud-list--scroll">
+                @if (!form.get('is_pos_user')?.value && !branchQuery()) {
+                  <label
+                    class="ud-list__row ud-list__row--pick"
+                    [class.is-on]="isAllBranchesSelected()"
+                    [class.is-disabled]="isPosEditLockedByOpenCut()">
+                    <input
+                      type="checkbox"
+                      class="ud-check"
+                      [checked]="isAllBranchesSelected()"
+                      (change)="selectAllBranches()">
+                    <span class="ud-list__main">Sin restricción / Todas las sucursales</span>
+                  </label>
+                }
+
+                @for (branch of filteredBranches(); track branch.id) {
+                  <div
+                    class="ud-list__row"
+                    [class.is-on]="isBranchOptionSelected(branch.id)"
+                    [class.is-disabled]="isPosEditLockedByOpenCut() && isPrimaryBranch(branch.id) && originalActiveLocked(branch.id)">
+                    <label class="ud-list__pick">
+                      <input
+                        type="checkbox"
+                        class="ud-check"
+                        [checked]="isBranchOptionSelected(branch.id)"
+                        [disabled]="isPosEditLockedByOpenCut() && originalActiveLocked(branch.id)"
+                        (change)="toggleBranch(branch.id)">
+                      <span class="ud-list__main">{{ branchLabel(branch) }}</span>
+                    </label>
+                    <button
+                      type="button"
+                      class="ud-pill"
+                      [class.is-on]="isPrimaryBranch(branch.id)"
+                      [disabled]="!isBranchOptionSelected(branch.id)"
+                      (click)="setPrimaryBranch(branch.id)">
+                      {{ isPrimaryBranch(branch.id) ? 'Principal' : 'Hacer principal' }}
+                    </button>
+                  </div>
+                } @empty {
+                  <p class="ud-list__none">Sin coincidencias.</p>
+                }
+              </div>
+            } @else {
+              <p class="ud-empty">No hay sucursales configuradas.</p>
+            }
+
+            @if (form.get('is_pos_user')?.value && selectedBranchIds().length === 0 && form.get('billing_branch_id')?.touched) {
+              <p class="ud-error">Selecciona al menos una sucursal para usuarios POS</p>
+            }
+          </section>
+
+          <section class="ud-section">
+            <h3 class="ud-section__title">
+              Almacén(es) Mesa de Control
+              @if (selectedWarehouseIds().length) {
+                <span class="ud-section__count">{{ selectedWarehouseIds().length }}</span>
+              }
+            </h3>
+            <p class="ud-hint">
+              Recorta el tablero a estos almacenes para el rol jefe de almacén.
+              Si el usuario tiene sucursales, solo se listan almacenes de esas sucursales.
+            </p>
+
+            @if (availableWarehouses().length > 0) {
+              @if (availableWarehouses().length > listSearchThreshold) {
+                <input
+                  type="search"
+                  class="ud-input ud-search"
+                  placeholder="Buscar almacén"
+                  aria-label="Buscar almacén"
+                  [value]="warehouseQuery()"
+                  (input)="onWarehouseQuery($event)">
+              }
+              <div class="ud-list ud-list--scroll">
+                @for (warehouse of filteredWarehouses(); track warehouse.id) {
+                  <label class="ud-list__row ud-list__row--pick" [class.is-on]="isWarehouseSelected(warehouse.id)">
+                    <input
+                      type="checkbox"
+                      class="ud-check"
+                      [checked]="isWarehouseSelected(warehouse.id)"
+                      (change)="toggleWarehouse(warehouse.id)">
+                    <span class="ud-list__main">{{ warehouseLabel(warehouse) }}</span>
+                  </label>
+                } @empty {
+                  <p class="ud-list__none">Sin coincidencias.</p>
+                }
+              </div>
+            } @else {
+              <p class="ud-empty">
+                {{ selectedBranchIds().length ? 'No hay almacenes en las sucursales seleccionadas.' : 'No hay almacenes configurados.' }}
+              </p>
+            }
+          </section>
+        </div>
+      }
+
+      <!-- ── Seguridad: perfil propio o User:Reset_Password ── -->
+      @if (activeTab === 'security' && showSecurityTab) {
+        <div class="tab-pane" [formGroup]="passwordForm">
+          <section class="ud-section">
+            <h3 class="ud-section__title">{{ isOwnProfile ? 'Cambiar contraseña' : 'Restablecer contraseña' }}</h3>
+            <p class="ud-hint">
+              @if (isOwnProfile) {
+                Cambia tu contraseña. Debe tener al menos 8 caracteres y coincidir en ambos campos.
+              } @else {
+                Restablece la contraseña de este usuario. Debe tener al menos 8 caracteres y coincidir en ambos campos.
+                El usuario seguirá con su sesión hasta que expire.
+              }
+            </p>
+
+            <div class="ud-grid">
+              <div class="ud-field">
+                <label class="ud-label" for="ud-new-password">Nueva contraseña *</label>
+                <div class="ud-secret">
+                  <input
+                    id="ud-new-password"
+                    [type]="showPassword() ? 'text' : 'password'"
+                    class="ud-input"
+                    formControlName="new_password"
+                    autocomplete="new-password"
+                    placeholder="Mínimo 8 caracteres">
+                  <button type="button" class="ud-secret__toggle" (click)="togglePasswordVisibility()"
+                    [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                    <ng-container *ngTemplateOutlet="eyeIcon; context: { $implicit: showPassword() }"></ng-container>
+                  </button>
+                </div>
+                @if (passwordForm.get('new_password')?.touched && passwordForm.get('new_password')?.errors?.['required']) {
+                  <p class="ud-error">Este campo es obligatorio</p>
+                }
+                @if (passwordForm.get('new_password')?.touched && passwordForm.get('new_password')?.errors?.['minlength']) {
+                  <p class="ud-error">La contraseña debe tener al menos 8 caracteres</p>
+                }
+              </div>
+
+              <div class="ud-field">
+                <label class="ud-label" for="ud-new-password-confirm">Confirmar contraseña *</label>
+                <div class="ud-secret">
+                  <input
+                    id="ud-new-password-confirm"
+                    [type]="showConfirmPassword() ? 'text' : 'password'"
+                    class="ud-input"
+                    formControlName="confirm_password"
+                    autocomplete="new-password"
+                    placeholder="Repite la nueva contraseña">
+                  <button type="button" class="ud-secret__toggle" (click)="toggleConfirmPasswordVisibility()"
+                    [attr.aria-label]="showConfirmPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                    <ng-container *ngTemplateOutlet="eyeIcon; context: { $implicit: showConfirmPassword() }"></ng-container>
+                  </button>
+                </div>
+                @if (passwordForm.get('confirm_password')?.touched && passwordForm.get('confirm_password')?.value !== passwordForm.get('new_password')?.value) {
+                  <p class="ud-error">Las contraseñas no coinciden</p>
+                }
+              </div>
+            </div>
+
+            @if (passwordError()) {
+              <p class="ud-note ud-note--bad">{{ passwordError() }}</p>
+            }
+          </section>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- FOOTER -->
+  @if (!loading()) {
+    <footer class="ud-foot">
+      @if (activeTab === 'security') {
+        <button type="button" class="ud-btn ud-btn--ghost" [disabled]="changingPassword()" (click)="cancelPasswordChange()">
+          Cancelar
+        </button>
+        <button type="button" class="ud-btn ud-btn--primary" [disabled]="changingPassword()" (click)="changePassword()">
+          @if (changingPassword()) { <span class="ud-btn__spin" aria-hidden="true"></span> }
+          {{ passwordSubmitLabel }}
+        </button>
+      } @else {
+        <button type="button" class="ud-btn ud-btn--ghost" [disabled]="saving()" (click)="close()">
+          Cancelar
+        </button>
+        <button type="button" class="ud-btn ud-btn--primary" [disabled]="saving()" (click)="save()">
+          @if (saving()) { <span class="ud-btn__spin" aria-hidden="true"></span> }
+          {{ isNew ? 'Crear' : 'Guardar cambios' }}
+        </button>
+      }
+    </footer>
+  }
 </div>

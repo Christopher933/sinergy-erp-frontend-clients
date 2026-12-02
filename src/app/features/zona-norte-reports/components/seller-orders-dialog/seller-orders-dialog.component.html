@@ -1,71 +1,122 @@
-<div class="seller-orders-dialog" [class.seller-orders-dialog--commissions]="isCommissionsView">
-  <div class="seller-orders-dialog__header">
-    <div>
-      <h2>{{ title() }}</h2>
-      <p>
-        @if (summary(); as s) {
-          {{ s.total_orders ?? s.total_sales_count ?? tableConfig().totalResults }} ventas
-          @if (s.total_amount != null) {
-            · {{ formatCurrency(s.total_amount) }}
-          }
-        } @else if (data.salesCount != null) {
-          {{ data.salesCount }} ventas en el periodo seleccionado
-        } @else {
-          Órdenes del periodo seleccionado
-        }
-        @if (data.branchName) {
-          · {{ data.branchName }}
-        }
-      </p>
+<div class="sod" [class.sod--commissions]="isCommissionsView">
+  <header class="sod__head">
+    <div class="sod__titles">
+      <h2 class="sod__title" [title]="title()">{{ title() }}</h2>
+      <p class="sod__sub">{{ subtitle() }}</p>
     </div>
-    <button type="button" class="close-btn" (click)="close()" aria-label="Cerrar">×</button>
-  </div>
-
-  <div class="seller-orders-dialog__body">
-    <app-datatable-wrapper
-      [config]="tableConfig()"
-      [rowTemplate]="tableTemplate">
-    </app-datatable-wrapper>
-  </div>
-</div>
-
-<ng-template #tableTemplate let-item="$implicit">
-  <td class="px-2 py-2">
-    <button type="button" class="folio-link" (click)="openSalesOrder(item)">
-      {{ item.folio || item.id?.substring(0, 8) }}
+    <button type="button" class="sod__close" (click)="close()" aria-label="Cerrar">
+      <lucide-icon [img]="X" [size]="16"></lucide-icon>
     </button>
-  </td>
-  <td class="px-2 py-2">{{ formatDate(orderDate(item)) }}</td>
-  <td class="px-2 py-2">
-    <div class="customer-cell">
-      <div class="customer-cell__names">
-        @if (item.customer_company_name || item.customer_person_name) {
-          @if (item.customer_company_name) {
-            <span class="customer-cell__company">{{ item.customer_company_name }}</span>
-          }
-          @if (item.customer_person_name) {
-            <span class="customer-cell__person">{{ item.customer_person_name }}</span>
-          }
-        } @else {
-          <span class="customer-cell__company">{{ customerLabel(item) }}</span>
+  </header>
+
+  <div class="sod__body">
+    @if (loading()) {
+      <div class="sod-skeleton" aria-hidden="true">
+        @for (slot of [0, 1, 2, 3, 4, 5]; track slot) {
+          <div class="sod-skeleton__row"></div>
         }
       </div>
-      @if (item.is_walk_in) {
-        <span class="walk-in-chip">Mostrador</span>
+    } @else if (!orders().length) {
+      <div class="sod-empty">
+        <p class="sod-empty__title">{{ failed() ? 'No se pudieron cargar las órdenes' : 'Sin ventas' }}</p>
+        <p class="sod-empty__sub">
+          {{ failed() ? 'Inténtalo de nuevo en un momento.' : 'No hay órdenes para esta persona en el periodo' }}
+        </p>
+      </div>
+    } @else {
+      <!-- Tabla (tablet y escritorio) -->
+      <div class="sod-table-wrap">
+        <table class="sod-table">
+          <thead>
+            <tr>
+              <th scope="col">Folio</th>
+              <th scope="col">Fecha</th>
+              <th scope="col">Cliente</th>
+              <th scope="col">Vendedor</th>
+              <th scope="col">Comisionado</th>
+              <th scope="col">Sucursal</th>
+              <th scope="col" class="is-num">Total</th>
+              <th scope="col">Pago</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of orders(); track item.id) {
+              <tr class="sod-row" (click)="openSalesOrder(item)">
+                <td>
+                  <button
+                    type="button"
+                    class="sod-folio"
+                    (click)="openSalesOrder(item); $event.stopPropagation()">
+                    {{ item.folio || item.id?.substring(0, 8) }}
+                  </button>
+                </td>
+                <td class="lp-num">{{ formatDate(orderDate(item)) }}</td>
+                <td class="sod-customer">
+                  @if (item.customer_company_name || item.customer_person_name) {
+                    @if (item.customer_company_name) {
+                      <span class="sod-customer__main">{{ item.customer_company_name }}</span>
+                    }
+                    @if (item.customer_person_name) {
+                      <span class="sod-customer__sub">{{ item.customer_person_name }}</span>
+                    }
+                  } @else {
+                    <span class="sod-customer__main">{{ customerLabel(item) }}</span>
+                  }
+                  @if (item.is_walk_in) {
+                    <span class="lp-tag sod-walk-in">Mostrador</span>
+                  }
+                </td>
+                <td [class.sod-accent]="!isCommissionsView">{{ item.seller_name || '—' }}</td>
+                <td [class.sod-accent]="isCommissionsView">{{ item.assigned_seller_name || '—' }}</td>
+                <td>{{ item.branch_name || data.branchName || '—' }}</td>
+                <td class="is-num lp-num sod-strong">{{ formatCurrency(orderTotal(item)) }}</td>
+                <td>
+                  <span class="lp-status" [attr.data-tone]="paymentTone(item.payment_status)">
+                    {{ item.payment_status || '—' }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Lista compacta (celular) -->
+      <ul class="sod-list">
+        @for (item of orders(); track item.id) {
+          <li>
+            <button type="button" class="sod-list__item" (click)="openSalesOrder(item)">
+              <span class="sod-list__top">
+                <span class="sod-folio">{{ item.folio || item.id?.substring(0, 8) }}</span>
+                <span class="lp-num sod-strong">{{ formatCurrency(orderTotal(item)) }}</span>
+              </span>
+              <span class="sod-list__mid">
+                <span class="sod-customer__main">{{ customerLabel(item) }}</span>
+                <span class="lp-status" [attr.data-tone]="paymentTone(item.payment_status)">
+                  {{ item.payment_status || '—' }}
+                </span>
+              </span>
+              <span class="sod-list__sub">
+                {{ formatDate(orderDate(item)) }}
+                · {{ isCommissionsView ? (item.assigned_seller_name || '—') : (item.seller_name || '—') }}
+                @if (item.is_walk_in) {
+                  · Mostrador
+                }
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <footer class="sod__foot">
+    <span class="sod__foot-total">
+      @if (!loading() && orders().length) {
+        {{ orderCount() }} {{ orderCount() === 1 ? 'orden' : 'órdenes' }}
+        · <strong class="lp-num">{{ formatCurrency(totalAmount()) }}</strong>
       }
-    </div>
-  </td>
-  <td class="px-2 py-2" [class.person-accent]="!isCommissionsView">
-    {{ item.seller_name || '—' }}
-  </td>
-  <td class="px-2 py-2" [class.person-accent]="isCommissionsView">
-    {{ item.assigned_seller_name || '—' }}
-  </td>
-  <td class="px-2 py-2">{{ item.branch_name || data.branchName || '—' }}</td>
-  <td class="px-2 py-2">{{ formatCurrency(orderTotal(item)) }}</td>
-  <td class="px-2 py-2">
-    <span class="payment-pill" [class.payment-pill--paid]="isPaid(item.payment_status)">
-      {{ item.payment_status || '—' }}
     </span>
-  </td>
-</ng-template>
+    <button type="button" class="lp-btn" (click)="close()">Cerrar</button>
+  </footer>
+</div>

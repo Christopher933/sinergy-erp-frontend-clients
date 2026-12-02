@@ -5,6 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ChevronRight, LucideAngularModule, Plus } from 'lucide-angular';
+import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -31,7 +32,7 @@ import {
 @Component({
   selector: 'app-customer-activities',
   standalone: true,
-  imports: [CommonModule, ApiDatePipe, LucideAngularModule, SpinnerComponent],
+  imports: [CommonModule, ApiDatePipe, LucideAngularModule, FilterClearButtonComponent, SpinnerComponent],
   templateUrl: './customer-activities.component.html',
   styleUrl: './customer-activities.component.scss',
 })

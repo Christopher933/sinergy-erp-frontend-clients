@@ -1,17 +1,47 @@
-import { Component, signal, TemplateRef, ViewChild, OnDestroy } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  OnDestroy,
+  signal,
+  TemplateRef,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, switchMap, tap, filter } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { ArrowRight, LucideAngularModule } from 'lucide-angular';
+import {
+  BadgeDollarSign,
+  Download,
+  LucideAngularModule,
+  Package,
+  Plus,
+  Ruler,
+  Tags,
+  Upload,
+} from 'lucide-angular';
 import { ProductService } from '../../services/product.service';
 import { Product, ProductCatalogExportFilters } from '../../models/product.model';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
-import { IDatatableConfig, IPaginationEvent, ISortEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
+import {
+  IColumn,
+  IDatatableConfig,
+  IPaginationEvent,
+  ISortEvent,
+} from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { SearchComponent } from '../../../../core/components/search/search.component';
-import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
-import { MobileFilterSheetComponent } from '../../../../core/components/mobile-filter-sheet/mobile-filter-sheet.component';
+import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
+import {
+  FilterChip,
+  FilterChipsComponent,
+  PageHeaderComponent,
+  StatStripComponent,
+  StatStripItem,
+} from '../../../../core/components/list-page';
 import { ProductDetailModalComponent } from '../product-detail-modal/product-detail-modal.component';
 import { PRODUCT_DETAIL_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 import { CategoriesDialogComponent } from '../categories-dialog/categories-dialog.component';
@@ -27,6 +57,14 @@ import { ProductVendorImportDialogComponent } from '../product-vendor-import-dia
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 
+type ItemKindFilter = '' | 'goods' | 'service';
+type StatusFilter = '' | 'active' | 'inactive';
+
+/**
+ * Catálogo de productos y servicios (/products).
+ * Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md
+ * Historial: src/app/features/settings/docs/UI_PRODUCT_LIST.md
+ */
 @Component({
   selector: 'app-product-list',
   standalone: true,
@@ -34,24 +72,50 @@ import { ToastService } from '../../../../core/services/toast.service';
     CommonModule,
     DatatableWrapperComponent,
     SearchComponent,
-    FilterClearButtonComponent,
-    MobileFilterSheetComponent,
+    EmptyStageComponent,
+    PageHeaderComponent,
+    StatStripComponent,
+    FilterChipsComponent,
     LucideAngularModule,
   ],
   templateUrl: './product-list.component.html',
   styleUrl: './product-list.component.scss'
 })
-export class ProductListComponent implements OnDestroy {
+export class ProductListComponent implements AfterViewInit, OnDestroy {
   @ViewChild('tableTemplate') tableTemplate: TemplateRef<any>;
+
+  readonly Plus = Plus;
+  readonly Download = Download;
+  readonly Upload = Upload;
+  readonly Tags = Tags;
+  readonly Ruler = Ruler;
+  readonly BadgeDollarSign = BadgeDollarSign;
+  readonly Package = Package;
+
+  /** Columnas opcionales: se ocultan en este orden cuando la tabla no cabe; su dato pasa a otra celda. */
+  private static readonly COLLAPSE_ORDER = ['updated_at', 'external_sku', 'sat_clave', 'item_kind', 'category'];
+
+  private static readonly ALL_COLUMNS: IColumn[] = [
+    { name: 'Producto', prop: 'name', sortable: true, canAutoResize: true, width: 300 },
+    { name: 'Tipo', prop: 'item_kind', sortable: true, canAutoResize: true, width: 100 },
+    { name: 'Categoría', prop: 'category', sortable: false, canAutoResize: true, width: 180 },
+    { name: 'Clave SAT', prop: 'sat_clave', sortable: true, canAutoResize: true, width: 105 },
+    { name: 'SKU externo', prop: 'external_sku', sortable: true, canAutoResize: true, width: 130 },
+    { name: 'Actualizado', prop: 'updated_at', sortable: true, canAutoResize: true, width: 105 },
+    { name: 'Estado', prop: 'is_active', sortable: true, canAutoResize: true, width: 125 },
+    { name: '', prop: 'go', sortable: false, canAutoResize: false, width: 36 },
+  ];
+
+  /** Las celdas renderizadas salen más anchas que el ancho configurado (padding, etiquetas). */
+  private static readonly RENDER_SLACK = 1.14;
+
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private resizeObserver?: ResizeObserver;
+  readonly hiddenColumns = signal<ReadonlySet<string>>(new Set());
+
   table_config = signal<IDatatableConfig>({
     rows: [],
-    columns: [
-      { name: 'Nombre', prop: 'name', sortable: true, canAutoResize: true, width: 200 },
-      { name: 'Tipo', prop: 'item_kind', sortable: false, canAutoResize: true, width: 100 },
-      { name: 'SKU', prop: 'sku', sortable: true, canAutoResize: true, width: 120 },
-      { name: 'Categoría', prop: 'category', sortable: false, canAutoResize: true, width: 130 },
-      { name: 'Subcategoría', prop: 'subcategory', sortable: false, canAutoResize: true, width: 130 },
-    ],
+    columns: ProductListComponent.ALL_COLUMNS,
     externalPaging: true,
     externalSorting: false,
     page: 1,
@@ -63,12 +127,95 @@ export class ProductListComponent implements OnDestroy {
     reorderable: false,
   });
 
-  products = signal<Product[]>([]);
-  ArrowRight = ArrowRight;
-  search = '';
-  itemKindFilter = '';
-  statusFilter = '';
+  readonly search = signal('');
+  readonly itemKindFilter = signal<ItemKindFilter>('');
+  readonly statusFilter = signal<StatusFilter>('');
   currentSort: ISortEvent | null = null;
+
+  readonly itemKindOptions: { value: ItemKindFilter; label: string }[] = [
+    { value: '', label: 'Todos los tipos' },
+    { value: 'goods', label: 'Productos' },
+    { value: 'service', label: 'Servicios' },
+  ];
+
+  readonly statusOptions: { value: StatusFilter; label: string }[] = [
+    { value: '', label: 'Todos los estados' },
+    { value: 'active', label: 'Activos' },
+    { value: 'inactive', label: 'Deshabilitados' },
+  ];
+
+  readonly activeChips = computed<FilterChip[]>(() => {
+    const chips: FilterChip[] = [];
+    const term = this.search().trim();
+    if (term) {
+      chips.push({
+        key: 'search',
+        label: term.toLowerCase().startsWith('ext:') ? `SKU externo: ${term.slice(4).trim()}` : `Búsqueda: ${term}`,
+      });
+    }
+    const kind = this.itemKindFilter();
+    if (kind) chips.push({ key: 'item_kind', label: kind === 'service' ? 'Servicios' : 'Productos' });
+    const status = this.statusFilter();
+    if (status) chips.push({ key: 'status', label: status === 'inactive' ? 'Deshabilitados' : 'Activos' });
+    return chips;
+  });
+
+  readonly totalPages = computed(() => {
+    const config = this.table_config();
+    return Math.max(1, Math.ceil((config.totalResults ?? 0) / (config.limit || 20)));
+  });
+
+  /** Celda activa de la tira: "deshabilitados" o el tipo (sin filtro de estado "activos"). */
+  readonly activeStatKey = computed<string | null>(() => {
+    if (this.statusFilter() === 'inactive') return 'inactive';
+    if (this.statusFilter()) return null;
+    return this.itemKindFilter() || null;
+  });
+
+  /**
+   * Tira de números solo con lo que ya trae la respuesta (sin llamadas extra): el total
+   * del API va en la celda que coincide con el filtro; la última resume la página visible.
+   */
+  readonly stats = computed<StatStripItem[]>(() => {
+    const config = this.table_config();
+    const loading = !!config.loading;
+    const total = config.totalResults ?? 0;
+    const active = this.activeStatKey();
+    const exact =
+      !this.search().trim() &&
+      this.statusFilter() !== 'active' &&
+      !(this.statusFilter() === 'inactive' && this.itemKindFilter());
+    const countFor = (key: string | null) => (!loading && exact && active === key ? total : null);
+    const rows = (config.rows ?? []) as Product[];
+    const withPhoto = rows.filter((row) => !!row.photo).length;
+    const noCategory = rows.filter((row) => !row.category?.name).length;
+    const inactive = rows.filter((row) => row.is_active === false).length;
+
+    return [
+      { key: null, label: 'Catálogo', count: countFor(null), meta: 'Productos y servicios', hint: 'Ver todo el catálogo' },
+      { key: 'goods', label: 'Productos', count: countFor('goods'), meta: 'Bienes con inventario', hint: 'Filtrar solo productos' },
+      { key: 'service', label: 'Servicios', count: countFor('service'), meta: 'Sin inventario', hint: 'Filtrar solo servicios' },
+      {
+        key: 'inactive',
+        label: 'Deshabilitados',
+        count: countFor('inactive'),
+        meta: 'Fuera de venta y compra',
+        hint: 'Filtrar productos deshabilitados',
+        tone: 'late',
+      },
+      {
+        key: 'page',
+        label: 'En esta página',
+        count: loading ? null : rows.length,
+        meta: rows.length ? `${withPhoto} con foto · ${noCategory} sin categoría` : 'Sin registros',
+        hint: rows.length
+          ? `${withPhoto} con foto, ${noCategory} sin categoría, ${inactive} deshabilitados (solo la página visible)`
+          : null,
+        clickable: false,
+      },
+    ];
+  });
+
   private destroy$ = new Subject<void>();
   private lastQueryParams = '';
 
@@ -92,10 +239,11 @@ export class ProductListComponent implements OnDestroy {
         return true;
       }),
       tap((query) => {
-        this.search = query?.['search'] ?? '';
-        this.itemKindFilter = query?.['item_kind'] ?? '';
+        this.search.set(query?.['search'] ?? '');
+        const kind = query?.['item_kind'];
+        this.itemKindFilter.set(kind === 'goods' || kind === 'service' ? kind : '');
         const status = query?.['status'];
-        this.statusFilter = status === 'active' || status === 'inactive' ? status : '';
+        this.statusFilter.set(status === 'active' || status === 'inactive' ? status : '');
 
         const page = query?.['page'] ? Number(query['page']) : 1;
         const limit = query?.['limit'] ? Number(query['limit']) : 20;
@@ -116,9 +264,41 @@ export class ProductListComponent implements OnDestroy {
     });
   }
 
+  ngAfterViewInit(): void {
+    const body = this.host.nativeElement.querySelector('.list-body') as HTMLElement | null;
+    if (!body || typeof ResizeObserver === 'undefined') return;
+    this.resizeObserver = new ResizeObserver(() => this.fitColumns(body.clientWidth));
+    this.resizeObserver.observe(body);
+  }
+
   ngOnDestroy() {
+    this.resizeObserver?.disconnect();
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  showColumn(prop: string): boolean {
+    return !this.hiddenColumns().has(prop);
+  }
+
+  private fitColumns(available: number): void {
+    if (!available) return;
+    const hidden = new Set<string>();
+    const widthOf = () =>
+      ProductListComponent.ALL_COLUMNS
+        .filter((column) => !hidden.has(column.prop))
+        .reduce((sum, column) => sum + (column.width ?? 0), 0) * ProductListComponent.RENDER_SLACK;
+    for (const prop of ProductListComponent.COLLAPSE_ORDER) {
+      if (widthOf() <= available - 24) break;
+      hidden.add(prop);
+    }
+    const current = this.hiddenColumns();
+    if (hidden.size === current.size && [...hidden].every((prop) => current.has(prop))) return;
+    this.hiddenColumns.set(hidden);
+    this.table_config.update((config) => ({
+      ...config,
+      columns: ProductListComponent.ALL_COLUMNS.filter((column) => !hidden.has(column.prop)),
+    }));
   }
 
   loadProducts() {
@@ -137,7 +317,7 @@ export class ProductListComponent implements OnDestroy {
     const limit = Number.isNaN(config.limit) ? 20 : config.limit;
     const params: Record<string, string | number | boolean> = { page, limit };
 
-    const normalizedSearch = this.search?.trim();
+    const normalizedSearch = this.search().trim();
     if (normalizedSearch) {
       // ext:ERP-123 => filtra por external_sku exacto
       if (normalizedSearch.toLowerCase().startsWith('ext:')) {
@@ -150,13 +330,14 @@ export class ProductListComponent implements OnDestroy {
       }
     }
 
-    if (this.itemKindFilter === 'goods' || this.itemKindFilter === 'service') {
-      params['item_kind'] = this.itemKindFilter;
+    const kind = this.itemKindFilter();
+    if (kind) {
+      params['item_kind'] = kind;
     }
 
-    if (this.statusFilter === 'active') {
+    if (this.statusFilter() === 'active') {
       params['is_active'] = true;
-    } else if (this.statusFilter === 'inactive') {
+    } else if (this.statusFilter() === 'inactive') {
       params['is_active'] = false;
     }
 
@@ -194,30 +375,58 @@ export class ProductListComponent implements OnDestroy {
     this.navigateList(event.page, { limit: event.limit });
   }
 
+  /** Paginación de las tarjetas (< 1280px). */
+  goToPage(page: number): void {
+    this.onPageChange({ page, limit: this.table_config().limit ?? 20 });
+  }
+
   onSearchChange(searchTerm: string) {
-    this.search = searchTerm;
+    this.search.set(searchTerm ?? '');
     this.navigateList(1);
-  }
-
-  get hasActiveFilters(): boolean {
-    return !!this.search?.trim() || !!this.itemKindFilter || !!this.statusFilter;
-  }
-
-  get sheetFilterCount(): number {
-    return (this.itemKindFilter ? 1 : 0) + (this.statusFilter ? 1 : 0);
   }
 
   itemKindLabel(kind: string | undefined): string {
     return kind === 'service' ? 'Servicio' : 'Producto';
   }
 
+  /** Línea secundaria: SKU y, si su columna se ocultó, tipo y SKU externo. */
+  productSubline(item: Product): string {
+    const parts = [item.sku || 'Sin SKU'];
+    if (!this.showColumn('item_kind')) parts.push(this.itemKindLabel(item.item_kind));
+    if (!this.showColumn('external_sku') && item.external_sku) parts.push(`Ext ${item.external_sku}`);
+    return parts.join(' · ');
+  }
+
+  /** Línea secundaria de la tarjeta (< 1280px): SKU · tipo · SKU externo. */
+  cardSubline(item: Product): string {
+    const parts = [item.sku || 'Sin SKU', this.itemKindLabel(item.item_kind)];
+    if (item.external_sku) parts.push(`Ext ${item.external_sku}`);
+    return parts.join(' · ');
+  }
+
+  satCode(item: Product): string {
+    return item.sat_clave || item.sat_code || item.codigo_sat || '';
+  }
+
   onItemKindChange(value: string): void {
-    this.itemKindFilter = value;
+    this.itemKindFilter.set(value === 'goods' || value === 'service' ? value : '');
     this.navigateList(1);
   }
 
   onStatusChange(value: string): void {
-    this.statusFilter = value === 'active' || value === 'inactive' ? value : '';
+    this.statusFilter.set(value === 'active' || value === 'inactive' ? value : '');
+    this.navigateList(1);
+  }
+
+  /** Clic en una celda de la tira: atajo de tipo o de deshabilitados. */
+  onStatSelect(key: string | null): void {
+    if (key === 'inactive') {
+      this.itemKindFilter.set('');
+      this.statusFilter.set('inactive');
+    } else {
+      this.itemKindFilter.set(key === 'goods' || key === 'service' ? key : '');
+      this.statusFilter.set('');
+    }
     this.navigateList(1);
   }
 
@@ -261,41 +470,42 @@ export class ProductListComponent implements OnDestroy {
 
   private buildExportFilters(): ProductCatalogExportFilters {
     const filters: ProductCatalogExportFilters = {};
-    const normalizedSearch = this.search?.trim();
+    const normalizedSearch = this.search().trim();
     if (normalizedSearch && !normalizedSearch.toLowerCase().startsWith('ext:')) {
       filters.search = normalizedSearch;
     }
-    if (this.itemKindFilter === 'goods' || this.itemKindFilter === 'service') {
-      filters.item_kind = this.itemKindFilter;
+    const kind = this.itemKindFilter();
+    if (kind) {
+      filters.item_kind = kind;
     }
-    if (this.statusFilter === 'active') {
+    if (this.statusFilter() === 'active') {
       filters.is_active = true;
-    } else if (this.statusFilter === 'inactive') {
+    } else if (this.statusFilter() === 'inactive') {
       filters.is_active = false;
     }
     return filters;
   }
 
-  clearSheetFilters(): void {
-    if (!this.itemKindFilter && !this.statusFilter) return;
-    this.itemKindFilter = '';
-    this.statusFilter = '';
+  removeChip(key: string): void {
+    if (key === 'search') this.search.set('');
+    if (key === 'item_kind') this.itemKindFilter.set('');
+    if (key === 'status') this.statusFilter.set('');
     this.navigateList(1);
   }
 
   clearFilters(): void {
-    this.search = '';
-    this.itemKindFilter = '';
-    this.statusFilter = '';
+    this.search.set('');
+    this.itemKindFilter.set('');
+    this.statusFilter.set('');
     this.navigateList(1);
   }
 
   private navigateList(page: number, extra: { limit?: number } = {}): void {
     const queryParams: Record<string, string | number | null> = {
       page,
-      search: this.search?.trim() || null,
-      item_kind: this.itemKindFilter || null,
-      status: this.statusFilter || null,
+      search: this.search().trim() || null,
+      item_kind: this.itemKindFilter() || null,
+      status: this.statusFilter() || null,
     };
     if (extra.limit != null) {
       queryParams['limit'] = extra.limit;
@@ -314,7 +524,7 @@ export class ProductListComponent implements OnDestroy {
 
   private sortProducts() {
     if (!this.currentSort || !this.currentSort.direction) {
-      // No sorting, reload original data
+      // Sin orden: recargar los datos originales
       this.loadProducts();
       return;
     }
@@ -327,7 +537,7 @@ export class ProductListComponent implements OnDestroy {
       const aValue = a[prop];
       const bValue = b[prop];
 
-      // Handle null values - place them at the end
+      // Nulos al final
       if (aValue === null || aValue === undefined) {
         return 1;
       }
@@ -335,7 +545,6 @@ export class ProductListComponent implements OnDestroy {
         return -1;
       }
 
-      // Compare values
       if (aValue < bValue) {
         return direction === 'asc' ? -1 : 1;
       }
@@ -350,8 +559,6 @@ export class ProductListComponent implements OnDestroy {
       rows: sortedRows
     }));
   }
-
-
 
   openCreateProductModal() {
     const dialogRef = this.dialog.open(ProductDetailModalComponent, {
@@ -441,5 +648,4 @@ export class ProductListComponent implements OnDestroy {
       disableClose: false
     });
   }
-
 }

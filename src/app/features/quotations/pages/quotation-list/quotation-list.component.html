@@ -94,7 +94,7 @@
       </div>
 
       @if (activeChips().length) {
-        <button type="button" class="list-filters__clear" (click)="clearAll()">Limpiar todos</button>
+        <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearAll()">Limpiar todos</button>
       }
     </div>
 

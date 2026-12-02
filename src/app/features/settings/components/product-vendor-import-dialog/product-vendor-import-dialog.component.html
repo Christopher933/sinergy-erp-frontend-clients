@@ -1,132 +1,169 @@
-<div class="import-dialog">
-  <div class="import-dialog__header">
-    <h3 class="import-dialog__title">{{ title }}</h3>
+<div class="pvi">
+  <header class="pvi-head">
+    <div class="pvi-head__titles">
+      <h2 class="pvi-head__title">{{ title }}</h2>
+      <p class="pvi-head__sub">Costos y precios por proveedor desde Excel</p>
+    </div>
     <button
       type="button"
-      class="import-dialog__close"
+      class="pvi-close"
       aria-label="Cerrar"
       [disabled]="importing()"
       (click)="cancel()">
-      <i class="fi fi-rr-cross-small"></i>
+      <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
     </button>
-  </div>
+  </header>
 
-  <div class="import-dialog__body">
-    <p class="import-dialog__disclaimer">{{ disclaimer }}</p>
+  <ol class="pvi-steps" aria-label="Pasos de la importación">
+    <li class="pvi-steps__item" [class.is-on]="step() === 1" [class.is-done]="step() > 1" [attr.aria-current]="step() === 1 ? 'step' : null">
+      <span class="pvi-steps__num">1</span> Archivo
+    </li>
+    <li class="pvi-steps__item" [class.is-on]="step() === 2" [class.is-done]="step() > 2" [attr.aria-current]="step() === 2 ? 'step' : null">
+      <span class="pvi-steps__num">2</span> Vista previa
+    </li>
+    <li class="pvi-steps__item" [class.is-on]="step() === 3" [attr.aria-current]="step() === 3 ? 'step' : null">
+      <span class="pvi-steps__num">3</span> Resultado
+    </li>
+  </ol>
 
-    <label class="import-dialog__label" for="vendor-import-search">Proveedor</label>
-    <div class="import-dialog__picker">
-      <input
-        id="vendor-import-search"
-        type="text"
-        class="import-dialog__input"
-        [formControl]="vendorSearchCtrl"
-        [matAutocomplete]="autoVendor"
-        placeholder="Buscar proveedor..."
-        [readonly]="fieldsLocked()"
-        (focus)="onVendorSearchFocus()" />
-      <mat-autocomplete
-        #autoVendor="matAutocomplete"
-        [displayWith]="displayVendor"
-        (optionSelected)="onVendorSelected($event.option.value)">
-        @if (loadingVendors() && vendors().length === 0) {
-          <mat-option disabled>Cargando proveedores...</mat-option>
-        } @else if (!loadingVendors() && vendors().length === 0) {
-          <mat-option disabled>No se encontraron proveedores</mat-option>
-        }
-        @for (vendor of vendors(); track vendor.id) {
-          <mat-option [value]="vendor">{{ displayVendor(vendor) }}</mat-option>
-        }
-      </mat-autocomplete>
-    </div>
+  <div class="pvi-body">
+    <p class="pvi-note">{{ disclaimer }}</p>
 
-    <label class="import-dialog__label" for="vendor-import-price-list">Lista de precios</label>
-    <select
-      id="vendor-import-price-list"
-      class="import-dialog__input import-dialog__select"
-      [formControl]="priceListCtrl"
-      [attr.disabled]="fieldsLocked() || loadingPriceLists() ? true : null">
-      <option value="">
-        {{ loadingPriceLists() ? 'Cargando...' : 'Selecciona una lista de precios' }}
-      </option>
-      @for (list of priceLists(); track list.id) {
-        <option [value]="list.id">{{ list.name }}</option>
-      }
-    </select>
+    <!-- 1 · Archivo -->
+    <section class="pvi-section">
+      <h3 class="pvi-section__title">1 · Archivo</h3>
 
-    @if (previewLoading()) {
-      <p class="import-dialog__preview import-dialog__preview--muted">Consultando productos...</p>
-    } @else if (previewError()) {
-      <p class="import-dialog__error" role="alert">{{ previewError() }}</p>
-    } @else if (previewText()) {
-      <p class="import-dialog__preview">{{ previewText() }}</p>
-    }
+      <div class="pvi-grid">
+        <div class="pvi-field">
+          <label class="pvi-label" for="vendor-import-search">Proveedor</label>
+          <input
+            id="vendor-import-search"
+            type="text"
+            class="pvi-input form-input"
+            [formControl]="vendorSearchCtrl"
+            [matAutocomplete]="autoVendor"
+            placeholder="Buscar proveedor..."
+            [readonly]="fieldsLocked()"
+            (focus)="onVendorSearchFocus()" />
+          <mat-autocomplete
+            #autoVendor="matAutocomplete"
+            [displayWith]="displayVendor"
+            (optionSelected)="onVendorSelected($event.option.value)">
+            @if (loadingVendors() && vendors().length === 0) {
+              <mat-option disabled>Cargando proveedores...</mat-option>
+            } @else if (!loadingVendors() && vendors().length === 0) {
+              <mat-option disabled>No se encontraron proveedores</mat-option>
+            }
+            @for (vendor of vendors(); track vendor.id) {
+              <mat-option [value]="vendor">{{ displayVendor(vendor) }}</mat-option>
+            }
+          </mat-autocomplete>
+        </div>
 
-    <button
-      type="button"
-      class="import-dialog__btn import-dialog__btn--secondary"
-      [disabled]="!canDownloadTemplate()"
-      (click)="downloadTemplate()">
-      @if (downloading()) {
-        <i class="fi fi-rr-spinner animate-spin" aria-hidden="true"></i>
-        Descargando...
-      } @else {
-        <i class="fi fi-rr-download" aria-hidden="true"></i>
-        Descargar productos de este proveedor
-      }
-    </button>
+        <div class="pvi-field">
+          <label class="pvi-label" for="vendor-import-price-list">Lista de precios</label>
+          <select
+            id="vendor-import-price-list"
+            class="pvi-input form-select"
+            [formControl]="priceListCtrl"
+            [attr.disabled]="fieldsLocked() || loadingPriceLists() ? true : null">
+            <option value="">
+              {{ loadingPriceLists() ? 'Cargando...' : 'Selecciona una lista de precios' }}
+            </option>
+            @for (list of priceLists(); track list.id) {
+              <option [value]="list.id">{{ list.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
 
-    <div
-      class="import-dialog__dropzone"
-      [class.import-dialog__dropzone--active]="isDragOver()"
-      [class.import-dialog__dropzone--has-file]="!!selectedFile()"
-      [class.import-dialog__dropzone--disabled]="fieldsLocked()"
-      (dragover)="onDragOver($event)"
-      (dragleave)="onDragLeave($event)"
-      (drop)="onDrop($event)"
-      (click)="fileInput.click()">
-      <input
-        #fileInput
-        type="file"
-        class="import-dialog__file-input"
-        [accept]="acceptTypes"
-        [disabled]="fieldsLocked()"
-        (change)="onFileSelected($event)"
-        (click)="$event.stopPropagation()" />
-      @if (selectedFile()) {
-        <p class="import-dialog__file-name">{{ selectedFile()!.name }}</p>
+      <div class="pvi-template">
+        <span class="pvi-template__copy">Descarga el Excel con los productos de este proveedor, llénalo y súbelo.</span>
         <button
           type="button"
-          class="import-dialog__link"
-          [disabled]="fieldsLocked()"
-          (click)="clearFile(); $event.stopPropagation()">
-          Quitar
+          class="pvi-btn pvi-btn--ghost pvi-btn--sm"
+          [disabled]="!canDownloadTemplate()"
+          (click)="downloadTemplate()">
+          @if (downloading()) {
+            <span class="pvi-spin pvi-spin--dark" aria-hidden="true"></span>
+            Descargando...
+          } @else {
+            <i class="fi fi-rr-download" aria-hidden="true"></i>
+            Descargar productos de este proveedor
+          }
         </button>
-      } @else {
-        <p class="import-dialog__dropzone-title">Arrastra el Excel o elige un archivo</p>
-        <button
-          type="button"
-          class="import-dialog__link"
-          [disabled]="fieldsLocked()"
-          (click)="fileInput.click(); $event.stopPropagation()">
-          Seleccionar .xlsx
-        </button>
-      }
-    </div>
+      </div>
 
-    @if (fileError()) {
-      <p class="import-dialog__error" role="alert">{{ fileError() }}</p>
-    }
+      <div
+        class="pvi-drop"
+        [class.is-active]="isDragOver()"
+        [class.has-file]="!!selectedFile()"
+        [class.is-disabled]="fieldsLocked()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+        (click)="fileInput.click()">
+        <input
+          #fileInput
+          type="file"
+          class="pvi-file-input"
+          [accept]="acceptTypes"
+          [disabled]="fieldsLocked()"
+          (change)="onFileSelected($event)"
+          (click)="$event.stopPropagation()" />
+        @if (selectedFile()) {
+          <i class="fi fi-rr-document pvi-drop__icon" aria-hidden="true"></i>
+          <p class="pvi-drop__name">{{ selectedFile()!.name }}</p>
+          <button
+            type="button"
+            class="pvi-link"
+            [disabled]="fieldsLocked()"
+            (click)="clearFile(); $event.stopPropagation()">
+            Quitar
+          </button>
+        } @else {
+          <i class="fi fi-rr-upload pvi-drop__icon" aria-hidden="true"></i>
+          <p class="pvi-drop__title">Arrastra el Excel o elige un archivo</p>
+          <button
+            type="button"
+            class="pvi-link"
+            [disabled]="fieldsLocked()"
+            (click)="fileInput.click(); $event.stopPropagation()">
+            Seleccionar .xlsx
+          </button>
+        }
+      </div>
+
+      @if (fileError()) {
+        <p class="pvi-error" role="alert">{{ fileError() }}</p>
+      }
+    </section>
+
+    <!-- 2 · Vista previa -->
+    <section class="pvi-section">
+      <h3 class="pvi-section__title">2 · Vista previa</h3>
+      @if (previewLoading()) {
+        <p class="pvi-preview pvi-preview--muted">Consultando productos...</p>
+      } @else if (previewError()) {
+        <p class="pvi-error" role="alert">{{ previewError() }}</p>
+      } @else if (previewText()) {
+        <p class="pvi-preview">{{ previewText() }}</p>
+      } @else {
+        <p class="pvi-preview pvi-preview--muted">Elige proveedor y lista de precios para ver cuántos productos se actualizarán.</p>
+      }
+    </section>
 
     @if (errorMessage()) {
-      <p class="import-dialog__error" role="alert">{{ errorMessage() }}</p>
+      <p class="pvi-error" role="alert">{{ errorMessage() }}</p>
     }
 
+    <!-- 3 · Resultado -->
     @if (result(); as importResult) {
-      <div class="import-dialog__result">
-        <p class="import-dialog__result-summary">{{ resultSummary() }}</p>
+      <section class="pvi-section">
+        <h3 class="pvi-section__title">3 · Resultado</h3>
+        <p class="pvi-result" [class.has-errors]="importResult.errors.length > 0">{{ resultSummary() }}</p>
         @if (importResult.errors.length) {
-          <div class="import-dialog__errors">
+          <div class="pvi-errors">
             <table>
               <thead>
                 <tr>
@@ -138,7 +175,7 @@
               <tbody>
                 @for (item of importResult.errors; track item.row + item.sku + $index) {
                   <tr>
-                    <td>{{ item.row }}</td>
+                    <td class="pvi-num">{{ item.row }}</td>
                     <td>{{ item.sku }}</td>
                     <td>{{ item.message }}</td>
                   </tr>
@@ -147,30 +184,30 @@
             </table>
           </div>
         }
-      </div>
+      </section>
     }
   </div>
 
-  <div class="import-dialog__footer">
+  <footer class="pvi-foot">
     <button
       type="button"
-      class="import-dialog__btn import-dialog__btn--cancel"
+      class="pvi-btn pvi-btn--ghost"
       [disabled]="importing()"
       (click)="cancel()">
       Cancelar
     </button>
     <button
       type="button"
-      class="import-dialog__btn import-dialog__btn--primary"
+      class="pvi-btn pvi-btn--primary"
       [disabled]="!canImport()"
       (click)="importFile()">
       @if (importing()) {
-        <i class="fi fi-rr-spinner animate-spin" aria-hidden="true"></i>
+        <span class="pvi-spin" aria-hidden="true"></span>
         Importando...
       } @else {
         <i class="fi fi-rr-upload" aria-hidden="true"></i>
         {{ importLabel }}
       }
     </button>
-  </div>
+  </footer>
 </div>

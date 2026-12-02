@@ -1,868 +1,1020 @@
-<!-- Modal Principal -->
-<div class="product-detail-modal">
-  <!-- Header -->
-  <div class="modal-header">
-    <div class="modal-header__titles">
-      <h2>{{ isPersistedProduct ? (product?.item_kind === 'service' ? 'Editar Servicio' : 'Editar Producto') : (product?.item_kind === 'service' ? 'Crear Servicio' : 'Crear Producto') }}</h2>
-      <p class="modal-header__product" *ngIf="product?.name || product?.sku">
-        <span class="modal-header__name" *ngIf="product?.name">{{ product.name }}</span>
-        <span class="modal-header__sku" *ngIf="product?.sku">{{ product.sku }}</span>
-      </p>
+<!-- Modal principal: header · pestañas · cuerpo con scroll · footer fijo -->
+<div class="pdm">
+  <header class="pdm-head">
+    <div class="pdm-head__titles">
+      <h2 class="pdm-head__title">{{ isPersistedProduct ? (product?.item_kind === 'service' ? 'Editar servicio' : 'Editar producto') : (product?.item_kind === 'service' ? 'Crear servicio' : 'Crear producto') }}</h2>
+      @if (product?.name || product?.sku) {
+        <p class="pdm-head__sub">
+          @if (product?.name) {
+            <span class="pdm-head__name">{{ product?.name }}</span>
+          }
+          @if (product?.sku) {
+            <span class="lp-tag pdm-head__sku">{{ product?.sku }}</span>
+          }
+        </p>
+      }
     </div>
-    <button class="close-btn" (click)="hide()" type="button">
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-        <path d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"/>
-      </svg>
+    <button class="pdm-close" (click)="hide()" type="button" aria-label="Cerrar">
+      <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
     </button>
-  </div>
+  </header>
 
-  <!-- Loading -->
-  <div *ngIf="loading" class="loading-container">
-    <app-spinner></app-spinner>
-  </div>
+  @if (loading) {
+    <div class="pdm-loading">
+      <app-spinner></app-spinner>
+    </div>
+  }
 
-  <!-- Content -->
-  <div *ngIf="!loading && product" class="modal-content">
-      <!-- Tabs -->
-      <app-tab [tabs]="tabs" [activeTabId]="activeTab" (tabChange)="onTabChange($event)"></app-tab>
+  @if (!loading && product) {
+    <nav class="pdm-tabs" role="tablist" aria-label="Secciones del producto">
+      @for (tab of tabs; track tab.id) {
+        <button
+          type="button"
+          role="tab"
+          class="pdm-tabs__tab"
+          [class.is-on]="activeTab === tab.id"
+          [attr.aria-selected]="activeTab === tab.id"
+          [attr.title]="tabLockHint(tab)"
+          [disabled]="tab.disabled"
+          (click)="onTabChange(tab.id)">
+          {{ tab.title }}
+        </button>
+      }
+    </nav>
 
-      <!-- Tab Content -->
-      <div class="tab-content">
-        <!-- Tab: Detalles -->
-        <div *ngIf="activeTab === 'detalles'" class="tab-pane">
-          <div class="form-grid">
-            <div class="form-field form-field--full">
-              <label class="form-label">NOMBRE *</label>
-              <input type="text" class="form-input" [(ngModel)]="product.name" placeholder="Nombre del producto o servicio">
-            </div>
-
-            <div class="form-field">
-              <label class="form-label">TIPO *</label>
-              <select class="form-select" [(ngModel)]="product.item_kind">
-                <option value="goods">Producto</option>
-                <option value="service">Servicio</option>
-              </select>
-            </div>
-
-            <div class="form-field">
-              <label class="form-label">SKU {{ product.item_kind === 'service' ? '' : '*' }}</label>
-              <input type="text" class="form-input" [(ngModel)]="product.sku" [placeholder]="product.item_kind === 'service' ? 'Opcional (se genera SRV-…)' : 'SKU'">
-            </div>
-
-            <div class="form-field">
-              <label class="form-label">SKU EXTERNO</label>
-              <input
-                type="text"
-                class="form-input"
-                [(ngModel)]="product.external_sku"
-                maxlength="255"
-                placeholder="SKU en sistema externo (opcional)">
-            </div>
-
-            <div class="form-field">
-              <label class="form-label">CÓDIGO SAT</label>
-              <input type="text" class="form-input" [(ngModel)]="product.sat_code" [placeholder]="product.item_kind === 'service' ? 'Ej. 81111810' : 'Ej. 01010101'">
-            </div>
-
-            <div class="form-field form-field--full">
-              <label class="form-label">DESCRIPCIÓN</label>
-              <textarea class="form-textarea" [(ngModel)]="product.description" [placeholder]="product.item_kind === 'service' ? 'Qué incluye el servicio' : 'Descripción del producto'" rows="3"></textarea>
-            </div>
-
-            <div class="form-field">
-              <div class="form-label-row">
-                <label class="form-label">CATEGORÍA</label>
-                <button class="form-label-action" (click)="openCategoriesDialog()" type="button">
-                  Editar
-                </button>
-              </div>
-              <select class="form-select" [(ngModel)]="product.category_id" (ngModelChange)="onCategoryChange($event)">
-                <option [ngValue]="null">Selecciona una categoría</option>
-                <option *ngFor="let cat of categories" [ngValue]="cat.id">{{ cat.name }}</option>
-              </select>
-            </div>
-
-            <div class="form-field">
-              <label class="form-label">SUBCATEGORÍA</label>
-              <select class="form-select" [(ngModel)]="product.subcategory_id" [disabled]="!product.category_id">
-                <option [ngValue]="null">Selecciona una subcategoría</option>
-                <option *ngFor="let sub of subcategories" [ngValue]="sub.id">{{ sub.name }}</option>
-              </select>
-            </div>
-
-            <div class="form-field form-field--full">
-              <div class="form-label-row">
-                <label class="form-label">ATRIBUTOS PERSONALIZADOS</label>
-                <button class="form-label-action" (click)="openAttributeModal()" type="button">
-                  + Agregar atributo
-                </button>
+    <div class="pdm-body">
+      <!-- General -->
+      @if (activeTab === 'detalles') {
+        <div class="pdm-pane" role="tabpanel">
+          <section class="pdm-section">
+            <h3 class="pdm-section__title">Identificación</h3>
+            <div class="pdm-grid">
+              <div class="pdm-field pdm-field--full">
+                <label class="pdm-label" for="pdm-name">Nombre <span class="pdm-req">*</span></label>
+                <input id="pdm-name" type="text" class="pdm-input form-input" [(ngModel)]="product.name" placeholder="Nombre del producto o servicio">
               </div>
 
-              <div class="attributes-panel" *ngIf="productAttributes.length > 0; else emptyAttributes">
-                <div class="attribute-row" *ngFor="let attr of productAttributes">
-                  <div class="attribute-row__header">
-                    <span class="attribute-row__name">{{ attr.name }}</span>
-                    <div class="attribute-row__actions">
-                      <button class="btn-icon btn-icon--compact" (click)="openAttributeValueModal(attr.id)" type="button" title="Agregar valor">
-                        <i class="fi fi-rr-plus"></i>
+              <div class="pdm-field">
+                <label class="pdm-label" for="pdm-kind">Tipo <span class="pdm-req">*</span></label>
+                <select id="pdm-kind" class="pdm-input form-select" [(ngModel)]="product.item_kind">
+                  <option value="goods">Producto</option>
+                  <option value="service">Servicio</option>
+                </select>
+              </div>
+
+              <div class="pdm-field">
+                <label class="pdm-label" for="pdm-sku">SKU @if (product.item_kind !== 'service') {<span class="pdm-req">*</span>}</label>
+                <input id="pdm-sku" type="text" class="pdm-input form-input" [(ngModel)]="product.sku" [placeholder]="product.item_kind === 'service' ? 'Opcional (se genera SRV-…)' : 'SKU'">
+              </div>
+
+              <div class="pdm-field">
+                <label class="pdm-label" for="pdm-external-sku">SKU externo</label>
+                <input
+                  id="pdm-external-sku"
+                  type="text"
+                  class="pdm-input form-input"
+                  [(ngModel)]="product.external_sku"
+                  maxlength="255"
+                  placeholder="SKU en sistema externo (opcional)">
+              </div>
+
+              <div class="pdm-field">
+                <label class="pdm-label" for="pdm-sat">Código SAT</label>
+                <input id="pdm-sat" type="text" class="pdm-input form-input" [(ngModel)]="product.sat_code" [placeholder]="product.item_kind === 'service' ? 'Ej. 81111810' : 'Ej. 01010101'">
+              </div>
+            </div>
+          </section>
+
+          <section class="pdm-section">
+            <h3 class="pdm-section__title">Descripción y clasificación</h3>
+            <div class="pdm-grid">
+              <div class="pdm-field pdm-field--full">
+                <label class="pdm-label" for="pdm-description">Descripción</label>
+                <textarea id="pdm-description" class="pdm-input pdm-textarea form-textarea" [(ngModel)]="product.description" [placeholder]="product.item_kind === 'service' ? 'Qué incluye el servicio' : 'Descripción del producto'" rows="3"></textarea>
+              </div>
+
+              <div class="pdm-field">
+                <div class="pdm-label-row">
+                  <label class="pdm-label" for="pdm-category">Categoría</label>
+                  <button class="pdm-link" (click)="openCategoriesDialog()" type="button">Editar</button>
+                </div>
+                <select id="pdm-category" class="pdm-input form-select" [(ngModel)]="product.category_id" (ngModelChange)="onCategoryChange($event)">
+                  <option [ngValue]="null">Selecciona una categoría</option>
+                  @for (cat of categories; track $index) {
+                    <option [ngValue]="cat.id">{{ cat.name }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="pdm-field">
+                <label class="pdm-label" for="pdm-subcategory">Subcategoría</label>
+                <select id="pdm-subcategory" class="pdm-input form-select" [(ngModel)]="product.subcategory_id" [disabled]="!product.category_id">
+                  <option [ngValue]="null">Selecciona una subcategoría</option>
+                  @for (sub of subcategories; track $index) {
+                    <option [ngValue]="sub.id">{{ sub.name }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="pdm-section">
+            <div class="pdm-section__head">
+              <h3 class="pdm-section__title">Atributos personalizados</h3>
+              <button class="pdm-btn pdm-btn--soft pdm-btn--sm" (click)="openAttributeModal()" type="button">
+                <i class="fi fi-rr-plus" aria-hidden="true"></i> Agregar atributo
+              </button>
+            </div>
+
+            @if (productAttributes.length > 0) {
+              <div class="pdm-list">
+                @for (attr of productAttributes; track $index) {
+                  <div class="pdm-attr">
+                    <div class="pdm-attr__main">
+                      <span class="pdm-attr__name">{{ attr.name }}</span>
+                      @if (attr.values?.length) {
+                        <div class="pdm-attr__values">
+                          @for (value of attr.values; track $index) {
+                            <span class="pdm-chip">
+                              <span class="pdm-chip__text">{{ value.value }}</span>
+                              <button class="pdm-chip__btn" (click)="openAttributeValueModal(attr.id, value)" type="button" title="Editar valor" aria-label="Editar valor">
+                                <i class="fi fi-rr-pencil" aria-hidden="true"></i>
+                              </button>
+                              <button class="pdm-chip__btn pdm-chip__btn--danger" (click)="deleteAttributeValue(attr.id, value)" type="button" title="Eliminar valor" aria-label="Eliminar valor">
+                                <i class="fi fi-rr-trash" aria-hidden="true"></i>
+                              </button>
+                            </span>
+                          }
+                        </div>
+                      } @else {
+                        <span class="pdm-muted">Sin valores</span>
+                      }
+                    </div>
+                    <div class="pdm-icon-actions">
+                      <button class="pdm-icon-btn" (click)="openAttributeValueModal(attr.id)" type="button" title="Agregar valor" aria-label="Agregar valor">
+                        <i class="fi fi-rr-plus" aria-hidden="true"></i>
                       </button>
-                      <button class="btn-icon btn-icon--compact" (click)="openAttributeModal(attr)" type="button" title="Editar atributo">
-                        <i class="fi fi-rr-pencil"></i>
+                      <button class="pdm-icon-btn" (click)="openAttributeModal(attr)" type="button" title="Editar atributo" aria-label="Editar atributo">
+                        <i class="fi fi-rr-pencil" aria-hidden="true"></i>
                       </button>
-                      <button class="btn-icon btn-icon--compact btn-icon--danger" (click)="deleteAttribute(attr)" type="button" title="Eliminar atributo">
-                        <i class="fi fi-rr-trash"></i>
+                      <button class="pdm-icon-btn pdm-icon-btn--danger" (click)="deleteAttribute(attr)" type="button" title="Eliminar atributo" aria-label="Eliminar atributo">
+                        <i class="fi fi-rr-trash" aria-hidden="true"></i>
                       </button>
                     </div>
                   </div>
-
-                  <div class="attribute-values" *ngIf="attr.values?.length; else emptyValues">
-                    <span class="attribute-chip" *ngFor="let value of attr.values">
-                      <span class="attribute-chip__text">{{ value.value }}</span>
-                      <button class="attribute-chip__btn" (click)="openAttributeValueModal(attr.id, value)" type="button" title="Editar valor">
-                        <i class="fi fi-rr-pencil"></i>
-                      </button>
-                      <button class="attribute-chip__btn attribute-chip__btn--danger" (click)="deleteAttributeValue(attr.id, value)" type="button" title="Eliminar valor">
-                        <i class="fi fi-rr-trash"></i>
-                      </button>
-                    </span>
-                  </div>
-
-                  <ng-template #emptyValues>
-                    <div class="attribute-empty-values">Sin valores</div>
-                  </ng-template>
-                </div>
+                }
               </div>
+            } @else {
+              <p class="pdm-empty pdm-empty--inline">No hay atributos configurados</p>
+            }
+          </section>
 
-              <ng-template #emptyAttributes>
-                <div class="attribute-empty">No hay atributos configurados</div>
-              </ng-template>
-            </div>
-          </div>
+          @if (!isPersistedProduct) {
+            <p class="pdm-note">Primero crea el producto. Luego asigna una UOM para poder cargar precios, costos y descuentos.</p>
+          }
+          @if (isPersistedProduct && !hasAssignedUoms) {
+            <p class="pdm-note">Asigna al menos una UOM para habilitar precios, costos y descuentos.</p>
+          }
 
-          <p class="form-hint" *ngIf="!isPersistedProduct">
-            Primero crea el producto. Luego asigna una UOM para poder cargar precios, costos y descuentos.
-          </p>
-          <p class="form-hint" *ngIf="isPersistedProduct && !hasAssignedUoms">
-            Asigna al menos una UOM para habilitar precios, costos y descuentos.
-          </p>
-
-          <div class="form-actions">
-            <button class="btn btn--primary" (click)="save()" [disabled]="saving" type="button">
-              <span class="btn-spinner" *ngIf="saving"></span>
-              <span *ngIf="!saving">{{ isPersistedProduct ? 'Guardar cambios' : 'Crear producto' }}</span>
-              <span *ngIf="saving">Guardando...</span>
-            </button>
-          </div>
-
-          <div class="product-status-bar" *ngIf="isPersistedProduct">
-            <div class="product-status-bar__copy">
-              <p class="product-status-bar__title">
-                Estado
-                <span
-                  class="product-status-bar__badge"
-                  [class.product-status-bar__badge--off]="product.is_active === false">
-                  {{ product.is_active === false ? 'Deshabilitado' : 'Activo' }}
-                </span>
-              </p>
-              <p class="product-status-bar__hint" *ngIf="product.is_active !== false">
-                Deshabilítalo si es un producto repetido. Dejará de aparecer en ventas.
-              </p>
-              <p class="product-status-bar__hint" *ngIf="product.is_active === false">
-                El inventario que se dio de baja no se restaura al habilitarlo.
-              </p>
-              <p class="product-status-bar__warn" *ngIf="product.is_active !== false && disableInventoryWarning">
-                {{ disableInventoryWarning }}
-              </p>
-              <p class="product-status-bar__warn" *ngIf="product.is_active !== false && (disableImpact?.open_transfer_count ?? 0) > 0">
-                Hay transferencias abiertas. Recíbelas o cancélalas antes de deshabilitarlo.
-              </p>
-            </div>
-            <button
-              *ngIf="product.is_active !== false"
-              class="btn btn--danger"
-              type="button"
-              [disabled]="statusChanging || (disableImpact?.open_transfer_count ?? 0) > 0"
-              (click)="disableProduct()">
-              Deshabilitar
-            </button>
-            <button
-              *ngIf="product.is_active === false"
-              class="btn btn--secondary"
-              type="button"
-              [disabled]="statusChanging"
-              (click)="enableProduct()">
-              Habilitar
-            </button>
-          </div>
-        </div>
-
-        <!-- Tab: UOMs -->
-        <div *ngIf="activeTab === 'uoms'" class="tab-pane">
-          <div class="tab-header">
-            <button class="btn btn--sm btn--secondary" (click)="openUomCatalogDialog()" type="button">
-              Catálogo de unidades
-            </button>
-            <button class="btn btn--sm btn--primary" (click)="addUom()" type="button" [disabled]="loadingUoms || saving">+ Agregar UOM</button>
-          </div>
-          <p class="form-hint">Catálogo de unidades crea o edita la unidad general. Agregar UOM solo la asigna a este producto.</p>
-
-          <div *ngIf="loadingUoms && (!product.uoms || product.uoms.length === 0)" class="tab-loader">
-            <app-spinner></app-spinner>
-          </div>
-
-          <div *ngIf="!loadingUoms && (!product.uoms || product.uoms.length === 0)" class="empty-state">
-            <p>No hay UOMs configuradas</p>
-            <p class="form-hint">Sin una UOM no se pueden cargar precios, costos ni descuentos.</p>
-          </div>
-
-          <table *ngIf="product.uoms && product.uoms.length > 0" class="data-table uom-table">
-            <thead>
-              <tr>
-                <th>UNIDAD</th>
-                <th>FACTOR</th>
-                <th>BASE</th>
-                <th>UOM PADRE</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let uom of product.uoms; let i = index; trackBy: trackByUomRow">
-                <td>
-                  <select class="form-select form-select--inline" [(ngModel)]="uom.uom_catalog_id" (ngModelChange)="onUomCatalogChange(uom, $event)">
-                    <option value="">Seleccionar...</option>
-                    <option *ngFor="let catalog of uomCatalog" [value]="catalog.id">{{ catalog.name }}</option>
-                  </select>
-                </td>
-                <td>
-                  <input type="number" class="form-input form-input--inline" [(ngModel)]="uom.factor" placeholder="1" step="1" min="1">
-                </td>
-                <td>
-                  <div class="checkbox-wrapper">
-                    <input type="checkbox" [id]="'is-base-' + i" [(ngModel)]="uom.is_base" (change)="onBaseChange(i)">
-                    <label [for]="'is-base-' + i">{{ uom.is_base ? 'Sí' : 'No' }}</label>
-                  </div>
-                </td>
-                <td>
-                  <select class="form-select form-select--inline" [(ngModel)]="uom.parent_uom_id" [disabled]="uom.is_base">
-                    <option [value]="null">— Ninguno —</option>
-                    <option *ngFor="let parentUom of getAvailableParentUoms(i)" [value]="parentUom.id">{{ parentUom.uom?.name || parentUom.name || 'Sin nombre' }}</option>
-                  </select>
-                </td>
-                <td>
-                  <button class="btn-icon btn-icon--danger" (click)="removeUom(i)" type="button" title="Eliminar">
-                    <i class="fi fi-rr-trash"></i>
+          @if (isPersistedProduct) {
+            <section class="pdm-section">
+              <h3 class="pdm-section__title">Estado</h3>
+              <div class="pdm-status">
+                <div class="pdm-status__copy">
+                  <span class="lp-status" [attr.data-tone]="product.is_active === false ? 'neutral' : 'good'">
+                    {{ product.is_active === false ? 'Deshabilitado' : 'Activo' }}
+                  </span>
+                  @if (product.is_active !== false) {
+                    <p class="pdm-status__hint">Deshabilítalo si es un producto repetido. Dejará de aparecer en ventas.</p>
+                  } @else {
+                    <p class="pdm-status__hint">El inventario que se dio de baja no se restaura al habilitarlo.</p>
+                  }
+                  @if (product.is_active !== false && disableInventoryWarning) {
+                    <p class="pdm-status__warn">{{ disableInventoryWarning }}</p>
+                  }
+                  @if (product.is_active !== false && (disableImpact?.open_transfer_count ?? 0) > 0) {
+                    <p class="pdm-status__warn">Hay transferencias abiertas. Recíbelas o cancélalas antes de deshabilitarlo.</p>
+                  }
+                </div>
+                @if (product.is_active !== false) {
+                  <button
+                    class="pdm-btn pdm-btn--danger"
+                    type="button"
+                    [disabled]="statusChanging || (disableImpact?.open_transfer_count ?? 0) > 0"
+                    (click)="disableProduct()">
+                    Deshabilitar
                   </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="form-actions" *ngIf="product.uoms && product.uoms.length > 0">
-            <button class="btn btn--primary" (click)="saveUoms()" [disabled]="saving" type="button">
-              <span class="btn-spinner" *ngIf="saving"></span>
-              <span *ngIf="!saving">Guardar UOMs</span>
-              <span *ngIf="saving">Guardando...</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Tab: Precios -->
-        <div *ngIf="activeTab === 'precios'" class="tab-pane">
-          <div class="tab-header">
-            <button class="btn btn--sm btn--primary" (click)="openPriceModal()" type="button" [disabled]="loadingPrices">+ Agregar Precio</button>
-          </div>
-          <p class="field-hint">La marca es de la lista, para todo el catálogo. Si este producto no tiene precio en esa lista, el margen usa la lista activa más antigua. No cambia ventas.</p>
-
-          <div *ngIf="loadingPrices && (!product.prices || product.prices.length === 0)" class="tab-loader">
-            <app-spinner></app-spinner>
-          </div>
-
-          <div *ngIf="!loadingPrices && (!product.prices || product.prices.length === 0)" class="empty-state">
-            <p>No hay precios configurados</p>
-          </div>
-
-          <table *ngIf="product.prices && product.prices.length > 0" class="data-table">
-            <thead>
-              <tr>
-                <th>UOM</th>
-                <th>LISTA DE PRECIOS</th>
-                <th>PRECIO</th>
-                <th>IVA %</th>
-                <th *ngIf="showIeps">IEPS %</th>
-                <th>TOTAL</th>
-                <th>ACCIONES</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let price of product.prices">
-                <td>{{ price.product_uom?.uom?.name || '—' }}</td>
-                <td>
-                  <div class="price-list-cell">
-                    <span>{{ price.price_list?.name || '—' }}</span>
-                    <button
-                      *ngIf="price.price_list_id"
-                      type="button"
-                      class="margin-flag"
-                      [class.margin-flag--on]="price.price_list?.is_margin_default"
-                      [disabled]="savingMarginList"
-                      (click)="toggleMarginPriceList(price)"
-                      [title]="price.price_list?.is_margin_default
-                        ? 'Esta lista es el precio de los márgenes. Clic para quitarla.'
-                        : 'Usar esta lista como precio de los márgenes en todo el catálogo. No cambia ventas.'">
-                      {{ price.price_list?.is_margin_default ? 'Márgenes' : 'Para márgenes' }}
-                    </button>
-                  </div>
-                </td>
-                <td>${{ formatUnitAmount(price.price) }}</td>
-                <td>{{ price.iva_percentage || 0 }}%</td>
-                <td *ngIf="showIeps">{{ price.ieps_percentage || 0 }}%</td>
-                <td [title]="catalogHint('Precio', price.price, price.iva_unit_total, price.ieps_unit_total)" style="cursor: help;">
-                  ${{ catalogGross(price.price, price.iva_unit_total, price.ieps_unit_total) | number:'1.2-2' }}
-                </td>
-                <td>
-                  <div class="row-actions">
-                    <button class="btn-icon" (click)="openPriceModal(price)" type="button" title="Editar">
-                      <i class="fi fi-rr-pencil"></i>
-                    </button>
-                    <button class="btn-icon btn-icon--danger" (click)="deletePrice(price.id)" type="button" title="Eliminar">
-                      <i class="fi fi-rr-trash"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Tab: Descuentos -->
-        <div *ngIf="activeTab === 'descuentos'" class="tab-pane">
-          <div class="tab-header" *ngIf="product.discounts && product.discounts.length > 0">
-            <button class="btn btn--sm btn--primary" (click)="openDiscountModal()" type="button" [disabled]="loadingDiscounts">+ Agregar descuento</button>
-          </div>
-
-          <div *ngIf="loadingDiscounts && (!product.discounts || product.discounts.length === 0)" class="tab-loader">
-            <app-spinner></app-spinner>
-          </div>
-
-          <div *ngIf="!loadingDiscounts && (!product.discounts || product.discounts.length === 0)" class="empty-state empty-state--discounts">
-            <div class="empty-state__content">
-              <p class="empty-state__title">Sin descuentos configurados</p>
-              <p class="empty-state__subtitle">Los descuentos activos aparecerán disponibles en POS al vender este producto.</p>
-              <button class="btn btn--primary" (click)="openDiscountModal()" type="button">+ Agregar descuento</button>
-            </div>
-          </div>
-
-          <table *ngIf="product.discounts && product.discounts.length > 0" class="data-table">
-            <thead>
-              <tr>
-                <th>NOMBRE</th>
-                <th>TIPO</th>
-                <th>VALOR</th>
-                <th>UOM</th>
-                <th>VIGENCIA</th>
-                <th>ESTADO</th>
-                <th>ACCIONES</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let discount of product.discounts">
-                <td>{{ discount.name }}</td>
-                <td>{{ getDiscountTypeLabel(discount.discount_type) }}</td>
-                <td>{{ formatDiscountValue(discount) }}</td>
-                <td>{{ getDiscountUomLabel(discount) }}</td>
-                <td>{{ formatDiscountValidity(discount) }}</td>
-                <td>
-                  <span
-                    class="discount-badge"
-                    [class.discount-badge--active]="discount.is_active"
-                    [class.discount-badge--inactive]="!discount.is_active"
-                  >
-                    {{ discount.is_active ? 'Activo' : 'Inactivo' }}
-                  </span>
-                </td>
-                <td>
-                  <div class="row-actions">
-                    <button class="btn-icon" (click)="openDiscountModal(discount)" type="button" title="Editar">
-                      <i class="fi fi-rr-pencil"></i>
-                    </button>
-                    <button class="btn-icon btn-icon--danger" (click)="deleteDiscount(discount)" type="button" title="Eliminar">
-                      <i class="fi fi-rr-trash"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Tab: Costos -->
-        <div *ngIf="activeTab === 'costos'" class="tab-pane">
-          <div class="tab-header">
-            <button class="btn btn--sm btn--primary" (click)="openCostModal()" type="button" [disabled]="loadingCosts">+ Agregar Costo</button>
-          </div>
-
-          <div *ngIf="loadingCosts && (!product.vendor_costs || product.vendor_costs.length === 0)" class="tab-loader">
-            <app-spinner></app-spinner>
-          </div>
-
-          <div *ngIf="!loadingCosts && (!product.vendor_costs || product.vendor_costs.length === 0)" class="empty-state">
-            <p>No hay costos de proveedor configurados</p>
-          </div>
-
-          <table *ngIf="product.vendor_costs && product.vendor_costs.length > 0" class="data-table">
-            <thead>
-              <tr>
-                <th>UOM</th>
-                <th>PROVEEDOR</th>
-                <th>COSTO</th>
-                <th>MONEDA</th>
-                <th>IVA %</th>
-                <th *ngIf="showIeps">IEPS %</th>
-                <th>TOTAL</th>
-                <th>ACCIONES</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let cost of product.vendor_costs">
-                <td>{{ cost.product_uom?.uom?.name || '—' }}</td>
-                <td>{{ cost.vendor?.company_name || cost.vendor?.name || '—' }}</td>
-                <td>${{ formatUnitAmount(cost.cost) }}</td>
-                <td>
-                  <span class="currency-badge" [class.currency-badge--usd]="(cost.currency || 'MXN') === 'USD'">
-                    {{ cost.currency || 'MXN' }}
-                  </span>
-                </td>
-                <td>{{ cost.iva_percentage || 0 }}%</td>
-                <td *ngIf="showIeps">{{ cost.ieps_percentage || 0 }}%</td>
-                <td [title]="catalogHint('Costo', cost.cost, cost.iva_unit_total, cost.ieps_unit_total)" style="cursor: help;">
-                  ${{ catalogGross(cost.cost, cost.iva_unit_total, cost.ieps_unit_total) | number:'1.2-2' }}
-                </td>
-                <td>
-                  <div class="row-actions">
-                    <button class="btn-icon" (click)="openCostModal(cost)" type="button" title="Editar">
-                      <i class="fi fi-rr-pencil"></i>
-                    </button>
-                    <button class="btn-icon btn-icon--danger" (click)="deleteCost(cost.id)" type="button" title="Eliminar">
-                      <i class="fi fi-rr-trash"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div *ngIf="canViewMargin && activeTab === 'margen'" class="tab-pane">
-          <div *ngIf="loadingMargin" class="tab-loader">
-            <app-spinner></app-spinner>
-          </div>
-          <div *ngIf="!loadingMargin && marginError" class="empty-state">
-            <p>{{ marginError }}</p>
-          </div>
-          <div *ngIf="!loadingMargin && !marginError && productMargin?.empty_reason && !productMargin?.uoms?.length" class="empty-state">
-            <p>{{ productMargin?.empty_reason }}</p>
-          </div>
-          <div class="margin-tab" *ngIf="!loadingMargin && !marginError && productMargin?.uoms?.length">
-            <app-inventory-margin-panel
-              *ngFor="let uom of productMargin?.uoms"
-              [explanation]="uom.margin_detail"
-              [heading]="(productMargin?.uoms?.length || 0) > 1 ? uom.uom_name : ''"
-              costLabel="Costo promedio">
-            </app-inventory-margin-panel>
-          </div>
-        </div>
-
-        <!-- Tab: Fotos -->
-        <div *ngIf="activeTab === 'fotos'" class="tab-pane">
-          <div class="photo-tab">
-            <div class="photo-tab__preview">
-              <div class="photo-tab__overlay" *ngIf="uploadingPhoto">
-                <div class="spinner"></div>
-                <p>Subiendo foto...</p>
+                } @else {
+                  <button
+                    class="pdm-btn pdm-btn--ghost"
+                    type="button"
+                    [disabled]="statusChanging"
+                    (click)="enableProduct()">
+                    Habilitar
+                  </button>
+                }
               </div>
-              <ng-container *ngIf="productPhotoUrl as photoUrl; else emptyPhoto">
-                <a [href]="photoUrl" target="_blank" rel="noopener noreferrer">
-                  <img [src]="photoUrl" [alt]="'Foto de ' + (product.name || 'producto')" loading="lazy">
-                </a>
-              </ng-container>
-              <ng-template #emptyPhoto>
-                <div class="photo-tab__empty">
-                  <p>Sin imágenes</p>
-                </div>
-              </ng-template>
+            </section>
+          }
+        </div>
+      }
+
+      <!-- Unidades -->
+      @if (activeTab === 'uoms') {
+        <div class="pdm-pane" role="tabpanel">
+          <section class="pdm-section">
+            <div class="pdm-section__head">
+              <h3 class="pdm-section__title">Unidades del producto</h3>
+              <div class="pdm-section__actions">
+                <button class="pdm-btn pdm-btn--ghost pdm-btn--sm" (click)="openUomCatalogDialog()" type="button">
+                  Catálogo de unidades
+                </button>
+                <button class="pdm-btn pdm-btn--soft pdm-btn--sm" (click)="addUom()" type="button" [disabled]="loadingUoms || saving">
+                  <i class="fi fi-rr-plus" aria-hidden="true"></i> Agregar UOM
+                </button>
+              </div>
+            </div>
+            <p class="pdm-hint">Catálogo de unidades crea o edita la unidad general. Agregar UOM solo la asigna a este producto.</p>
+
+            @if (loadingUoms && (!product.uoms || product.uoms.length === 0)) {
+              <div class="pdm-loader"><app-spinner></app-spinner></div>
+            }
+
+            @if (!loadingUoms && (!product.uoms || product.uoms.length === 0)) {
+              <div class="pdm-empty">
+                <p class="pdm-empty__title">No hay UOMs configuradas</p>
+                <p class="pdm-empty__sub">Sin una UOM no se pueden cargar precios, costos ni descuentos.</p>
+              </div>
+            }
+
+            @if (product.uoms && product.uoms.length > 0) {
+              <table class="pdm-table pdm-table--edit">
+                <thead>
+                  <tr>
+                    <th>Unidad</th>
+                    <th class="pdm-col-num">Factor</th>
+                    <th>Base</th>
+                    <th>UOM padre</th>
+                    <th class="pdm-col-actions"><span class="pdm-sr">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (uom of product.uoms; track trackByUomRow(i, uom); let i = $index) {
+                    <tr>
+                      <td data-label="Unidad">
+                        <select class="pdm-input pdm-input--row form-select" [(ngModel)]="uom.uom_catalog_id" (ngModelChange)="onUomCatalogChange(uom, $event)" aria-label="Unidad">
+                          <option value="">Seleccionar...</option>
+                          @for (catalog of uomCatalog; track $index) {
+                            <option [value]="catalog.id">{{ catalog.name }}</option>
+                          }
+                        </select>
+                      </td>
+                      <td data-label="Factor" class="pdm-col-num">
+                        <input type="number" class="pdm-input pdm-input--row form-input" [(ngModel)]="uom.factor" placeholder="1" step="1" min="1" aria-label="Factor">
+                      </td>
+                      <td data-label="Base">
+                        <label class="pdm-check" [for]="'is-base-' + i">
+                          <input type="checkbox" [id]="'is-base-' + i" [(ngModel)]="uom.is_base" (change)="onBaseChange(i)">
+                          <span>{{ uom.is_base ? 'Sí' : 'No' }}</span>
+                        </label>
+                      </td>
+                      <td data-label="UOM padre">
+                        <select class="pdm-input pdm-input--row form-select" [(ngModel)]="uom.parent_uom_id" [disabled]="uom.is_base" aria-label="UOM padre">
+                          <option [value]="null">— Ninguno —</option>
+                          @for (parentUom of getAvailableParentUoms(i); track $index) {
+                            <option [value]="parentUom.id">{{ parentUom.uom?.name || parentUom.name || 'Sin nombre' }}</option>
+                          }
+                        </select>
+                      </td>
+                      <td class="pdm-col-actions">
+                        <button class="pdm-icon-btn pdm-icon-btn--danger" (click)="removeUom(i)" type="button" title="Eliminar" aria-label="Eliminar unidad">
+                          <i class="fi fi-rr-trash" aria-hidden="true"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </section>
+        </div>
+      }
+
+      <!-- Precios -->
+      @if (activeTab === 'precios') {
+        <div class="pdm-pane" role="tabpanel">
+          <section class="pdm-section">
+            <div class="pdm-section__head">
+              <h3 class="pdm-section__title">Precios por lista</h3>
+              <button class="pdm-btn pdm-btn--soft pdm-btn--sm" (click)="openPriceModal()" type="button" [disabled]="loadingPrices">
+                <i class="fi fi-rr-plus" aria-hidden="true"></i> Agregar precio
+              </button>
+            </div>
+            <p class="pdm-hint">La marca es de la lista, para todo el catálogo. Si este producto no tiene precio en esa lista, el margen usa la lista activa más antigua. No cambia ventas.</p>
+
+            @if (loadingPrices && (!product.prices || product.prices.length === 0)) {
+              <div class="pdm-loader"><app-spinner></app-spinner></div>
+            }
+
+            @if (!loadingPrices && (!product.prices || product.prices.length === 0)) {
+              <div class="pdm-empty"><p class="pdm-empty__title">No hay precios configurados</p></div>
+            }
+
+            @if (product.prices && product.prices.length > 0) {
+              <table class="pdm-table">
+                <thead>
+                  <tr>
+                    <th>UOM</th>
+                    <th>Lista de precios</th>
+                    <th class="pdm-col-num">Precio</th>
+                    <th class="pdm-col-num">IVA</th>
+                    @if (showIeps) {
+                      <th class="pdm-col-num">IEPS</th>
+                    }
+                    <th class="pdm-col-num">Total</th>
+                    <th class="pdm-col-actions"><span class="pdm-sr">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (price of product.prices; track $index) {
+                    <tr>
+                      <td data-label="UOM">{{ price.product_uom?.uom?.name || '—' }}</td>
+                      <td data-label="Lista">
+                        <div class="pdm-price-list">
+                          <span>{{ price.price_list?.name || '—' }}</span>
+                          @if (price.price_list_id) {
+                            <button
+                              type="button"
+                              class="pdm-flag"
+                              [class.is-on]="price.price_list?.is_margin_default"
+                              [disabled]="savingMarginList"
+                              (click)="toggleMarginPriceList(price)"
+                              [title]="price.price_list?.is_margin_default
+                                ? 'Esta lista es el precio de los márgenes. Clic para quitarla.'
+                                : 'Usar esta lista como precio de los márgenes en todo el catálogo. No cambia ventas.'">
+                              {{ price.price_list?.is_margin_default ? 'Márgenes' : 'Para márgenes' }}
+                            </button>
+                          }
+                        </div>
+                      </td>
+                      <td data-label="Precio" class="pdm-col-num lp-num">${{ formatUnitAmount(price.price) }}</td>
+                      <td data-label="IVA" class="pdm-col-num lp-num">{{ price.iva_percentage || 0 }}%</td>
+                      @if (showIeps) {
+                        <td data-label="IEPS" class="pdm-col-num lp-num">{{ price.ieps_percentage || 0 }}%</td>
+                      }
+                      <td data-label="Total" class="pdm-col-num lp-num pdm-help" [title]="catalogHint('Precio', price.price, price.iva_unit_total, price.ieps_unit_total)">
+                        ${{ catalogGross(price.price, price.iva_unit_total, price.ieps_unit_total) | number:'1.2-2' }}
+                      </td>
+                      <td class="pdm-col-actions">
+                        <div class="pdm-icon-actions">
+                          <button class="pdm-icon-btn" (click)="openPriceModal(price)" type="button" title="Editar" aria-label="Editar precio">
+                            <i class="fi fi-rr-pencil" aria-hidden="true"></i>
+                          </button>
+                          <button class="pdm-icon-btn pdm-icon-btn--danger" (click)="deletePrice(price.id)" type="button" title="Eliminar" aria-label="Eliminar precio">
+                            <i class="fi fi-rr-trash" aria-hidden="true"></i>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </section>
+        </div>
+      }
+
+      <!-- Descuentos -->
+      @if (activeTab === 'descuentos') {
+        <div class="pdm-pane" role="tabpanel">
+          <section class="pdm-section">
+            <div class="pdm-section__head">
+              <h3 class="pdm-section__title">Descuentos</h3>
+              @if (product.discounts && product.discounts.length > 0) {
+                <button class="pdm-btn pdm-btn--soft pdm-btn--sm" (click)="openDiscountModal()" type="button" [disabled]="loadingDiscounts">
+                  <i class="fi fi-rr-plus" aria-hidden="true"></i> Agregar descuento
+                </button>
+              }
             </div>
 
-            <input
-              #productPhotoInput
-              type="file"
-              class="hidden-file-input"
-              accept="image/*"
-              (change)="onPhotoSelected($event)"
-            >
+            @if (loadingDiscounts && (!product.discounts || product.discounts.length === 0)) {
+              <div class="pdm-loader"><app-spinner></app-spinner></div>
+            }
 
-            <button
-              class="btn btn--primary photo-tab__upload-btn"
-              type="button"
-              (click)="openPhotoPicker(productPhotoInput)"
-              [disabled]="uploadingPhoto || !product.id"
-            >
-              <span class="btn-spinner" *ngIf="uploadingPhoto"></span>
-              <span *ngIf="uploadingPhoto">Subiendo...</span>
-              <span *ngIf="!uploadingPhoto">{{ productPhotoUrl ? 'Reemplazar foto' : 'Subir foto' }}</span>
-            </button>
+            @if (!loadingDiscounts && (!product.discounts || product.discounts.length === 0)) {
+              <div class="pdm-empty">
+                <p class="pdm-empty__title">Sin descuentos configurados</p>
+                <p class="pdm-empty__sub">Los descuentos activos aparecerán disponibles en POS al vender este producto.</p>
+                <button class="pdm-btn pdm-btn--primary pdm-btn--sm" (click)="openDiscountModal()" type="button">
+                  <i class="fi fi-rr-plus" aria-hidden="true"></i> Agregar descuento
+                </button>
+              </div>
+            }
+
+            @if (product.discounts && product.discounts.length > 0) {
+              <table class="pdm-table">
+                <thead>
+                  <tr>
+                    <th>Nombre</th>
+                    <th>Tipo</th>
+                    <th class="pdm-col-num">Valor</th>
+                    <th>UOM</th>
+                    <th>Vigencia</th>
+                    <th>Estado</th>
+                    <th class="pdm-col-actions"><span class="pdm-sr">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (discount of product.discounts; track $index) {
+                    <tr>
+                      <td data-label="Nombre" class="pdm-cell-main">{{ discount.name }}</td>
+                      <td data-label="Tipo">{{ getDiscountTypeLabel(discount.discount_type) }}</td>
+                      <td data-label="Valor" class="pdm-col-num lp-num">{{ formatDiscountValue(discount) }}</td>
+                      <td data-label="UOM">{{ getDiscountUomLabel(discount) }}</td>
+                      <td data-label="Vigencia">{{ formatDiscountValidity(discount) }}</td>
+                      <td data-label="Estado">
+                        <span class="lp-status" [attr.data-tone]="discount.is_active ? 'good' : 'neutral'">
+                          {{ discount.is_active ? 'Activo' : 'Inactivo' }}
+                        </span>
+                      </td>
+                      <td class="pdm-col-actions">
+                        <div class="pdm-icon-actions">
+                          <button class="pdm-icon-btn" (click)="openDiscountModal(discount)" type="button" title="Editar" aria-label="Editar descuento">
+                            <i class="fi fi-rr-pencil" aria-hidden="true"></i>
+                          </button>
+                          <button class="pdm-icon-btn pdm-icon-btn--danger" (click)="deleteDiscount(discount)" type="button" title="Eliminar" aria-label="Eliminar descuento">
+                            <i class="fi fi-rr-trash" aria-hidden="true"></i>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </section>
+        </div>
+      }
+
+      <!-- Proveedores (costos) -->
+      @if (activeTab === 'costos') {
+        <div class="pdm-pane" role="tabpanel">
+          <section class="pdm-section">
+            <div class="pdm-section__head">
+              <h3 class="pdm-section__title">Costos por proveedor</h3>
+              <button class="pdm-btn pdm-btn--soft pdm-btn--sm" (click)="openCostModal()" type="button" [disabled]="loadingCosts">
+                <i class="fi fi-rr-plus" aria-hidden="true"></i> Agregar costo
+              </button>
+            </div>
+
+            @if (loadingCosts && (!product.vendor_costs || product.vendor_costs.length === 0)) {
+              <div class="pdm-loader"><app-spinner></app-spinner></div>
+            }
+
+            @if (!loadingCosts && (!product.vendor_costs || product.vendor_costs.length === 0)) {
+              <div class="pdm-empty"><p class="pdm-empty__title">No hay costos de proveedor configurados</p></div>
+            }
+
+            @if (product.vendor_costs && product.vendor_costs.length > 0) {
+              <table class="pdm-table">
+                <thead>
+                  <tr>
+                    <th>UOM</th>
+                    <th>Proveedor</th>
+                    <th class="pdm-col-num">Costo</th>
+                    <th>Moneda</th>
+                    <th class="pdm-col-num">IVA</th>
+                    @if (showIeps) {
+                      <th class="pdm-col-num">IEPS</th>
+                    }
+                    <th class="pdm-col-num">Total</th>
+                    <th class="pdm-col-actions"><span class="pdm-sr">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (cost of product.vendor_costs; track $index) {
+                    <tr>
+                      <td data-label="UOM">{{ cost.product_uom?.uom?.name || '—' }}</td>
+                      <td data-label="Proveedor" class="pdm-cell-main">{{ cost.vendor?.company_name || cost.vendor?.name || '—' }}</td>
+                      <td data-label="Costo" class="pdm-col-num lp-num">${{ formatUnitAmount(cost.cost) }}</td>
+                      <td data-label="Moneda">
+                        <span class="lp-tag pdm-currency" [class.pdm-currency--usd]="(cost.currency || 'MXN') === 'USD'">{{ cost.currency || 'MXN' }}</span>
+                      </td>
+                      <td data-label="IVA" class="pdm-col-num lp-num">{{ cost.iva_percentage || 0 }}%</td>
+                      @if (showIeps) {
+                        <td data-label="IEPS" class="pdm-col-num lp-num">{{ cost.ieps_percentage || 0 }}%</td>
+                      }
+                      <td data-label="Total" class="pdm-col-num lp-num pdm-help" [title]="catalogHint('Costo', cost.cost, cost.iva_unit_total, cost.ieps_unit_total)">
+                        ${{ catalogGross(cost.cost, cost.iva_unit_total, cost.ieps_unit_total) | number:'1.2-2' }}
+                      </td>
+                      <td class="pdm-col-actions">
+                        <div class="pdm-icon-actions">
+                          <button class="pdm-icon-btn" (click)="openCostModal(cost)" type="button" title="Editar" aria-label="Editar costo">
+                            <i class="fi fi-rr-pencil" aria-hidden="true"></i>
+                          </button>
+                          <button class="pdm-icon-btn pdm-icon-btn--danger" (click)="deleteCost(cost.id)" type="button" title="Eliminar" aria-label="Eliminar costo">
+                            <i class="fi fi-rr-trash" aria-hidden="true"></i>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+          </section>
+        </div>
+      }
+
+      <!-- Margen -->
+      @if (canViewMargin && activeTab === 'margen') {
+        <div class="pdm-pane" role="tabpanel">
+          @if (loadingMargin) {
+            <div class="pdm-loader"><app-spinner></app-spinner></div>
+          }
+          @if (!loadingMargin && marginError) {
+            <div class="pdm-empty"><p class="pdm-empty__title">{{ marginError }}</p></div>
+          }
+          @if (!loadingMargin && !marginError && productMargin?.empty_reason && !productMargin?.uoms?.length) {
+            <div class="pdm-empty"><p class="pdm-empty__title">{{ productMargin?.empty_reason }}</p></div>
+          }
+          @if (!loadingMargin && !marginError && productMargin?.uoms?.length) {
+            <div class="pdm-margin">
+              @for (uom of productMargin?.uoms; track $index) {
+                <app-inventory-margin-panel
+                  [explanation]="uom.margin_detail"
+                  [heading]="(productMargin?.uoms?.length || 0) > 1 ? uom.uom_name : ''"
+                  costLabel="Costo promedio">
+                </app-inventory-margin-panel>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Fotos -->
+      @if (activeTab === 'fotos') {
+        <div class="pdm-pane" role="tabpanel">
+          <section class="pdm-section">
+            <h3 class="pdm-section__title">Foto principal</h3>
+            <div class="pdm-photo">
+              <div class="pdm-photo__preview">
+                @if (uploadingPhoto) {
+                  <div class="pdm-photo__overlay">
+                    <span class="pdm-spin" aria-hidden="true"></span>
+                    <p>Subiendo foto...</p>
+                  </div>
+                }
+                @if (productPhotoUrl; as photoUrl) {
+                  <a [href]="photoUrl" target="_blank" rel="noopener noreferrer" title="Abrir foto">
+                    <img [src]="photoUrl" [alt]="'Foto de ' + (product.name || 'producto')" loading="lazy" decoding="async">
+                  </a>
+                } @else {
+                  <button
+                    type="button"
+                    class="pdm-photo__drop"
+                    [disabled]="uploadingPhoto || !product.id"
+                    (click)="openPhotoPicker(productPhotoInput)">
+                    <i class="fi fi-rr-picture" aria-hidden="true"></i>
+                    <span class="pdm-photo__drop-title">Sin imágenes</span>
+                    <span class="pdm-photo__drop-sub">Elige una imagen (JPG, PNG o WebP)</span>
+                  </button>
+                }
+              </div>
+
+              <div class="pdm-photo__side">
+                <input
+                  #productPhotoInput
+                  type="file"
+                  class="pdm-file-input"
+                  accept="image/*"
+                  (change)="onPhotoSelected($event)"
+                >
+                <button
+                  class="pdm-btn pdm-btn--primary"
+                  type="button"
+                  (click)="openPhotoPicker(productPhotoInput)"
+                  [disabled]="uploadingPhoto || !product.id"
+                >
+                  @if (uploadingPhoto) {
+                    <span class="pdm-spin pdm-spin--light" aria-hidden="true"></span> Subiendo...
+                  } @else {
+                    <i class="fi fi-rr-upload" aria-hidden="true"></i> {{ productPhotoUrl ? 'Reemplazar foto' : 'Subir foto' }}
+                  }
+                </button>
+                <p class="pdm-hint">La foto se usa en el catálogo y en el punto de venta.</p>
+              </div>
+            </div>
+          </section>
+
+          @if (productPhotoThumbs.length > 1) {
+            <section class="pdm-section">
+              <h3 class="pdm-section__title">Todas las fotos</h3>
+              <div class="pdm-thumbs">
+                @for (thumb of productPhotoThumbs; track thumb.id) {
+                  <a class="pdm-thumbs__item" [href]="thumb.url" target="_blank" rel="noopener noreferrer" [title]="thumb.name">
+                    <img [src]="thumb.url" [alt]="thumb.name" loading="lazy" decoding="async" width="72" height="72">
+                  </a>
+                }
+              </div>
+            </section>
+          }
+        </div>
+      }
+    </div>
+
+    <footer class="pdm-foot">
+      @if (activeTab === 'detalles') {
+        <button class="pdm-btn pdm-btn--ghost" (click)="hide()" type="button">Cancelar</button>
+        <button class="pdm-btn pdm-btn--primary" (click)="save()" [disabled]="saving" type="button">
+          @if (saving) {
+            <span class="pdm-spin pdm-spin--light" aria-hidden="true"></span> Guardando...
+          } @else {
+            {{ isPersistedProduct ? 'Guardar cambios' : 'Crear producto' }}
+          }
+        </button>
+      } @else if (activeTab === 'uoms' && product.uoms && product.uoms.length > 0) {
+        <button class="pdm-btn pdm-btn--ghost" (click)="hide()" type="button">Cancelar</button>
+        <button class="pdm-btn pdm-btn--primary" (click)="saveUoms()" [disabled]="saving" type="button">
+          @if (saving) {
+            <span class="pdm-spin pdm-spin--light" aria-hidden="true"></span> Guardando...
+          } @else {
+            Guardar UOMs
+          }
+        </button>
+      } @else {
+        <button class="pdm-btn pdm-btn--ghost" (click)="hide()" type="button">Cerrar</button>
+      }
+    </footer>
+  }
+</div>
+
+<!-- Modal secundario: Atributo -->
+@if (attributeModalVisible) {
+  <div class="pdm-sub" (click)="dismissAttributeModal()">
+    <div class="pdm-sub__panel" role="dialog" aria-modal="true" aria-labelledby="pdm-attr-title" (click)="$event.stopPropagation()">
+      <header class="pdm-head">
+        <div class="pdm-head__titles">
+          <h2 class="pdm-head__title" id="pdm-attr-title">{{ attributeForm.id ? 'Editar atributo' : 'Nuevo atributo' }}</h2>
+        </div>
+        <button class="pdm-close" (click)="dismissAttributeModal()" type="button" aria-label="Cerrar">
+          <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="pdm-body">
+        <div class="pdm-grid">
+          <div class="pdm-field pdm-field--full">
+            <label class="pdm-label" for="pdm-attr-name">Nombre <span class="pdm-req">*</span></label>
+            <input id="pdm-attr-name" type="text" class="pdm-input form-input" [(ngModel)]="attributeForm.name" placeholder="Ej. Color">
           </div>
         </div>
       </div>
-    </div>
-</div>
-
-<!-- Modal Secundario: Atributo -->
-<div class="modal-overlay" *ngIf="attributeModalVisible" (click)="dismissAttributeModal()">
-  <div class="modal-container modal-container--xs" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h2>{{ attributeForm.id ? 'Editar Atributo' : 'Nuevo Atributo' }}</h2>
-      <button class="close-btn" (click)="dismissAttributeModal()" type="button">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-          <path d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"/>
-        </svg>
-      </button>
-    </div>
-
-    <div class="modal-content modal-content--compact">
-      <div class="form-grid">
-        <div class="form-field form-field--full">
-          <label class="form-label">NOMBRE *</label>
-          <input type="text" class="form-input" [(ngModel)]="attributeForm.name" placeholder="Ej. Color">
-        </div>
-      </div>
-
-      <div class="form-actions">
-        <button class="btn btn--secondary" (click)="dismissAttributeModal()" type="button" [disabled]="savingNested">Cancelar</button>
-        <button class="btn btn--primary" (click)="saveAttribute()" type="button" [disabled]="savingNested">
-          <span class="btn-spinner" *ngIf="savingNested"></span>
+      <footer class="pdm-foot">
+        <button class="pdm-btn pdm-btn--ghost" (click)="dismissAttributeModal()" type="button" [disabled]="savingNested">Cancelar</button>
+        <button class="pdm-btn pdm-btn--primary" (click)="saveAttribute()" type="button" [disabled]="savingNested">
+          @if (savingNested) {<span class="pdm-spin pdm-spin--light" aria-hidden="true"></span>}
           {{ savingNested ? 'Guardando...' : 'Guardar' }}
         </button>
-      </div>
+      </footer>
     </div>
   </div>
-</div>
+}
 
-<!-- Modal Secundario: Valor de Atributo -->
-<div class="modal-overlay" *ngIf="attributeValueModalVisible" (click)="dismissAttributeValueModal()">
-  <div class="modal-container modal-container--xs" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h2>{{ attributeValueForm.id ? 'Editar Valor' : 'Nuevo Valor' }}</h2>
-      <button class="close-btn" (click)="dismissAttributeValueModal()" type="button">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-          <path d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"/>
-        </svg>
-      </button>
-    </div>
-
-    <div class="modal-content modal-content--compact">
-      <div class="form-grid">
-        <div class="form-field form-field--full">
-          <label class="form-label">VALOR *</label>
-          <input type="text" class="form-input" [(ngModel)]="attributeValueForm.value" placeholder="Ej. Rojo">
+<!-- Modal secundario: Valor de atributo -->
+@if (attributeValueModalVisible) {
+  <div class="pdm-sub" (click)="dismissAttributeValueModal()">
+    <div class="pdm-sub__panel" role="dialog" aria-modal="true" aria-labelledby="pdm-attr-value-title" (click)="$event.stopPropagation()">
+      <header class="pdm-head">
+        <div class="pdm-head__titles">
+          <h2 class="pdm-head__title" id="pdm-attr-value-title">{{ attributeValueForm.id ? 'Editar valor' : 'Nuevo valor' }}</h2>
+        </div>
+        <button class="pdm-close" (click)="dismissAttributeValueModal()" type="button" aria-label="Cerrar">
+          <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="pdm-body">
+        <div class="pdm-grid">
+          <div class="pdm-field pdm-field--full">
+            <label class="pdm-label" for="pdm-attr-value">Valor <span class="pdm-req">*</span></label>
+            <input id="pdm-attr-value" type="text" class="pdm-input form-input" [(ngModel)]="attributeValueForm.value" placeholder="Ej. Rojo">
+          </div>
         </div>
       </div>
-
-      <div class="form-actions">
-        <button class="btn btn--secondary" (click)="dismissAttributeValueModal()" type="button" [disabled]="savingNested">Cancelar</button>
-        <button class="btn btn--primary" (click)="saveAttributeValue()" type="button" [disabled]="savingNested">
-          <span class="btn-spinner" *ngIf="savingNested"></span>
+      <footer class="pdm-foot">
+        <button class="pdm-btn pdm-btn--ghost" (click)="dismissAttributeValueModal()" type="button" [disabled]="savingNested">Cancelar</button>
+        <button class="pdm-btn pdm-btn--primary" (click)="saveAttributeValue()" type="button" [disabled]="savingNested">
+          @if (savingNested) {<span class="pdm-spin pdm-spin--light" aria-hidden="true"></span>}
           {{ savingNested ? 'Guardando...' : 'Guardar' }}
         </button>
-      </div>
+      </footer>
     </div>
   </div>
-</div>
+}
 
-<!-- Modal Secundario: Descuento -->
-<div class="modal-overlay" *ngIf="discountModalVisible" (click)="dismissDiscountModal()">
-  <div class="modal-container modal-container--sm" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h2>{{ discountForm.id ? 'Editar descuento' : 'Agregar descuento' }}</h2>
-      <button class="close-btn" (click)="dismissDiscountModal()" type="button">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-          <path d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"/>
-        </svg>
-      </button>
-    </div>
-
-    <div class="modal-content modal-content--compact">
-      <div class="form-grid">
-        <div class="form-field form-field--full">
-          <label class="form-label">NOMBRE *</label>
-          <input type="text" class="form-input" [(ngModel)]="discountForm.name" placeholder="Promo mostrador" maxlength="120">
+<!-- Modal secundario: Descuento -->
+@if (discountModalVisible) {
+  <div class="pdm-sub" (click)="dismissDiscountModal()">
+    <div class="pdm-sub__panel" role="dialog" aria-modal="true" aria-labelledby="pdm-discount-title" (click)="$event.stopPropagation()">
+      <header class="pdm-head">
+        <div class="pdm-head__titles">
+          <h2 class="pdm-head__title" id="pdm-discount-title">{{ discountForm.id ? 'Editar descuento' : 'Agregar descuento' }}</h2>
         </div>
-
-        <div class="form-field form-field--full">
-          <label class="form-label">TIPO DE DESCUENTO *</label>
-          <div class="radio-group">
-            <label class="radio-option">
-              <input type="radio" name="discount_type" value="percentage" [(ngModel)]="discountForm.discount_type">
-              <span>Porcentaje</span>
-            </label>
-            <label class="radio-option">
-              <input type="radio" name="discount_type" value="fixed" [(ngModel)]="discountForm.discount_type">
-              <span>Monto fijo (MXN)</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="form-field form-field--full">
-          <label class="form-label">VALOR *</label>
-          <div class="input-with-suffix">
-            <span class="input-prefix" *ngIf="discountForm.discount_type === 'fixed'">$</span>
-            <input
-              type="number"
-              class="form-input"
-              [(ngModel)]="discountForm.value"
-              [placeholder]="discountForm.discount_type === 'percentage' ? '10' : '50.00'"
-              [step]="discountForm.discount_type === 'percentage' ? '0.01' : '0.01'"
-              [min]="discountForm.discount_type === 'percentage' ? '0.01' : '0.01'"
-              [max]="discountForm.discount_type === 'percentage' ? '100' : null"
-            >
-            <span class="input-suffix" *ngIf="discountForm.discount_type === 'percentage'">%</span>
-          </div>
-          <p class="form-hint discount-preview" *ngIf="getDiscountPreview() as preview">
-            Precio base: ${{ preview.basePrice | number:'1.2-2' }}
-            → Con descuento: ${{ preview.discountedPrice | number:'1.2-2' }}
-            (ahorro ${{ preview.savings | number:'1.2-2' }})
-          </p>
-        </div>
-
-        <div class="form-field form-field--full">
-          <label class="form-label">UOM</label>
-          <select class="form-select" [(ngModel)]="discountForm.product_uom_id">
-            <option [ngValue]="null">Todas las UOMs</option>
-            <option *ngFor="let uom of product?.uoms" [ngValue]="uom.id">
-              {{ uom.uom?.name || uom.name || 'Sin nombre' }}
-            </option>
-          </select>
-        </div>
-
-        <div class="form-field">
-          <label class="form-label">VIGENCIA DESDE</label>
-          <input type="date" class="form-input" [(ngModel)]="discountForm.valid_from">
-        </div>
-
-        <div class="form-field">
-          <label class="form-label">VIGENCIA HASTA</label>
-          <input type="date" class="form-input" [(ngModel)]="discountForm.valid_to">
-        </div>
-
-        <div class="form-field form-field--full">
-          <div class="checkbox-wrapper">
-            <input type="checkbox" id="discount-is-active" [(ngModel)]="discountForm.is_active">
-            <label for="discount-is-active">Activo (disponible en ventas)</label>
-          </div>
-        </div>
-      </div>
-
-      <div class="form-actions">
-        <button class="btn btn--secondary" (click)="dismissDiscountModal()" type="button" [disabled]="savingNested">Cancelar</button>
-        <button class="btn btn--primary" (click)="saveDiscount()" type="button" [disabled]="savingNested">
-          <span class="btn-spinner" *ngIf="savingNested"></span>
-          {{ savingNested ? 'Guardando...' : 'Guardar' }}
+        <button class="pdm-close" (click)="dismissDiscountModal()" type="button" aria-label="Cerrar">
+          <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
         </button>
-      </div>
-    </div>
-  </div>
-</div>
+      </header>
+      <div class="pdm-body">
+        <div class="pdm-grid">
+          <div class="pdm-field pdm-field--full">
+            <label class="pdm-label" for="pdm-discount-name">Nombre <span class="pdm-req">*</span></label>
+            <input id="pdm-discount-name" type="text" class="pdm-input form-input" [(ngModel)]="discountForm.name" placeholder="Promo mostrador" maxlength="120">
+          </div>
 
-<!-- Modal Secundario: Precio -->
-<div class="modal-overlay" *ngIf="priceModalVisible" (click)="dismissPriceModal()">
-  <div class="modal-container modal-container--sm" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h2>{{ priceForm.id ? 'Editar Precio' : 'Nuevo Precio' }}</h2>
-      <button class="close-btn" (click)="dismissPriceModal()" type="button">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-          <path d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"/>
-        </svg>
-      </button>
-    </div>
+          <div class="pdm-field pdm-field--full">
+            <span class="pdm-label">Tipo de descuento <span class="pdm-req">*</span></span>
+            <div class="pdm-segment" role="radiogroup" aria-label="Tipo de descuento">
+              <label class="pdm-segment__opt" [class.is-on]="discountForm.discount_type === 'percentage'">
+                <input type="radio" name="discount_type" value="percentage" [(ngModel)]="discountForm.discount_type">
+                <span>Porcentaje</span>
+              </label>
+              <label class="pdm-segment__opt" [class.is-on]="discountForm.discount_type === 'fixed'">
+                <input type="radio" name="discount_type" value="fixed" [(ngModel)]="discountForm.discount_type">
+                <span>Monto fijo (MXN)</span>
+              </label>
+            </div>
+          </div>
 
-    <div class="modal-content modal-content--compact">
-      <div class="form-grid">
-        <div class="form-field form-field--full">
-          <label class="form-label">LISTA DE PRECIOS *</label>
-          <div class="input-with-button">
-            <select class="form-select" [(ngModel)]="priceForm.price_list_id">
-              <option value="">Seleccionar...</option>
-              <option *ngFor="let list of priceLists" [value]="list.id">{{ list.name }}</option>
+          <div class="pdm-field pdm-field--full">
+            <label class="pdm-label" for="pdm-discount-value">Valor <span class="pdm-req">*</span></label>
+            <div class="pdm-affix">
+              @if (discountForm.discount_type === 'fixed') {
+                <span class="pdm-affix__text">$</span>
+              }
+              <input
+                id="pdm-discount-value"
+                type="number"
+                class="pdm-input form-input"
+                [(ngModel)]="discountForm.value"
+                [placeholder]="discountForm.discount_type === 'percentage' ? '10' : '50.00'"
+                [step]="discountForm.discount_type === 'percentage' ? '0.01' : '0.01'"
+                [min]="discountForm.discount_type === 'percentage' ? '0.01' : '0.01'"
+                [max]="discountForm.discount_type === 'percentage' ? '100' : null"
+              >
+              @if (discountForm.discount_type === 'percentage') {
+                <span class="pdm-affix__text">%</span>
+              }
+            </div>
+            @if (getDiscountPreview(); as preview) {
+              <p class="pdm-hint pdm-hint--preview">
+                Precio base: ${{ preview.basePrice | number:'1.2-2' }}
+                → Con descuento: ${{ preview.discountedPrice | number:'1.2-2' }}
+                (ahorro ${{ preview.savings | number:'1.2-2' }})
+              </p>
+            }
+          </div>
+
+          <div class="pdm-field pdm-field--full">
+            <label class="pdm-label" for="pdm-discount-uom">UOM</label>
+            <select id="pdm-discount-uom" class="pdm-input form-select" [(ngModel)]="discountForm.product_uom_id">
+              <option [ngValue]="null">Todas las UOMs</option>
+              @for (uom of product?.uoms; track $index) {
+                <option [ngValue]="uom.id">{{ uom.uom?.name || uom.name || 'Sin nombre' }}</option>
+              }
             </select>
-            <button class="btn-icon-add" (click)="openPriceListModal()" type="button" title="Crear lista de precios">
-              <i class="fi fi-rr-plus"></i>
-            </button>
+          </div>
+
+          <div class="pdm-field">
+            <label class="pdm-label" for="pdm-discount-from">Vigencia desde</label>
+            <input id="pdm-discount-from" type="date" class="pdm-input form-input" [(ngModel)]="discountForm.valid_from">
+          </div>
+
+          <div class="pdm-field">
+            <label class="pdm-label" for="pdm-discount-to">Vigencia hasta</label>
+            <input id="pdm-discount-to" type="date" class="pdm-input form-input" [(ngModel)]="discountForm.valid_to">
+          </div>
+
+          <div class="pdm-field pdm-field--full">
+            <label class="pdm-check" for="discount-is-active">
+              <input type="checkbox" id="discount-is-active" [(ngModel)]="discountForm.is_active">
+              <span>Activo (disponible en ventas)</span>
+            </label>
           </div>
         </div>
-
-        <div class="form-field form-field--full">
-          <label class="form-label">UOM *</label>
-          <select class="form-select" [(ngModel)]="priceForm.product_uom_id">
-            <option value="">Seleccionar...</option>
-            <option *ngFor="let uom of product?.uoms" [value]="uom.id">
-              {{ uom.uom?.name || uom.name || 'Sin nombre' }}
-            </option>
-          </select>
-        </div>
-
-        <div class="form-field">
-          <label class="form-label">PRECIO SIN IVA *</label>
-          <input type="number" class="form-input" [(ngModel)]="priceForm.price" step="any" min="0">
-        </div>
-
-        <div class="form-field">
-          <label class="form-label">IVA %</label>
-          <input type="number" class="form-input" [(ngModel)]="priceForm.iva_percentage" step="0.01" min="0" max="100">
-        </div>
-
-        <div class="form-field form-field--full" *ngIf="showIeps">
-          <label class="form-label">IEPS %</label>
-          <input type="number" class="form-input" [(ngModel)]="priceForm.ieps_percentage" step="0.01" min="0" max="100">
-        </div>
       </div>
-
-      <div class="form-actions">
-        <button class="btn btn--secondary" (click)="dismissPriceModal()" type="button" [disabled]="savingNested">Cancelar</button>
-        <button class="btn btn--primary" (click)="savePrice()" type="button" [disabled]="savingNested">
-          <span class="btn-spinner" *ngIf="savingNested"></span>
+      <footer class="pdm-foot">
+        <button class="pdm-btn pdm-btn--ghost" (click)="dismissDiscountModal()" type="button" [disabled]="savingNested">Cancelar</button>
+        <button class="pdm-btn pdm-btn--primary" (click)="saveDiscount()" type="button" [disabled]="savingNested">
+          @if (savingNested) {<span class="pdm-spin pdm-spin--light" aria-hidden="true"></span>}
           {{ savingNested ? 'Guardando...' : 'Guardar' }}
         </button>
-      </div>
+      </footer>
     </div>
   </div>
-</div>
+}
 
-<!-- Modal Terciario: Crear Lista de Precios -->
-<div class="modal-overlay" *ngIf="priceListModalVisible" (click)="dismissPriceListModal()">
-  <div class="modal-container modal-container--xs" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h2>Nueva Lista de Precios</h2>
-      <button class="close-btn" (click)="dismissPriceListModal()" type="button">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-          <path d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"/>
-        </svg>
-      </button>
-    </div>
-
-    <div class="modal-content modal-content--compact">
-      <div class="form-grid">
-        <div class="form-field form-field--full">
-          <label class="form-label">NOMBRE *</label>
-          <input type="text" class="form-input" [(ngModel)]="priceListForm.name" placeholder="Ej: Precio Comercial">
+<!-- Modal secundario: Precio -->
+@if (priceModalVisible) {
+  <div class="pdm-sub" (click)="dismissPriceModal()">
+    <div class="pdm-sub__panel" role="dialog" aria-modal="true" aria-labelledby="pdm-price-title" (click)="$event.stopPropagation()">
+      <header class="pdm-head">
+        <div class="pdm-head__titles">
+          <h2 class="pdm-head__title" id="pdm-price-title">{{ priceForm.id ? 'Editar precio' : 'Nuevo precio' }}</h2>
         </div>
-
-        <div class="form-field form-field--full">
-          <label class="form-label">NÚMERO</label>
-          <input type="text" inputmode="numeric" class="form-input" [(ngModel)]="priceListForm.list_number" placeholder="Opcional. No tiene que ir en orden">
-        </div>
-
-        <div class="form-field form-field--full">
-          <label class="form-label">MARGEN %</label>
-          <input type="text" inputmode="decimal" class="form-input" [(ngModel)]="priceListForm.margin_percent" placeholder="Opcional">
-        </div>
-
-        <div class="form-field form-field--full">
-          <label class="form-label">DESCRIPCIÓN</label>
-          <textarea class="form-textarea" [(ngModel)]="priceListForm.description" placeholder="Descripción opcional" rows="2"></textarea>
-        </div>
-
-        <div class="form-field form-field--full">
-          <div class="checkbox-wrapper">
-            <input id="margin-default-list" type="checkbox" [(ngModel)]="priceListForm.is_margin_default">
-            <label for="margin-default-list">Usar en márgenes</label>
+        <button class="pdm-close" (click)="dismissPriceModal()" type="button" aria-label="Cerrar">
+          <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="pdm-body">
+        <div class="pdm-grid">
+          <div class="pdm-field pdm-field--full">
+            <label class="pdm-label" for="pdm-price-list">Lista de precios <span class="pdm-req">*</span></label>
+            <div class="pdm-input-btn">
+              <select id="pdm-price-list" class="pdm-input form-select" [(ngModel)]="priceForm.price_list_id">
+                <option value="">Seleccionar...</option>
+                @for (list of priceLists; track $index) {
+                  <option [value]="list.id">{{ list.name }}</option>
+                }
+              </select>
+              <button class="pdm-icon-btn pdm-icon-btn--boxed" (click)="openPriceListModal()" type="button" title="Crear lista de precios" aria-label="Crear lista de precios">
+                <i class="fi fi-rr-plus" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
-          <p class="field-hint">Solo el precio de los márgenes. No se usa en ventas.</p>
+
+          <div class="pdm-field pdm-field--full">
+            <label class="pdm-label" for="pdm-price-uom">UOM <span class="pdm-req">*</span></label>
+            <select id="pdm-price-uom" class="pdm-input form-select" [(ngModel)]="priceForm.product_uom_id">
+              <option value="">Seleccionar...</option>
+              @for (uom of product?.uoms; track $index) {
+                <option [value]="uom.id">{{ uom.uom?.name || uom.name || 'Sin nombre' }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="pdm-field">
+            <label class="pdm-label" for="pdm-price-amount">Precio sin IVA <span class="pdm-req">*</span></label>
+            <input id="pdm-price-amount" type="number" class="pdm-input form-input" [(ngModel)]="priceForm.price" step="any" min="0">
+          </div>
+
+          <div class="pdm-field">
+            <label class="pdm-label" for="pdm-price-iva">IVA %</label>
+            <input id="pdm-price-iva" type="number" class="pdm-input form-input" [(ngModel)]="priceForm.iva_percentage" step="0.01" min="0" max="100">
+          </div>
+
+          @if (showIeps) {
+            <div class="pdm-field pdm-field--full">
+              <label class="pdm-label" for="pdm-price-ieps">IEPS %</label>
+              <input id="pdm-price-ieps" type="number" class="pdm-input form-input" [(ngModel)]="priceForm.ieps_percentage" step="0.01" min="0" max="100">
+            </div>
+          }
         </div>
       </div>
+      <footer class="pdm-foot">
+        <button class="pdm-btn pdm-btn--ghost" (click)="dismissPriceModal()" type="button" [disabled]="savingNested">Cancelar</button>
+        <button class="pdm-btn pdm-btn--primary" (click)="savePrice()" type="button" [disabled]="savingNested">
+          @if (savingNested) {<span class="pdm-spin pdm-spin--light" aria-hidden="true"></span>}
+          {{ savingNested ? 'Guardando...' : 'Guardar' }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}
 
-      <div class="form-actions">
-        <button class="btn btn--secondary" (click)="dismissPriceListModal()" type="button" [disabled]="savingNested">Cancelar</button>
-        <button class="btn btn--primary" (click)="savePriceList()" type="button" [disabled]="savingNested">
-          <span class="btn-spinner" *ngIf="savingNested"></span>
+<!-- Modal terciario: Crear lista de precios -->
+@if (priceListModalVisible) {
+  <div class="pdm-sub" (click)="dismissPriceListModal()">
+    <div class="pdm-sub__panel" role="dialog" aria-modal="true" aria-labelledby="pdm-price-list-title" (click)="$event.stopPropagation()">
+      <header class="pdm-head">
+        <div class="pdm-head__titles">
+          <h2 class="pdm-head__title" id="pdm-price-list-title">Nueva lista de precios</h2>
+        </div>
+        <button class="pdm-close" (click)="dismissPriceListModal()" type="button" aria-label="Cerrar">
+          <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="pdm-body">
+        <div class="pdm-grid">
+          <div class="pdm-field pdm-field--full">
+            <label class="pdm-label" for="pdm-pl-name">Nombre <span class="pdm-req">*</span></label>
+            <input id="pdm-pl-name" type="text" class="pdm-input form-input" [(ngModel)]="priceListForm.name" placeholder="Ej: Precio Comercial">
+          </div>
+
+          <div class="pdm-field">
+            <label class="pdm-label" for="pdm-pl-number">Número</label>
+            <input id="pdm-pl-number" type="text" inputmode="numeric" class="pdm-input form-input" [(ngModel)]="priceListForm.list_number" placeholder="Opcional. No tiene que ir en orden">
+          </div>
+
+          <div class="pdm-field">
+            <label class="pdm-label" for="pdm-pl-margin">Margen %</label>
+            <input id="pdm-pl-margin" type="text" inputmode="decimal" class="pdm-input form-input" [(ngModel)]="priceListForm.margin_percent" placeholder="Opcional">
+          </div>
+
+          <div class="pdm-field pdm-field--full">
+            <label class="pdm-label" for="pdm-pl-description">Descripción</label>
+            <textarea id="pdm-pl-description" class="pdm-input pdm-textarea form-textarea" [(ngModel)]="priceListForm.description" placeholder="Descripción opcional" rows="2"></textarea>
+          </div>
+
+          <div class="pdm-field pdm-field--full">
+            <label class="pdm-check" for="margin-default-list">
+              <input id="margin-default-list" type="checkbox" [(ngModel)]="priceListForm.is_margin_default">
+              <span>Usar en márgenes</span>
+            </label>
+            <p class="pdm-hint">Solo el precio de los márgenes. No se usa en ventas.</p>
+          </div>
+        </div>
+      </div>
+      <footer class="pdm-foot">
+        <button class="pdm-btn pdm-btn--ghost" (click)="dismissPriceListModal()" type="button" [disabled]="savingNested">Cancelar</button>
+        <button class="pdm-btn pdm-btn--primary" (click)="savePriceList()" type="button" [disabled]="savingNested">
+          @if (savingNested) {<span class="pdm-spin pdm-spin--light" aria-hidden="true"></span>}
           {{ savingNested ? 'Creando...' : 'Crear' }}
         </button>
-      </div>
+      </footer>
     </div>
   </div>
-</div>
+}
 
-<!-- Modal Secundario: Costo -->
-<div class="modal-overlay" *ngIf="costModalVisible" (click)="dismissCostModal()">
-  <div class="modal-container modal-container--sm" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h2>{{ costForm.id ? 'Editar Costo' : 'Nuevo Costo' }}</h2>
-      <button class="close-btn" (click)="dismissCostModal()" type="button">
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-          <path d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"/>
-        </svg>
-      </button>
-    </div>
-
-    <div class="modal-content">
-      <div class="form-grid">
-        <div class="form-field form-field--full">
-          <label class="form-label">PROVEEDOR *</label>
-          <select class="form-select" [(ngModel)]="costForm.vendor_id">
-            <option value="">Seleccionar...</option>
-            <option *ngFor="let vendor of vendors" [value]="vendor.id">{{ vendor.company_name || vendor.name }}</option>
-          </select>
+<!-- Modal secundario: Costo -->
+@if (costModalVisible) {
+  <div class="pdm-sub" (click)="dismissCostModal()">
+    <div class="pdm-sub__panel" role="dialog" aria-modal="true" aria-labelledby="pdm-cost-title" (click)="$event.stopPropagation()">
+      <header class="pdm-head">
+        <div class="pdm-head__titles">
+          <h2 class="pdm-head__title" id="pdm-cost-title">{{ costForm.id ? 'Editar costo' : 'Nuevo costo' }}</h2>
         </div>
-
-        <div class="form-field form-field--full">
-          <label class="form-label">UOM *</label>
-          <select class="form-select" [(ngModel)]="costForm.product_uom_id">
-            <option value="">Seleccionar...</option>
-            <option *ngFor="let uom of product?.uoms" [value]="uom.id">{{ uom.uom?.name }}</option>
-          </select>
-        </div>
-
-        <div class="form-field">
-          <label class="form-label">COSTO *</label>
-          <input type="number" class="form-input" [(ngModel)]="costForm.cost" step="any" min="0">
-        </div>
-
-        <div class="form-field">
-          <label class="form-label">MONEDA *</label>
-          <div class="toggle-container">
-            <button
-              type="button"
-              class="toggle-btn"
-              [class.active]="costForm.currency === 'MXN'"
-              (click)="costForm.currency = 'MXN'">
-              MXN
-            </button>
-            <button
-              type="button"
-              class="toggle-btn"
-              [class.active]="costForm.currency === 'USD'"
-              (click)="costForm.currency = 'USD'">
-              USD
-            </button>
+        <button class="pdm-close" (click)="dismissCostModal()" type="button" aria-label="Cerrar">
+          <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="pdm-body">
+        <div class="pdm-grid">
+          <div class="pdm-field pdm-field--full">
+            <label class="pdm-label" for="pdm-cost-vendor">Proveedor <span class="pdm-req">*</span></label>
+            <select id="pdm-cost-vendor" class="pdm-input form-select" [(ngModel)]="costForm.vendor_id">
+              <option value="">Seleccionar...</option>
+              @for (vendor of vendors; track $index) {
+                <option [value]="vendor.id">{{ vendor.company_name || vendor.name }}</option>
+              }
+            </select>
           </div>
-        </div>
 
-        <div class="form-field">
-          <label class="form-label">IVA %</label>
-          <input type="number" class="form-input" [(ngModel)]="costForm.iva_percentage" step="0.01" min="0">
-        </div>
+          <div class="pdm-field pdm-field--full">
+            <label class="pdm-label" for="pdm-cost-uom">UOM <span class="pdm-req">*</span></label>
+            <select id="pdm-cost-uom" class="pdm-input form-select" [(ngModel)]="costForm.product_uom_id">
+              <option value="">Seleccionar...</option>
+              @for (uom of product?.uoms; track $index) {
+                <option [value]="uom.id">{{ uom.uom?.name }}</option>
+              }
+            </select>
+          </div>
 
-        <div class="form-field" *ngIf="showIeps">
-          <label class="form-label">IEPS %</label>
-          <input type="number" class="form-input" [(ngModel)]="costForm.ieps_percentage" step="0.01" min="0">
+          <div class="pdm-field">
+            <label class="pdm-label" for="pdm-cost-amount">Costo <span class="pdm-req">*</span></label>
+            <input id="pdm-cost-amount" type="number" class="pdm-input form-input" [(ngModel)]="costForm.cost" step="any" min="0">
+          </div>
+
+          <div class="pdm-field">
+            <span class="pdm-label">Moneda <span class="pdm-req">*</span></span>
+            <div class="pdm-segment" role="group" aria-label="Moneda">
+              <button
+                type="button"
+                class="pdm-segment__opt"
+                [class.is-on]="costForm.currency === 'MXN'"
+                [attr.aria-pressed]="costForm.currency === 'MXN'"
+                (click)="costForm.currency = 'MXN'">
+                MXN
+              </button>
+              <button
+                type="button"
+                class="pdm-segment__opt"
+                [class.is-on]="costForm.currency === 'USD'"
+                [attr.aria-pressed]="costForm.currency === 'USD'"
+                (click)="costForm.currency = 'USD'">
+                USD
+              </button>
+            </div>
+          </div>
+
+          <div class="pdm-field">
+            <label class="pdm-label" for="pdm-cost-iva">IVA %</label>
+            <input id="pdm-cost-iva" type="number" class="pdm-input form-input" [(ngModel)]="costForm.iva_percentage" step="0.01" min="0">
+          </div>
+
+          @if (showIeps) {
+            <div class="pdm-field">
+              <label class="pdm-label" for="pdm-cost-ieps">IEPS %</label>
+              <input id="pdm-cost-ieps" type="number" class="pdm-input form-input" [(ngModel)]="costForm.ieps_percentage" step="0.01" min="0">
+            </div>
+          }
         </div>
       </div>
-
-      <div class="form-actions">
-        <button class="btn btn--secondary" (click)="dismissCostModal()" type="button" [disabled]="savingNested">Cancelar</button>
-        <button class="btn btn--primary" (click)="saveCost()" type="button" [disabled]="savingNested">
-          <span class="btn-spinner" *ngIf="savingNested"></span>
+      <footer class="pdm-foot">
+        <button class="pdm-btn pdm-btn--ghost" (click)="dismissCostModal()" type="button" [disabled]="savingNested">Cancelar</button>
+        <button class="pdm-btn pdm-btn--primary" (click)="saveCost()" type="button" [disabled]="savingNested">
+          @if (savingNested) {<span class="pdm-spin pdm-spin--light" aria-hidden="true"></span>}
           {{ savingNested ? 'Guardando...' : 'Guardar' }}
         </button>
-      </div>
+      </footer>
     </div>
   </div>
-</div>
+}

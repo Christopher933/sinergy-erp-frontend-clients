@@ -1,5 +1,12 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-02 — Código de vendedor en un solo paso
+
+- Antes: tarjeta "Identifica al vendedor" con botón **Ingresar código** que abría un modal aparte.
+- Ahora la misma tarjeta pide el código: `app-pos-seller-code-panel` (`components/seller-code-panel/`), centrada sobre el catálogo. Campo numérico de 48px y letra ≥16px (sin zoom en iOS), enfocado al aparecer, Enter o **Entrar** valida (`validateSellerCode`), error en la tarjeta y estado "Validando…". Al validar, el catálogo carga en su lugar.
+- **Cambiar vendedor** (barra superior) muestra la misma tarjeta con **Cancelar**, que regresa al vendedor anterior.
+- El carrito sigue bloqueado hasta identificar al vendedor. `SellerCodeDialogComponent` sigue solo para **Código de caja** en Cobro.
+
 ## 2026-12-02 — Catálogo: tamaño y rendimiento
 
 - Máximo 3 columnas; 4 solo con catálogo ≥1180px; 2 o 1 en catálogos angostos.

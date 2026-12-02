@@ -33,7 +33,7 @@
       </select>
 
       @if (selectedType() || selectedStatus()) {
-        <button type="button" class="act-clear" (click)="clearFilters()">Limpiar</button>
+        <app-filter-clear-button [active]="true" (clear)="clearFilters()"></app-filter-clear-button>
       }
 
       @if (canUpdateCustomer) {

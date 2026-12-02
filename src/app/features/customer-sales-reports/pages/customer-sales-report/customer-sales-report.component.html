@@ -1,163 +1,211 @@
-<div class="purchase-order-list-container">
-  <div class="purchase-content">
-    <div class="px-4 pb-8">
-      <div class="zn-report-header mb-5">
-        <div class="zn-report-header__titles">
-          <h2 class="zn-report-header__title">Reporte de ventas clientes</h2>
-          <p class="zn-report-header__subtitle">{{ subtitle }}</p>
-        </div>
-        <button
-          type="button"
-          class="zn-excel-btn"
-          [disabled]="exporting() || rangeIncomplete"
-          (click)="downloadExcel()">
-          @if (exporting()) {
-            <i class="fi fi-rr-spinner animate-spin" aria-hidden="true"></i>
-            Descargando...
-          } @else {
-            <i class="fi fi-rr-download" aria-hidden="true"></i>
-            Descargar Excel
+<div class="list-page sr-page">
+  <app-page-header title="Reporte de ventas clientes" [subtitle]="subtitle()">
+    <span pageActions class="sr-status" aria-live="polite">
+      @if (loading()) {
+        <lucide-icon [img]="icons.Loader2" [size]="13" class="sr-spin"></lucide-icon>
+        Cargando…
+      }
+    </span>
+    <button
+      pageActions
+      type="button"
+      class="lp-btn"
+      [disabled]="exporting() || rangeIncomplete()"
+      (click)="downloadExcel()">
+      @if (exporting()) {
+        <lucide-icon [img]="icons.Loader2" [size]="14" class="sr-spin"></lucide-icon>
+        Descargando…
+      } @else {
+        <lucide-icon [img]="icons.Download" [size]="14"></lucide-icon>
+        Descargar Excel
+      }
+    </button>
+  </app-page-header>
+
+  <!-- Barra de filtros: periodo y combos (28px; 34px en táctil) -->
+  <div class="sr-toolbar" role="search" aria-label="Filtros del reporte">
+    <div class="sr-toolbar__group">
+      <div class="sr-seg" role="group" aria-label="Periodo del reporte">
+        @for (opt of periodOptions; track opt.value) {
+          <button
+            type="button"
+            class="sr-seg__btn"
+            [class.is-on]="datePreset() === opt.value"
+            [attr.aria-pressed]="datePreset() === opt.value"
+            (click)="setPeriod(opt.value)">
+            {{ opt.label }}
+          </button>
+        }
+      </div>
+
+      @if (datePreset() === 'range') {
+        <div class="sr-range">
+          <input
+            type="date"
+            class="sr-date"
+            aria-label="Desde"
+            [value]="customDateFrom()"
+            [max]="customDateTo() || null"
+            (change)="onDateFromChange($any($event.target).value)" />
+          <span class="sr-range__sep" aria-hidden="true">–</span>
+          <input
+            type="date"
+            class="sr-date"
+            aria-label="Hasta"
+            [value]="customDateTo()"
+            [min]="customDateFrom() || null"
+            (change)="onDateToChange($any($event.target).value)" />
+          @if (rangeIncomplete()) {
+            <span class="sr-range__hint">Elige las dos fechas</span>
           }
-        </button>
-      </div>
-
-      <div class="zn-report-toolbar mb-5">
-        <div class="zn-report-toolbar__left">
-          <div class="zn-filters__panel">
-            <div class="zn-filters__field">
-              <label class="zn-filters__label" for="csr-fiscal-config">Razón social</label>
-              <select
-                id="csr-fiscal-config"
-                class="zn-filters__select"
-                [(ngModel)]="fiscalConfigurationId"
-                (change)="onFiscalConfigChange()"
-                aria-label="Filtrar por razón social">
-                <option value="">Todas las razones sociales</option>
-                @for (fc of fiscalConfigurations; track fc.id) {
-                  <option [value]="fc.id">{{ fc.razon_social }}</option>
-                }
-              </select>
-            </div>
-            <div class="zn-filters__field">
-              <label class="zn-filters__label" for="csr-branch">Sucursal</label>
-              <select
-                id="csr-branch"
-                class="zn-filters__select"
-                [(ngModel)]="billingBranchId"
-                (change)="loadReport()"
-                aria-label="Filtrar por sucursal">
-                <option value="">Todas las sucursales</option>
-                @for (b of branches; track b.id) {
-                  <option [value]="b.id">{{ branchLabel(b) }}</option>
-                }
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <app-report-period-selector
-          [period]="datePreset"
-          [dateFrom]="customDateFrom"
-          [dateTo]="customDateTo"
-          [includeYear]="true"
-          [monthAsServerPreset]="true"
-          dateFromId="csr-date-from"
-          dateToId="csr-date-to"
-          ariaLabel="Periodo del reporte"
-          (periodChange)="onPeriodChange($event)"
-          (rangeChange)="onRangeChange($event)" />
-      </div>
-
-      <div class="zn-kpi-grid mb-4">
-        <div class="zn-kpi zn-kpi--people">
-          <p class="zn-kpi__label">Clientes</p>
-          <p class="zn-kpi__value">{{ summary()?.customers_count ?? 0 }}</p>
-        </div>
-        <div class="zn-kpi zn-kpi--sales">
-          <p class="zn-kpi__label">Ventas</p>
-          <p class="zn-kpi__value">{{ summary()?.total_sales_count ?? 0 }}</p>
-        </div>
-        <div class="zn-kpi zn-kpi--amount">
-          <p class="zn-kpi__label">Total comprado</p>
-          <p class="zn-kpi__value">{{ formatCurrency(summary()?.total_amount ?? 0) }}</p>
-        </div>
-        <div class="zn-kpi zn-kpi--ticket">
-          <p class="zn-kpi__label">Ticket promedio</p>
-          <p class="zn-kpi__value">{{ formatCurrency(summary()?.average_ticket ?? 0) }}</p>
-        </div>
-      </div>
-
-      @if (summary()?.top; as top) {
-        <div class="zn-leader-chip mb-4">
-          Líder: {{ top.name }} · {{ formatCurrency(top.amount) }}
         </div>
       }
+    </div>
 
-      @if (branchBars.length > 1) {
-        <div class="zn-branch-bars mb-5" aria-label="Ventas por sucursal">
-          @for (b of branchBars; track b.billing_branch_id) {
-            <div class="zn-branch-bars__row">
-              <span class="zn-branch-bars__name">{{ b.branch_name }}</span>
-              <div class="zn-branch-bars__track" aria-hidden="true">
-                <div class="zn-branch-bars__fill" [style.width.%]="branchBarWidth(b)"></div>
+    <span class="sr-toolbar__divider" aria-hidden="true"></span>
+
+    <div class="sr-toolbar__group sr-toolbar__group--fields">
+      <select
+        class="sr-select"
+        aria-label="Razón social"
+        (change)="onFiscalConfigChange($any($event.target).value)">
+        <option value="" [selected]="!fiscalConfigurationId()">Todas las razones sociales</option>
+        @for (fc of fiscalConfigurations(); track fc.id) {
+          <option [value]="fc.id" [selected]="fc.id === fiscalConfigurationId()">{{ fc.razon_social }}</option>
+        }
+      </select>
+
+      <select
+        class="sr-select"
+        aria-label="Sucursal"
+        (change)="onBranchChange($any($event.target).value)">
+        <option value="" [selected]="!billingBranchId()">Todas las sucursales</option>
+        @for (b of branches(); track b.id) {
+          <option [value]="b.id" [selected]="b.id === billingBranchId()">{{ branchLabel(b) }}</option>
+        }
+      </select>
+
+      @if (chips().length) {
+        <button
+          type="button"
+          class="list-filters__clear"
+          aria-label="Limpiar filtros"
+          data-tip="Limpiar filtros"
+          (click)="clearAll()">Limpiar todos</button>
+      }
+    </div>
+  </div>
+
+  <app-stat-strip [items]="stats()" [loading]="loading() && !summary()"></app-stat-strip>
+
+  <div class="list-body sr-body">
+    <app-filter-chips [chips]="chips()" (remove)="clearFilter($event)"></app-filter-chips>
+
+    @if (branchBars().length > 1) {
+      <section class="sr-card" aria-label="Ventas por sucursal">
+        <header class="sr-card__head">
+          <h3 class="sr-card__title">Ventas por sucursal</h3>
+          <span class="sr-card__meta">{{ branchBars().length }} sucursales</span>
+        </header>
+        <div class="sr-bars">
+          @for (b of branchBars(); track b.billing_branch_id) {
+            <div class="sr-bars__row">
+              <span class="sr-bars__name" [title]="b.branch_name">{{ b.branch_name }}</span>
+              <div class="sr-bars__track" aria-hidden="true">
+                <div class="sr-bars__fill" [style.width.%]="branchBarWidth(b)"></div>
               </div>
-              <span class="zn-branch-bars__meta">
+              <span class="sr-bars__meta lp-num">
                 {{ b.sales_count }} · {{ formatCurrency(b.amount) }}
               </span>
             </div>
           }
         </div>
-      }
+      </section>
+    }
 
-      <h3 class="zn-section-title mb-3">
-        Top de clientes por sucursal / razón social (Ventas y total comprado)
-      </h3>
+    <section class="sr-card" aria-label="Top de clientes">
+      <header class="sr-card__head">
+        <h3 class="sr-card__title">Top de clientes</h3>
+        <span class="sr-card__meta">
+          {{ rows().length }} de {{ formatInt(summary()?.customers_count ?? rows().length) }} clientes
+        </span>
+      </header>
 
-      @if (table_config().loading || table_config().rows.length > 0) {
-        <app-datatable-wrapper
-          [config]="table_config()"
-          [rowTemplate]="tableTemplate">
-        </app-datatable-wrapper>
-      } @else {
-        <div class="zn-empty">
+      @if (loading() && !rows().length) {
+        <div class="sr-skeleton" aria-hidden="true">
+          @for (slot of [0, 1, 2, 3, 4]; track slot) {
+            <div class="sr-skeleton__row"></div>
+          }
+        </div>
+      } @else if (!rows().length) {
+        <div class="sr-empty">
           <app-empty-stage
             [message]="emptyTitle"
-            [sub_message]="emptySubtitle"
+            [sub_message]="emptySubtitle()"
             [params]="emptyParams">
           </app-empty-stage>
-          <div class="zn-empty__actions">
-            <button type="button" class="zn-empty__btn" (click)="onTryAnotherRange()">
+          <div class="sr-empty__actions">
+            <button type="button" class="lp-btn lp-btn--primary" (click)="onTryAnotherRange()">
               Prueba otro rango
             </button>
-            @if (billingBranchId) {
-              <button type="button" class="zn-empty__btn zn-empty__btn--ghost" (click)="clearBranchFilter()">
+            @if (billingBranchId()) {
+              <button type="button" class="lp-btn" (click)="clearBranchFilter()">
                 Todas las sucursales
               </button>
             }
           </div>
         </div>
+      } @else {
+        <!-- Tabla (≥1280px) -->
+        <div class="sr-table-wrap lp-desktop-only" [class.is-dimmed]="loading()">
+          <table class="sr-table">
+            <thead>
+              <tr>
+                <th scope="col" class="csr-col-rank">#</th>
+                <th scope="col">Cliente</th>
+                <th scope="col">RFC</th>
+                <th scope="col" class="is-num">Órdenes</th>
+                <th scope="col" class="is-num">Total comprado</th>
+                <th scope="col" class="is-num">Ticket prom.</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of rows(); track $index) {
+                <tr>
+                  <td class="csr-col-rank"><span class="csr-rank">{{ item.rank }}</span></td>
+                  <td><span class="lp-cell__main csr-name">{{ item.customerName }}</span></td>
+                  <td class="lp-muted csr-rfc">{{ item.customerRfc || '—' }}</td>
+                  <td class="is-num lp-num">{{ formatInt(item.salesCount) }}</td>
+                  <td class="is-num lp-num sr-strong">{{ formatCurrency(item.totalPurchased) }}</td>
+                  <td class="is-num lp-num">{{ formatCurrency(item.averageTicket) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tarjetas (< 1280px) -->
+        <div class="sr-feed lp-mobile-only" [class.is-dimmed]="loading()">
+          @for (item of rows(); track $index) {
+            <div class="sr-item">
+              <span class="sr-item__top">
+                <span class="csr-card-name">
+                  <span class="csr-rank">{{ item.rank }}</span>
+                  <span class="lp-cell__main">{{ item.customerName }}</span>
+                </span>
+                <span class="sr-item__amount lp-num">{{ formatCurrency(item.totalPurchased) }}</span>
+              </span>
+              <span class="sr-item__sub">
+                <span class="csr-rfc">{{ item.customerRfc || 'Sin RFC' }}</span>
+                <span class="lp-num">
+                  {{ formatInt(item.salesCount) }} {{ item.salesCount === 1 ? 'orden' : 'órdenes' }}
+                  · ticket {{ formatCurrency(item.averageTicket) }}
+                </span>
+              </span>
+            </div>
+          }
+        </div>
       }
-    </div>
+    </section>
   </div>
 </div>
-
-<ng-template #tableTemplate let-item="$implicit">
-  <td class="px-2 py-2">
-    <span class="zn-rank">{{ item.rank }}</span>
-  </td>
-  <td class="px-2 py-2">
-    <span class="zn-branch-cell__name">{{ item.customerName }}</span>
-  </td>
-  <td class="px-2 py-2">
-    <span class="zn-rfc">{{ item.customerRfc || '—' }}</span>
-  </td>
-  <td class="px-2 py-2">
-    <span class="zn-sales-pill">{{ item.salesCount }}</span>
-  </td>
-  <td class="px-2 py-2">
-    <p class="zn-amount m-0">{{ formatCurrency(item.totalPurchased) }}</p>
-  </td>
-  <td class="px-2 py-2">
-    <p class="zn-amount m-0">{{ formatCurrency(item.averageTicket) }}</p>
-  </td>
-</ng-template>

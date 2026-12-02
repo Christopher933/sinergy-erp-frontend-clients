@@ -1,13 +1,9 @@
 {
-  "version": "0.0.243",
-  "buildId": "0.0.243-1796196997788",
-  "builtAt": "2026-12-02T07:36:37.788Z",
+  "version": "0.0.244",
+  "buildId": "0.0.244-1796231795091",
+  "builtAt": "2026-12-02T17:16:35.091Z",
   "channel": "frontend",
   "changes": [
-    {
-      "scope": "frontend",
-      "message": "Cambios en versiones"
-    },
     {
       "scope": "frontend",
       "message": "Cambios en contratos"
@@ -46,11 +42,23 @@
     },
     {
       "scope": "frontend",
-      "message": "Cambios en proveedores"
+      "message": "Cambios en accesos y permisos"
     },
     {
       "scope": "frontend",
       "message": "Cambios en configuración"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en productos"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en proveedores"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en zona norte reports"
     }
   ]
 }

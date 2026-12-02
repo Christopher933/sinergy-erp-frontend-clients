@@ -32,7 +32,7 @@
       </div>
 
       @if (activeChips.length) {
-        <button type="button" class="list-filters__clear" (click)="clearToolbarFilters()">Limpiar todos</button>
+        <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearToolbarFilters()">Limpiar todos</button>
       }
     </div>
 

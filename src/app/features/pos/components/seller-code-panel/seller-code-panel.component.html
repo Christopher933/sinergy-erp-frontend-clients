@@ -1,0 +1,45 @@
+<form class="pos-code-panel" (submit)="$event.preventDefault(); submit()" novalidate>
+  <lucide-icon [img]="UserRound" class="pos-code-panel__icon" aria-hidden="true" />
+  <h3 class="pos-code-panel__title">{{ title() }}</h3>
+  <p class="pos-code-panel__help">{{ subtitle() }}</p>
+
+  <label class="pos-code-panel__field">
+    <span class="pos-code-panel__label">Código de vendedor</span>
+    <input
+      #codeInput
+      class="pos-code-panel__input"
+      [class.pos-code-panel__input--invalid]="!!(localError() || error())"
+      type="text"
+      inputmode="numeric"
+      pattern="[0-9]*"
+      autocomplete="off"
+      autocorrect="off"
+      spellcheck="false"
+      maxlength="12"
+      placeholder="Ej. 33456"
+      [value]="code()"
+      [readOnly]="loading()"
+      [attr.aria-invalid]="!!(localError() || error())"
+      (input)="onInput($event)" />
+  </label>
+
+  @if (localError() || error(); as message) {
+    <p class="pos-code-panel__error" role="alert">{{ message }}</p>
+  }
+
+  <div class="pos-code-panel__actions">
+    @if (cancellable()) {
+      <button type="button" class="pos-code-panel__btn pos-code-panel__btn--ghost" [disabled]="loading()" (click)="cancel()">
+        Cancelar
+      </button>
+    }
+    <button type="submit" class="pos-code-panel__btn pos-code-panel__btn--primary" [disabled]="loading() || !code()">
+      @if (loading()) {
+        <lucide-icon [img]="LoaderCircle" class="pos-code-panel__spin" aria-hidden="true" />
+        <span>Validando…</span>
+      } @else {
+        <span>{{ submitLabel() }}</span>
+      }
+    </button>
+  </div>
+</form>

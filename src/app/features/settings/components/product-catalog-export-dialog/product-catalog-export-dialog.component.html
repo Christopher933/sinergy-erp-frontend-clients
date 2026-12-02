@@ -1,59 +1,70 @@
-<div class="export-dialog">
-  <div class="export-dialog__header">
-    <h3 class="export-dialog__title">Descargar catálogo</h3>
+<div class="pdx">
+  <header class="pdx-head">
+    <div class="pdx-head__titles">
+      <h2 class="pdx-head__title">Descargar catálogo</h2>
+      <p class="pdx-head__sub">Excel con los productos de los filtros actuales</p>
+    </div>
     <button
       type="button"
-      class="export-dialog__close"
+      class="pdx-close"
       aria-label="Cerrar"
       [disabled]="exporting()"
       (click)="cancel()">
-      <i class="fi fi-rr-cross-small"></i>
+      <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
     </button>
-  </div>
+  </header>
 
-  <div class="export-dialog__body">
-    <p class="export-dialog__intro">
-      Se exportarán los productos de los filtros actuales
-    </p>
-
-    @if (hasActiveFilters()) {
-      <ul class="export-dialog__filter-list">
-        @if (data.search) {
-          <li><span class="export-dialog__filter-label">Búsqueda:</span> "{{ data.search }}"</li>
-        }
-        @if (data.sku) {
-          <li><span class="export-dialog__filter-label">SKU:</span> {{ data.sku }}</li>
-        }
-      </ul>
-    } @else {
-      <p class="export-dialog__filters-note">No hay filtros activos; se exportará el catálogo completo.</p>
-    }
+  <div class="pdx-body">
+    <section class="pdx-section">
+      <h3 class="pdx-section__title">Qué se exporta</h3>
+      @if (hasActiveFilters()) {
+        <dl class="pdx-filters">
+          @if (data.search) {
+            <div class="pdx-filters__row"><dt>Búsqueda</dt><dd>"{{ data.search }}"</dd></div>
+          }
+          @if (data.sku) {
+            <div class="pdx-filters__row"><dt>SKU</dt><dd>{{ data.sku }}</dd></div>
+          }
+          @if (data.category_id) {
+            <div class="pdx-filters__row"><dt>Categoría</dt><dd>Filtrada</dd></div>
+          }
+          @if (data.subcategory_id) {
+            <div class="pdx-filters__row"><dt>Subcategoría</dt><dd>Filtrada</dd></div>
+          }
+          @if (data.is_active !== undefined) {
+            <div class="pdx-filters__row"><dt>Estado</dt><dd>{{ data.is_active ? 'Activos' : 'Deshabilitados' }}</dd></div>
+          }
+        </dl>
+      } @else {
+        <p class="pdx-note">No hay filtros activos; se exportará el catálogo completo.</p>
+      }
+    </section>
 
     @if (errorMessage()) {
-      <p class="export-dialog__error" role="alert">{{ errorMessage() }}</p>
+      <p class="pdx-error" role="alert">{{ errorMessage() }}</p>
     }
   </div>
 
-  <div class="export-dialog__footer">
+  <footer class="pdx-foot">
     <button
       type="button"
-      class="export-dialog__btn export-dialog__btn--cancel"
+      class="pdx-btn pdx-btn--ghost"
       [disabled]="exporting()"
       (click)="cancel()">
       Cancelar
     </button>
     <button
       type="button"
-      class="export-dialog__btn export-dialog__btn--download"
+      class="pdx-btn pdx-btn--primary"
       [disabled]="!canDownload()"
       (click)="download()">
       @if (exporting()) {
-        <i class="fi fi-rr-spinner animate-spin" aria-hidden="true"></i>
+        <span class="pdx-spin" aria-hidden="true"></span>
         Descargando...
       } @else {
         <i class="fi fi-rr-download" aria-hidden="true"></i>
         Descargar
       }
     </button>
-  </div>
+  </footer>
 </div>

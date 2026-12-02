@@ -1,0 +1,18 @@
+# UI — Modal de producto (crear/editar) y diálogos del catálogo
+
+Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
+
+## 2026-12-02 — Rediseño con el estándar de modales
+
+Qué cambió y por qué: el modal de producto era largo, con tablas y botones de varios tamaños. Ahora sigue el estándar común de modales (plano, igual que las vistas de listado).
+
+- **Panel**: radio 14px, sombra suave, divisores `#f1f5f9`. Header de 56px (título + nombre/SKU), botón cerrar de 32px. Footer fijo abajo con "Cancelar" + acción principal (34px, `#2563eb`). Ancho `min(760px, 96vw)` en producto y `min(520px, 96vw)` en exportar/importar y modales internos. En celular (<640px) pantalla completa con header y footer fijos y botones a lo ancho.
+- **Tamaño del panel**: cada componente agrega su clase con `dialogRef.addPanelClass` (`pdm-pane`, `pdx-pane`, `pvi-pane`) y la estiliza en su SCSS. No se tocó `form-dialog.config.ts` ni `styles.scss`.
+- **Producto — pestañas** (subrayadas, con scroll horizontal en celular): General · Unidades · Precios · Descuentos · Proveedores · Margen · Fotos. Mismos ids (`detalles`, `uoms`, `costos`…), así que `initialTab` sigue funcionando. Las pestañas bloqueadas explican por qué (tooltip).
+- **General**: secciones Identificación, Descripción y clasificación, Atributos (filas planas con chips de valores) y Estado (`.lp-status` + Deshabilitar/Habilitar). "Guardar cambios / Crear producto" pasa al footer.
+- **Unidades, precios, descuentos, costos**: filas planas con botones de ícono (editar/eliminar). En celular cada fila es una tarjeta con etiqueta a la izquierda. "Guardar UOMs" va en el footer.
+- **Fotos**: vista previa cuadrada, zona para subir cuando no hay foto y miniaturas (`loading="lazy"`) si el producto tiene varias.
+- **Modales internos** (atributo, valor, precio, lista de precios, costo, descuento): mismo header/cuerpo/footer.
+- **Exportar catálogo**: resumen de filtros en filas planas (búsqueda, SKU, categoría, subcategoría, estado).
+- **Importar costos y precios**: pasos visibles Archivo → Vista previa → Resultado (`step` computed). Mismo flujo y llamadas al API.
+- Campos: etiqueta arriba, controles de 34px (16px de fuente en celular para evitar zoom en iOS), foco índigo. Se mantienen todos los controles, validaciones, permisos y llamadas al API.

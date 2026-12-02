@@ -1,5 +1,18 @@
 # UI — Reporte de ventas (vendedor vs comisionado)
 
+## 2026-12-02 — Estructura de reporte (header, barra de filtros, KPIs, tabla de comisiones)
+
+La vista sigue `src/app/core/docs/UI_LIST_PAGE_STANDARD.md` y el lenguaje de Divino Dashboard. Mismos endpoints, cálculos, Excel y permisos.
+
+- **Header**: `app-page-header` "Reporte de ventas" + subtítulo (`view_label` · `period_label`); "Descargar Excel" como `lp-btn` de 28px.
+- **Barra de filtros** (28px; 34px en táctil): segmentado Ventas/Comisiones, segmentado de periodo (Hoy/Semana/Mes/Año/Rango; Rango muestra dos fechas y carga al tener ambas), razón social → sucursal y un filtro **local** de vendedor/comisionado (filtra las filas cargadas; no va al API ni al Excel). Chips por filtro y botón "Limpiar todos" estándar. No hizo falta modal "Filtros".
+- **KPIs** (`app-stat-strip`, solo informan): Ventas: Ventas · Órdenes · Ticket promedio · Vendedores (nota: líder). Comisiones: Base de comisión · Órdenes · Comisiones a pagar (nota: % de Metas) · Comisionados. Sin vendedor elegido salen de `summary`; con vendedor elegido, de sus filas. El chip "Líder" pasó a la nota de la card de personas.
+- **Meta de sucursal** y **Ventas por sucursal** (2+ sucursales) en tarjetas planas lado a lado; el aviso de "sin metas" queda como nota.
+- **Tabla** (≥1280px, `lp-desktop-only`): persona, sucursal, órdenes, ventas / base de comisión, ticket o % + comisión, meta (barra + %), `›`; renglón de **totales** de las filas visibles. Abajo de 1280px, tarjetas (`lp-mobile-only`) con un renglón de total. Clic (o Enter) abre el modal.
+- **Modal** `seller-orders-dialog`: radio 14px, header 56px (título 1rem/700, subtítulo gris, cerrar de 32px), cuerpo 16px 20px con scroll interno, filas compactas, pago con punto de color (`lp-status`), pie fijo con órdenes y total; pantalla completa y lista en celular (<640px). Fechas `MMM d yy`.
+- Estado de la página en signals (zoneless). Estilos comunes en `styles/_report-page.scss` (también los usa Reporte de ventas clientes).
+- **No disponible en el API** (no se inventó): pagado/pendiente de comisión, cobrado vs por cobrar y desglose MXN/USD. Se agregan cuando el backend los mande.
+
 Un solo módulo, **dos vistas** con un toggle. No dupliques pantallas.
 
 | Vista | Query `view` | Agrupa por | Qué responde |

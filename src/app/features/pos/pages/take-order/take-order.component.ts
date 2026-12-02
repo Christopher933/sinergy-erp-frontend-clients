@@ -12,6 +12,7 @@ import {
   computed,
   ViewChild,
   ElementRef,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -54,7 +55,7 @@ import {
   PosConfirmDialogComponent,
   PosConfirmDialogData,
 } from '../../components/pos-confirm-dialog/pos-confirm-dialog.component';
-import { SellerCodeDialogComponent } from '../../components/seller-code-dialog/seller-code-dialog.component';
+import { PosSellerCodePanelComponent } from '../../components/seller-code-panel/seller-code-panel.component';
 import {
   PosCustomerPickerDialogComponent,
   PosCustomerPickerDialogResult,
@@ -81,7 +82,7 @@ import {
   PosFolioCartPick,
   PosFoliosDialogComponent,
 } from '../../components/pos-folios-dialog/pos-folios-dialog.component';
-import { PosStateService } from '../../services/pos-state.service';
+import { PosSellerUser, PosStateService } from '../../services/pos-state.service';
 import { POSCart, POSCartItem, PosCajaQueueTicket, PosSaleInProgress } from '../../models/pos.model';
 import {
   enrichPosInventorySummary,
@@ -152,6 +153,7 @@ import { CUSTOMER_FORM_DIALOG_CONFIG } from '../../../../core/config/form-dialog
     LucideAngularModule,
     SpinnerComponent,
     PosOverlayHostDirective,
+    PosSellerCodePanelComponent,
   ],
   templateUrl: './take-order.component.html',
   styleUrls: ['./take-order.component.scss'],
@@ -351,7 +353,12 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   photoLoadingStates = signal<Map<string, boolean>>(new Map());
   photoErrorStates = signal<Map<string, boolean>>(new Map());
 
-  private sellerDialogOpen = false;
+  /** Código de vendedor inline (tarjeta en el área del catálogo). */
+  readonly sellerCodeLoading = signal(false);
+  readonly sellerCodeError = signal<string | null>(null);
+  /** Vendedor anterior mientras se cambia de vendedor (permite cancelar). */
+  readonly previousSeller = signal<PosSellerUser | null>(null);
+  private readonly sellerCodePanel = viewChild(PosSellerCodePanelComponent);
   private unclosedDialogOpen = false;
   private acknowledgedUnclosedIds = new Set<string>();
   private productPricingCache = new Map<string, PosPricingOption[]>();
@@ -1899,54 +1906,59 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.authService.isPosCobranzaTerminal()) {
       return;
     }
-    if (!this.posState.needsSellerCode() || this.sellerDialogOpen) {
+    if (!this.posState.needsSellerCode()) {
       return;
     }
-    this.openSellerCodeDialog();
+    this.focusSellerCodePanel();
   }
 
-  openSellerCodeDialog(): void {
-    if (this.sellerDialogOpen) {
+  /** La tarjeta de código ya se ve cuando falta vendedor; solo se enfoca. */
+  focusSellerCodePanel(): void {
+    queueMicrotask(() => this.sellerCodePanel()?.focus());
+  }
+
+  submitSellerCode(code: number): void {
+    if (this.sellerCodeLoading()) {
       return;
     }
-    this.sellerDialogOpen = true;
-
-    const dialogRef = this.dialog.open(SellerCodeDialogComponent, {
-      width: '400px',
-      maxWidth: '95vw',
-      disableClose: true,
-      panelClass: 'pos-dialog-panel',
-    });
-
-    dialogRef.afterClosed().subscribe((code: number | undefined) => {
-      this.sellerDialogOpen = false;
-      if (code == null) {
-        return;
-      }
-      this.posService.validateSellerCode(code).subscribe({
-        next: (response) => {
-          if (response.daily_shift) {
-            this.posState.setDailyShift(response.daily_shift);
-          }
-          this.rememberBranchContext(response.terminal_user?.billing_branch);
-          this.rememberBranchContext(response.daily_shift?.billing_branch);
-          this.posState.setSeller(response.seller);
-          this.notifySuccess(`Vendedor: ${this.posState.sellerDisplayName()}`, 3000);
-          this.loadApplicableGlobalDiscounts();
-          this.loadProducts();
-          this.loadSalesInProgress();
-        },
-        error: (error) => {
-          this.notifyError(mapPosApiErrorMessage(error.error?.message), 5000);
-          this.openSellerCodeDialog();
-        },
-      });
+    this.sellerCodeLoading.set(true);
+    this.sellerCodeError.set(null);
+    this.posService.validateSellerCode(code).subscribe({
+      next: (response) => {
+        this.sellerCodeLoading.set(false);
+        if (response.daily_shift) {
+          this.posState.setDailyShift(response.daily_shift);
+        }
+        this.rememberBranchContext(response.terminal_user?.billing_branch);
+        this.rememberBranchContext(response.daily_shift?.billing_branch);
+        this.previousSeller.set(null);
+        this.posState.setSeller(response.seller);
+        this.notifySuccess(`Vendedor: ${this.posState.sellerDisplayName()}`, 3000);
+        this.loadApplicableGlobalDiscounts();
+        this.loadProducts();
+        this.loadSalesInProgress();
+      },
+      error: (error) => {
+        this.sellerCodeLoading.set(false);
+        this.sellerCodeError.set(mapPosApiErrorMessage(error.error?.message));
+        this.focusSellerCodePanel();
+      },
     });
   }
 
   changeSeller(): void {
+    this.previousSeller.set(this.posState.seller());
+    this.sellerCodeError.set(null);
     this.posState.clearSeller();
-    this.openSellerCodeDialog();
+  }
+
+  cancelSellerChange(): void {
+    const previous = this.previousSeller();
+    this.previousSeller.set(null);
+    this.sellerCodeError.set(null);
+    if (previous) {
+      this.posState.setSeller(previous);
+    }
   }
 
   onSearchInput(term: string): void {
@@ -2447,7 +2459,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     if (!this.canSell()) {
       this.notifyError('Identifica al vendedor con su código para registrar la venta', 4000);
-      this.openSellerCodeDialog();
+      this.focusSellerCodePanel();
       return;
     }
 
@@ -2463,7 +2475,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const seller = this.posState.seller();
     if (!seller?.id) {
-      this.openSellerCodeDialog();
+      this.focusSellerCodePanel();
       return;
     }
 
@@ -2596,7 +2608,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     if (!this.canSell()) {
       this.notifyError('Identifica al vendedor con su código para enviar a caja', 4000);
-      this.openSellerCodeDialog();
+      this.focusSellerCodePanel();
       return;
     }
 
@@ -2608,7 +2620,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const seller = this.posState.seller();
     if (!seller?.id) {
-      this.openSellerCodeDialog();
+      this.focusSellerCodePanel();
       return;
     }
 
@@ -2707,7 +2719,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     if (!this.canSell()) {
       this.notifyError('Identifica al vendedor con su código para el anticipo', 4000);
-      this.openSellerCodeDialog();
+      this.focusSellerCodePanel();
       return;
     }
     const seller = this.posState.seller();
@@ -2803,7 +2815,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     if (!this.canSell()) {
       this.notifyError('Identifica al vendedor con su código para cotizar', 4000);
-      this.openSellerCodeDialog();
+      this.focusSellerCodePanel();
       return;
     }
 
@@ -2811,7 +2823,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const seller = this.posState.seller();
     if (!seller?.id) {
-      this.openSellerCodeDialog();
+      this.focusSellerCodePanel();
       return;
     }
 

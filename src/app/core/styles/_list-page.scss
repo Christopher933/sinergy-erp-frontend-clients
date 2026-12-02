@@ -678,3 +678,101 @@ body .list-page .list-strip__card {
     transition: none;
   }
 }
+
+// ---------- "Limpiar filtros": botón de ícono con tooltip ----------------------
+// Mismo tamaño que los demás controles (28px; 34px en táctil). El texto del botón
+// queda para lectores de pantalla; el ícono (embudo con ×) va por máscara CSS.
+body .list-page .list-filters__clear {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  overflow: visible;
+  border: 1px solid $lp-border;
+  border-radius: 6px;
+  background: #fff;
+  color: transparent;
+  font-size: 0;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+
+  &::before {
+    content: '';
+    width: 15px;
+    height: 15px;
+    background: #64748b;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.013 3H2l8 9.46V19l4 2v-8.54l.9-1.055'/%3E%3Cpath d='m22 3-5 5'/%3E%3Cpath d='m17 3 5 5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.013 3H2l8 9.46V19l4 2v-8.54l.9-1.055'/%3E%3Cpath d='m22 3-5 5'/%3E%3Cpath d='m17 3 5 5'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: background-color 0.12s ease;
+  }
+
+  &:hover {
+    border-color: #fecdd3;
+    background: #fff1f2;
+
+    &::before {
+      background: #e11d48;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 2px;
+  }
+}
+
+// Tooltip profesional reutilizable: cualquier elemento con `data-tip` dentro de una vista.
+body .list-page [data-tip] {
+  position: relative;
+
+  &::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 7px);
+    right: 0;
+    z-index: 50;
+    padding: 0.3rem 0.5rem;
+    border-radius: 6px;
+    background: #0f172a;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.45);
+    opacity: 0;
+    transform: translateY(-3px);
+    pointer-events: none;
+    transition: opacity 0.12s ease 0.25s, transform 0.12s ease 0.25s;
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  body .list-page .list-filters__clear {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+  }
+
+  // En táctil no hay hover: el tooltip estorbaría.
+  body .list-page [data-tip]::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .list-page [data-tip]::after {
+    transition: none;
+  }
+}

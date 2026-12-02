@@ -95,8 +95,21 @@ export class ProductVendorImportDialogComponent implements OnInit, OnDestroy {
     return formatImportSummary(result);
   });
 
+  /** Paso visible: 1 archivo, 2 vista previa (archivo listo), 3 resultado. */
+  readonly step = computed<1 | 2 | 3>(() => {
+    if (this.result()) {
+      return 3;
+    }
+    return this.selectedFile() ? 2 : 1;
+  });
+
   private readonly destroy$ = new Subject<void>();
   private readonly preview$ = new Subject<void>();
+
+  constructor() {
+    // Clase propia del panel: tamaño, radio y pantalla completa en celular (ver SCSS).
+    this.dialogRef.addPanelClass?.('pvi-pane');
+  }
 
   ngOnInit(): void {
     this.setupVendorSearch();

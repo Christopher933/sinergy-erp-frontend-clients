@@ -35,7 +35,10 @@ export class ProductCatalogExportDialogComponent {
       ProductCatalogExportDialogResult | undefined
     >,
     private productService: ProductService
-  ) {}
+  ) {
+    // Clase propia del panel: tamaño, radio y pantalla completa en celular (ver SCSS).
+    this.dialogRef.addPanelClass?.('pdx-pane');
+  }
 
   cancel(): void {
     if (this.exporting()) {

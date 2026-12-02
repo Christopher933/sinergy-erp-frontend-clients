@@ -1,281 +1,381 @@
-<div
-  class="purchase-order-list-container"
-  [class.zn-view--sales]="view === 'sales'"
-  [class.zn-view--commissions]="view === 'commissions'">
-  <div class="purchase-content">
-    <div class="px-4 pb-8">
-      <div class="zn-report-header mb-5">
-        <div class="zn-report-header__titles">
-          <h2 class="zn-report-header__title">Reporte de ventas</h2>
-          <p class="zn-report-header__subtitle">{{ subtitle }}</p>
+<div class="list-page sr-page" [class.sr-page--commissions]="isCommissions()">
+  <app-page-header title="Reporte de ventas" [subtitle]="subtitle()">
+    <span pageActions class="sr-status" aria-live="polite">
+      @if (loading()) {
+        <lucide-icon [img]="icons.Loader2" [size]="13" class="sr-spin"></lucide-icon>
+        Cargando…
+      }
+    </span>
+    <button
+      pageActions
+      type="button"
+      class="lp-btn"
+      [disabled]="exporting() || rangeIncomplete()"
+      (click)="downloadExcel()">
+      @if (exporting()) {
+        <lucide-icon [img]="icons.Loader2" [size]="14" class="sr-spin"></lucide-icon>
+        Descargando…
+      } @else {
+        <lucide-icon [img]="icons.Download" [size]="14"></lucide-icon>
+        Descargar Excel
+      }
+    </button>
+  </app-page-header>
+
+  <!-- Barra de filtros: vista, periodo y combos (28px; 34px en táctil) -->
+  <div class="sr-toolbar" role="search" aria-label="Filtros del reporte">
+    <div class="sr-seg sr-seg--view" role="group" aria-label="Vista del reporte">
+      <button
+        type="button"
+        class="sr-seg__btn"
+        [class.is-on]="!isCommissions()"
+        [attr.aria-pressed]="!isCommissions()"
+        (click)="setView('sales')">
+        Ventas
+      </button>
+      <button
+        type="button"
+        class="sr-seg__btn"
+        [class.is-on]="isCommissions()"
+        [attr.aria-pressed]="isCommissions()"
+        (click)="setView('commissions')">
+        Comisiones
+      </button>
+    </div>
+
+    <span class="sr-toolbar__divider" aria-hidden="true"></span>
+
+    <div class="sr-toolbar__group">
+      <div class="sr-seg" role="group" aria-label="Periodo del reporte">
+        @for (opt of periodOptions; track opt.value) {
+          <button
+            type="button"
+            class="sr-seg__btn"
+            [class.is-on]="datePreset() === opt.value"
+            [attr.aria-pressed]="datePreset() === opt.value"
+            (click)="setPeriod(opt.value)">
+            {{ opt.label }}
+          </button>
+        }
+      </div>
+
+      @if (datePreset() === 'range') {
+        <div class="sr-range">
+          <input
+            type="date"
+            class="sr-date"
+            aria-label="Desde"
+            [value]="customDateFrom()"
+            [max]="customDateTo() || null"
+            (change)="onDateFromChange($any($event.target).value)" />
+          <span class="sr-range__sep" aria-hidden="true">–</span>
+          <input
+            type="date"
+            class="sr-date"
+            aria-label="Hasta"
+            [value]="customDateTo()"
+            [min]="customDateFrom() || null"
+            (change)="onDateToChange($any($event.target).value)" />
+          @if (rangeIncomplete()) {
+            <span class="sr-range__hint">Elige las dos fechas</span>
+          }
         </div>
+      }
+    </div>
+
+    <span class="sr-toolbar__divider" aria-hidden="true"></span>
+
+    <div class="sr-toolbar__group sr-toolbar__group--fields">
+      <select
+        class="sr-select"
+        aria-label="Razón social"
+        (change)="onFiscalConfigChange($any($event.target).value)">
+        <option value="" [selected]="!fiscalConfigurationId()">Todas las razones sociales</option>
+        @for (fc of fiscalConfigurations(); track fc.id) {
+          <option [value]="fc.id" [selected]="fc.id === fiscalConfigurationId()">{{ fc.razon_social }}</option>
+        }
+      </select>
+
+      <select
+        class="sr-select"
+        aria-label="Sucursal"
+        (change)="onBranchChange($any($event.target).value)">
+        <option value="" [selected]="!billingBranchId()">Todas las sucursales</option>
+        @for (b of branches(); track b.id) {
+          <option [value]="b.id" [selected]="b.id === billingBranchId()">{{ branchLabel(b) }}</option>
+        }
+      </select>
+
+      <select
+        class="sr-select"
+        [attr.aria-label]="personLabel()"
+        [disabled]="!sellerOptions().length"
+        (change)="onSellerChange($any($event.target).value)">
+        <option value="" [selected]="!sellerId()">
+          {{ isCommissions() ? 'Todos los comisionados' : 'Todos los vendedores' }}
+        </option>
+        @for (s of sellerOptions(); track s.id) {
+          <option [value]="s.id" [selected]="s.id === sellerId()">{{ s.label }}</option>
+        }
+      </select>
+
+      @if (chips().length) {
         <button
           type="button"
-          class="zn-excel-btn"
-          [disabled]="exporting() || rangeIncomplete"
-          (click)="downloadExcel()">
-          @if (exporting()) {
-            <i class="fi fi-rr-spinner animate-spin" aria-hidden="true"></i>
-            Descargando...
-          } @else {
-            <i class="fi fi-rr-download" aria-hidden="true"></i>
-            Descargar Excel
-          }
-        </button>
-      </div>
+          class="list-filters__clear"
+          aria-label="Limpiar filtros"
+          data-tip="Limpiar filtros"
+          (click)="clearAll()">Limpiar todos</button>
+      }
+    </div>
+  </div>
 
-      <div class="zn-report-toolbar mb-5">
-        <div class="zn-report-toolbar__left">
-          <div class="zn-view-toggle" role="group" aria-label="Vista del reporte">
-            <button
-              type="button"
-              class="zn-view-toggle__btn zn-view-toggle__btn--sales"
-              [class.zn-view-toggle__btn--active]="view === 'sales'"
-              [attr.aria-pressed]="view === 'sales'"
-              (click)="setView('sales')">
-              Ventas
-            </button>
-            <button
-              type="button"
-              class="zn-view-toggle__btn zn-view-toggle__btn--commissions"
-              [class.zn-view-toggle__btn--active]="view === 'commissions'"
-              [attr.aria-pressed]="view === 'commissions'"
-              (click)="setView('commissions')">
-              Comisiones
-            </button>
-          </div>
+  <app-stat-strip [items]="stats()" [loading]="loading() && !summary()"></app-stat-strip>
 
-          <div class="zn-filters__panel">
-            <div class="zn-filters__field">
-              <label class="zn-filters__label" for="zn-fiscal-config">Razón social</label>
-              <select
-                id="zn-fiscal-config"
-                class="zn-filters__select"
-                [(ngModel)]="fiscalConfigurationId"
-                (change)="onFiscalConfigChange()"
-                aria-label="Filtrar por razón social">
-                <option value="">Todas las razones sociales</option>
-                @for (fc of fiscalConfigurations; track fc.id) {
-                  <option [value]="fc.id">{{ fc.razon_social }}</option>
-                }
-              </select>
+  <div class="list-body sr-body">
+    <app-filter-chips [chips]="chips()" (remove)="clearFilter($event)"></app-filter-chips>
+
+    @if (goals(); as g) {
+      @if (!g.has_active_goals && g.message) {
+        <div class="sr-note" role="status">{{ g.message }}</div>
+      }
+    }
+
+    @if (goals()?.branch_goal || branchBars().length > 1) {
+      <div class="sr-insights" [class.sr-insights--single]="!(goals()?.branch_goal && branchBars().length > 1)">
+        @if (goals()?.branch_goal; as branchGoal) {
+          <section class="sr-card sr-goal" aria-label="Meta de sucursal">
+            <header class="sr-card__head">
+              <h3 class="sr-card__title">Meta de sucursal</h3>
+              <span class="sr-card__meta">{{ branchGoal.branch_name }}</span>
+            </header>
+            <div class="sr-goal__values">
+              <span class="sr-goal__current lp-num">
+                {{ formatGoalValue(branchGoal.current_value, branchGoal.metric_type) }}
+              </span>
+              <span class="sr-goal__target lp-num">
+                de {{ formatGoalValue(branchGoal.target_value, branchGoal.metric_type) }}
+              </span>
+              <span class="sr-goal__pct sr-tone--{{ progressColor(branchGoal.progress_percentage) }}">
+                {{ formatProgressPct(branchGoal.progress_percentage) }}
+              </span>
             </div>
-            <div class="zn-filters__field">
-              <label class="zn-filters__label" for="zn-branch">Sucursal</label>
-              <select
-                id="zn-branch"
-                class="zn-filters__select"
-                [(ngModel)]="billingBranchId"
-                (change)="loadReport()"
-                aria-label="Filtrar por sucursal">
-                <option value="">Todas las sucursales</option>
-                @for (b of branches; track b.id) {
-                  <option [value]="b.id">{{ branchLabel(b) }}</option>
-                }
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <app-report-period-selector
-          [period]="datePreset"
-          [dateFrom]="customDateFrom"
-          [dateTo]="customDateTo"
-          [includeYear]="true"
-          [monthAsServerPreset]="true"
-          dateFromId="zn-date-from"
-          dateToId="zn-date-to"
-          ariaLabel="Periodo del reporte"
-          (periodChange)="onPeriodChange($event)"
-          (rangeChange)="onRangeChange($event)" />
-      </div>
-
-      @if (goals(); as g) {
-        @if (!g.has_active_goals && g.message) {
-          <div class="zn-goals-banner mb-5" role="status">
-            <i class="fi fi-rr-info" aria-hidden="true"></i>
-            <span>{{ g.message }}</span>
-          </div>
-        }
-
-        @if (g.branch_goal; as branchGoal) {
-          <div
-            class="zn-branch-goal mb-5"
-            [class.zn-branch-goal--hero]="view === 'commissions'"
-            [class.zn-branch-goal--compact]="view === 'sales'">
-            <div class="zn-branch-goal__header">
-              <div>
-                <p class="zn-branch-goal__title">Meta sucursal</p>
-                <p class="zn-branch-goal__branch">{{ branchGoal.branch_name }}</p>
-              </div>
-              <div class="zn-branch-goal__values">
-                <span class="zn-branch-goal__current">
-                  {{ formatGoalValue(branchGoal.current_value, branchGoal.metric_type) }}
-                </span>
-                <span class="zn-branch-goal__sep">/</span>
-                <span class="zn-branch-goal__target">
-                  {{ formatGoalValue(branchGoal.target_value, branchGoal.metric_type) }}
-                </span>
-                <span class="zn-branch-goal__pct">
-                  ({{ formatProgressPct(branchGoal.progress_percentage) }})
-                </span>
-              </div>
-            </div>
-            <div class="zn-progress" [class.zn-progress--hero]="view === 'commissions'" aria-hidden="true">
+            <div class="sr-progress" aria-hidden="true">
               <div
-                class="zn-progress__fill zn-progress__fill--{{ progressColor(branchGoal.progress_percentage) }}"
+                class="sr-progress__fill sr-progress__fill--{{ progressColor(branchGoal.progress_percentage) }}"
                 [style.width.%]="progressWidth(branchGoal.progress_percentage)">
               </div>
             </div>
-          </div>
+          </section>
         }
-      }
 
-      <div class="zn-kpi-grid mb-4">
-        <div class="zn-kpi zn-kpi--people">
-          <p class="zn-kpi__label">{{ peopleLabel }}</p>
-          <p class="zn-kpi__value">{{ peopleCount }}</p>
-        </div>
-        <div class="zn-kpi zn-kpi--sales">
-          <p class="zn-kpi__label">Ventas</p>
-          <p class="zn-kpi__value">{{ summary()?.total_sales_count ?? 0 }}</p>
-        </div>
-        <div class="zn-kpi zn-kpi--amount">
-          <p class="zn-kpi__label">Monto</p>
-          <p class="zn-kpi__value">{{ formatCurrency(summary()?.total_amount ?? 0) }}</p>
-        </div>
-        @if (view === 'commissions') {
-          <div class="zn-kpi zn-kpi--commission">
-            <p class="zn-kpi__label">Comisión</p>
-            <p class="zn-kpi__value">{{ formatCurrency(summary()?.total_commission) }}</p>
-            @if (summary()?.commission_rate != null) {
-              <p class="zn-kpi__hint">{{ summary()?.commission_rate }}%</p>
-            }
-          </div>
-        } @else {
-          <div class="zn-kpi zn-kpi--ticket">
-            <p class="zn-kpi__label">Ticket promedio</p>
-            <p class="zn-kpi__value">{{ formatCurrency(summary()?.average_ticket) }}</p>
-          </div>
+        @if (branchBars().length > 1) {
+          <section class="sr-card" aria-label="Ventas por sucursal">
+            <header class="sr-card__head">
+              <h3 class="sr-card__title">Ventas por sucursal</h3>
+              <span class="sr-card__meta">{{ branchBars().length }} sucursales</span>
+            </header>
+            <div class="sr-bars">
+              @for (b of branchBars(); track b.billing_branch_id) {
+                <div class="sr-bars__row">
+                  <span class="sr-bars__name" [title]="b.branch_name">{{ b.branch_name }}</span>
+                  <div class="sr-bars__track" aria-hidden="true">
+                    <div class="sr-bars__fill" [style.width.%]="branchBarWidth(b)"></div>
+                  </div>
+                  <span class="sr-bars__meta lp-num">
+                    {{ b.sales_count }} · {{ formatCurrency(b.amount) }}
+                  </span>
+                </div>
+              }
+            </div>
+          </section>
         }
       </div>
+    }
 
-      @if (summary()?.top; as top) {
-        <div class="zn-leader-chip mb-4">
-          Líder: {{ top.name }} · {{ formatCurrency(top.amount) }}
-        </div>
-      }
+    <section class="sr-card sr-card--table" [attr.aria-label]="viewLabel()">
+      <header class="sr-card__head">
+        <h3 class="sr-card__title">{{ viewLabel() }}</h3>
+        <span class="sr-card__meta">
+          {{ visibleRows().length }} {{ visibleRows().length === 1 ? 'renglón' : 'renglones' }}
+        </span>
+      </header>
 
-      @if (branchBars.length > 1) {
-        <div class="zn-branch-bars mb-5" aria-label="Ventas por sucursal">
-          @for (b of branchBars; track b.billing_branch_id) {
-            <div class="zn-branch-bars__row">
-              <span class="zn-branch-bars__name">{{ b.branch_name }}</span>
-              <div class="zn-branch-bars__track" aria-hidden="true">
-                <div class="zn-branch-bars__fill" [style.width.%]="branchBarWidth(b)"></div>
-              </div>
-              <span class="zn-branch-bars__meta">
-                {{ b.sales_count }} · {{ formatCurrency(b.amount) }}
-              </span>
-            </div>
+      @if (loading() && !rows().length) {
+        <div class="sr-skeleton" aria-hidden="true">
+          @for (slot of [0, 1, 2, 3, 4]; track slot) {
+            <div class="sr-skeleton__row"></div>
           }
         </div>
-      }
-
-      @if (table_config().loading || table_config().rows.length > 0) {
-        <app-datatable-wrapper
-          [config]="table_config()"
-          [rowTemplate]="tableTemplate"
-          (rowClick)="onTableRowClick($event)">
-        </app-datatable-wrapper>
-      } @else {
-        <div class="zn-empty">
+      } @else if (!visibleRows().length) {
+        <div class="sr-empty">
           <app-empty-stage
-            [message]="emptyTitle"
-            [sub_message]="emptySubtitle"
+            [message]="emptyTitle()"
+            [sub_message]="emptySubtitle()"
             [params]="emptyParams">
           </app-empty-stage>
-          <div class="zn-empty__actions">
-            <button type="button" class="zn-empty__btn" (click)="onTryAnotherRange()">
+          <div class="sr-empty__actions">
+            <button type="button" class="lp-btn lp-btn--primary" (click)="onTryAnotherRange()">
               Prueba otro rango
             </button>
-            @if (billingBranchId) {
-              <button type="button" class="zn-empty__btn zn-empty__btn--ghost" (click)="clearBranchFilter()">
+            @if (billingBranchId()) {
+              <button type="button" class="lp-btn" (click)="clearBranchFilter()">
                 Todas las sucursales
               </button>
             }
           </div>
         </div>
+      } @else {
+        <!-- Tabla (≥1280px) -->
+        <div class="sr-table-wrap lp-desktop-only" [class.is-dimmed]="loading()">
+          <table class="sr-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ personLabel() }}</th>
+                <th scope="col">Sucursal</th>
+                <th scope="col" class="is-num">Órdenes</th>
+                @if (isCommissions()) {
+                  <th scope="col" class="is-num">Base de comisión</th>
+                  <th scope="col" class="is-num">%</th>
+                  <th scope="col" class="is-num">Comisión</th>
+                } @else {
+                  <th scope="col" class="is-num">Ventas</th>
+                  <th scope="col" class="is-num">Ticket prom.</th>
+                }
+                <th scope="col" class="sr-col-goal">Meta</th>
+                <th scope="col" class="sr-col-go"><span class="sr-sr-only">Abrir</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of visibleRows(); track item.billingBranchId + item.sellerId) {
+                <tr
+                  class="sr-row"
+                  tabindex="0"
+                  [attr.aria-label]="'Ver órdenes de ' + item.sellerDisplayName"
+                  (click)="openSellerOrders(item)"
+                  (keydown.enter)="openSellerOrders(item)">
+                  <td>
+                    <span class="lp-cell__main sr-person">{{ item.sellerDisplayName }}</span>
+                  </td>
+                  <td>
+                    <span class="sr-branch">
+                      <span class="sr-branch__avatar" aria-hidden="true">{{ item.branchInitials }}</span>
+                      <span class="sr-branch__name">{{ item.branchName || item.branchCode }}</span>
+                    </span>
+                  </td>
+                  <td class="is-num lp-num">{{ formatInt(item.salesCount) }}</td>
+                  <td class="is-num lp-num sr-strong">{{ formatCurrency(item.totalSold) }}</td>
+                  @if (isCommissions()) {
+                    <td class="is-num lp-num">{{ formatRate(item.commissionRatePct) }}</td>
+                    <td class="is-num lp-num sr-commission">{{ formatCurrency(item.commissionAmount) }}</td>
+                  } @else {
+                    <td class="is-num lp-num">{{ formatCurrency(item.averageTicket) }}</td>
+                  }
+                  <td class="sr-col-goal">
+                    @if (item.hasGoal && item.goalTargetValue != null) {
+                      <div class="sr-row-goal">
+                        <span class="sr-row-goal__values lp-num">
+                          {{ formatGoalValue(item.goalCurrentValue ?? 0, item.goalMetricType ?? 'amount') }}
+                          <span class="lp-muted">/ {{ formatGoalValue(item.goalTargetValue, item.goalMetricType ?? 'amount') }}</span>
+                        </span>
+                        @if (item.goalProgressPct != null) {
+                          <span class="sr-row-goal__bar">
+                            <span class="sr-progress sr-progress--row" aria-hidden="true">
+                              <span
+                                class="sr-progress__fill sr-progress__fill--{{ progressColor(item.goalProgressPct) }}"
+                                [style.width.%]="progressWidth(item.goalProgressPct)">
+                              </span>
+                            </span>
+                            <span class="sr-row-goal__pct lp-num sr-tone--{{ progressColor(item.goalProgressPct) }}">
+                              {{ formatProgressPct(item.goalProgressPct) }}
+                            </span>
+                          </span>
+                        }
+                      </div>
+                    } @else {
+                      <span class="lp-muted">—</span>
+                    }
+                  </td>
+                  <td class="sr-col-go"><span class="lp-row-go" aria-hidden="true">›</span></td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">
+                  Total
+                  <span class="sr-foot-sub">· {{ totals().people }} {{ totals().people === 1 ? personLabel().toLowerCase() : peopleLabel().toLowerCase() }}</span>
+                </th>
+                <td></td>
+                <td class="is-num lp-num">{{ formatInt(totals().orders) }}</td>
+                <td class="is-num lp-num">{{ formatCurrency(totals().amount) }}</td>
+                @if (isCommissions()) {
+                  <td class="is-num lp-num">{{ formatRate(kpis().rate) }}</td>
+                  <td class="is-num lp-num sr-commission">{{ formatCurrency(totals().commission) }}</td>
+                } @else {
+                  <td class="is-num lp-num">{{ formatCurrency(totals().ticket) }}</td>
+                }
+                <td class="sr-col-goal"></td>
+                <td class="sr-col-go"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Tarjetas (< 1280px) -->
+        <div class="sr-feed lp-mobile-only" [class.is-dimmed]="loading()">
+          @for (item of visibleRows(); track item.billingBranchId + item.sellerId) {
+            <button type="button" class="sr-item" (click)="openSellerOrders(item)">
+              <span class="sr-item__top">
+                <span class="lp-cell__main sr-person">{{ item.sellerDisplayName }}</span>
+                <span class="sr-item__amount lp-num">{{ formatCurrency(item.totalSold) }}</span>
+              </span>
+              <span class="sr-item__sub">
+                <span class="sr-branch">
+                  <span class="sr-branch__avatar" aria-hidden="true">{{ item.branchInitials }}</span>
+                  <span class="sr-branch__name">{{ item.branchName || item.branchCode }}</span>
+                </span>
+                <span class="lp-num">{{ formatInt(item.salesCount) }} {{ item.salesCount === 1 ? 'orden' : 'órdenes' }}</span>
+              </span>
+              <span class="sr-item__line">
+                @if (isCommissions()) {
+                  <span>Comisión {{ formatRate(item.commissionRatePct) }}</span>
+                  <span class="lp-num sr-commission">{{ formatCurrency(item.commissionAmount) }}</span>
+                } @else {
+                  <span>Ticket promedio</span>
+                  <span class="lp-num">{{ formatCurrency(item.averageTicket) }}</span>
+                }
+              </span>
+              @if (item.hasGoal && item.goalTargetValue != null && item.goalProgressPct != null) {
+                <span class="sr-item__goal">
+                  <span class="sr-progress sr-progress--row" aria-hidden="true">
+                    <span
+                      class="sr-progress__fill sr-progress__fill--{{ progressColor(item.goalProgressPct) }}"
+                      [style.width.%]="progressWidth(item.goalProgressPct)">
+                    </span>
+                  </span>
+                  <span class="lp-num sr-tone--{{ progressColor(item.goalProgressPct) }}">
+                    Meta {{ formatProgressPct(item.goalProgressPct) }}
+                  </span>
+                </span>
+              }
+            </button>
+          }
+
+          <div class="sr-item sr-item--total">
+            <span class="sr-item__top">
+              <span class="lp-cell__main">Total · {{ formatInt(totals().orders) }} órdenes</span>
+              <span class="sr-item__amount lp-num">{{ formatCurrency(totals().amount) }}</span>
+            </span>
+            @if (isCommissions()) {
+              <span class="sr-item__line">
+                <span>Comisión {{ formatRate(kpis().rate) }}</span>
+                <span class="lp-num sr-commission">{{ formatCurrency(totals().commission) }}</span>
+              </span>
+            }
+          </div>
+        </div>
       }
-    </div>
+    </section>
   </div>
 </div>
-
-<ng-template #tableTemplate let-item="$implicit">
-  <td class="px-2 py-2">
-    <span class="zn-branch-cell">
-      <span class="zn-branch-cell__avatar" aria-hidden="true">{{ item.branchInitials }}</span>
-      <span class="zn-branch-cell__name">{{ item.branchName || item.branchCode }}</span>
-    </span>
-  </td>
-  <td class="px-2 py-2">
-    <button
-      type="button"
-      class="zn-seller-link"
-      (click)="openSellerOrders(item); $event.stopPropagation()">
-      {{ item.sellerDisplayName }}
-    </button>
-  </td>
-  <td class="px-2 py-2">
-    <span class="zn-sales-pill">{{ item.salesCount }}</span>
-  </td>
-  <td class="px-2 py-2">
-    <p class="zn-amount m-0">{{ formatCurrency(item.totalSold) }}</p>
-  </td>
-  @if (view === 'commissions') {
-    <td class="px-2 py-2">
-      @if (item.commissionAmount != null) {
-        <span class="zn-commission-cell__amount">
-          @if (item.commissionRatePct != null) {
-            {{ item.commissionRatePct }}% ·
-          }
-          {{ formatCurrency(item.commissionAmount) }}
-        </span>
-      } @else {
-        <span class="text-xs text-gray-400">—</span>
-      }
-    </td>
-  } @else {
-    <td class="px-2 py-2">
-      <p class="zn-amount m-0">{{ formatCurrency(item.averageTicket) }}</p>
-    </td>
-  }
-  <td class="px-2 py-2">
-    @if (item.hasGoal && item.goalTargetValue != null) {
-      <div class="zn-row-goal">
-        <div class="zn-row-goal__values">
-          <span class="zn-row-goal__current">
-            {{ formatGoalValue(item.goalCurrentValue ?? 0, item.goalMetricType ?? 'amount') }}
-          </span>
-          <span class="zn-row-goal__sep">/</span>
-          <span class="zn-row-goal__target">
-            {{ formatGoalValue(item.goalTargetValue, item.goalMetricType ?? 'amount') }}
-          </span>
-          @if (item.goalProgressPct != null) {
-            <span class="zn-row-goal__pct">{{ formatProgressPct(item.goalProgressPct, false) }}</span>
-          }
-        </div>
-        @if (item.goalProgressPct != null) {
-          <div class="zn-progress zn-progress--row" aria-hidden="true">
-            <div
-              class="zn-progress__fill zn-progress__fill--{{ progressColor(item.goalProgressPct) }}"
-              [style.width.%]="progressWidth(item.goalProgressPct)">
-            </div>
-          </div>
-        }
-      </div>
-    } @else {
-      <span class="text-xs text-gray-400">—</span>
-    }
-  </td>
-</ng-template>

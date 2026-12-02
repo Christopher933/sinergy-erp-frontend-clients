@@ -4,16 +4,15 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { forkJoin, of, switchMap } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
-import { TabComponent, TabItem } from '../../../../core/components/tab/tab.component';
+import type { TabItem } from '../../../../core/components/tab/tab.component';
 import { BranchService } from '../../../settings/services/branch.service';
 import { Branch } from '../../../settings/models/branch.model';
 import { Warehouse } from '../../../settings/models/warehouse.model';
 import { WarehouseService } from '../../../settings/services/warehouse.service';
-import { User, UserEmployeeProfile, ManagerReport, POS_USER_TYPE_OPTIONS, POS_USER_TYPE_AMBOS_OPTION, PosUserType, CatalogStatus, isOpenGlobalCutBlockMessage, userHasOpenGlobalCut, POS_OPEN_GLOBAL_CUT_BLOCK_MESSAGE, getUserStatusId, getUserStatusCode } from '../../models';
+import { User, UserEmployeeProfile, ManagerReport, POS_USER_TYPE_OPTIONS, POS_USER_TYPE_AMBOS_OPTION, PosUserType, CatalogStatus, isOpenGlobalCutBlockMessage, userHasOpenGlobalCut, POS_OPEN_GLOBAL_CUT_BLOCK_MESSAGE, getUserStatusId, getUserStatusCode, getUserStatusLabel } from '../../models';
 import { UserService } from '../../services/user.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { PAYMENT_FREQUENCY_OPTIONS, UpsertWorkScheduleDto, WorkSchedule } from '../../../employees/models/employee.model';
 import { WorkScheduleSectionComponent } from '../../../employees/components/work-schedule-section/work-schedule-section.component';
 import { EmployeeService } from '../../../employees/services/employee.service';
@@ -26,7 +25,7 @@ import {
 @Component({
   selector: 'app-user-detail-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, TabComponent, ButtonComponent, WorkScheduleSectionComponent],
+  imports: [CommonModule, ReactiveFormsModule, WorkScheduleSectionComponent],
   templateUrl: './user-detail-modal.component.html',
   styleUrls: ['./user-detail-modal.component.scss']
 })
@@ -53,7 +52,28 @@ export class UserDetailModalComponent implements OnInit {
     { id: 'branches', title: 'Sucursales asignadas' }
   ];
 
-  activeTab = 'general';
+  /** Pestaña activa en signal (app sin zone.js); el getter/setter conserva `this.activeTab = …`. */
+  private readonly activeTabState = signal('general');
+  get activeTab(): string {
+    return this.activeTabState();
+  }
+  set activeTab(tabId: string) {
+    this.activeTabState.set(tabId);
+  }
+
+  /** Datos del encabezado (nombre, correo, estatus, foto). Se refresca al cargar el usuario completo. */
+  readonly headerUser = signal<{ name: string; email: string; statusCode: string; statusLabel: string } | null>(null);
+  readonly headerInitials = computed(() => {
+    const name = this.headerUser()?.name?.trim() || this.headerUser()?.email || '';
+    const parts = name.split(/\s+/).filter(Boolean);
+    const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : name.slice(0, 2);
+    return letters.toUpperCase() || 'U';
+  });
+
+  /** Búsqueda en listas largas (sucursales / almacenes). */
+  readonly branchQuery = signal('');
+  readonly warehouseQuery = signal('');
+  readonly listSearchThreshold = 8;
   isNew: boolean;
   saving = signal(false);
   changingPassword = signal(false);
@@ -129,6 +149,24 @@ export class UserDetailModalComponent implements OnInit {
     return all.filter(
       (warehouse) => warehouse.billing_branch_id && allowed.has(warehouse.billing_branch_id)
     );
+  });
+
+  filteredBranches = computed(() => {
+    const query = this.normalizeQuery(this.branchQuery());
+    const all = this.branches();
+    if (!query) {
+      return all;
+    }
+    return all.filter((branch) => this.normalizeQuery(this.branchLabel(branch)).includes(query));
+  });
+
+  filteredWarehouses = computed(() => {
+    const query = this.normalizeQuery(this.warehouseQuery());
+    const all = this.availableWarehouses();
+    if (!query) {
+      return all;
+    }
+    return all.filter((warehouse) => this.normalizeQuery(this.warehouseLabel(warehouse)).includes(query));
   });
 
   assignableUsers = computed(() => {
@@ -225,6 +263,8 @@ export class UserDetailModalComponent implements OnInit {
     private employeeService: EmployeeService
   ) {
     this.isNew = data.isNew ?? !data.user;
+    this.dialogRef.addPanelClass('ud-dialog-panel');
+    this.setHeaderUser(data.user);
     this.editedUserId = data.user?.id ?? null;
     if (data.initialTab) {
       this.activeTab = data.initialTab;
@@ -554,6 +594,7 @@ export class UserDetailModalComponent implements OnInit {
       next: (user) => {
         this.employeeProfileLoaded = true;
         this.applyEmployeeProfile(user);
+        this.setHeaderUser(user);
         this.applyAssignedWarehouses(user);
         this.applyAssignedBranches(user);
         this.pruneWarehousesOutsideBranches();
@@ -1086,6 +1127,36 @@ export class UserDetailModalComponent implements OnInit {
 
   onTabChange(tabId: string): void {
     this.activeTab = tabId;
+  }
+
+  onBranchQuery(event: Event): void {
+    this.branchQuery.set((event.target as HTMLInputElement).value ?? '');
+  }
+
+  onWarehouseQuery(event: Event): void {
+    this.warehouseQuery.set((event.target as HTMLInputElement).value ?? '');
+  }
+
+  private normalizeQuery(value: string | null | undefined): string {
+    return (value ?? '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .trim();
+  }
+
+  private setHeaderUser(user: User | null | undefined): void {
+    if (!user) {
+      this.headerUser.set(null);
+      return;
+    }
+    const name = `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim();
+    this.headerUser.set({
+      name: name || user.email || 'Usuario',
+      email: user.email ?? '',
+      statusCode: getUserStatusCode(user.status),
+      statusLabel: getUserStatusLabel(user),
+    });
   }
 
   togglePasswordVisibility(): void {

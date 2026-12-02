@@ -1,8 +1,15 @@
-import { Component, Inject, OnInit, TemplateRef, ViewChild, computed, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Inject,
+  OnInit,
+  ViewEncapsulation,
+  computed,
+  signal,
+} from '@angular/core';
+import { CommonModule, formatDate } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
-import { IDatatableConfig } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { SalesOrderDetailDialogComponent } from '../../../sales-orders/components/sales-order-detail-dialog/sales-order-detail-dialog.component';
 import {
@@ -13,6 +20,9 @@ import {
   SellerOrdersSummary,
 } from '../../models/sales-report.model';
 import { SalesReportService } from '../../services/sales-report.service';
+
+/** Clase del panel del modal (radio 14px; pantalla completa en celular). */
+export const SELLER_ORDERS_DIALOG_PANEL = 'seller-orders-dialog-panel';
 
 export interface SellerOrdersDialogData {
   view: SalesReportView;
@@ -30,15 +40,23 @@ export interface SellerOrdersDialogData {
 @Component({
   selector: 'app-seller-orders-dialog',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, DatatableWrapperComponent],
+  imports: [CommonModule, MatDialogModule, LucideAngularModule],
   templateUrl: './seller-orders-dialog.component.html',
   styleUrl: './seller-orders-dialog.component.scss',
+  // Sin encapsulación para poder ajustar el panel de Material (clases con prefijo `sod`).
+  encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SellerOrdersDialogComponent implements OnInit {
-  @ViewChild('tableTemplate') tableTemplate: TemplateRef<unknown>;
+  readonly X = X;
 
-  summary = signal<SellerOrdersSummary | null>(null);
-  seller = signal<SellerOrdersSeller | null>(null);
+  readonly summary = signal<SellerOrdersSummary | null>(null);
+  readonly seller = signal<SellerOrdersSeller | null>(null);
+  readonly orders = signal<SellerOrderRow[]>([]);
+  readonly loading = signal(false);
+  readonly failed = signal(false);
+
+  readonly isCommissionsView: boolean;
 
   readonly title = computed(() => {
     const seller = this.seller();
@@ -53,27 +71,36 @@ export class SellerOrdersDialogComponent implements OnInit {
     return `${role} — ${display}`;
   });
 
-  tableConfig = signal<IDatatableConfig>({
-    rows: [] as SellerOrderRow[],
-    columns: [
-      { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: false, width: 110 },
-      { name: 'Fecha', prop: 'created_at', sortable: false, canAutoResize: false, width: 120 },
-      { name: 'Cliente', prop: 'customer', sortable: false, canAutoResize: false, width: 180 },
-      { name: 'Vendedor', prop: 'seller_name', sortable: false, canAutoResize: false, width: 150 },
-      { name: 'Comisionado', prop: 'assigned_seller_name', sortable: false, canAutoResize: false, width: 150 },
-      { name: 'Sucursal', prop: 'branch_name', sortable: false, canAutoResize: false, width: 140 },
-      { name: 'Total', prop: 'total', sortable: false, canAutoResize: false, width: 110 },
-      { name: 'Pago', prop: 'payment_status', sortable: false, canAutoResize: false, width: 110 },
-    ],
-    externalPaging: false,
-    externalSorting: false,
-    page: 1,
-    limit: 100,
-    totalResults: 0,
-    loading: false,
-    emptyState: { title: 'Sin ventas', subtitle: 'No hay órdenes para esta persona en el periodo' },
-    columnMode: 'force',
-    reorderable: false,
+  /** Número de órdenes: el del resumen del API; si no viene, el de la lista o el del renglón. */
+  readonly orderCount = computed(() => {
+    const s = this.summary();
+    const fromSummary = s?.total_orders ?? s?.total_sales_count;
+    if (fromSummary != null) return fromSummary;
+    if (!this.loading() && !this.failed()) return this.orders().length;
+    return this.data.salesCount ?? null;
+  });
+
+  readonly totalAmount = computed(() => {
+    const fromSummary = this.summary()?.total_amount;
+    if (fromSummary != null) return fromSummary;
+    return this.orders().reduce((acc, row) => acc + this.toNumber(this.orderTotal(row)), 0);
+  });
+
+  readonly subtitle = computed(() => {
+    const parts: string[] = [];
+    const count = this.orderCount();
+    if (count != null) {
+      parts.push(`${count} ${count === 1 ? 'venta' : 'ventas'}`);
+    } else {
+      parts.push('Órdenes del periodo seleccionado');
+    }
+    if (this.summary()?.total_amount != null) {
+      parts.push(this.formatCurrency(this.summary()!.total_amount));
+    }
+    if (this.data.branchName) {
+      parts.push(this.data.branchName);
+    }
+    return parts.join(' · ');
   });
 
   constructor(
@@ -81,14 +108,12 @@ export class SellerOrdersDialogComponent implements OnInit {
     private dialogRef: MatDialogRef<SellerOrdersDialogComponent>,
     private dialog: MatDialog,
     private salesReportService: SalesReportService
-  ) {}
+  ) {
+    this.isCommissionsView = data.view === 'commissions';
+  }
 
   ngOnInit(): void {
     this.loadOrders();
-  }
-
-  get isCommissionsView(): boolean {
-    return this.data.view === 'commissions';
   }
 
   close(): void {
@@ -105,11 +130,12 @@ export class SellerOrdersDialogComponent implements OnInit {
     }).format(Number.isFinite(n) ? n : 0);
   }
 
+  /** Fecha con el formato del sistema: `Aug 3 26`. */
   formatDate(value?: string | null): string {
     if (!value) return '—';
     const d = new Date(value);
     if (Number.isNaN(d.getTime())) return value;
-    return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+    return formatDate(d, 'MMM d yy', 'en-US');
   }
 
   customerLabel(row: SellerOrderRow): string {
@@ -134,6 +160,15 @@ export class SellerOrdersDialogComponent implements OnInit {
     return (status ?? '').trim().toLowerCase() === 'pagado';
   }
 
+  /** Tono del punto de pago: pagado verde, parcial ámbar, sin dato gris, resto rojo. */
+  paymentTone(status?: string | null): 'good' | 'warn' | 'bad' | 'neutral' {
+    const value = (status ?? '').trim().toLowerCase();
+    if (!value) return 'neutral';
+    if (this.isPaid(value)) return 'good';
+    if (value.includes('parcial')) return 'warn';
+    return 'bad';
+  }
+
   openSalesOrder(row: SellerOrderRow): void {
     if (!row.id) return;
     this.dialog.open(SalesOrderDetailDialogComponent, {
@@ -142,8 +177,14 @@ export class SellerOrdersDialogComponent implements OnInit {
     });
   }
 
+  private toNumber(value: number | string | null | undefined): number {
+    const n = typeof value === 'number' ? value : Number(value);
+    return Number.isFinite(n) ? n : 0;
+  }
+
   private loadOrders(): void {
-    this.tableConfig.update((cfg) => ({ ...cfg, loading: true }));
+    this.loading.set(true);
+    this.failed.set(false);
 
     this.salesReportService
       .getBySellerOrders({
@@ -157,25 +198,17 @@ export class SellerOrdersDialogComponent implements OnInit {
       })
       .subscribe({
         next: (res) => {
-          const orders = res.orders ?? res.data ?? res.rows ?? [];
           this.summary.set(res.summary ?? null);
           this.seller.set(res.seller ?? null);
-          this.tableConfig.update((cfg) => ({
-            ...cfg,
-            rows: orders,
-            totalResults: orders.length,
-            loading: false,
-          }));
+          this.orders.set(res.orders ?? res.data ?? res.rows ?? []);
+          this.loading.set(false);
         },
         error: () => {
           this.summary.set(null);
           this.seller.set(null);
-          this.tableConfig.update((cfg) => ({
-            ...cfg,
-            rows: [],
-            totalResults: 0,
-            loading: false,
-          }));
+          this.orders.set([]);
+          this.failed.set(true);
+          this.loading.set(false);
         },
       });
   }

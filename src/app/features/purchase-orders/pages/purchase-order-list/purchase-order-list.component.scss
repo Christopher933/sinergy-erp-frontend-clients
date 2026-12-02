@@ -134,3 +134,28 @@
     animation: none;
   }
 }
+
+// Tarjeta móvil: proveedor arriba, completo (hasta 2 líneas).
+.po-card__vendor {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #0f172a;
+  word-break: break-word;
+}
+
+.po-card__meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.po-card__money {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}

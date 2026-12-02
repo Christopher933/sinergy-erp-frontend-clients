@@ -1,36 +1,59 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ProductService } from '../../services/product.service';
 import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 
+/** Borrador del formulario en línea (crear o editar). */
+interface UomDraft {
+  name: string;
+  description: string;
+}
+
+/** Qué está abierto en el formulario en línea: nueva unidad o una existente. */
+type UomEditor = { mode: 'create' } | { mode: 'edit'; id: string };
+
 @Component({
   selector: 'app-uoms-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule],
+  imports: [CommonModule],
   templateUrl: './uoms-dialog.component.html',
   styleUrl: './uoms-dialog.component.scss'
 })
 export class UomsDialogComponent implements OnInit {
-  form: FormGroup;
-  uoms = signal<any[]>([]);
-  saving = signal(false);
-  isCreating = signal(false);
-  editingUomId = signal<string | null>(null);
-  editingDraft = signal<{ name: string; description: string }>({ name: '', description: '' });
+  private readonly productService = inject(ProductService);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  readonly dialogRef = inject(MatDialogRef<UomsDialogComponent>);
 
-  constructor(
-    private fb: FormBuilder,
-    private productService: ProductService,
-    private snackBar: MatSnackBar,
-    public dialogRef: MatDialogRef<UomsDialogComponent>
-  ) {
-    this.form = this.fb.group({
-      name: ['', Validators.required],
-      description: ['']
-    });
+  readonly uoms = signal<any[]>([]);
+  readonly loading = signal(true);
+  readonly saving = signal(false);
+  readonly search = signal('');
+  readonly editor = signal<UomEditor | null>(null);
+  readonly draft = signal<UomDraft>({ name: '', description: '' });
+  readonly confirmingId = signal<string | null>(null);
+
+  readonly isCreating = computed(() => this.editor()?.mode === 'create');
+  readonly editingId = computed(() => {
+    const editor = this.editor();
+    return editor?.mode === 'edit' ? editor.id : null;
+  });
+  readonly canSave = computed(() => !this.saving() && !!this.draft().name.trim());
+
+  readonly filtered = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    const list = this.uoms();
+    if (!term) return list;
+    return list.filter((uom) =>
+      [uom.name, uom.abbreviation, uom.description]
+        .some((value) => String(value ?? '').toLowerCase().includes(term))
+    );
+  });
+
+  constructor() {
+    this.dialogRef.addPanelClass('catalog-modal-panel');
   }
 
   ngOnInit(): void {
@@ -41,29 +64,60 @@ export class UomsDialogComponent implements OnInit {
     this.productService.getUOMCatalog({ limit: 500 }).subscribe({
       next: (data) => {
         this.uoms.set(data);
+        this.loading.set(false);
       },
       error: (error) => {
+        this.loading.set(false);
         this.notify(this.errorText(error, 'Error al cargar el catálogo de unidades'), 'error');
       }
     });
   }
 
+  meta(uom: any): string {
+    return [uom.abbreviation, uom.type, uom.description]
+      .map((value) => String(value ?? '').trim())
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  isActive(uom: any): boolean {
+    return uom?.is_active !== false && uom?.status !== 'inactive';
+  }
+
   startCreating(): void {
-    this.editingUomId.set(null);
-    this.isCreating.set(true);
-    this.form.reset();
+    this.confirmingId.set(null);
+    this.draft.set({ name: '', description: '' });
+    this.editor.set({ mode: 'create' });
+    this.focusForm();
   }
 
-  cancelCreating(): void {
-    this.isCreating.set(false);
-    this.form.reset();
+  startEditing(uom: any): void {
+    this.confirmingId.set(null);
+    this.draft.set({ name: uom.name ?? '', description: uom.description ?? '' });
+    this.editor.set({ mode: 'edit', id: uom.id });
+    this.focusForm();
   }
 
-  saveUOM(): void {
-    if (this.saving() || this.form.invalid) return;
+  cancelEditor(): void {
+    this.editor.set(null);
+  }
+
+  updateDraft(field: keyof UomDraft, value: string): void {
+    this.draft.update((draft) => ({ ...draft, [field]: value }));
+  }
+
+  /** Guarda lo que esté abierto (crear o editar). */
+  submit(): void {
+    const editor = this.editor();
+    if (!editor || !this.canSave()) return;
+    if (editor.mode === 'create') this.saveUOM();
+    else this.saveEdit(editor.id);
+  }
+
+  private saveUOM(): void {
     const uomData = {
-      name: String(this.form.get('name')?.value ?? '').trim(),
-      description: String(this.form.get('description')?.value ?? '').trim()
+      name: this.draft().name.trim(),
+      description: this.draft().description.trim()
     };
     if (!uomData.name) return;
     this.saving.set(true);
@@ -71,8 +125,7 @@ export class UomsDialogComponent implements OnInit {
     this.productService.createUOMCatalogItem(uomData).subscribe({
       next: () => {
         this.notify('Unidad de medida creada', 'success');
-        this.isCreating.set(false);
-        this.form.reset();
+        this.editor.set(null);
         this.loadUOMCatalog();
         this.saving.set(false);
       },
@@ -83,25 +136,8 @@ export class UomsDialogComponent implements OnInit {
     });
   }
 
-  startEditing(uom: any): void {
-    this.isCreating.set(false);
-    this.editingUomId.set(uom.id);
-    this.editingDraft.set({
-      name: uom.name ?? '',
-      description: uom.description ?? ''
-    });
-  }
-
-  cancelEditing(): void {
-    this.editingUomId.set(null);
-  }
-
-  updateDraft(field: 'name' | 'description', value: string): void {
-    this.editingDraft.update((draft) => ({ ...draft, [field]: value }));
-  }
-
-  saveEdit(uom: any): void {
-    const draft = this.editingDraft();
+  private saveEdit(id: string): void {
+    const draft = this.draft();
     const name = draft.name.trim();
     if (!name) return;
     this.saving.set(true);
@@ -111,10 +147,10 @@ export class UomsDialogComponent implements OnInit {
       description: draft.description.trim()
     };
 
-    this.productService.updateUOMCatalogItem(uom.id, updateData).subscribe({
+    this.productService.updateUOMCatalogItem(id, updateData).subscribe({
       next: () => {
         this.notify('Unidad de medida actualizada', 'success');
-        this.editingUomId.set(null);
+        this.editor.set(null);
         this.loadUOMCatalog();
         this.saving.set(false);
       },
@@ -125,13 +161,18 @@ export class UomsDialogComponent implements OnInit {
     });
   }
 
+  askDelete(uom: any): void {
+    this.editor.set(null);
+    this.confirmingId.set(uom.id);
+  }
+
   deleteUOM(uom: any): void {
-    if (!confirm('¿Estás seguro de que deseas eliminar esta unidad de medida?')) return;
     this.saving.set(true);
 
     this.productService.deleteUOMCatalogItem(uom.id).subscribe({
       next: () => {
         this.notify('Unidad de medida eliminada', 'success');
+        this.confirmingId.set(null);
         this.loadUOMCatalog();
         this.saving.set(false);
       },
@@ -144,6 +185,10 @@ export class UomsDialogComponent implements OnInit {
 
   close(): void {
     this.dialogRef.close(true);
+  }
+
+  private focusForm(): void {
+    setTimeout(() => this.host.nativeElement.querySelector('.cd-form input')?.focus());
   }
 
   private notify(message: string, type: 'success' | 'error'): void {

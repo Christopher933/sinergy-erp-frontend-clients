@@ -1,148 +1,273 @@
-@use '../../../../../base/brand-buttons' as brand;
+// Descargar catálogo — estándar de modales (chico: min(520px, 96vw); celular: pantalla completa).
 
-.export-dialog {
-  display: flex;
-  flex-direction: column;
-  min-width: min(100%, 24rem);
+$ink: #0f172a;
+$muted: #64748b;
+$faint: #94a3b8;
+$divider: #f1f5f9;
+$border: #e2e8f0;
+$accent: #2563eb;
+$phone: 639.98px;
+
+::ng-deep .cdk-overlay-pane.mat-mdc-dialog-panel.pdx-pane,
+::ng-deep .cdk-overlay-pane.pdx-pane {
+  width: min(520px, 96vw) !important;
+  max-width: 96vw !important;
+  max-height: 92dvh !important;
+
+  .mat-mdc-dialog-container {
+    max-width: none !important;
+    --mdc-dialog-container-shape: 14px;
+    --mat-dialog-container-shape: 14px;
+  }
+
+  .mat-mdc-dialog-surface {
+    border-radius: 14px !important;
+    background: #fff;
+    box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.35) !important;
+    overflow: hidden !important;
+  }
+
+  @media (max-width: $phone) {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+
+    .mat-mdc-dialog-surface {
+      border-radius: 0 !important;
+    }
+  }
 }
 
-.export-dialog__header {
+:host {
+  display: block;
+}
+
+.pdx {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+  background: #fff;
+  color: $ink;
+
+  @media (max-width: $phone) {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+}
+
+.pdx-head {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 1rem 1.125rem 0.75rem;
-  border-bottom: 1px solid #e8ecf0;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 12px 8px 20px;
+  border-bottom: 1px solid $divider;
+  box-sizing: border-box;
 }
 
-.export-dialog__title {
+.pdx-head__titles {
+  min-width: 0;
+}
+
+.pdx-head__title {
   margin: 0;
   font-size: 1rem;
   font-weight: 700;
-  color: #0f172a;
+  line-height: 1.3;
+  color: $ink;
 }
 
-.export-dialog__close {
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #fff;
-  color: #64748b;
+.pdx-head__sub {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: $muted;
+}
+
+.pdx-close {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: $muted;
+  font-size: 1.1rem;
   cursor: pointer;
-  flex-shrink: 0;
+
+  i {
+    display: flex;
+  }
 
   &:hover:not(:disabled) {
-    background: #f8fafc;
-    color: #334155;
+    background: $divider;
+    color: $ink;
   }
 
   &:disabled {
-    opacity: 0.6;
+    opacity: 0.5;
     cursor: not-allowed;
   }
 }
 
-.export-dialog__body {
-  padding: 1rem 1.125rem;
+.pdx-body {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 16px;
+  padding: 16px 20px;
+  overflow-y: auto;
 }
 
-.export-dialog__intro {
-  margin: 0;
-  font-size: 0.875rem;
-  color: #334155;
-  line-height: 1.45;
+.pdx-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.export-dialog__filter-list {
+.pdx-section__title {
   margin: 0;
-  padding: 0.75rem 0.875rem 0.75rem 1.5rem;
-  border: 1px solid #e2e8f0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: $faint;
+}
+
+.pdx-filters {
+  margin: 0;
+  border: 1px solid #e5e7eb;
   border-radius: 10px;
+}
+
+.pdx-filters__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+
+  & + & {
+    border-top: 1px solid $divider;
+  }
+
+  dt {
+    color: $muted;
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: $ink;
+  }
+}
+
+.pdx-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
   background: #f8fafc;
-  font-size: 0.875rem;
-  color: #334155;
-  line-height: 1.5;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #475569;
 }
 
-.export-dialog__filter-label {
-  font-weight: 600;
-  color: #64748b;
-}
-
-.export-dialog__filters-note {
+.pdx-error {
   margin: 0;
-  font-size: 0.8125rem;
-  color: #64748b;
-  line-height: 1.4;
-}
-
-.export-dialog__error {
-  margin: 0;
-  font-size: 0.8125rem;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fef2f2;
+  font-size: 0.78rem;
   color: #dc2626;
 }
 
-.export-dialog__footer {
+.pdx-foot {
+  flex-shrink: 0;
   display: flex;
   justify-content: flex-end;
-  gap: 0.5rem;
-  padding: 0.75rem 1.125rem 1rem;
-  border-top: 1px solid #e8ecf0;
+  gap: 8px;
+  padding: 10px 20px;
+  border-top: 1px solid $divider;
+
+  @media (max-width: $phone) {
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+
+    .pdx-btn {
+      flex: 1 1 0;
+      justify-content: center;
+    }
+  }
 }
 
-.export-dialog__btn {
-  border: none;
-  border-radius: 8px;
-  height: 32px;
-  box-sizing: border-box;
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0 0.75rem;
-  cursor: pointer;
+.pdx-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  i {
+    display: flex;
+    font-size: 0.8em;
+  }
 
   &:disabled {
-    opacity: 0.65;
+    opacity: 0.55;
     cursor: not-allowed;
   }
 
-  &--cancel {
-    background: #f1f5f9;
-    color: #475569;
+  &--ghost {
+    border-color: $border;
+    background: #fff;
+    color: #334155;
 
     &:hover:not(:disabled) {
-      background: #e2e8f0;
+      background: #f8fafc;
     }
   }
 
-  &--download {
-    @include brand.brand-btn-primary;
-    height: 32px;
-    box-sizing: border-box;
-    border-radius: 8px;
-    padding: 0 0.75rem;
-    font-size: 0.75rem;
+  &--primary {
+    border-color: $accent;
+    background: $accent;
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      border-color: #1d4ed8;
+      background: #1d4ed8;
+    }
   }
 }
 
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
+.pdx-spin {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: pdx-spin 0.7s linear infinite;
+}
+
+@keyframes pdx-spin {
   to {
     transform: rotate(360deg);
   }
-}
-
-.animate-spin {
-  animation: spin 1s linear infinite;
 }

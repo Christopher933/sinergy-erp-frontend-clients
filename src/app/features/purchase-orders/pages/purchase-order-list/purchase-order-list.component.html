@@ -61,13 +61,14 @@
         <div class="po-feed__list">
           @for (order of table_config().rows; track order.id) {
             <button type="button" class="po-card" (click)="navigateToDetail(order)">
+              <!-- Proveedor en su propia línea: en celular no compite con el monto. -->
+              <span class="po-card__vendor" [title]="vendorName(order)">{{ vendorName(order) }}</span>
               <span class="po-card__row">
-                <span class="lp-cell__main" [title]="vendorName(order)">{{ vendorName(order) }}</span>
-                <span class="lp-num po-card__amount">{{ formatCurrency(getOrderTotal(order), getOrderCurrency(order)) }}</span>
-              </span>
-              <span class="po-card__row">
-                <span class="lp-cell__sub">{{ order.folio }} · {{ getBranchLabel(order) }} · {{ getWarehouseLabel(order) }}</span>
-                <span class="po-cur" [attr.data-cur]="getOrderCurrency(order)">{{ getOrderCurrency(order) }}</span>
+                <span class="lp-cell__sub po-card__meta">{{ order.folio }} · {{ getBranchLabel(order) }} · {{ getWarehouseLabel(order) }}</span>
+                <span class="po-card__money">
+                  <span class="lp-num po-card__amount">{{ formatCurrency(getOrderTotal(order), getOrderCurrency(order)) }}</span>
+                  <span class="po-cur" [attr.data-cur]="getOrderCurrency(order)">{{ getOrderCurrency(order) }}</span>
+                </span>
               </span>
               <span class="po-card__row po-card__foot">
                 <span class="po-card__states">

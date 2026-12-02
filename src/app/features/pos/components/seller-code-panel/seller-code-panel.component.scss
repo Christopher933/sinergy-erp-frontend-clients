@@ -1,0 +1,193 @@
+// Tarjeta inline de código de vendedor (POS Ventas).
+:host {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+}
+
+.pos-code-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 2rem 1.75rem 1.75rem;
+  background: var(--pos-surface, #fff);
+  border: 1px solid var(--pos-border, #e2e8f0);
+  border-radius: var(--pos-radius, 14px);
+  box-shadow: var(--pos-shadow, 0 10px 30px rgba(15, 23, 42, 0.12));
+}
+
+.pos-code-panel__icon {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 52px !important;
+  height: 52px !important;
+  margin: 0 0 1rem;
+  padding: 12px;
+  box-sizing: border-box;
+  border-radius: 14px;
+  color: var(--pos-accent, #4f46e5);
+  background: linear-gradient(145deg, #eef2ff, #e0e7ff);
+  line-height: 0;
+
+  ::ng-deep svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.pos-code-panel__title {
+  margin: 0 0 0.4rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.pos-code-panel__help {
+  margin: 0 0 1.25rem;
+  max-width: 32ch;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--pos-muted, #64748b);
+}
+
+.pos-code-panel__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+}
+
+.pos-code-panel__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+// 48px de alto y letra ≥16px: no dispara el zoom de iOS.
+.pos-code-panel__input {
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &::placeholder {
+    font-size: 16px;
+    font-weight: 400;
+    letter-spacing: normal;
+    color: #94a3b8;
+  }
+
+  &:focus {
+    border-color: var(--pos-accent, #4f46e5);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+  }
+
+  &:read-only {
+    background: #f8fafc;
+    color: #64748b;
+  }
+
+  &--invalid {
+    border-color: #dc2626;
+
+    &:focus {
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+    }
+  }
+}
+
+.pos-code-panel__error {
+  width: 100%;
+  margin: 8px 0 0;
+  font-size: 13px;
+  text-align: left;
+  color: #dc2626;
+}
+
+.pos-code-panel__actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  margin-top: 1.1rem;
+}
+
+.pos-code-panel__btn {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  &--primary {
+    background: var(--pos-accent, #4f46e5);
+    color: #fff;
+
+    &:not(:disabled):hover {
+      filter: brightness(0.95);
+    }
+  }
+
+  &--ghost {
+    flex: 0 0 auto;
+    background: #fff;
+    border-color: #cbd5e1;
+    color: #334155;
+
+    &:not(:disabled):hover {
+      background: #f8fafc;
+    }
+  }
+}
+
+.pos-code-panel__spin {
+  display: inline-flex !important;
+  width: 18px !important;
+  height: 18px !important;
+  animation: pos-code-spin 0.8s linear infinite;
+
+  ::ng-deep svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+@keyframes pos-code-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 480px) {
+  .pos-code-panel {
+    padding: 1.5rem 1.1rem 1.25rem;
+  }
+}

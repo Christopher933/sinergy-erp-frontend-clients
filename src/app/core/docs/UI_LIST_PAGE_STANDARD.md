@@ -1,5 +1,13 @@
 # Estructura base de vistas (Pólux)
 
+## 2026-12-02 — Botón compartido de limpiar filtros igualado
+
+`app-filter-clear-button` (usado en 10 vistas) tiene el mismo aspecto que `.list-filters__clear`: 28/34px, embudo con ×, rojo suave al pasar el mouse. Actividades del cliente usa ese botón en lugar del texto "Limpiar".
+
+## 2026-12-02 — "Limpiar filtros" como ícono con tooltip
+
+`.list-filters__clear` es un botón de ícono (embudo con ×) de 28px (34px táctil), con `aria-label` y `data-tip="Limpiar filtros"`. Tooltip global con `[data-tip]` dentro de `.list-page` (oculto en táctil). Aplicado en las 11 vistas que lo usan.
+
 ## 2026-12-02 — Tabla vs. tarjetas y táctil
 
 - Tabla desde 1280px, tarjetas abajo, con `lp-desktop-only` / `lp-mobile-only` (antes `hidden xl:block` dejaba ver las dos).

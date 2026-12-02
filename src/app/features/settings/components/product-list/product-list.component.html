@@ -1,134 +1,250 @@
-<div class="settings-list-page px-4 pb-6">
-  <div class="product-list-header">
-    <div class="product-list-header__top">
-    <h2 class="product-list-header__title">Productos</h2>
-    <div class="product-list-header__actions">
-      <div class="product-list-btn-group" role="group" aria-label="Administrar catálogo">
-        <button
-          type="button"
-          class="product-list-btn-group__btn"
-          (click)="openCategoriesDialog()">
-          Categorías
-        </button>
-        <button
-          type="button"
-          class="product-list-btn-group__btn"
-          (click)="openUOMsDialog()">
-          Unidades
-        </button>
-        <button
-          type="button"
-          class="product-list-btn-group__btn"
-          (click)="openPriceListsDialog()">
-          Listas de precios
-        </button>
-      </div>
-
-      @if (canExportCatalog) {
-        <button
-          type="button"
-          class="product-list-header__export"
-          (click)="openCatalogExportDialog()">
-          <i class="fi fi-rr-download" aria-hidden="true"></i>
-          Descargar catálogo
-        </button>
-      }
-
-      @if (canUpdateCatalog) {
-        <button
-          type="button"
-          class="product-list-header__import"
-          (click)="openVendorImportDialog()">
-          <i class="fi fi-rr-upload" aria-hidden="true"></i>
-          Importar
-        </button>
-      }
-
-      <button
-        type="button"
-        class="product-list-header__create"
-        (click)="openCreateProductModal()">
-        <i class="fi fi-rr-plus" aria-hidden="true"></i>
-        Nuevo producto o servicio
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page">
+  <app-page-header title="Productos" subtitle="Catálogo de productos y servicios">
+    <div pageActions class="product-tools" role="group" aria-label="Catálogos del producto">
+      <button type="button" class="product-tools__btn" aria-label="Unidades" data-tip="Unidades" (click)="openUOMsDialog()">
+        <lucide-icon [img]="Ruler" [size]="14"></lucide-icon>
+      </button>
+      <button type="button" class="product-tools__btn" aria-label="Listas de precio" data-tip="Listas de precio" (click)="openPriceListsDialog()">
+        <lucide-icon [img]="BadgeDollarSign" [size]="14"></lucide-icon>
+      </button>
+      <button type="button" class="product-tools__btn" aria-label="Categorías" data-tip="Categorías" (click)="openCategoriesDialog()">
+        <lucide-icon [img]="Tags" [size]="14"></lucide-icon>
       </button>
     </div>
+
+    @if (canExportCatalog || canUpdateCatalog) {
+      <div pageActions class="product-tools" role="group" aria-label="Exportar e importar">
+        @if (canExportCatalog) {
+          <button type="button" class="product-tools__btn" aria-label="Descargar catálogo" data-tip="Descargar catálogo" (click)="openCatalogExportDialog()">
+            <lucide-icon [img]="Download" [size]="14"></lucide-icon>
+          </button>
+        }
+        @if (canUpdateCatalog) {
+          <button type="button" class="product-tools__btn" aria-label="Importar costos de proveedor" data-tip="Importar" (click)="openVendorImportDialog()">
+            <lucide-icon [img]="Upload" [size]="14"></lucide-icon>
+          </button>
+        }
+      </div>
+    }
+
+    <button pageActions type="button" class="lp-btn lp-btn--primary" (click)="openCreateProductModal()">
+      <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+      <span class="product-create__label">Nuevo producto o servicio</span>
+      <span class="product-create__short">Nuevo</span>
+    </button>
+  </app-page-header>
+
+  <app-stat-strip
+    [items]="stats()"
+    [activeKey]="activeStatKey()"
+    [loading]="!!table_config().loading"
+    (select)="onStatSelect($event)">
+  </app-stat-strip>
+
+  <div class="list-body">
+    <div class="list-filters" role="search" aria-label="Filtros del catálogo">
+      <div class="list-filters__fields">
+        <app-search
+          class="lp-search"
+          [showSearchIcon]="true"
+          placeholder="Buscar nombre o SKU (ext: SKU externo)"
+          [param_activate]="false"
+          [default_value]="search()"
+          (searchChange)="onSearchChange($event)">
+        </app-search>
+
+        <div class="lp-field product-field">
+          <select aria-label="Tipo" (change)="onItemKindChange($any($event.target).value)">
+            @for (opt of itemKindOptions; track opt.value) {
+              <option [value]="opt.value" [selected]="opt.value === itemKindFilter()">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="lp-field product-field">
+          <select aria-label="Estado" (change)="onStatusChange($any($event.target).value)">
+            @for (opt of statusOptions; track opt.value) {
+              <option [value]="opt.value" [selected]="opt.value === statusFilter()">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      @if (activeChips().length) {
+        <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearFilters()">Limpiar todos</button>
+      }
+    </div>
+
+    <app-filter-chips [chips]="activeChips()" (remove)="removeChip($event)"></app-filter-chips>
+
+    <app-datatable-wrapper
+      class="lp-desktop-only"
+      [autoFitRows]="true"
+      [config]="table_config()"
+      [rowTemplate]="tableTemplate"
+      (pageChange)="onPageChange($event)"
+      (sortChange)="onSortChange($event)"
+      (rowClick)="viewDetail($event)">
+    </app-datatable-wrapper>
+
+    <!-- Tarjetas (< 1280px) -->
+    <div class="product-feed lp-mobile-only">
+      @if (table_config().loading && !table_config().rows.length) {
+        <p class="product-feed__state">Cargando productos…</p>
+      } @else if (!table_config().rows.length) {
+        <app-empty-stage message="Sin resultados" sub_message="No se encontraron productos"></app-empty-stage>
+      } @else {
+        @for (item of table_config().rows; track item.id) {
+          <div
+            class="product-card"
+            role="button"
+            tabindex="0"
+            (click)="viewDetail({ data: item })"
+            (keydown.enter)="viewDetail({ data: item })">
+            <span class="product-thumb product-thumb--card" aria-hidden="true">
+              <lucide-icon class="product-thumb__ph" [img]="Package" [size]="18"></lucide-icon>
+              @if (item.photo) {
+                <img
+                  [src]="item.photo"
+                  alt=""
+                  width="48"
+                  height="48"
+                  loading="lazy"
+                  decoding="async"
+                  (load)="$any($event.target).classList.add('is-loaded')" />
+              }
+            </span>
+            <div class="product-card__body">
+              <div class="product-card__top">
+                <span class="lp-cell__main" [title]="item.name">{{ item.name }}</span>
+                <span class="lp-status" [attr.data-tone]="item.is_active === false ? 'neutral' : 'good'">
+                  {{ item.is_active === false ? 'Deshabilitado' : 'Activo' }}
+                </span>
+              </div>
+              <span class="lp-cell__sub product-mono">{{ cardSubline(item) }}</span>
+              <div class="product-card__tags">
+                @if (item.category?.name) {
+                  <span class="lp-tag">{{ item.category.name }}</span>
+                } @else {
+                  <span class="lp-tag product-tag--empty">Sin categoría</span>
+                }
+                @if (item.subcategory?.name) {
+                  <span class="lp-cell__sub">{{ item.subcategory.name }}</span>
+                }
+              </div>
+            </div>
+          </div>
+        }
+
+        @if ((table_config().totalResults ?? 0) > (table_config().limit ?? 20)) {
+          <div class="product-feed__pager">
+            <button
+              type="button"
+              class="lp-btn"
+              [disabled]="table_config().page <= 1"
+              (click)="goToPage(table_config().page - 1)">
+              Anterior
+            </button>
+            <span>{{ table_config().page }} / {{ totalPages() }}</span>
+            <button
+              type="button"
+              class="lp-btn"
+              [disabled]="!table_config().hasNext"
+              (click)="goToPage(table_config().page + 1)">
+              Siguiente
+            </button>
+          </div>
+        }
+      }
     </div>
   </div>
-
-  <div class="product-list-filters" role="search" aria-label="Filtros del catálogo">
-    <app-search
-      class="product-list-filters__search"
-      [showSearchIcon]="true"
-      placeholder="Buscar nombre o SKU"
-      [param_activate]="false"
-      [default_value]="search"
-      (searchChange)="onSearchChange($event)">
-    </app-search>
-
-    <app-mobile-filter-sheet
-      [activeCount]="sheetFilterCount"
-      (cleared)="clearSheetFilters()">
-      <select
-        class="product-list-filters__kind form-select"
-        aria-label="Tipo"
-        [value]="itemKindFilter"
-        (change)="onItemKindChange($any($event.target).value)">
-        <option value="">Todos los tipos</option>
-        <option value="goods">Productos</option>
-        <option value="service">Servicios</option>
-      </select>
-
-      <select
-        class="product-list-filters__kind form-select"
-        aria-label="Estado"
-        [value]="statusFilter"
-        (change)="onStatusChange($any($event.target).value)">
-        <option value="">Todos los estados</option>
-        <option value="active">Activos</option>
-        <option value="inactive">Deshabilitados</option>
-      </select>
-
-      <app-filter-clear-button
-        class="product-list-filters__clear"
-        [active]="hasActiveFilters"
-        (clear)="clearFilters()">
-      </app-filter-clear-button>
-    </app-mobile-filter-sheet>
-  </div>
-
-  <app-datatable-wrapper
-    variant="settings"
-    [config]="table_config()"
-    [rowTemplate]="tableTemplate"
-    (pageChange)="onPageChange($event)"
-    (sortChange)="onSortChange($event)"
-    (rowClick)="viewDetail($event)">
-  </app-datatable-wrapper>
 </div>
 
 <ng-template #tableTemplate let-item="$implicit">
   <td>
-    <div class="product-list-name">
-      <p class="settings-cell-primary truncate">{{ item.name }}</p>
-      @if (item.is_active === false) {
-        <span class="settings-badge settings-badge--status-inactive">Deshabilitado</span>
+    <div class="product-name">
+      <span class="product-thumb" aria-hidden="true">
+        <lucide-icon class="product-thumb__ph" [img]="Package" [size]="14"></lucide-icon>
+        @if (item.photo) {
+          <img
+            [src]="item.photo"
+            alt=""
+            width="32"
+            height="32"
+            loading="lazy"
+            decoding="async"
+            (load)="$any($event.target).classList.add('is-loaded')" />
+        }
+      </span>
+      <div class="lp-cell">
+        <span class="lp-cell__main" [title]="item.name">{{ item.name }}</span>
+        <span class="lp-cell__sub product-mono" [title]="productSubline(item)">{{ productSubline(item) }}</span>
+      </div>
+    </div>
+  </td>
+  @if (showColumn('item_kind')) {
+    <td>
+      <span class="lp-tag" [attr.data-kind]="item.item_kind || 'goods'">{{ itemKindLabel(item.item_kind) }}</span>
+    </td>
+  }
+  @if (showColumn('category')) {
+    <td>
+      <div class="lp-cell">
+        @if (item.category?.name) {
+          <span class="lp-tag" [title]="item.category.name">{{ item.category.name }}</span>
+        } @else {
+          <span class="lp-cell__sub lp-muted">Sin categoría</span>
+        }
+        @if (item.subcategory?.name) {
+          <span class="lp-cell__sub" [title]="item.subcategory.name">{{ item.subcategory.name }}</span>
+        }
+        @if (!showColumn('sat_clave') && satCode(item)) {
+          <span class="lp-cell__sub product-mono">SAT {{ satCode(item) }}</span>
+        }
+      </div>
+    </td>
+  }
+  @if (showColumn('sat_clave')) {
+    <td>
+      @if (satCode(item)) {
+        <span class="lp-cell__sub product-mono">{{ satCode(item) }}</span>
+      } @else {
+        <span class="lp-cell__sub lp-muted">—</span>
+      }
+    </td>
+  }
+  @if (showColumn('external_sku')) {
+    <td>
+      @if (item.external_sku) {
+        <span class="lp-cell__sub product-mono" [title]="item.external_sku">{{ item.external_sku }}</span>
+      } @else {
+        <span class="lp-cell__sub lp-muted">—</span>
+      }
+    </td>
+  }
+  @if (showColumn('updated_at')) {
+    <td>
+      <span class="lp-cell__sub lp-num">{{ item.updated_at ? (item.updated_at | date: 'MMM d yy') : '—' }}</span>
+    </td>
+  }
+  <td>
+    <div class="lp-cell">
+      <span class="lp-status" [attr.data-tone]="item.is_active === false ? 'neutral' : 'good'">
+        {{ item.is_active === false ? 'Deshabilitado' : 'Activo' }}
+      </span>
+      @if (!showColumn('category')) {
+        <span class="lp-cell__sub" [title]="item.category?.name || ''">{{ item.category?.name || 'Sin categoría' }}</span>
+        @if (!showColumn('sat_clave') && satCode(item)) {
+          <span class="lp-cell__sub product-mono">SAT {{ satCode(item) }}</span>
+        }
+      }
+      @if (!showColumn('updated_at') && item.updated_at) {
+        <span class="lp-cell__sub lp-num">Act. {{ item.updated_at | date: 'MMM d yy' }}</span>
       }
     </div>
   </td>
   <td>
-    <span class="settings-badge">{{ itemKindLabel(item.item_kind) }}</span>
-  </td>
-  <td>
-    <span class="settings-badge settings-badge--code">{{ item.sku }}</span>
-  </td>
-  <td>
-    <span [class]="item.category?.name ? 'settings-cell-text' : 'settings-cell-empty'">
-      {{ item.category?.name || '—' }}
-    </span>
-  </td>
-  <td>
-    <span [class]="item.subcategory?.name ? 'settings-cell-text' : 'settings-cell-empty'">
-      {{ item.subcategory?.name || '—' }}
-    </span>
+    <span class="lp-row-go" aria-hidden="true">›</span>
   </td>
 </ng-template>
