@@ -1270,3 +1270,11 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* Contenedor de modales: alto de pantalla real. Con `height: 100%` (CDK) es un
+   `position: fixed` que en la app instalada de iOS mide menos que la pantalla y los
+   modales a pantalla completa dejaban una franja abajo. 100dvh sí llega al borde. */
+.cdk-overlay-container,
+.cdk-global-overlay-wrapper {
+  height: 100dvh !important;
+}

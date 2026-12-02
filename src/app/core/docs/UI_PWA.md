@@ -1,5 +1,12 @@
 # UI — App instalable (PWA)
 
+## 2026-12-02 — Corrección: franja verde abajo (se revierte innerHeight)
+
+- El cálculo con `innerHeight` (`--app-h`) y el marco `position: fixed; inset: 0` empeoraron la app instalada en iPhone: ambos miden menos que la pantalla (no cuentan la barra de estado) y aparecía la franja verde abajo en todas las vistas. Antes, con `100dvh`, el layout sí llenaba la pantalla (Clientes se veía completo).
+- Se quitó el cálculo de `main.ts` y el marco fijo: `--app-h` ya no se define, así que todos los `var(--app-h, 100dvh)` vuelven a ser `100dvh` (y los `100vh`, `100vh`), igual que antes.
+- Lo que sí fallaba eran los modales: el contenedor de la CDK (`.cdk-overlay-container`, `position: fixed; height: 100%`) medía menos que la pantalla. Ahora mide `100dvh`.
+- Se mantiene el espacio para la barra de estado en modales a pantalla completa.
+
 ## 2026-12-02 — Instalar en Android sin perder el aviso
 
 - `beforeinstallprompt` (Android / Chrome / Edge) llega una sola vez y muchas veces antes de entrar (en el login), cuando el aviso todavía no existía: se perdía y nunca salía "Instalar". Ahora `main.ts` lo guarda desde el arranque y `PwaInstallService` (`core/services/pwa-install.service.ts`) lo usa: `platform()` = `native` (diálogo nativo) / `ios` (instrucciones) / `null`.
