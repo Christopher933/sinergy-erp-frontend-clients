@@ -1,64 +1,12 @@
 {
-  "version": "0.0.247",
-  "buildId": "0.0.247-1796240229524",
-  "builtAt": "2026-12-02T19:37:09.524Z",
+  "version": "0.0.248",
+  "buildId": "0.0.248-1796240348144",
+  "builtAt": "2026-12-02T19:39:08.144Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Cambios en contratos"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en clientes"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en Divino"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en inventario"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en ventas"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en inmuebles"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en compras"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en cotizaciones"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en accesos y permisos"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en reports"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en productos"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en versiones"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en configuración"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en zona norte reports"
+      "message": "Actualización de la plataforma."
     }
   ]
 }
