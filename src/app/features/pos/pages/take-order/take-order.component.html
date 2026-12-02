@@ -534,7 +534,7 @@
         }
         @for (product of filteredProducts(); track catalogCardTrack(product); let i = $index) {
           @if (catalogView() === 'list' && catalogCompact()) {
-            <!-- Móvil / iPad: tarjeta única. Fila 1 Nº pieza + nombre + stock; fila 2 precio + Agregar; fila 3 unidad · almacén · medidas. -->
+            <!-- Móvil / iPad: tarjeta única. Fila 1 Nº pieza + nombre + stock; fila 2 precio; fila 3 unidad · almacén · medidas. Tocar la tarjeta agrega al carrito (sin botón). -->
             <article
               class="lp-card pos-list-card"
               [class.lp-card--active]="markedCatalogIndex() === i"
@@ -561,19 +561,6 @@
                   </span>
                 } @else {
                   <span class="lp-card__side lp-card__side--bad">Sin precio</span>
-                }
-                @if (!catalogIsReadOnly()) {
-                  <span class="lp-card__actions">
-                    <button
-                      type="button"
-                      class="pos-list-card__add"
-                      [attr.aria-label]="'Agregar ' + product.name"
-                      title="Agregar al carrito"
-                      [disabled]="!canAddToCart(product)"
-                      (click)="onCatalogRow(i, product); $event.stopPropagation()">
-                      <lucide-icon [img]="Plus" [size]="16" />
-                    </button>
-                  </span>
                 }
               </span>
               @if (catalogCardMeta(product); as meta) {

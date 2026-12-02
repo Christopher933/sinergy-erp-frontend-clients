@@ -1,13 +1,9 @@
 {
-  "version": "0.0.258",
-  "buildId": "0.0.258-1796254406845",
-  "builtAt": "2026-12-02T23:33:26.845Z",
+  "version": "0.0.259",
+  "buildId": "0.0.259-1796254881747",
+  "builtAt": "2026-12-02T23:41:21.747Z",
   "channel": "frontend",
   "changes": [
-    {
-      "scope": "frontend",
-      "message": "Cambios en accesos y permisos"
-    },
     {
       "scope": "frontend",
       "message": "Cambios en ventas"

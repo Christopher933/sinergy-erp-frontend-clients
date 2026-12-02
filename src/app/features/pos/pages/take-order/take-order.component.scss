@@ -3433,48 +3433,6 @@
   font-weight: 600;
 }
 
-// Agregar: botón cuadrado de ícono (32px; el área táctil crece con el padding de la fila).
-.pos-list-card__add {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid #c7d2fe;
-  border-radius: 8px;
-  background: #eef2ff;
-  color: #4338ca;
-  cursor: pointer;
-
-  lucide-icon {
-    display: flex;
-    width: 16px;
-    height: 16px;
-  }
-
-  lucide-icon ::ng-deep svg {
-    width: 16px;
-    height: 16px;
-  }
-
-  &:hover:not(:disabled) {
-    background: #e0e7ff;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #a5b4fc;
-    outline-offset: 1px;
-  }
-
-  &:disabled {
-    border-color: #e2e8f0;
-    background: #f8fafc;
-    color: #94a3b8;
-    cursor: not-allowed;
-  }
-}
 
 // Columnas según el ancho del catálogo (no de la ventana): junto al carrito en iPad cabe una sola.
 .pos-product-cards,

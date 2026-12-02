@@ -1,5 +1,9 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-02 — Lista sin botón Agregar
+
+En la vista de lista (tarjetas en celular/iPad) se quitó el botón "+" de cada tarjeta: tocar la tarjeta agrega el producto, con las mismas reglas (sin stock, sin precio, solo cotizar). La tarjeta bloqueada se sigue viendo en gris.
+
 ## 2026-12-02 — Móvil: botón Agregar y acciones del carrito
 
 - Tarjeta de la lista: "Agregar" ahora es un botón cuadrado de ícono de 32px (antes botón con texto que quedaba grande); el ícono tiene tamaño fijo de 16px.
