@@ -3,16 +3,21 @@
     <p class="lot-strip__loading">Cargando lote...</p>
   } @else if (lot(); as property) {
     <div class="lot-strip__top">
-      <div class="lot-strip__id">
-        <button type="button" class="lot-code" (click)="openEditor()">{{ property.code }}</button>
-        @if (property.group?.name) {
-          <span class="lot-strip__project">{{ property.group?.name }}</span>
-        }
-      </div>
+      <h3>Lote asignado</h3>
       <button type="button" class="lot-strip__edit" (click)="openEditor()">Editar lote</button>
     </div>
 
     <dl class="lot-strip__facts">
+      <div class="lot-strip__fact">
+        <dt>Código</dt>
+        <dd><button type="button" class="lot-code" (click)="openEditor()">{{ property.code }}</button></dd>
+      </div>
+      @if (property.group?.name) {
+        <div class="lot-strip__fact">
+          <dt>Desarrollo</dt>
+          <dd>{{ property.group?.name }}</dd>
+        </div>
+      }
       <div class="lot-strip__fact">
         <dt>Manzana</dt>
         <dd>{{ property.block?.trim() || '—' }}</dd>

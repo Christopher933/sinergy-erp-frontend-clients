@@ -1,33 +1,37 @@
-<div class="px-0 sm:px-4 metrics">
-  <div class="metrics__head">
-    <div>
-      <h2>Métricas de contratos</h2>
-      <p>Lo que el mes debería dejar por mensualidad, y lo que sigue debiendo de antes.</p>
-    </div>
-  </div>
+<div class="metrics">
+  <header class="metrics-head">
+    <h2>Contratos</h2>
+    <nav class="metrics-tabs" aria-label="Secciones de contratos">
+      <a routerLink="/contracts">Lista</a>
+      <span class="is-on">Métricas</span>
+    </nav>
+  </header>
 
   <div class="metrics__tools">
-    <div class="metrics__month">
-      <button type="button" (click)="shiftMonth(-1)" aria-label="Mes anterior">
-        <lucide-icon [img]="ChevronLeft" [size]="16"></lucide-icon>
-      </button>
-      <span>{{ analysis()?.month_label || 'Mes' }}</span>
-      <button type="button" (click)="shiftMonth(1)" aria-label="Mes siguiente">
-        <lucide-icon [img]="ChevronRight" [size]="16"></lucide-icon>
-      </button>
+    <div class="metrics__tools-main">
+      <div class="metrics__month">
+        <button type="button" (click)="shiftMonth(-1)" aria-label="Mes anterior">
+          <lucide-icon [img]="ChevronLeft" [size]="16"></lucide-icon>
+        </button>
+        <span>{{ analysis()?.month_label || 'Mes' }}</span>
+        <button type="button" (click)="shiftMonth(1)" aria-label="Mes siguiente">
+          <lucide-icon [img]="ChevronRight" [size]="16"></lucide-icon>
+        </button>
+      </div>
+
+      @if (monthRelation() !== 'current') {
+        <button type="button" class="metrics__today" (click)="goToCurrentMonth()">Este mes</button>
+      }
+
+      <app-customer-group-dropdown
+        class="metrics__group"
+        [selectedGroupId]="groupId()"
+        placeholder="Grupo de cliente"
+        allMessage="Todos los grupos"
+        (groupSelect)="onGroupSelect($event)">
+      </app-customer-group-dropdown>
     </div>
-
-    @if (monthRelation() !== 'current') {
-      <button type="button" class="metrics__today" (click)="goToCurrentMonth()">Este mes</button>
-    }
-
-    <app-customer-group-dropdown
-      class="metrics__group"
-      [selectedGroupId]="groupId()"
-      placeholder="Grupo de cliente"
-      allMessage="Todos los grupos"
-      (groupSelect)="onGroupSelect($event)">
-    </app-customer-group-dropdown>
+    <p>Lo que el mes debería dejar por mensualidad, y lo que sigue debiendo de antes.</p>
   </div>
 
   @if (error(); as message) {
@@ -45,24 +49,27 @@
       <section class="hero">
         <div class="hero__main">
           <p class="hero__eyebrow">Deberías recibir en {{ analysis()?.month_label }}</p>
-          <p class="hero__amount">{{ money(summary().expected) }}</p>
-          <p class="hero__meta">
-            <button type="button" class="metrics-link" [class.is-on]="listFilter() === 'all'" (click)="focusList('all')">
-              {{ summary().contracts }} contratos con mensualidad
-            </button>
-            @if (summary().contracts > 0) {
-              <span>· promedio {{ money(summary().average_installment) }}</span>
-            }
-          </p>
+          <div class="hero__lead">
+            <p class="hero__amount">{{ money(summary().expected) }}</p>
+            <p class="hero__meta">
+              <button type="button" class="metrics-link" [class.is-on]="listFilter() === 'all'" (click)="focusList('all')">
+                {{ summary().contracts }} contratos con mensualidad
+              </button>
+              @if (summary().contracts > 0) {
+                <span>· promedio {{ money(summary().average_installment) }}</span>
+              }
+            </p>
+          </div>
           <div class="hero__bar" aria-hidden="true">
             <span [style.width.%]="summary().collection_pct"></span>
           </div>
+          <p class="hero__pace">{{ paceLine() }}</p>
           <div class="hero__split">
             <div>
-              <button type="button" class="metrics-link" [class.is-on]="listFilter() === 'paid'" (click)="focusList('paid')">Ya entró</button>
+              <button type="button" class="metrics-link metrics-link--dot" [class.is-on]="listFilter() === 'paid'" (click)="focusList('paid')">Ya entró</button>
               <strong>{{ money(summary().collected) }}</strong>
               <button type="button" class="metrics-link" [class.is-on]="listFilter() === 'paid'" (click)="focusList('paid')">
-                {{ summary().paid_contracts }} al corriente
+                {{ summary().paid_contracts }} contratos al corriente
               </button>
             </div>
             <div>
@@ -79,7 +86,6 @@
               </span>
             </div>
           </div>
-          <p class="hero__pace">{{ paceLine() }}</p>
         </div>
 
         <aside class="hero__prior">
@@ -98,6 +104,10 @@
             </button>
           </p>
           <p class="hero__prior-note">Siguen abiertas. No se suman a lo de este mes.</p>
+          <button type="button" class="hero__prior-go" (click)="focusList('prior')">
+            Ver los {{ summary().prior_contracts }} con atraso
+            <lucide-icon [img]="ChevronRight" [size]="14"></lucide-icon>
+          </button>
         </aside>
       </section>
 
@@ -119,16 +129,22 @@
       <section class="list" id="metrics-list">
         <div class="list__tools">
           <div class="list__filters">
-            <button type="button" [class.is-on]="listFilter() === 'all'" [matTooltip]="filterHints.all" matTooltipClass="metrics-hint-tooltip" matTooltipPosition="above" (click)="setListFilter('all')">Todos · {{ summary().contracts }}</button>
-            <button type="button" [class.is-on]="listFilter() === 'paid'" [matTooltip]="filterHints.paid" matTooltipClass="metrics-hint-tooltip" matTooltipPosition="above" (click)="setListFilter('paid')">Ya pagaron · {{ summary().paid_contracts }}</button>
-            <button type="button" [class.is-on]="listFilter() === 'open'" [matTooltip]="filterHints.open" matTooltipClass="metrics-hint-tooltip" matTooltipPosition="above" (click)="setListFilter('open')">Falta este mes · {{ summary().unpaid_contracts + summary().partial_contracts }}</button>
-            <button type="button" [class.is-on]="listFilter() === 'prior'" [matTooltip]="filterHints.prior" matTooltipClass="metrics-hint-tooltip" matTooltipPosition="above" (click)="setListFilter('prior')">Con atraso · {{ summary().prior_contracts }}</button>
+            <button type="button" [class.is-on]="listFilter() === 'all'" [matTooltip]="filterHints.all" matTooltipClass="metrics-hint-tooltip" matTooltipPosition="above" (click)="setListFilter('all')">Todos <b>{{ summary().contracts }}</b></button>
+            <button type="button" [class.is-on]="listFilter() === 'paid'" [matTooltip]="filterHints.paid" matTooltipClass="metrics-hint-tooltip" matTooltipPosition="above" (click)="setListFilter('paid')">Ya pagaron <b>{{ summary().paid_contracts }}</b></button>
+            <button type="button" [class.is-on]="listFilter() === 'open'" [matTooltip]="filterHints.open" matTooltipClass="metrics-hint-tooltip" matTooltipPosition="above" (click)="setListFilter('open')">Falta este mes <b>{{ summary().unpaid_contracts + summary().partial_contracts }}</b></button>
+            <button type="button" class="is-late" [class.is-on]="listFilter() === 'prior'" [matTooltip]="filterHints.prior" matTooltipClass="metrics-hint-tooltip" matTooltipPosition="above" (click)="setListFilter('prior')">Con atraso <b>{{ summary().prior_contracts }}</b></button>
+            @if (listFilter() === 'unpaid') {
+              <button type="button" class="is-on" (click)="setListFilter('unpaid')">Sin pago <b>{{ summary().unpaid_contracts }}</b></button>
+            }
+            @if (listFilter() === 'partial') {
+              <button type="button" class="is-on" (click)="setListFilter('partial')">Parciales <b>{{ summary().partial_contracts }}</b></button>
+            }
           </div>
           <input
             type="search"
             placeholder="Contrato o cliente"
             [ngModel]="search()"
-            (ngModelChange)="search.set($event)" />
+            (ngModelChange)="onSearch($event)" />
         </div>
 
         @if (rows().length === 0) {
@@ -141,34 +157,36 @@
                   <th class="list__index">#</th>
                   <th>Contrato</th>
                   <th>Cliente</th>
+                  <th>Estado</th>
                   <th>Del mes</th>
                   <th>Pagado</th>
                   <th>Falta</th>
-                  <th>Atrasos</th>
+                  <th>Atrasos ({{ currency() }})</th>
                 </tr>
               </thead>
               <tbody>
-                @for (row of rows(); track row.contract_id; let index = $index) {
+                @for (row of visibleRows(); track row.contract_id; let index = $index) {
                   <tr (click)="openContract(row)">
                     <td class="list__index">{{ index + 1 }}</td>
+                    <td><strong>{{ row.contract_number }}</strong></td>
+                    <td>{{ row.customer_name }}</td>
                     <td>
-                      <strong>{{ row.contract_number }}</strong>
                       <span [class]="'status status--' + row.month_status">{{ statusLabel(row.month_status) }}</span>
                     </td>
-                    <td>{{ row.customer_name }}</td>
-                    <td>{{ row.month_expected > 0 ? money(row.month_expected, row.currency) : '—' }}</td>
-                    <td>{{ row.month_expected > 0 ? money(row.month_paid, row.currency) : '—' }}</td>
+                    <td>{{ row.month_expected > 0 ? amount(row.month_expected) : '—' }}</td>
+                    <td>{{ row.month_expected > 0 ? amount(row.month_paid) : '—' }}</td>
                     <td [class.is-due]="row.month_pending > 0">
-                      {{ row.month_expected > 0 ? money(row.month_pending, row.currency) : '—' }}
+                      {{ row.month_expected > 0 ? amount(row.month_pending) : '—' }}
                     </td>
                     <td>
                       @if (row.prior_installments > 0) {
                         <span
+                          class="late"
                           matTooltip="Mensualidades de meses anteriores que este contrato aún no cubre."
                           matTooltipClass="metrics-hint-tooltip"
                           matTooltipPosition="above">
                           {{ row.prior_installments }} {{ row.prior_installments === 1 ? 'cuota' : 'cuotas' }}
-                          · {{ money(row.prior_amount, row.currency) }}
+                          · {{ amount(row.prior_amount) }}
                         </span>
                         <span class="since">desde {{ formatDay(row.prior_oldest) }}</span>
                       } @else {
@@ -178,7 +196,28 @@
                   </tr>
                 }
               </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="4">Totales · {{ rows().length }} contratos</td>
+                  <td>{{ amount(tableTotals().expected) }}</td>
+                  <td class="is-paid">{{ amount(tableTotals().paid) }}</td>
+                  <td class="is-due">{{ amount(tableTotals().pending) }}</td>
+                  <td>
+                    @if (tableTotals().priorInstallments > 0) {
+                      {{ tableTotals().priorInstallments }} cuotas · {{ amount(tableTotals().priorAmount) }}
+                    } @else {
+                      —
+                    }
+                  </td>
+                </tr>
+              </tfoot>
             </table>
+          </div>
+          <div class="list__more">
+            <span>Mostrando {{ visibleRows().length }} de {{ rows().length }}</span>
+            @if (!showAll() && rows().length > previewSize) {
+              <button type="button" (click)="revealAll()">Ver todos</button>
+            }
           </div>
         }
       </section>

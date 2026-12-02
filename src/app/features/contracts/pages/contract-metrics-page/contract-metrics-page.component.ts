@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { LucideAngularModule, ChevronLeft, ChevronRight } from 'lucide-angular';
@@ -15,7 +15,7 @@ import {
   emptyCurrencySummary,
 } from '../../models/monthly-income.model';
 import { BUSINESS_TIME_ZONE } from '../../../../core/utils/api-datetime.util';
-import { formatPolluxMoney } from '../../../../core/utils/pollux-money.util';
+import { formatPolluxAmount, formatPolluxMoney } from '../../../../core/utils/pollux-money.util';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 
 type ListFilter = 'all' | 'paid' | 'open' | 'unpaid' | 'partial' | 'prior';
@@ -32,6 +32,7 @@ const FILTER_HINTS: Record<'all' | 'paid' | 'open' | 'prior', string> = {
   standalone: true,
   imports: [
     CommonModule,
+    RouterLink,
     FormsModule,
     LucideAngularModule,
     MatTooltipModule,
@@ -52,6 +53,8 @@ export class ContractMetricsPageComponent implements OnInit, OnDestroy {
   readonly currency = signal('USD');
   readonly listFilter = signal<ListFilter>('all');
   readonly search = signal('');
+  readonly showAll = signal(false);
+  readonly previewSize = 7;
   readonly showUnscheduled = signal(false);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -81,6 +84,25 @@ export class ContractMetricsPageComponent implements OnInit, OnDestroy {
       if (!query) return true;
       return `${row.contract_number} ${row.customer_name}`.toLowerCase().includes(query);
     });
+  });
+
+  readonly visibleRows = computed(() => {
+    const rows = this.rows();
+    return this.showAll() ? rows : rows.slice(0, this.previewSize);
+  });
+
+  readonly tableTotals = computed(() => {
+    return this.rows().reduce(
+      (totals, row) => {
+        totals.expected += Number(row.month_expected) || 0;
+        totals.paid += Number(row.month_paid) || 0;
+        totals.pending += Number(row.month_pending) || 0;
+        totals.priorInstallments += Number(row.prior_installments) || 0;
+        totals.priorAmount += Number(row.prior_amount) || 0;
+        return totals;
+      },
+      { expected: 0, paid: 0, pending: 0, priorInstallments: 0, priorAmount: 0 },
+    );
   });
 
   readonly unscheduled = computed(() =>
@@ -175,10 +197,21 @@ export class ContractMetricsPageComponent implements OnInit, OnDestroy {
 
   setListFilter(filter: ListFilter): void {
     this.listFilter.set(filter);
+    this.showAll.set(false);
+  }
+
+  onSearch(value: string): void {
+    this.search.set(value);
+    this.showAll.set(false);
+  }
+
+  revealAll(): void {
+    this.showAll.set(true);
   }
 
   focusList(filter: ListFilter): void {
     this.listFilter.set(filter);
+    this.showAll.set(false);
     this.search.set('');
     queueMicrotask(() => {
       document.getElementById('metrics-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -193,6 +226,10 @@ export class ContractMetricsPageComponent implements OnInit, OnDestroy {
     return formatPolluxMoney(amount, currency);
   }
 
+  amount(value: number): string {
+    return formatPolluxAmount(value);
+  }
+
   statusLabel(status: MonthlyIncomeContractRow['month_status']): string {
     if (status === 'paid') return 'Al corriente';
     if (status === 'partial') return 'Parcial';
@@ -202,9 +239,10 @@ export class ContractMetricsPageComponent implements OnInit, OnDestroy {
 
   formatDay(value: string | null): string {
     if (!value) return '';
-    const [year, month, day] = value.slice(0, 10).split('-');
+    const [year, month, day] = value.slice(0, 10).split('-').map(Number);
     if (!year || !month || !day) return value;
-    return `${day}/${month}/${year}`;
+    const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${names[month - 1]} ${day} ${String(year).slice(2)}`;
   }
 
   reload(): void {

@@ -1,24 +1,24 @@
 {
-  "version": "0.0.237",
-  "buildId": "0.0.237-1796180758921",
-  "builtAt": "2026-12-02T03:05:58.921Z",
+  "version": "0.0.239",
+  "buildId": "0.0.239-1796181385891",
+  "builtAt": "2026-12-02T03:16:25.891Z",
   "channel": "full",
   "changes": [
     {
       "scope": "frontend",
-      "message": "En Estado de cuenta la descarga del PDF y eliminar el contrato quedan en dos paneles.",
+      "message": "Métricas de contratos muestra el mes, lo cobrado, el atraso y la tabla con estado y totales.",
       "module": "contracts",
       "moduleLabel": "Contratos"
     },
     {
       "scope": "frontend",
-      "message": "La lista principal muestra avance de pago, siguiente pago y estado en una sola tabla. El detalle no cambia.",
+      "message": "La cabecera de contratos es una barra blanca. Crear contrato queda a la misma altura que Exportar.",
       "module": "contracts",
       "moduleLabel": "Contratos"
     },
     {
       "scope": "frontend",
-      "message": "El detalle del contrato muestra la ruta, Imprimir, Exportar y el resumen plano de las fotos. Pagos, enganche y HOA dejan conteo y monto.",
+      "message": "En el detalle la ruta queda fuera y la tarjeta blanca es solo el encabezado. El formulario y el lote van abajo.",
       "module": "contracts",
       "moduleLabel": "Contratos"
     }

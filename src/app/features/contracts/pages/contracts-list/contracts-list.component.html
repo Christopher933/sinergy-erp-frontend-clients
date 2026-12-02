@@ -13,8 +13,10 @@
         Exportar
       </button>
       <app-button
+        class="list-create"
         text="Crear contrato"
-        custom_class="btn_primary"
+        [fullWidth]="false"
+        size="sm"
         (clicked)="openCreateContractModal()">
       </app-button>
     </div>

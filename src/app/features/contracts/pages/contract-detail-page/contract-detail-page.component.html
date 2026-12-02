@@ -118,8 +118,9 @@
       <button class="tab" [class.active]="activeTab() === 'documents'" (click)="setActiveTab('documents')">Documentos</button>
       <button class="tab" [class.active]="activeTab() === 'statement'" (click)="setActiveTab('statement')">Estado de cuenta</button>
     </div>
+  </div>
 
-    <div class="page-body">
+  <div class="page-body">
       <div class="tab-content" [class.active]="activeTab() === 'edit'">
         <section *ngIf="current.down_payment_financed && !isCashContract(current)" class="financed-panel">
           <h3 class="financed-panel__title">Enganche financiado</h3>
@@ -148,13 +149,7 @@
           </dl>
         </section>
 
-        @if (current.property_id) {
-          <app-contract-lot-section
-            [propertyId]="current.property_id"
-            (updated)="onLotUpdated($event)">
-          </app-contract-lot-section>
-        }
-
+        <div class="edit-layout">
         <div class="edit-form" [formGroup]="form">
           <section class="edit-panel">
             <h3 class="edit-panel__title">Contrato</h3>
@@ -199,7 +194,10 @@
           </section>
 
           <section class="edit-panel">
-            <h3 class="edit-panel__title">Montos</h3>
+            <div class="edit-panel__head">
+              <h3 class="edit-panel__title">Montos</h3>
+              <span *ngIf="isCashContract(current)" class="edit-panel__lock">Solo lectura</span>
+            </div>
             <div class="edit-grid">
               <app-input label="Precio Total" type="number" disabled="true" [form_control]="form.controls['total_price']"></app-input>
               <app-input label="Enganche" type="number" disabled="true" [form_control]="form.controls['down_payment']"></app-input>
@@ -240,6 +238,13 @@
             </div>
           </section>
         </div>
+        @if (current.property_id) {
+          <app-contract-lot-section
+            [propertyId]="current.property_id"
+            (updated)="onLotUpdated($event)">
+          </app-contract-lot-section>
+        }
+        </div>
       </div>
 
       <div class="tab-content" [class.active]="activeTab() === 'payments'">
@@ -275,62 +280,46 @@
         <app-contract-documents [contractId]="current.id"></app-contract-documents>
       </div>
 
-      <div class="tab-content statement-tab" [class.active]="activeTab() === 'statement'">
+      <div class="tab-content" [class.active]="activeTab() === 'statement'">
         <section class="sheet-row">
           <div>
             <h3>Estado de cuenta en PDF</h3>
             <p>Descarga el estado de cuenta del contrato en formato PDF.</p>
           </div>
           <app-button
+            class="sheet-row__action"
             text="Descargar estado de cuenta"
-            [customClass]="'btn_primary'"
+            [fullWidth]="false"
             size="sm"
             [icon]="DownloadIcon"
             (clicked)="downloadStatement()">
           </app-button>
         </section>
-
-        <section class="danger-row">
-          <div>
-            <h3>Eliminar contrato</h3>
-            <p>Esta acción no se puede deshacer.</p>
-          </div>
-          <app-button
-            text="Eliminar contrato"
-            variant="danger"
-            [customClass]="'btn-outline-danger'"
-            size="sm"
-            [loading]="deleting()"
-            (clicked)="deleteContract()">
-          </app-button>
-        </section>
       </div>
     </div>
 
-    <div class="page-footer" *ngIf="activeTab() !== 'statement'">
-      <div class="flex flex-col-reverse sm:flex-row sm:justify-between gap-3 w-full">
-        <app-button
-          text="Eliminar Contrato"
-          variant="danger"
-          [customClass]="'btn-outline-danger'"
-          [fullWidth]="true"
-          size="sm"
-          [loading]="deleting()"
-          (clicked)="deleteContract()">
-        </app-button>
+  <div class="page-footer">
+    <app-button
+      class="footer-delete"
+      text="Eliminar contrato"
+      variant="danger"
+      [customClass]="'btn-outline-danger'"
+      [fullWidth]="false"
+      size="sm"
+      [loading]="deleting()"
+      (clicked)="deleteContract()">
+    </app-button>
 
-        <div class="flex gap-2 sm:justify-end">
-          <app-button
-            *ngIf="activeTab() === 'edit'"
-            text="Guardar Cambios"
-            [customClass]="'btn_primary'"
-            [fullWidth]="true"
-            size="sm"
-            [loading]="saving()"
-            (clicked)="saveContract()">
-          </app-button>
-        </div>
-      </div>
+    <div class="page-footer__save" *ngIf="activeTab() === 'edit'">
+      <span>{{ form.dirty ? 'Cambios sin guardar' : 'Sin cambios sin guardar' }}</span>
+      <app-button
+        class="footer-save"
+        text="Guardar cambios"
+        [fullWidth]="false"
+        size="sm"
+        [loading]="saving()"
+        (clicked)="saveContract()">
+      </app-button>
     </div>
   </div>
 </div>
