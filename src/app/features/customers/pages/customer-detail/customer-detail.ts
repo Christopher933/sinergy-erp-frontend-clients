@@ -26,7 +26,7 @@ import { PhoneComponent } from '../../../../core/components/phone/phone.componen
 import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { HasEntityDirective } from '../../../../core/directives/has-entity.directive';
-import { ArrowLeft, Building2, Mail, Receipt, Pencil, MapPin, FileUp, Info, ChevronRight, Plus, LucideAngularModule } from 'lucide-angular';
+import { ArrowLeft, Building2, Mail, MessageCircle, Phone, Receipt, Pencil, MapPin, FileUp, Info, ChevronRight, Plus, LucideAngularModule } from 'lucide-angular';
 import { TabItem } from '../../../../core/components/tab/tab.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
@@ -134,6 +134,16 @@ export class CustomerDetail implements OnInit, OnDestroy {
   readonly ArrowLeftIcon = ArrowLeft;
   readonly BuildingIcon = Building2;
   readonly MailIcon = Mail;
+  readonly PhoneIcon = Phone;
+  readonly MessageCircleIcon = MessageCircle;
+
+  /** Teléfono en formato internacional (+52…) para llamar o abrir WhatsApp; null si no hay. */
+  contactPhoneLink(customer: { phone?: string | null; phone_code?: string | null }): string | null {
+    const digits = String(customer?.phone ?? '').replace(/\D/g, '');
+    if (digits.length < 7) return null;
+    const code = String(customer?.phone_code ?? '').replace(/\D/g, '') || '52';
+    return digits.startsWith(code) && digits.length > 10 ? `+${digits}` : `+${code}${digits}`;
+  }
   readonly ReceiptIcon = Receipt;
   readonly MapPinIcon = MapPin;
   readonly FileUpIcon = FileUp;

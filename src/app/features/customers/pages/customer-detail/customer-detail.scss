@@ -854,3 +854,139 @@
     transition: none;
   }
 }
+
+/* ---------- Header: barra de app y acciones rápidas (solo celular) ---------- */
+.cd-head__bar,
+.cd-head__quick {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  /* Celular: barra de app arriba (← Clientes … ✎), identidad grande y acciones de contacto.
+     Nada de botón ancho "Editar cliente" ni flecha suelta junto al avatar. */
+  .cd-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    min-height: 0;
+    padding: 0.25rem 1rem 0.9rem;
+  }
+
+  .cd-head__bar {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 44px;
+    margin: 0 -0.5rem;
+  }
+
+  .cd-head__bar-title {
+    flex: 1 1 auto;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--cd-muted);
+  }
+
+  .cd-head__icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--cd-ink);
+    text-decoration: none;
+    cursor: pointer;
+
+    &:active {
+      background: #f1f5f9;
+    }
+
+    &--edit {
+      background: #eef2ff;
+      color: #4338ca;
+    }
+  }
+
+  .cd-head__lead {
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  .cd-head__lead > .cd-head__back,
+  .cd-head__edit {
+    display: none !important;
+  }
+
+  .cd-head__mark {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    font-size: 1rem;
+  }
+
+  .cd-head__body {
+    gap: 0.3rem;
+  }
+
+  .cd-head__title {
+    flex-wrap: wrap;
+    row-gap: 0.3rem;
+
+    h2 {
+      flex: 1 1 100%;
+      font-size: 1.15rem;
+      line-height: 1.25;
+      white-space: normal;
+    }
+  }
+
+  .cd-head__status {
+    transform: none;
+  }
+
+  .cd-head__facts {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+    font-size: 0.8rem;
+  }
+
+  .cd-head__fact {
+    max-width: 100%;
+  }
+
+  .cd-head__quick {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 0.5rem;
+  }
+
+  .cd-quick {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    height: 40px;
+    border: 1px solid var(--cd-border);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--cd-ink);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    lucide-icon {
+      display: inline-flex;
+      color: #4f46e5;
+    }
+
+    &:active {
+      background: #f8fafc;
+    }
+  }
+}

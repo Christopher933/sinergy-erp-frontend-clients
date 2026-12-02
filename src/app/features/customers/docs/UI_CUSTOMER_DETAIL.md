@@ -1,5 +1,13 @@
 # UI — Ficha de cliente
 
+## 2026-12-02 — Header de app en celular
+
+En celular (<768px) el header era el de escritorio apretado (flecha suelta, botón ancho "Editar cliente"). Ahora:
+- Barra de app de 44px: ← (40px) · "Clientes" · ✎ editar como ícono redondo (mismo permiso).
+- Identidad: iniciales de 52px, nombre de 18px que puede ocupar dos líneas, estado y grupo debajo; empresa, correo y RFC en líneas.
+- Acciones rápidas (solo las que tienen dato): Llamar (`tel:`), WhatsApp (`wa.me`) y Correo (`mailto:`), botones de 40px. El teléfono sale de `phone_code` + `phone` (si no hay código, 52).
+Escritorio igual que antes.
+
 ## 2026-12-02 — Detalle móvil: tarjetas deslizables
 
 En celular la ficha se sentía web. Cambios (solo < 768px; tablet y escritorio siguen con tabs):
