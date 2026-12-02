@@ -19,13 +19,9 @@ const blockPinch = (event: Event) => {
 };
 document.addEventListener('gesturestart', blockPinch, { passive: false });
 document.addEventListener('gesturechange', blockPinch, { passive: false });
-document.addEventListener(
-  'touchmove',
-  (event: TouchEvent) => {
-    if (event.touches.length > 1) blockPinch(event);
-  },
-  { passive: false },
-);
+// Sin listener de `touchmove` no pasivo: obligaba al navegador a esperar a JS en cada
+// desplazamiento y el scroll se trababa (sobre todo al abrir el teclado en el login).
+// El pellizco ya lo cubren `gesturestart/gesturechange` (iOS) y user-scalable=no (Android).
 
 // Alto de pantalla: se usa 100dvh (CSS). En la app instalada de iOS, innerHeight y los
 // elementos `position: fixed` miden menos que la pantalla (no cuentan la barra de estado)

@@ -2,6 +2,16 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-02 — Header móvil más limpio
+
+En celular el header se veía amontonado (píldoras de colores) y se cortaba; "Agregar producto" seguía en modo web.
+
+- **Header < 1024px, ~96px:** fila 1 tipo + folio (16px) + actualizar/cerrar como botones fantasma circulares de 34px; fila 2 cliente (una línea, gris 13px) y total a la derecha (15px, moneda chica); fila 3 una sola línea de 12px: estado general (`.lp-status`) + pago · crédito · facturas · nota de crédito · saldo a favor · envío, con scroll horizontal sin barra. Ya no hay píldoras ni total duplicado.
+- **Resumen:** tarjeta nueva "Estado" arriba con el detalle (estado, pago, crédito, facturación, nota de crédito, saldo a favor, envío, entrega, moneda).
+- **Productos (edición):** barra baja con "N líneas" a la izquierda y botón "Agregar" de contorno de 34px; editar/eliminar de la tabla a 32px (768–1023px).
+- **Agregar línea < 640px:** cerrar circular 34px, "Ver producto" como ícono junto al buscador, cuerpo a alto completo, botones del pie de 40px a lo ancho.
+- Escritorio sin cambios.
+
 ## 2026-12-02 — Detalle responsive
 
 En celular la barra lateral ocupaba toda la pantalla y no había forma de llegar a Productos; los estados del header se cortaban.

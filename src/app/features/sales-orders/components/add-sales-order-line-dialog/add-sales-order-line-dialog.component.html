@@ -32,6 +32,8 @@
         <button
           type="button"
           class="product-detail-btn"
+          aria-label="Ver producto"
+          title="Ver producto"
           [disabled]="!selectedProduct || saving()"
           (click)="openSelectedProductDetail()">
           <lucide-icon [img]="ExternalLink" [size]="16"></lucide-icon>

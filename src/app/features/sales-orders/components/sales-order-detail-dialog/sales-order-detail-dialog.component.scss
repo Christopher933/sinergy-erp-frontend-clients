@@ -2293,36 +2293,82 @@ button.ship-flag {
 //   < 768px  → productos/pagos/documentos como tarjetas; contenido a pantalla completa.
 // =============================================================================
 
-// Total del header: solo en el header compacto.
-.dialog-header__total {
-  display: none;
-}
-
 @media (max-width: 1023.98px) {
-  // ---------- Header compacto ----------
-  // Fila 1: tipo + folio | total | actualizar | cerrar. Fila 2: estados con scroll horizontal.
+  // ---------- Header compacto (2026-12-02) ----------
+  // Fila 1: tipo + folio | actualizar | cerrar (botones fantasma circulares de 34px).
+  // Fila 2: cliente (una línea) | total. Fila 3: estado general + datos con " · ".
+  // El inset superior ya lo pone el panel del diálogo (global); aquí solo los laterales.
   .order-detail-dialog .dialog-header {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
-      'main total refresh close'
-      'status status status status';
+      'main refresh close'
+      'sub sub sub'
+      'facts facts facts';
     align-items: center;
-    column-gap: 0.5rem;
-    row-gap: 0.4rem;
-    padding: 0.5rem max(0.75rem, env(safe-area-inset-right)) 0.5rem
+    column-gap: 0.25rem;
+    row-gap: 0.2rem;
+    min-height: 0;
+    padding: 0.45rem max(0.75rem, env(safe-area-inset-right)) 0.55rem
       max(0.75rem, env(safe-area-inset-left));
     box-shadow: none;
 
     .dialog-header-main {
       grid-area: main;
-      gap: 0.35rem;
-      row-gap: 0.2rem;
+      flex-wrap: nowrap;
+      gap: 0.4rem;
+      overflow: hidden;
     }
 
-    // Los hijos (estados, botones) se acomodan directo en la cuadrícula del header.
+    // "PRODUCTOS Y SERVICIOS" y la suscripción ceden espacio; el folio nunca se corta.
+    .order-type-badge + .order-type-badge {
+      flex-shrink: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    app-sales-order-subscription-link {
+      flex: 1 1 0;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    ::ng-deep .order-subscription-link {
+      margin-top: 0;
+      font-size: 0.75rem;
+    }
+
+    .dialog-header__folio {
+      flex-shrink: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    // Los botones se acomodan directo en la cuadrícula del header.
     .dialog-header-actions {
       display: contents;
+    }
+
+    .refresh-btn,
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: #64748b;
+
+      &:hover:not(:disabled),
+      &:active:not(:disabled) {
+        border: 0;
+        background: #f1f5f9;
+        color: #0f172a;
+      }
     }
 
     .refresh-btn {
@@ -2331,64 +2377,81 @@ button.ship-flag {
 
     .close-btn {
       grid-area: close;
-    }
 
-    .dialog-header__folio {
-      font-size: 1rem;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
+      i {
+        font-size: 1.1rem;
+      }
     }
   }
 
-  .dialog-header__total {
-    display: block;
-    grid-area: total;
-    max-width: 9.5rem;
+  .dialog-header__sub {
+    grid-area: sub;
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .dialog-header__customer {
+    flex: 1 1 auto;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.95rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #64748b;
+  }
+
+  .dialog-header__total {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 0.9375rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: #0f172a;
+
+    small {
+      margin-left: 0.2rem;
+      font-size: 0.6875rem;
+      font-weight: 500;
+      color: #94a3b8;
+    }
   }
 
-  // Estados: píldoras sueltas en una fila con scroll (sin cortar ni bajar de línea).
-  .order-detail-dialog .header-status {
-    grid-area: status;
+  // Una sola línea: estado general + datos grises; scroll horizontal sin barra si no cabe.
+  .dialog-header__facts {
+    grid-area: facts;
     display: flex;
-    gap: 0.3rem;
-    width: auto;
-    max-width: 100%;
-    height: 24px;
+    align-items: center;
     min-width: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: #64748b;
 
     &::-webkit-scrollbar {
       display: none;
     }
 
-    .status-badge,
-    .currency-badge {
+    .lp-status {
       flex-shrink: 0;
-      height: 24px;
-      padding: 0 0.6rem;
-      border: 0;
-      border-radius: 999px;
-      font-size: 0.72rem;
+      font-size: 0.75rem;
     }
+  }
 
-    // El estado general va primero.
-    .status-badge--primary {
-      order: -1;
-      font-weight: 600;
+  .dialog-header__fact {
+    flex-shrink: 0;
+
+    &::before {
+      content: '·';
+      margin: 0 0.35rem;
+      color: #cbd5e1;
     }
   }
 
@@ -2466,9 +2529,39 @@ button.ship-flag {
       max(0.75rem, env(safe-area-inset-left));
   }
 
-  .tab-header .btn-add-line {
-    height: 34px;
-    font-size: 0.8125rem;
+  // Productos: barra baja con el conteo a la izquierda y "Agregar" compacto (contorno, 34px).
+  .tab-header--lines {
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    margin-bottom: 0.5rem;
+
+    .btn-add-line {
+      height: 34px;
+      min-height: 34px;
+      padding: 0 0.8rem;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      background: #fff;
+      color: #2563eb;
+      font-size: 0.8125rem;
+
+      &:hover,
+      &:active {
+        background: #eff6ff;
+      }
+    }
+  }
+
+  .tab-header__count {
+    min-width: 0;
+    font-size: 0.75rem;
+    color: #64748b;
+  }
+
+  // Tabla de productos (768–1023px): editar/eliminar con área táctil de 32px.
+  .line-actions .action-btn {
+    width: 32px;
+    height: 32px;
   }
 
   .tab-header button {
@@ -2547,7 +2640,8 @@ button.ship-flag {
       background: #fff;
     }
 
-    .section-card--dates {
+    .section-card--dates,
+    .section-card--status {
       padding: 0.25rem 0.75rem;
 
       .section-item {

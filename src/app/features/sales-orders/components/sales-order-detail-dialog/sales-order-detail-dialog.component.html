@@ -78,50 +78,67 @@
         <h2 class="dialog-header__folio">#{{ order()!.folio || order()!.id.substring(0, 8) }}</h2>
         <app-sales-order-subscription-link [orderId]="order()!.id" />
       </div>
-      <!-- Total en el header compacto (< 1024px); en escritorio vive en la tarjeta Totales. -->
-      <span class="dialog-header__total" [title]="'Total ' + headerTotalLabel()">{{ headerTotalLabel() }}</span>
-      <div class="dialog-header-actions">
-        <div class="header-status">
-          <span
-            class="currency-badge currency-badge--order"
-            [class.currency-badge--usd]="documentCurrency() === 'USD'"
-            [title]="orderCurrencyLabel()">
-            {{ orderCurrencyLabel() }}
+      @if (isCompact()) {
+        <!-- Header compacto (< 1024px). Fila 2: cliente | total. Fila 3: estado + datos en una línea.
+             En escritorio el total vive en la tarjeta Totales y los estados en las píldoras. -->
+        <div class="dialog-header__sub">
+          <span class="dialog-header__customer" [title]="getCustomerDisplayName()">{{ getCustomerDisplayName() }}</span>
+          <span class="dialog-header__total" [title]="'Total ' + headerTotalLabel() + ' ' + documentCurrency()">
+            {{ headerTotalLabel() }}<small>{{ documentCurrency() }}</small>
           </span>
-          @if (getPaymentStatus()) {
-            <span class="status-badge" [ngClass]="getPaymentStatusBadgeClass()">
-              {{ getPaymentStatus() }}
-            </span>
-          }
-          @if (creditChipLabel()) {
-            <span class="status-badge status-badge--credit">{{ creditChipLabel() }}</span>
-          }
-          @if (invoiceSummary()) {
-            <span class="status-badge status-badge--invoice">{{ invoiceSummary() }}</span>
-          }
-          @if (hasCreditNoteBadge()) {
-            <span class="status-badge status-badge--credit-note">Nota de crédito</span>
-          }
-          @if (customerCreditAmount() > 0) {
-            <span class="status-badge status-badge--favor">
-              Saldo a favor {{ formatPaymentCurrency(customerCreditAmount()) }}
-            </span>
-          }
-          <span class="status-badge status-badge--primary" [ngClass]="getStatusBadgeClass()">
-            {{ order()!.general_status || '-' }}
-          </span>
-          @if (isForShipping()) {
-            <span class="status-badge status-badge--shipping">Para envío</span>
-            @if (order()!.logistics_route; as route) {
-              <span class="status-badge status-badge--invoice">{{ route.name }}</span>
-            }
-          }
-          @if (shippingInfo()?.has_shipping) {
-            <span class="status-badge status-badge--invoice">
-              En envío{{ shippingInfo()?.status ? ' · ' + shippingInfo()!.status : '' }}
-            </span>
+        </div>
+        <div class="dialog-header__facts">
+          <span class="lp-status" [attr.data-tone]="headerStatusTone()">{{ order()!.general_status || '-' }}</span>
+          @for (fact of headerFacts(); track fact) {
+            <span class="dialog-header__fact">{{ fact }}</span>
           }
         </div>
+      }
+      <div class="dialog-header-actions">
+        <!-- Píldoras de estado: solo escritorio (en compacto van en la línea de datos). -->
+        @if (!isCompact()) {
+          <div class="header-status">
+            <span
+              class="currency-badge currency-badge--order"
+              [class.currency-badge--usd]="documentCurrency() === 'USD'"
+              [title]="orderCurrencyLabel()">
+              {{ orderCurrencyLabel() }}
+            </span>
+            @if (getPaymentStatus()) {
+              <span class="status-badge" [ngClass]="getPaymentStatusBadgeClass()">
+                {{ getPaymentStatus() }}
+              </span>
+            }
+            @if (creditChipLabel()) {
+              <span class="status-badge status-badge--credit">{{ creditChipLabel() }}</span>
+            }
+            @if (invoiceSummary()) {
+              <span class="status-badge status-badge--invoice">{{ invoiceSummary() }}</span>
+            }
+            @if (hasCreditNoteBadge()) {
+              <span class="status-badge status-badge--credit-note">Nota de crédito</span>
+            }
+            @if (customerCreditAmount() > 0) {
+              <span class="status-badge status-badge--favor">
+                Saldo a favor {{ formatPaymentCurrency(customerCreditAmount()) }}
+              </span>
+            }
+            <span class="status-badge status-badge--primary" [ngClass]="getStatusBadgeClass()">
+              {{ order()!.general_status || '-' }}
+            </span>
+            @if (isForShipping()) {
+              <span class="status-badge status-badge--shipping">Para envío</span>
+              @if (order()!.logistics_route; as route) {
+                <span class="status-badge status-badge--invoice">{{ route.name }}</span>
+              }
+            }
+            @if (shippingInfo()?.has_shipping) {
+              <span class="status-badge status-badge--invoice">
+                En envío{{ shippingInfo()?.status ? ' · ' + shippingInfo()!.status : '' }}
+              </span>
+            }
+          </div>
+        }
         <button
           type="button"
           class="refresh-btn"
@@ -142,6 +159,59 @@
       class="dialog-content"
       [class.dialog-content--summary]="activeTabIndex() === summaryTab">
       <div class="sidebar">
+        @if (isCompact()) {
+          <!-- Resumen (< 1024px): detalle de los estados que el header resume en una línea. -->
+          <div class="section-card section-card--status">
+            <div class="section-item">
+              <span class="section-label">Estado</span>
+              <span class="lp-status" [attr.data-tone]="headerStatusTone()">{{ order()!.general_status || '-' }}</span>
+            </div>
+            <div class="section-item">
+              <span class="section-label">Pago</span>
+              <span class="section-value">{{ getPaymentStatus() }}</span>
+            </div>
+            @if (creditChipLabel()) {
+              <div class="section-item">
+                <span class="section-label">Crédito</span>
+                <span class="section-value">{{ creditChipLabel() }}</span>
+              </div>
+            }
+            @if (invoiceSummary()) {
+              <div class="section-item">
+                <span class="section-label">Facturación</span>
+                <span class="section-value">{{ headerInvoiceFact() }}</span>
+              </div>
+            }
+            @if (hasCreditNoteBadge()) {
+              <div class="section-item">
+                <span class="section-label">Nota de crédito</span>
+                <span class="section-value">Vigente</span>
+              </div>
+            }
+            @if (customerCreditAmount() > 0) {
+              <div class="section-item">
+                <span class="section-label">Saldo a favor</span>
+                <span class="section-value">{{ formatPaymentCurrency(customerCreditAmount()) }}</span>
+              </div>
+            }
+            @if (isForShipping()) {
+              <div class="section-item">
+                <span class="section-label">Envío</span>
+                <span class="section-value">{{ order()!.logistics_route?.name ? 'Ruta ' + order()!.logistics_route!.name : 'Para envío' }}</span>
+              </div>
+            }
+            @if (shippingInfo()?.has_shipping) {
+              <div class="section-item">
+                <span class="section-label">Entrega</span>
+                <span class="section-value">En envío{{ shippingInfo()?.status ? ' · ' + shippingInfo()!.status : '' }}</span>
+              </div>
+            }
+            <div class="section-item">
+              <span class="section-label">Moneda</span>
+              <span class="section-value">{{ orderCurrencyLabel() }}</span>
+            </div>
+          </div>
+        }
         <div class="info-cards-group">
           <div
             class="info-card info-card--purple"
@@ -689,10 +759,17 @@
           @if (activeTabIndex() === 0) {
             <div class="tab-content-wrapper">
               @if (canEditLines()) {
-                <div class="tab-header">
-                  <button type="button" class="btn-add-line" (click)="openAddLineItem()">
+                <div class="tab-header tab-header--lines">
+                  @if (isCompact()) {
+                    <span class="tab-header__count">{{ getLineItemsCount() }} {{ getLineItemsCount() === 1 ? 'línea' : 'líneas' }}</span>
+                  }
+                  <button
+                    type="button"
+                    class="btn-add-line"
+                    [attr.aria-label]="isCompact() ? 'Agregar producto' : null"
+                    (click)="openAddLineItem()">
                     <i class="fi fi-rr-plus"></i>
-                    Agregar producto
+                    {{ isCompact() ? 'Agregar' : 'Agregar producto' }}
                   </button>
                 </div>
               }

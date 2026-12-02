@@ -78,3 +78,29 @@
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
   }
 }
+
+/* Alto de pantalla estable: 100svh no cambia cuando aparece el teclado (100vh/dvh sí, y el
+   formulario centrado brincaba al tocar el correo). */
+.login-shell {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+/* Celular: el formulario arriba (no centrado) para que el teclado no lo empuje, sin
+   desenfoque (backdrop-filter traba la animación del teclado en iOS) y textos de 16px. */
+@media (max-width: 640px) {
+  .login-shell {
+    align-items: flex-start;
+    padding-top: calc(2.5rem + env(safe-area-inset-top, 0px));
+    padding-bottom: 2rem;
+  }
+
+  .login-fade-card {
+    backdrop-filter: none;
+    animation: none;
+  }
+
+  :host ::ng-deep input:not(#login-none) {
+    font-size: 16px !important;
+  }
+}

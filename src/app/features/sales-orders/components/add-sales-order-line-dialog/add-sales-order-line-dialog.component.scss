@@ -359,3 +359,48 @@ textarea.form-input {
     grid-template-columns: 1fr;
   }
 }
+
+// Celular (2026-12-02): pantalla completa ya la da el mixin; aquí controles compactos.
+@media (max-width: 639.98px) {
+  .add-line-dialog__header {
+    align-items: center;
+    padding: 0.55rem 0.8rem;
+  }
+
+  .add-line-dialog__close {
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 999px;
+  }
+
+  .add-line-dialog__body {
+    flex: 1 1 auto;
+    max-height: none;
+    padding: 0.8rem;
+  }
+
+  // "Ver producto" como botón de ícono junto al buscador (misma altura que el input).
+  .product-detail-btn {
+    width: 34px;
+    min-height: 34px;
+    padding: 0;
+
+    span {
+      display: none;
+    }
+  }
+
+  .tax-chip {
+    height: 34px;
+  }
+
+  .add-line-dialog__footer {
+    padding: 0.6rem 0.8rem;
+
+    .btn {
+      flex: 1 1 0;
+      height: 40px;
+    }
+  }
+}

@@ -233,6 +233,51 @@ export class SalesOrderDetailDialogComponent {
       this.parseNumber(order.requested_total ?? order.total ?? order.grand_total)
     );
   });
+  /** Tono del estado general para `.lp-status[data-tone]` (header compacto y Resumen). */
+  headerStatusTone = computed(() => {
+    const badge = this.getStatusBadgeClass();
+    if (badge === 'status-badge--success') return 'good';
+    if (badge === 'status-badge--sky' || badge === 'status-badge--info') return 'info';
+    if (badge === 'status-badge--warning') return 'warn';
+    if (badge === 'status-badge--danger') return 'bad';
+    return 'neutral';
+  });
+  /** Factura en texto corto ("2 facturas (1 vigente)"); null si no hay permiso o no cargó. */
+  headerInvoiceFact = computed(() => {
+    if (this.invoiceSummary() === null) return null;
+    const invoices = this.headerInvoices();
+    const total = invoices.length;
+    const vigentes = countVigenteInvoices(invoices);
+    return `${total} ${total === 1 ? 'factura' : 'facturas'} (${vigentes} ${vigentes === 1 ? 'vigente' : 'vigentes'})`;
+  });
+  /**
+   * Datos secundarios del header compacto (< 1024px), en una sola línea separada por " · ".
+   * El detalle completo vive en la tarjeta "Estado" del Resumen.
+   */
+  headerFacts = computed(() => {
+    if (!this.order()) return [] as string[];
+    const facts: string[] = [];
+    const payment = this.getPaymentStatus().trim();
+    if (payment) {
+      facts.push(payment === 'Pagado' ? 'Pagado' : `Pago ${payment.toLowerCase()}`);
+    }
+    const credit = this.creditChipLabel();
+    if (credit) facts.push(credit);
+    const invoice = this.headerInvoiceFact();
+    if (invoice) facts.push(invoice);
+    if (this.hasCreditNoteBadge()) facts.push('Nota de crédito');
+    const favor = this.customerCreditAmount();
+    if (favor > 0) facts.push(`Saldo a favor ${this.formatPaymentCurrency(favor)}`);
+    if (this.isForShipping()) {
+      const route = this.order()!.logistics_route?.name;
+      facts.push(route ? `Envío: ${route}` : 'Para envío');
+    }
+    const shipping = this.shippingInfo();
+    if (shipping?.has_shipping) {
+      facts.push(shipping.status ? `En envío (${shipping.status})` : 'En envío');
+    }
+    return facts;
+  });
   instructionSection = signal<InstructionFilter>('all');
   readonly instructionFilters: { id: InstructionFilter; label: string; icon: string }[] = [
     { id: 'all', label: 'Todas', icon: 'fi fi-rr-apps' },
