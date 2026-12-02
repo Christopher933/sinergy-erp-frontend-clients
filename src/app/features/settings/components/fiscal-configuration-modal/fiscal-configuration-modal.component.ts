@@ -1,4 +1,4 @@
-import { Component, Inject, signal, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, Inject, signal, computed, OnInit, ChangeDetectorRef } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
@@ -24,13 +24,11 @@ import {
   uppercasePrefixControl,
 } from '../../utils/document-prefix.util';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { SelectComponent } from '../../../../core/components/select/select.component';
-import { TabComponent, TabItem } from '../../../../core/components/tab/tab.component';
 import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { BranchModalComponent } from '../branch-modal/branch-modal.component';
-import { Eye, EyeOff, X } from 'lucide-angular';
+import { Eye, EyeOff, Plus, X } from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
 import { SystemLogoService } from '../../../../core/services/system-logo.service';
 import { SystemBrandService } from '../../../../core/services/system-brand.service';
@@ -43,15 +41,18 @@ import {
   normalizeBrandHex,
 } from '../../../../core/brand/brand-nav-colors';
 
+type FiscalModalTab = 'configuracion' | 'csd' | 'impuestos' | 'cotizaciones' | 'publico' | 'sucursales' | 'logo';
+
 @Component({
   selector: 'app-fiscal-configuration-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, ButtonComponent, SelectComponent, TabComponent, LucideAngularModule, SpinnerComponent],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, SelectComponent, LucideAngularModule, SpinnerComponent],
   templateUrl: './fiscal-configuration-modal.component.html',
   styleUrl: './fiscal-configuration-modal.component.scss'
 })
 export class FiscalConfigurationModalComponent implements OnInit {
   X = X;
+  readonly Plus = Plus;
   form: FormGroup;
   saving = signal(false);
   loading = signal(false);
@@ -115,20 +116,25 @@ export class FiscalConfigurationModalComponent implements OnInit {
   hasPrivateKeyStored = false;
   hasDigitalSealPasswordStored = false;
 
-  // Tabs
-  tabs: TabItem[] = [
-    { id: 'configuracion', title: 'Configuración' },
-    { id: 'impuestos', title: 'Impuestos y transferencias' },
+  // Tabs (subrayadas). Las de formulario muestran Guardar en el footer.
+  readonly tabs: Array<{ id: FiscalModalTab; title: string }> = [
+    { id: 'configuracion', title: 'Datos fiscales' },
+    { id: 'csd', title: 'Sello y timbrado' },
+    { id: 'impuestos', title: 'Impuestos' },
     { id: 'cotizaciones', title: 'Cotizaciones' },
     { id: 'publico', title: 'Público en general' },
     { id: 'sucursales', title: 'Sucursales' },
     { id: 'logo', title: 'Logo y color' }
   ];
-  activeTab = 'configuracion';
+  private readonly formTabs: FiscalModalTab[] = ['configuracion', 'csd', 'impuestos', 'cotizaciones', 'publico'];
+  readonly activeTab = signal<FiscalModalTab>('configuracion');
+  readonly isFormTab = computed(() => this.formTabs.includes(this.activeTab()));
+  /** Zona de archivo bajo el cursor al arrastrar (.cer / .key). */
+  readonly dragOver = signal<'cer' | 'key' | null>(null);
 
   // Branches
-  branches: Branch[] = [];
-  loadingBranches = false;
+  readonly branches = signal<Branch[]>([]);
+  readonly loadingBranches = signal(false);
 
   // Finkok registration
   finkokEnvironment: FinkokEnvironment = 'demo';
@@ -191,6 +197,8 @@ export class FiscalConfigurationModalComponent implements OnInit {
     @Inject(MAT_DIALOG_DATA) public data: { fiscalConfig: FiscalConfiguration | null }
   ) {
     this.isNew = !data.fiscalConfig;
+    // Spec de modales (panel 14px, pantalla completa en celular): ver _fiscal-dialog.scss.
+    this.dialogRef.addPanelClass('fd-dialog-panel');
     this.form = this.createForm();
     this.canUpdateFinkok = this.authService.hasEntityPermission('FiscalConfiguration', 'Update');
   }
@@ -804,16 +812,16 @@ export class FiscalConfigurationModalComponent implements OnInit {
   loadBranches(): void {
     if (!this.data.fiscalConfig) return;
     
-    this.loadingBranches = true;
+    this.loadingBranches.set(true);
     this.branchService.getBranches(this.data.fiscalConfig.id).subscribe({
       next: (branches) => {
-        this.branches = branches;
-        this.loadingBranches = false;
+        this.branches.set(branches);
+        this.loadingBranches.set(false);
         this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Error loading branches:', error);
-        this.loadingBranches = false;
+        this.loadingBranches.set(false);
         this.cdr.detectChanges();
       }
     });
@@ -829,7 +837,7 @@ export class FiscalConfigurationModalComponent implements OnInit {
     }
 
     const dialogRef = this.dialog.open(BranchModalComponent, {
-      width: '960px',
+      width: '860px',
       maxWidth: '96vw',
       data: {
         fiscalConfigId: this.data.fiscalConfig.id,
@@ -960,13 +968,17 @@ export class FiscalConfigurationModalComponent implements OnInit {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
+    await this.applyCerFile(file, input);
+  }
 
+  /** Lee el .cer (de selector o arrastrado) y lo deja en el formulario en base64. */
+  private async applyCerFile(file: File, input: HTMLInputElement | null): Promise<void> {
     if (!isCerFile(file)) {
       this.snackBar.openFromComponent(CustomSnackbarComponent, {
         data: { message: 'Selecciona un archivo .cer válido', type: 'error' },
         duration: 4000,
       });
-      input.value = '';
+      if (input) input.value = '';
       return;
     }
 
@@ -981,7 +993,7 @@ export class FiscalConfigurationModalComponent implements OnInit {
         data: { message: 'No se pudo leer el archivo .cer', type: 'error' },
         duration: 4000,
       });
-      input.value = '';
+      if (input) input.value = '';
     }
   }
 
@@ -989,13 +1001,17 @@ export class FiscalConfigurationModalComponent implements OnInit {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
+    await this.applyKeyFile(file, input);
+  }
 
+  /** Lee la llave privada (de selector o arrastrada) y la deja en el formulario en base64. */
+  private async applyKeyFile(file: File, input: HTMLInputElement | null): Promise<void> {
     if (!isKeyFile(file)) {
       this.snackBar.openFromComponent(CustomSnackbarComponent, {
         data: { message: 'Selecciona un archivo .key o .pem válido', type: 'error' },
         duration: 4000,
       });
-      input.value = '';
+      if (input) input.value = '';
       return;
     }
 
@@ -1010,8 +1026,74 @@ export class FiscalConfigurationModalComponent implements OnInit {
         data: { message: 'No se pudo leer el archivo de llave privada', type: 'error' },
         duration: 4000,
       });
-      input.value = '';
+      if (input) input.value = '';
     }
+  }
+
+  // ---------- Arrastrar y soltar CSD ----------
+  onCsdDragOver(kind: 'cer' | 'key', event: DragEvent): void {
+    event.preventDefault();
+    if (this.dragOver() !== kind) this.dragOver.set(kind);
+  }
+
+  onCsdDragLeave(kind: 'cer' | 'key'): void {
+    if (this.dragOver() === kind) this.dragOver.set(null);
+  }
+
+  async onCsdDrop(kind: 'cer' | 'key', event: DragEvent): Promise<void> {
+    event.preventDefault();
+    this.dragOver.set(null);
+    const file = event.dataTransfer?.files?.[0];
+    if (!file) return;
+    if (kind === 'cer') {
+      await this.applyCerFile(file, null);
+    } else {
+      await this.applyKeyFile(file, null);
+    }
+  }
+
+  setActiveTab(tab: FiscalModalTab): void {
+    this.activeTab.set(tab);
+  }
+
+  /** Punto rojo en la pestaña con campos tocados inválidos. */
+  tabHasErrors(tab: FiscalModalTab): boolean {
+    const fields: Record<string, string[]> = {
+      configuracion: ['razon_social', 'rfc', 'prefix', 'persona_type'],
+      cotizaciones: ['quotation_expiration_days'],
+    };
+    return (fields[tab] ?? []).some((name) => {
+      const control = this.form.get(name);
+      return !!control && control.invalid && control.touched;
+    });
+  }
+
+  /** Estado del CSD para el resumen: completo / incompleto / sin sello. */
+  csdSummary(): { label: string; tone: 'good' | 'warn' | 'bad' } {
+    const value = this.form.getRawValue();
+    const parts = [
+      !!this.digitalSealFileName || this.hasDigitalSealStored,
+      !!this.privateKeyFileName || this.hasPrivateKeyStored,
+      !!String(value.digital_seal_password || '').trim() || this.hasDigitalSealPasswordStored,
+    ].filter(Boolean).length;
+    if (parts === 3) return { label: 'CSD completo', tone: 'good' };
+    return parts ? { label: 'CSD incompleto', tone: 'warn' } : { label: 'Sin CSD', tone: 'bad' };
+  }
+
+  finkokTone(): 'good' | 'info' | 'bad' | 'neutral' {
+    const cls = this.getFinkokRegistrationClass();
+    if (cls === 'finkok-badge--registered') return 'good';
+    if (cls === 'finkok-badge--verified') return 'info';
+    if (cls === 'finkok-badge--failed') return 'bad';
+    return 'neutral';
+  }
+
+  branchAddress(branch: Branch): string {
+    return [branch.address, branch.city, branch.state].filter((part) => !!String(part || '').trim()).join(', ') || 'Sin dirección';
+  }
+
+  branchStatusTone(status: number): 'good' | 'neutral' {
+    return Number(status) === 1 ? 'good' : 'neutral';
   }
 
   private buildSavePayload(): CreateFiscalConfigurationDto {

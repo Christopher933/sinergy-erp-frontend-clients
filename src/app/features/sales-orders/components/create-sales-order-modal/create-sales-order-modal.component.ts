@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Inject, ChangeDetectorRef, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, Inject, ChangeDetectorRef, DestroyRef, ElementRef, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -29,7 +29,6 @@ import { CustomerService } from '../../../../core/services/customer.service';
 import { FiscalConfigurationService } from '../../../settings/services/fiscal-configuration.service';
 import { BranchService } from '../../../settings/services/branch.service';
 import { Branch } from '../../../settings/models/branch.model';
-import { TabComponent, TabItem } from '../../../../core/components/tab/tab.component';
 import { isFiscalFlagOn } from '../../../settings/utils/fiscal-tax-flags.util';
 import { ExchangeRateService } from '../../../../core/services/exchange-rate.service';
 import { PRODUCT_DETAIL_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
@@ -60,7 +59,7 @@ interface LineItem {
 @Component({
   selector: 'app-create-sales-order-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, TabComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule],
   templateUrl: './create-sales-order-modal.component.html',
   styleUrl: './create-sales-order-modal.component.scss'
 })
@@ -76,11 +75,9 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
   filteredCustomers: any[] = [];
   fiscalConfigurations: any[] = [];
   branches: Branch[] = [];
-  tabs: TabItem[] = [
-    { id: 'info', title: 'Información' },
-    { id: 'products', title: 'Productos', disabled: true }
-  ];
-  activeTab = 'info';
+  /** < 1024px: una columna y renglones como tarjetas. */
+  readonly compact = signal(false);
+  private readonly destroyRef = inject(DestroyRef);
   productSearchTerm = '';
   selectedProduct: any = null;
   customerPriceListIds: string[] = [];
@@ -167,6 +164,7 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.watchViewport();
     this.setupLocationCascade();
     this.productSearch$
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroy$))
@@ -178,11 +176,6 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
           this.lineItems = [];
           this.resetAddProductForm();
         }
-        this.tabs = this.tabs.map((tab) =>
-          tab.id === 'products'
-            ? { ...tab, title: scope === 'services' ? 'Servicios' : 'Productos' }
-            : tab
-        );
         if (scope === 'services') {
           this.form.patchValue({ requires_selection_assembly: false }, { emitEvent: false });
         }
@@ -332,11 +325,37 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
     return this.saleScope === 'services' || this.saleScope === 'combined';
   }
 
-  onTabChange(tabId: string): void {
-    this.activeTab = tabId;
-    if (tabId === 'products') {
-      this.focusProductSearch();
+  /** Título de la sección de renglones según el tipo de orden. */
+  get productsTitle(): string {
+    return this.saleScope === 'services' ? 'Servicios' : 'Productos';
+  }
+
+  /** Ctrl/Cmd + Enter guarda (escritorio). No aplica con el modal de servicio abierto. */
+  onSaveShortcut(event: Event): void {
+    if (this.createServiceModalOpen || this.saving) return;
+    event.preventDefault();
+    this.save();
+  }
+
+  /** Botones − / + de la tarjeta: suma o resta 1 sin bajar de 1 ni dejar cantidades negativas. */
+  stepQty(item: LineItem, delta: number): void {
+    const current = Number(item.quantity) || 0;
+    const next = Math.round((current + delta) * 1000) / 1000;
+    if (next < 1 && delta < 0) {
+      if (current > 1) item.quantity = 1;
+      return;
     }
+    item.quantity = Math.max(next, 0.001);
+  }
+
+  /** Sigue el ancho de pantalla para cambiar entre tabla y tarjetas. */
+  private watchViewport(): void {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(max-width: 1023.98px)');
+    const sync = () => this.compact.set(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    this.destroyRef.onDestroy(() => query.removeEventListener('change', sync));
   }
 
   get capturePlaceholder(): string {
@@ -464,7 +483,6 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
                 this.form.get('fiscal_configuration_id')?.disable({ emitEvent: false });
                 this.form.get('billing_branch_id')?.disable({ emitEvent: false });
               }
-              this.setProductsTabEnabled(!!branchId);
               this.loadProducts();
               this.hydrating = false;
               this.loading = false;
@@ -532,7 +550,6 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
         }
         this.resetProductsState();
         if (branchId) {
-          this.setProductsTabEnabled(true);
           this.loadProducts();
         }
         this.cdr.detectChanges();
@@ -576,16 +593,6 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
     this.lineItems = [];
     this.loadingProducts = false;
     this.resetAddProductForm();
-    this.setProductsTabEnabled(false);
-  }
-
-  private setProductsTabEnabled(enabled: boolean): void {
-    this.tabs = this.tabs.map((tab) =>
-      tab.id === 'products' ? { ...tab, disabled: !enabled } : tab
-    );
-    if (!enabled && this.activeTab === 'products') {
-      this.activeTab = 'info';
-    }
   }
 
   onCustomerSelected(customer: any): void {
@@ -679,14 +686,6 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
     this.form.patchValue(patch, { emitEvent: false });
     if (patch['sale_scope'] === 'services') {
       this.form.patchValue({ requires_selection_assembly: false }, { emitEvent: false });
-    }
-    const scope = patch['sale_scope'];
-    if (scope === 'inventory' || scope === 'services' || scope === 'combined') {
-      this.tabs = this.tabs.map((tab) =>
-        tab.id === 'products'
-          ? { ...tab, title: scope === 'services' ? 'Servicios' : 'Productos' }
-          : tab,
-      );
     }
     this.setFieldRequired(
       'expected_delivery_date',

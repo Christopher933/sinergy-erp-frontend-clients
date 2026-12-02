@@ -1,3 +1,5 @@
+@use '../../styles/pos-dialog-sheet' as sheet;
+
 .pos-dialog {
   padding: 20px;
   min-width: 320px;
@@ -44,3 +46,6 @@
   gap: 8px;
   margin-top: 20px;
 }
+
+// Móvil: hoja de pantalla completa (<640px), campos de 16px y controles al dedo.
+@include sheet.pos-dialog-sheet('.pos-dialog', '.pos-dialog', null, '.pos-dialog__actions', 20px);

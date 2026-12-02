@@ -1,14 +1,15 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, signal, TemplateRef, ViewChild } from '@angular/core';
+import { Component, computed, OnDestroy, OnInit, signal, TemplateRef, ViewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
+import { PageHeaderComponent, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IDatatableConfig } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { MailerConfiguration } from '../../models/mailer-configuration.model';
 import { MailerConfigurationService } from '../../services/mailer-configuration.service';
 import { MailerConfigurationModalComponent } from '../../components/mailer-configuration-modal/mailer-configuration-modal.component';
-import { CheckCircle2, Edit2, Power, Trash2 } from 'lucide-angular';
+import { ArrowLeft, Edit2, Mail, Plus, Power, Trash2 } from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 
@@ -17,7 +18,9 @@ import { InterceptorService } from '../../../../core/services/interceptor.servic
   standalone: true,
   imports: [
     CommonModule,
-    ButtonComponent,
+    RouterLink,
+    PageHeaderComponent,
+    StatStripComponent,
     DatatableWrapperComponent,
     LucideAngularModule
   ],
@@ -27,17 +30,19 @@ import { InterceptorService } from '../../../../core/services/interceptor.servic
 export class MailerConfigurationsListComponent implements OnInit, OnDestroy {
   @ViewChild('tableTemplate') tableTemplate: TemplateRef<any>;
 
-  configurations: MailerConfiguration[] = [];
+  // Estado que lee la plantilla (sin zone.js): signals.
+  readonly configurations = signal<MailerConfiguration[]>([]);
   private destroy$ = new Subject<void>();
 
   table_config = signal<IDatatableConfig>({
     rows: [],
     columns: [
-      { name: 'Nombre', prop: 'name', sortable: true, canAutoResize: true, width: 200 },
-      { name: 'Proveedor', prop: 'vendor', sortable: true, canAutoResize: true, width: 120 },
-      { name: 'Estado', prop: 'is_active', sortable: true, canAutoResize: true, width: 100 },
-      { name: 'Creado', prop: 'created_at', sortable: true, canAutoResize: true, width: 150 },
-      { name: 'Acciones', prop: 'actions', sortable: false, canAutoResize: true, width: 160 },
+      { name: 'Nombre', prop: 'name', sortable: true, canAutoResize: true, width: 220 },
+      { name: 'Remitente', prop: 'from', sortable: false, canAutoResize: true, width: 220 },
+      { name: 'Proveedor', prop: 'vendor', sortable: true, canAutoResize: true, width: 110 },
+      { name: 'Estado', prop: 'is_active', sortable: true, canAutoResize: true, width: 110 },
+      { name: 'Creado', prop: 'created_at', sortable: true, canAutoResize: true, width: 110 },
+      { name: '', prop: 'actions', sortable: false, canAutoResize: false, width: 120 },
     ],
     externalPaging: false,
     externalSorting: false,
@@ -50,10 +55,41 @@ export class MailerConfigurationsListComponent implements OnInit, OnDestroy {
     reorderable: false,
   });
 
-  readonly CheckCircle2 = CheckCircle2;
+  readonly ArrowLeft = ArrowLeft;
+  readonly Mail = Mail;
+  readonly Plus = Plus;
   readonly Edit2 = Edit2;
   readonly Power = Power;
   readonly Trash2 = Trash2;
+
+  /** Configuración que hoy envía los correos (solo una puede estar activa). */
+  readonly activeConfiguration = computed(() =>
+    this.configurations().find(configuration => this.isConfigurationActive(configuration)) ?? null
+  );
+
+  /** Stats con lo ya cargado (sin llamadas extra al API). */
+  readonly stats = computed<StatStripItem[]>(() => {
+    const rows = this.configurations();
+    const active = this.activeConfiguration();
+    return [
+      { key: 'total', label: 'Configuraciones', count: rows.length, meta: 'Proveedores registrados', clickable: false },
+      {
+        key: 'active',
+        label: 'En uso',
+        count: active ? 1 : 0,
+        meta: active ? active.name : 'Ninguna activa: no se envían correos',
+        tone: active ? 'good' : 'late',
+        clickable: false,
+      },
+      {
+        key: 'from',
+        label: 'Remitente',
+        amount: active ? (this.fromEmail(active) || '—') : '—',
+        meta: active ? (this.fromName(active) || 'Sin nombre de remitente') : 'Activa una configuración',
+        clickable: false,
+      },
+    ];
+  });
 
   constructor(
     private mailerConfigurationService: MailerConfigurationService,
@@ -77,7 +113,7 @@ export class MailerConfigurationsListComponent implements OnInit, OnDestroy {
       next: (res) => {
         const configurations = (Array.isArray(res) ? res : res?.data ?? [])
           .map(configuration => this.normalizeConfiguration(configuration));
-        this.configurations = configurations;
+        this.configurations.set(configurations);
         this.updateTableConfig({
           rows: configurations,
           totalResults: Array.isArray(res) ? configurations.length : res?.total ?? configurations.length,
@@ -93,7 +129,9 @@ export class MailerConfigurationsListComponent implements OnInit, OnDestroy {
 
   openCreateModal() {
     const dialogRef = this.dialog.open(MailerConfigurationModalComponent, {
-      width: '620px',
+      width: '640px',
+      maxWidth: '100vw',
+      panelClass: 'stm-modal-panel',
       disableClose: false
     });
 
@@ -106,7 +144,9 @@ export class MailerConfigurationsListComponent implements OnInit, OnDestroy {
 
   editConfiguration(configuration: MailerConfiguration) {
     const dialogRef = this.dialog.open(MailerConfigurationModalComponent, {
-      width: '620px',
+      width: '640px',
+      maxWidth: '100vw',
+      panelClass: 'stm-modal-panel',
       disableClose: false,
       data: { configuration }
     });
@@ -157,8 +197,24 @@ export class MailerConfigurationsListComponent implements OnInit, OnDestroy {
     });
   }
 
-  getStatusClass(isActive: boolean): string {
-    return isActive ? 'settings-badge--status-active' : 'settings-badge--status-inactive';
+  /** Tono de `.lp-status`: verde activa, gris inactiva. */
+  statusTone(isActive: boolean): string {
+    return isActive ? 'good' : 'neutral';
+  }
+
+  fromEmail(configuration: MailerConfiguration): string {
+    const config = configuration.vendorConfig ?? configuration.vendor_config ?? {};
+    return typeof config.fromEmail === 'string' ? config.fromEmail : '';
+  }
+
+  fromName(configuration: MailerConfiguration): string {
+    const config = configuration.vendorConfig ?? configuration.vendor_config ?? {};
+    return typeof config.fromName === 'string' ? config.fromName : '';
+  }
+
+  vendorLabel(configuration: MailerConfiguration): string {
+    const vendor = String(configuration.vendor ?? '');
+    return vendor ? vendor.charAt(0).toUpperCase() + vendor.slice(1) : '—';
   }
 
   getStatusLabel(isActive: boolean): string {
@@ -172,7 +228,9 @@ export class MailerConfigurationsListComponent implements OnInit, OnDestroy {
   private normalizeConfiguration(configuration: MailerConfiguration): MailerConfiguration {
     return {
       ...configuration,
-      is_active: this.isConfigurationActive(configuration)
+      is_active: this.isConfigurationActive(configuration),
+      // El API responde en camelCase (createdAt); se acepta también snake_case.
+      created_at: configuration.created_at ?? configuration.createdAt
     };
   }
 

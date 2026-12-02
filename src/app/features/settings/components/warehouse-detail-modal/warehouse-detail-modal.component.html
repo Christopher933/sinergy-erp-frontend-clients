@@ -1,92 +1,100 @@
-<div class="warehouse-modal">
-  <div class="warehouse-modal__header">
-    <h2>{{ isNew ? 'Nuevo Almacén' : 'Editar Almacén' }}</h2>
-    <lucide-icon [img]="X" class="close cursor-pointer" (click)="close()"> </lucide-icon>
-  </div>
-
-  <div class="warehouse-modal__body">
-    <form [formGroup]="form" class="warehouse-form">
-      <div class="warehouse-form__meta">
-        <div class="col-span-2">
-          <label>Nombre *</label>
-          <input type="text" formControlName="name" placeholder="Nombre del almacén" />
-          <p *ngIf="form.get('name')?.invalid && form.get('name')?.touched" class="err">
-            Nombre requerido (mín. 2 caracteres)
-          </p>
-        </div>
-
-        <div>
-          <label>Prefijo</label>
-          <input
-            type="text"
-            formControlName="prefix"
-            class="uppercase"
-            [maxlength]="prefixMaxLength"
-            placeholder="Ej. BDGA"
-            (blur)="onPrefixBlur()" />
-          <p class="hint">Segmento del lote al recibir mercancía (letras y números, máx. 10, sin guiones).</p>
-          <p *ngIf="form.get('prefix')?.invalid && form.get('prefix')?.touched" class="err">
-            {{ prefixErrorMessage }}
-          </p>
-        </div>
-
-        <div>
-          <label>Status</label>
-          <app-select [config]="statusSelectConfig" (changeOption)="onStatusChange($event)">
-          </app-select>
-        </div>
-
-        <div class="col-span-2">
-          <label>Descripción</label>
-          <textarea formControlName="description" rows="2" placeholder="Descripción del almacén"></textarea>
-        </div>
-
-        <div *ngIf="!nested" class="col-span-2">
-          <label>Sucursal</label>
-          <app-select [config]="branchSelectConfig" (changeOption)="onBranchChange($event)">
-          </app-select>
-          <p *ngIf="!form.get('billing_branch_id')?.value" class="hint hint--warn">
-            Sin sucursal no se puede usar en órdenes de compra (no aparece razón social).
-          </p>
-        </div>
+<div class="fd">
+  <header class="fd-head">
+    <div class="fd-head__body">
+      <div class="fd-head__line">
+        <h2 class="fd-head__title">{{ isNew ? 'Nuevo almacén' : 'Editar almacén' }}</h2>
+        <span class="fd-status" [attr.data-tone]="form.get('status')?.value === 'inactive' ? 'neutral' : 'good'">
+          {{ form.get('status')?.value === 'inactive' ? 'Inactivo' : 'Activo' }}
+        </span>
       </div>
+      <p class="fd-head__sub">{{ form.get('name')?.value || 'Datos, sucursal y ubicación del almacén' }}</p>
+    </div>
+    <button type="button" class="fd-close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </header>
 
-      <div class="warehouse-form__location">
-        <h3>Ubicación</h3>
-        <p *ngIf="locationIssue" class="err" role="alert">{{ locationIssue }}</p>
+  <div class="fd-body">
+    <form [formGroup]="form">
+      <section class="fd-section">
+        <div class="fd-grid">
+          <div class="fd-field fd-span">
+            <label class="fd-label" for="wh_name">Nombre <span class="fd-req">*</span></label>
+            <input id="wh_name" type="text" formControlName="name" placeholder="Nombre del almacén" />
+            @if (form.get('name')?.invalid && form.get('name')?.touched) {
+              <p class="fd-error">Nombre requerido (mín. 2 caracteres)</p>
+            }
+          </div>
+
+          <div class="fd-field">
+            <label class="fd-label" for="wh_prefix">Prefijo</label>
+            <input
+              id="wh_prefix"
+              type="text"
+              formControlName="prefix"
+              class="fd-upper"
+              [maxlength]="prefixMaxLength"
+              placeholder="Ej. BDGA"
+              (blur)="onPrefixBlur()" />
+            @if (form.get('prefix')?.invalid && form.get('prefix')?.touched) {
+              <p class="fd-error">{{ prefixErrorMessage }}</p>
+            } @else {
+              <p class="fd-hint">Segmento del lote al recibir mercancía (letras y números, máx. 10, sin guiones).</p>
+            }
+          </div>
+
+          <div class="fd-field">
+            <span class="fd-label">Estado</span>
+            <app-select [config]="statusSelectConfig" (changeOption)="onStatusChange($event)"></app-select>
+          </div>
+
+          @if (!nested) {
+            <div class="fd-field fd-span">
+              <span class="fd-label">Sucursal</span>
+              <app-select [config]="branchSelectConfig" (changeOption)="onBranchChange($event)"></app-select>
+              @if (!form.get('billing_branch_id')?.value) {
+                <p class="fd-hint fd-hint--warn">Sin sucursal no se puede usar en órdenes de compra (no aparece razón social).</p>
+              }
+            </div>
+          }
+
+          <div class="fd-field fd-span">
+            <label class="fd-label" for="wh_description">Descripción</label>
+            <textarea id="wh_description" formControlName="description" rows="2" placeholder="Descripción del almacén"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <section class="fd-section">
+        <div>
+          <h3 class="fd-section__title">Ubicación</h3>
+          <p class="fd-section__sub">Dirección y punto en el mapa para rutas y entregas.</p>
+        </div>
+        @if (locationIssue) {
+          <p class="fd-error" role="alert">{{ locationIssue }}</p>
+        }
         <app-location-map-fields
           [formGroup]="form"
           streetControl="street"
           postalControl="zip_code"
           streetLabel="Calle"
           postalLabel="C.P."
-          [mapActive]="mapActive"
+          [mapActive]="mapActive()"
           copyFromBranchLabel="Usar misma dirección que la sucursal"
           [canCopyFromBranch]="canCopyBranchAddress"
           (copyFromBranch)="copyBranchAddress()"
         ></app-location-map-fields>
-      </div>
+      </section>
     </form>
   </div>
 
-  <div class="warehouse-modal__footer">
-    <app-button
-      text="Cancelar"
-      variant="secondary"
-      size="sm"
-      [fullWidth]="false"
-      (clicked)="close()">
-    </app-button>
-    <app-button
-      [text]="isNew ? 'Crear Almacén' : 'Guardar Cambios'"
-      variant="primary"
-      size="sm"
-      customClass="btn_primary"
-      [fullWidth]="false"
-      [loading]="saving()"
-      [disabled]="saving()"
-      (clicked)="save()"
-    >
-    </app-button>
-  </div>
+  <footer class="fd-foot">
+    <button type="button" class="fd-btn fd-btn--ghost" (click)="close()">Cancelar</button>
+    <button type="button" class="fd-btn fd-btn--primary" [disabled]="saving()" (click)="save()">
+      @if (saving()) {
+        <span class="fd-spin" aria-hidden="true"></span>
+      }
+      {{ isNew ? 'Crear almacén' : 'Guardar' }}
+    </button>
+  </footer>
 </div>

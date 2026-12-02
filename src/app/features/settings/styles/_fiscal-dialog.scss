@@ -1,0 +1,878 @@
+// Modal de razón social, sucursal y almacén (spec de modales Pólux).
+// Lo usan: fiscal-configuration-modal, branch-modal y warehouse-detail-modal.
+// Panel 14px · header 56px con cierre de 32px · tabs subrayadas · cuerpo 16px 20px ·
+// campos de 34px (16px de letra en celular) · footer fijo con safe-area · pantalla
+// completa abajo de 640px. El panel recibe `fd-dialog-panel` con addPanelClass.
+
+$fd-ink: #0f172a;
+$fd-text: #334155;
+$fd-label: #475569;
+$fd-muted: #64748b;
+$fd-faint: #94a3b8;
+$fd-line: #f1f5f9;
+$fd-border: #e2e8f0;
+$fd-field-border: #d5dbe3;
+$fd-accent: #4f46e5;
+$fd-accent-soft: #eef2ff;
+$fd-ring: 0 0 0 3px rgba(79, 70, 229, 0.16);
+$fd-bad: #e11d48;
+$fd-phone: 639.98px;
+
+// ---------- Panel de Material ------------------------------------------------------
+::ng-deep .cdk-overlay-container .cdk-overlay-pane.fd-dialog-panel {
+  max-width: 96vw !important;
+  max-height: 92vh !important;
+
+  .mat-mdc-dialog-container {
+    max-width: 100% !important;
+  }
+
+  .mat-mdc-dialog-container,
+  .mat-mdc-dialog-surface {
+    padding: 0 !important;
+    overflow: hidden !important;
+    border-radius: 14px !important;
+    background: #fff !important;
+  }
+
+  .mat-mdc-dialog-surface {
+    box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.35) !important;
+  }
+
+  @media (max-width: $fd-phone) {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: var(--app-h, 100dvh) !important;
+    max-height: var(--app-h, 100dvh) !important;
+
+    .mat-mdc-dialog-container,
+    .mat-mdc-dialog-surface {
+      border-radius: 0 !important;
+    }
+  }
+}
+
+:host {
+  display: block;
+}
+
+// ---------- Contenedor ---------------------------------------------------------------
+.fd {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 92vh;
+  min-height: 0;
+  background: #fff;
+  color: $fd-text;
+  font-size: 0.82rem;
+
+  @media (max-width: $fd-phone) {
+    height: var(--app-h, 100dvh);
+    max-height: var(--app-h, 100dvh);
+  }
+}
+
+// ---------- Header 56px --------------------------------------------------------------
+.fd-head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 56px;
+  padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+  border-bottom: 1px solid $fd-line;
+
+  &__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  &__line {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+  }
+
+  &__title {
+    margin: 0;
+    overflow: hidden;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: $fd-ink;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__sub {
+    margin: 0;
+    overflow: hidden;
+    font-size: 0.75rem;
+    color: $fd-muted;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.fd-status {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #047857;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  &[data-tone='neutral'] { color: $fd-label; }
+  &[data-tone='warn'] { color: #b45309; }
+  &[data-tone='bad'] { color: $fd-bad; }
+  &[data-tone='info'] { color: #2563eb; }
+}
+
+.fd-close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: $fd-muted;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+
+  &:hover {
+    background: $fd-line;
+    color: $fd-ink;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: $fd-ring;
+  }
+}
+
+// ---------- Tabs subrayadas (scroll horizontal en celular) ---------------------------
+.fd-tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 1.1rem;
+  padding: 0 1.25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid $fd-line;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  button {
+    position: relative;
+    flex-shrink: 0;
+    margin-bottom: -1px;
+    padding: 0.65rem 0 0.55rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: $fd-muted;
+    font-size: 0.8rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.12s ease;
+
+    &:hover {
+      color: $fd-ink;
+    }
+
+    &.is-on {
+      border-bottom-color: $fd-accent;
+      color: $fd-accent;
+      font-weight: 600;
+    }
+
+    &.has-error::after {
+      content: '';
+      position: absolute;
+      top: 0.55rem;
+      right: -0.45rem;
+      width: 0.4rem;
+      height: 0.4rem;
+      border-radius: 999px;
+      background: $fd-bad;
+    }
+
+    &:focus-visible {
+      outline: none;
+      color: $fd-accent;
+    }
+  }
+}
+
+// ---------- Cuerpo con scroll interno ------------------------------------------------
+.fd-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  @media (max-width: $fd-phone) {
+    padding: 14px 16px;
+  }
+}
+
+.fd-loading,
+.fd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 160px;
+  padding: 1.5rem 1rem;
+  color: $fd-muted;
+  font-size: 0.8rem;
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
+}
+
+.fd-empty {
+  border: 1px dashed $fd-border;
+  border-radius: 10px;
+}
+
+// ---------- Secciones y rejilla ------------------------------------------------------
+.fd-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  & + & {
+    margin-top: 1.25rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid $fd-line;
+  }
+
+  &__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: $fd-ink;
+  }
+
+  &__sub {
+    margin: 0.15rem 0 0;
+    font-size: 0.74rem;
+    line-height: 1.4;
+    color: $fd-muted;
+  }
+}
+
+.fd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1rem;
+
+  @media (max-width: $fd-phone) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  &--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    @media (max-width: 860px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+.fd-span {
+  grid-column: 1 / -1;
+}
+
+// ---------- Campos (34px; ganan a la regla global de 40px con :not(#fd-none)) --------
+.fd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.fd-label {
+  display: block;
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: $fd-label;
+
+  .fd-req {
+    color: $fd-bad;
+  }
+}
+
+.fd-hint {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: $fd-muted;
+
+  &--warn {
+    color: #b45309;
+  }
+}
+
+.fd-error {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: $fd-bad;
+}
+
+// `::ng-deep` para alcanzar también a los hijos (app-select, app-location-map-fields).
+$fd-text-input: "input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='file']):not(#fd-none)";
+
+.fd ::ng-deep {
+  #{$fd-text-input},
+  select:not(#fd-none) {
+    box-sizing: border-box;
+    width: 100%;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 0.65rem !important;
+    border: 1px solid $fd-field-border !important;
+    border-radius: 8px !important;
+    background-color: #fff !important;
+    color: $fd-ink !important;
+    font-size: 0.82rem !important;
+    line-height: 1.2 !important;
+    box-shadow: none !important;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+
+    &::placeholder {
+      color: $fd-faint;
+    }
+
+    &:focus {
+      outline: none !important;
+      border-color: #818cf8 !important;
+      box-shadow: $fd-ring !important;
+    }
+
+    &:disabled {
+      background-color: #f8fafc !important;
+      color: $fd-faint !important;
+      cursor: not-allowed;
+    }
+
+    &.ng-invalid.ng-touched {
+      border-color: #fda4af !important;
+    }
+  }
+
+  select:not(#fd-none) {
+    padding-right: 2rem !important;
+  }
+
+  textarea:not(#fd-none) {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 68px !important;
+    padding: 0.5rem 0.65rem !important;
+    border: 1px solid $fd-field-border !important;
+    border-radius: 8px !important;
+    background: #fff !important;
+    color: $fd-ink !important;
+    font-family: inherit;
+    font-size: 0.82rem !important;
+    line-height: 1.45 !important;
+    box-shadow: none !important;
+    resize: vertical;
+
+    &:focus {
+      outline: none !important;
+      border-color: #818cf8 !important;
+      box-shadow: $fd-ring !important;
+    }
+  }
+
+  .fd-upper:not(#fd-none) {
+    text-transform: uppercase;
+  }
+
+  // Contraseña con ojo: deja lugar al botón.
+  .fd-secret #{$fd-text-input} {
+    padding-right: 2.4rem !important;
+  }
+
+  // iOS hace zoom con letra < 16px.
+  @media (max-width: $fd-phone) {
+    #{$fd-text-input},
+    select:not(#fd-none),
+    textarea:not(#fd-none) {
+      font-size: 16px !important;
+    }
+  }
+}
+
+// app-select (core) trae etiqueta y márgenes propios: aquí solo el control.
+.fd ::ng-deep app-select {
+  display: block;
+
+  .container {
+    margin: 0 !important;
+  }
+
+  .select_container {
+    position: relative;
+  }
+}
+
+// Casilla con texto y ayuda debajo.
+.fd-check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.15rem 0.6rem;
+  align-items: start;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid $fd-border;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+
+  &:hover {
+    border-color: #cbd5e1;
+  }
+
+  &:has(input:checked) {
+    border-color: #c7d2fe;
+    background: #fafaff;
+  }
+
+  input {
+    width: 16px;
+    height: 16px;
+    margin: 0.1rem 0 0;
+    accent-color: $fd-accent;
+    cursor: pointer;
+  }
+
+  &__title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $fd-ink;
+  }
+
+  &__hint {
+    grid-column: 2;
+    font-size: 0.72rem;
+    line-height: 1.4;
+    color: $fd-muted;
+  }
+
+  &--disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+// Contraseña con ojo.
+.fd-secret {
+  position: relative;
+
+  &__eye {
+    position: absolute;
+    top: 50%;
+    right: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: $fd-muted;
+    cursor: pointer;
+    transform: translateY(-50%);
+
+    &:hover {
+      background: $fd-line;
+      color: $fd-ink;
+    }
+  }
+}
+
+// ---------- Zona para soltar archivos (.cer, .key, logo) ----------------------------
+.fd-hidden-input {
+  display: none;
+}
+
+.fd-drop {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 64px;
+  padding: 0.65rem 0.75rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #fafbfc;
+  color: $fd-text;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+
+  &:hover,
+  &.is-over {
+    border-color: #818cf8;
+    background: $fd-accent-soft;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: $fd-ring;
+  }
+
+  &.is-ready {
+    border-style: solid;
+    border-color: #a7f3d0;
+    background: #f0fdf4;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  &__badge {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: #fff;
+    border: 1px solid $fd-border;
+    color: $fd-label;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  &.is-ready &__badge {
+    border-color: #a7f3d0;
+    color: #047857;
+  }
+
+  &__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  &__title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $fd-ink;
+  }
+
+  &__file {
+    overflow: hidden;
+    font-size: 0.74rem;
+    color: $fd-muted;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &.is-ready &__file {
+    color: #047857;
+  }
+
+  &__action {
+    flex-shrink: 0;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: $fd-accent;
+  }
+}
+
+// ---------- Lista de elementos anidados (sucursales, almacenes) ----------------------
+.fd-items {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid $fd-border;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.fd-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 52px;
+  padding: 0.5rem 0.5rem 0.5rem 0.85rem;
+  background: #fff;
+
+  & + & {
+    border-top: 1px solid $fd-line;
+  }
+
+  &--click {
+    cursor: pointer;
+
+    &:hover {
+      background: #f8fafc;
+    }
+  }
+
+  &__main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: $fd-ink;
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__meta {
+    overflow: hidden;
+    font-size: 0.74rem;
+    color: $fd-muted;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__issue {
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: $fd-bad;
+  }
+
+  &__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+  }
+
+  @media (max-width: $fd-phone) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .fd-status {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    &__actions {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+  }
+}
+
+.fd-tag {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 0 0.4rem;
+  border-radius: 5px;
+  background: $fd-line;
+  color: $fd-label;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+// ---------- Botones ----------------------------------------------------------------
+.fd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 34px;
+  padding: 0 0.9rem;
+  border: 1px solid $fd-border;
+  border-radius: 8px;
+  background: #fff;
+  color: $fd-text;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+
+  &:hover:not(:disabled) {
+    border-color: #cbd5e1;
+    background: #f8fafc;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: $fd-ring;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  &--primary {
+    border-color: $fd-accent;
+    background: $fd-accent;
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      border-color: #4338ca;
+      background: #4338ca;
+    }
+  }
+
+  &--ghost {
+    border-color: transparent;
+    background: transparent;
+    color: $fd-label;
+
+    &:hover:not(:disabled) {
+      border-color: transparent;
+      background: $fd-line;
+      color: $fd-ink;
+    }
+  }
+
+  &--sm {
+    height: 30px;
+    padding: 0 0.7rem;
+    font-size: 0.76rem;
+  }
+
+  &--link {
+    height: 30px;
+    padding: 0 0.5rem;
+    border-color: transparent;
+    background: transparent;
+    color: $fd-accent;
+
+    &:hover:not(:disabled) {
+      border-color: transparent;
+      background: $fd-accent-soft;
+    }
+  }
+
+  &--danger {
+    color: $fd-bad;
+
+    &:hover:not(:disabled) {
+      background: #fff1f2;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    &--sm,
+    &--link {
+      height: 34px;
+    }
+  }
+}
+
+.fd-spin {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 999px;
+  animation: fd-spin 0.7s linear infinite;
+}
+
+@keyframes fd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ---------- Footer fijo ---------------------------------------------------------------
+.fd-foot {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid $fd-line;
+  background: #fff;
+
+  &__note {
+    margin: 0 auto 0 0;
+    min-width: 0;
+    font-size: 0.72rem;
+    color: $fd-muted;
+  }
+
+  @media (max-width: $fd-phone) {
+    padding-inline: 16px;
+
+    .fd-btn {
+      flex: 1 1 0;
+    }
+
+    &__note {
+      display: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-spin {
+    animation-duration: 2s;
+  }
+}

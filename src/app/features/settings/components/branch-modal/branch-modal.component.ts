@@ -5,10 +5,8 @@ import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dial
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { BranchService } from '../../services/branch.service';
 import { Branch, BranchWarehouse } from '../../models/branch.model';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { SelectComponent } from '../../../../core/components/select/select.component';
-import { TabComponent, TabItem } from '../../../../core/components/tab/tab.component';
 import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { LocationMapFieldsComponent } from '../../../../core/components/location-map-fields/location-map-fields.component';
 import { WarehouseDetailModalComponent } from '../warehouse-detail-modal/warehouse-detail-modal.component';
@@ -21,7 +19,7 @@ import {
 } from '../../utils/document-prefix.util';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { describeWarehouseLocationIssue } from '../../utils/warehouse-address.util';
-import { X } from 'lucide-angular';
+import { Plus, X } from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
 
 @Component({
@@ -30,9 +28,7 @@ import { LucideAngularModule } from 'lucide-angular';
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    ButtonComponent,
     SelectComponent,
-    TabComponent,
     LucideAngularModule,
     LocationMapFieldsComponent,
     SpinnerComponent,
@@ -44,19 +40,20 @@ export class BranchModalComponent implements OnInit {
   @ViewChild(LocationMapFieldsComponent) locationMap?: LocationMapFieldsComponent;
 
   X = X;
+  readonly Plus = Plus;
   form: FormGroup;
   saving = signal(false);
   loading = signal(false);
   isNew = true;
-  mapActive = false;
+  readonly mapActive = signal(false);
 
-  tabs: TabItem[] = [
+  readonly tabs: Array<{ id: 'sucursal' | 'almacenes'; title: string }> = [
     { id: 'sucursal', title: 'Sucursal' },
     { id: 'almacenes', title: 'Almacenes' },
   ];
-  activeTab = 'sucursal';
+  readonly activeTab = signal<'sucursal' | 'almacenes'>('sucursal');
 
-  warehouses: BranchWarehouse[] = [];
+  readonly warehouses = signal<BranchWarehouse[]>([]);
 
   statusOptions = [
     { id: 1, name: 'Activo' },
@@ -78,15 +75,28 @@ export class BranchModalComponent implements OnInit {
   ) {
     this.isNew = !data.branchId;
     this.form = this.createForm();
+    // Spec de modales (panel 14px, pantalla completa en celular): ver _fiscal-dialog.scss.
+    this.dialogRef.addPanelClass('fd-dialog-panel');
+  }
+
+  /** Estado activo en el header (status 1/0 o '1'/'0'). */
+  isActiveStatus(): boolean {
+    const status = this.form.get('status')?.value;
+    return !(status === 0 || status === '0');
+  }
+
+  /** Punto rojo en la pestaña Sucursal si hay campos tocados con error. */
+  branchHasErrors(): boolean {
+    return Object.values(this.form.controls).some((control) => control.invalid && control.touched);
   }
 
   ngOnInit(): void {
     this.initializeSelectConfigs();
     this.dialogRef.afterOpened().subscribe(() => {
-      this.mapActive = true;
+      this.mapActive.set(true);
     });
     setTimeout(() => {
-      this.mapActive = true;
+      this.mapActive.set(true);
     }, 200);
 
     if (this.data.branchId) {
@@ -94,8 +104,8 @@ export class BranchModalComponent implements OnInit {
     }
   }
 
-  onTabChange(tabId: string): void {
-    this.activeTab = tabId;
+  onTabChange(tabId: 'sucursal' | 'almacenes'): void {
+    this.activeTab.set(tabId);
     if (tabId === 'sucursal') {
       setTimeout(() => this.locationMap?.refreshMap(), 80);
     }
@@ -111,7 +121,7 @@ export class BranchModalComponent implements OnInit {
           ...branch,
           name: branch.name ?? branch.code ?? '',
         });
-        this.warehouses = branch.warehouses ? [...branch.warehouses] : [];
+        this.warehouses.set(branch.warehouses ? [...branch.warehouses] : []);
         this.loading.set(false);
         this.cdr.detectChanges();
         setTimeout(() => this.locationMap?.refreshMap(), 100);
@@ -156,7 +166,7 @@ export class BranchModalComponent implements OnInit {
   openWarehouseModal(warehouse?: BranchWarehouse, index?: number): void {
     const branchRaw = this.form.getRawValue();
     const dialogRef = this.dialog.open(WarehouseDetailModalComponent, {
-      width: '960px',
+      width: '760px',
       maxWidth: '96vw',
       data: {
         warehouse: warehouse ? { ...warehouse } : null,
@@ -177,16 +187,16 @@ export class BranchModalComponent implements OnInit {
       if (!result) return;
 
       if (index !== undefined) {
-        this.warehouses = this.warehouses.map((w, i) => (i === index ? result : w));
+        this.warehouses.update((list) => list.map((w, i) => (i === index ? result : w)));
       } else {
-        this.warehouses = [...this.warehouses, result];
+        this.warehouses.update((list) => [...list, result]);
       }
       this.cdr.detectChanges();
     });
   }
 
   removeWarehouse(index: number): void {
-    this.warehouses = this.warehouses.filter((_, i) => i !== index);
+    this.warehouses.update((list) => list.filter((_, i) => i !== index));
   }
 
   getWarehouseStatusClass(status?: string): string {
@@ -208,7 +218,7 @@ export class BranchModalComponent implements OnInit {
   }
 
   private buildWarehousesPayload(): BranchWarehouse[] {
-    return this.warehouses.map((warehouse) => ({
+    return this.warehouses().map((warehouse) => ({
       ...(warehouse.id ? { id: warehouse.id } : {}),
       name: String(warehouse.name || '').trim(),
       prefix: normalizeDocumentPrefix(warehouse.prefix),
@@ -229,11 +239,11 @@ export class BranchModalComponent implements OnInit {
       return;
     }
 
-    const warehouseIssue = this.warehouses
+    const warehouseIssue = this.warehouses()
       .map((warehouse) => this.warehouseLocationIssue(warehouse))
       .find((issue): issue is string => !!issue);
     if (warehouseIssue) {
-      this.activeTab = 'almacenes';
+      this.activeTab.set('almacenes');
       this.snackBar.openFromComponent(CustomSnackbarComponent, {
         data: { message: warehouseIssue, type: 'error' },
         duration: 7000,

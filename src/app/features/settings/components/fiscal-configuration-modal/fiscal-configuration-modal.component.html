@@ -1,205 +1,228 @@
-<div class="fiscal-modal">
-  <div class="fiscal-modal__header">
-    <div class="fiscal-modal__title-block">
-      <h2>{{ isNew ? 'Nueva Razón Social' : 'Editar Razón Social' }}</h2>
-      @if (!isNew && editedRazonSocial) {
-        <p class="fiscal-modal__subtitle">{{ editedRazonSocial }}</p>
-      }
+<div class="fd">
+  <header class="fd-head">
+    <div class="fd-head__body">
+      <div class="fd-head__line">
+        <h2 class="fd-head__title">{{ isNew ? 'Nueva razón social' : 'Editar razón social' }}</h2>
+        @if (!isNew) {
+          <span class="fd-status" [attr.data-tone]="form.get('status')?.value === 'active' ? 'good' : 'neutral'">
+            {{ form.get('status')?.value === 'active' ? 'Activa' : 'Inactiva' }}
+          </span>
+        }
+      </div>
+      <p class="fd-head__sub">
+        @if (!isNew && editedRazonSocial) {
+          {{ editedRazonSocial }}@if (form.get('rfc')?.value) { · {{ form.get('rfc')?.value }} }
+        } @else {
+          Datos fiscales, sello digital y facturación
+        }
+      </p>
     </div>
-    <lucide-icon
-      [img]="X"
-      class="close cursor-pointer"
-      (click)="close()">
-    </lucide-icon>
-  </div>
+    <button type="button" class="fd-close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </header>
 
-  <div class="fiscal-modal__body">
-    <!-- Tabs -->
-    <app-tab [tabs]="tabs" [activeTabId]="activeTab" (tabChange)="activeTab = $event"></app-tab>
+  <nav class="fd-tabs" role="tablist" aria-label="Secciones de la razón social">
+    @for (tab of tabs; track tab.id) {
+      <button
+        type="button"
+        role="tab"
+        [class.is-on]="activeTab() === tab.id"
+        [class.has-error]="tabHasErrors(tab.id)"
+        [attr.aria-selected]="activeTab() === tab.id"
+        (click)="setActiveTab(tab.id)">
+        {{ tab.title }}@if (tab.id === 'sucursales' && branches().length) { ({{ branches().length }}) }
+      </button>
+    }
+  </nav>
 
-    <!-- Tab Content -->
-    <div class="tab-content">
-      <form [formGroup]="form">
-      <!-- Tab: Configuración -->
-      <div *ngIf="activeTab === 'configuracion'" class="tab-pane fiscal-form-grid">
-          <!-- Razón Social -->
-          <div class="col-span-2">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Razón Social *</label>
-            <input
-              type="text"
-              formControlName="razon_social"
-              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
-              placeholder="Razón social de la empresa">
-            <p *ngIf="form.get('razon_social')?.invalid && form.get('razon_social')?.touched" class="text-xs text-red-600 mt-1">
-              Razón social requerida (mín. 2 caracteres)
-            </p>
-          </div>
-
-          <!-- RFC -->
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">RFC *</label>
-            <input
-              type="text"
-              formControlName="rfc"
-              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 uppercase"
-              placeholder="Ej: GMM140115PIA">
-            <p *ngIf="form.get('rfc')?.invalid && form.get('rfc')?.touched" class="text-xs text-red-600 mt-1">
-              RFC inválido (formato: 3-4 letras + 6 dígitos + 3 alfanuméricos)
-            </p>
-          </div>
-
-          <!-- Prefijo -->
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Prefijo</label>
-            <input
-              type="text"
-              formControlName="prefix"
-              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 uppercase"
-              [maxlength]="prefixMaxLength"
-              placeholder="Ej. MZN"
-              (blur)="onPrefixBlur()">
-            <p class="csd-field-hint">Se usa en el folio de lote al recibir mercancía y como serie de la factura CFDI.</p>
-            <p *ngIf="form.get('prefix')?.invalid && form.get('prefix')?.touched" class="text-xs text-red-600 mt-1">
-              {{ prefixErrorMessage }}
-            </p>
-          </div>
-
-          <!-- Tipo de Persona -->
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Tipo de Persona *</label>
-            <app-select
-              [config]="personaTypeSelectConfig"
-              (changeOption)="onPersonaTypeChange($event)">
-            </app-select>
-          </div>
-
-          <!-- Régimen Fiscal -->
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Régimen Fiscal</label>
-            <app-select
-              [config]="fiscalRegimeSelectConfig"
-              (changeOption)="onFiscalRegimeChange($event)">
-            </app-select>
-          </div>
-
-          <section class="csd-panel col-span-2" aria-label="Sello digital">
-            <header class="csd-panel__head">
-              <h3>Sello digital (CSD)</h3>
-              <p>Certificado, contraseña y llave del SAT. Los archivos no se vuelven a mostrar después de guardar.</p>
-            </header>
-
-            <div class="csd-panel__grid">
-              <article class="csd-card" [class.csd-card--ready]="!!digitalSealFileName || hasDigitalSealStored">
-                <span class="csd-card__kicker">.cer</span>
-                <h4>Certificado</h4>
-                <p class="csd-card__hint">Archivo público del sello.</p>
-                <input
-                  #cerFileInput
-                  type="file"
-                  accept=".cer,application/x-x509-ca-cert,application/pkix-cert"
-                  class="hidden-file-input"
-                  (change)="onDigitalSealSelected($event)"
-                />
-                <button type="button" class="csd-card__pick" (click)="openCerPicker(cerFileInput)">
-                  {{ digitalSealFileName || hasDigitalSealStored ? 'Cambiar .cer' : 'Elegir .cer' }}
-                </button>
-                <p class="csd-card__file">
-                  @if (digitalSealFileName) {
-                    {{ digitalSealFileName }}
-                  } @else if (hasDigitalSealStored) {
-                    Certificado guardado
-                  } @else {
-                    Sin archivo
-                  }
-                </p>
-              </article>
-
-              <article class="csd-card" [class.csd-card--ready]="!!form.get('digital_seal_password')?.value || hasDigitalSealPasswordStored">
-                <span class="csd-card__kicker">CSD</span>
-                <h4>Contraseña</h4>
-                <p class="csd-card__hint">
-                  @if (hasDigitalSealPasswordStored) {
-                    En blanco conserva la actual.
-                  } @else {
-                    No se vuelve a mostrar al guardar.
-                  }
-                </p>
-                <div class="csd-card__secret">
-                  <input
-                    [type]="showCsdPassword ? 'text' : 'password'"
-                    formControlName="digital_seal_password"
-                    autocomplete="new-password"
-                    [placeholder]="hasDigitalSealPasswordStored ? 'Conservar actual' : 'Contraseña'" />
-                  <button
-                    type="button"
-                    class="csd-card__eye"
-                    (click)="showCsdPassword = !showCsdPassword"
-                    [attr.aria-label]="showCsdPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
-                    <lucide-icon [img]="showCsdPassword ? EyeOff : Eye" [size]="16"></lucide-icon>
-                  </button>
-                </div>
-              </article>
-
-              <article class="csd-card" [class.csd-card--ready]="!!privateKeyFileName || hasPrivateKeyStored">
-                <span class="csd-card__kicker">.key</span>
-                <h4>Llave privada</h4>
-                <p class="csd-card__hint">Archivo privado del sello.</p>
-                <input
-                  #keyFileInput
-                  type="file"
-                  accept=".key,.pem"
-                  class="hidden-file-input"
-                  (change)="onPrivateKeySelected($event)"
-                />
-                <button type="button" class="csd-card__pick" (click)="openKeyPicker(keyFileInput)">
-                  {{ privateKeyFileName || hasPrivateKeyStored ? 'Cambiar .key' : 'Elegir .key' }}
-                </button>
-                <p class="csd-card__file">
-                  @if (privateKeyFileName) {
-                    {{ privateKeyFileName }}
-                  } @else if (hasPrivateKeyStored) {
-                    Llave guardada
-                  } @else {
-                    Sin archivo
-                  }
-                </p>
-              </article>
+  <div class="fd-body">
+    <form [formGroup]="form">
+      <!-- Datos fiscales -->
+      @if (activeTab() === 'configuracion') {
+        <section class="fd-section">
+          <div class="fd-grid">
+            <div class="fd-field fd-span">
+              <label class="fd-label" for="fc_razon">Razón social <span class="fd-req">*</span></label>
+              <input id="fc_razon" type="text" formControlName="razon_social" placeholder="Razón social de la empresa" />
+              @if (form.get('razon_social')?.invalid && form.get('razon_social')?.touched) {
+                <p class="fd-error">Razón social requerida (mín. 2 caracteres)</p>
+              }
             </div>
-          </section>
 
-          <!-- Status -->
-          <div class="col-span-2">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-            <app-select
-              [config]="statusSelectConfig"
-              (changeOption)="onStatusChange($event)">
-            </app-select>
+            <div class="fd-field">
+              <label class="fd-label" for="fc_rfc">RFC <span class="fd-req">*</span></label>
+              <input id="fc_rfc" type="text" class="fd-upper" formControlName="rfc" placeholder="Ej: GMM140115PIA" autocomplete="off" />
+              @if (form.get('rfc')?.invalid && form.get('rfc')?.touched) {
+                <p class="fd-error">RFC inválido (formato: 3-4 letras + 6 dígitos + 3 alfanuméricos)</p>
+              }
+            </div>
+
+            <div class="fd-field">
+              <label class="fd-label" for="fc_prefix">Prefijo / serie</label>
+              <input
+                id="fc_prefix"
+                type="text"
+                class="fd-upper"
+                formControlName="prefix"
+                [maxlength]="prefixMaxLength"
+                placeholder="Ej. MZN"
+                (blur)="onPrefixBlur()" />
+              @if (form.get('prefix')?.invalid && form.get('prefix')?.touched) {
+                <p class="fd-error">{{ prefixErrorMessage }}</p>
+              } @else {
+                <p class="fd-hint">Folio de lote al recibir mercancía y serie de la factura CFDI.</p>
+              }
+            </div>
+
+            <div class="fd-field">
+              <span class="fd-label">Tipo de persona <span class="fd-req">*</span></span>
+              <app-select [config]="personaTypeSelectConfig" (changeOption)="onPersonaTypeChange($event)"></app-select>
+            </div>
+
+            <div class="fd-field">
+              <span class="fd-label">Régimen fiscal</span>
+              <app-select [config]="fiscalRegimeSelectConfig" (changeOption)="onFiscalRegimeChange($event)"></app-select>
+            </div>
+
+            <div class="fd-field">
+              <span class="fd-label">Estado</span>
+              <app-select [config]="statusSelectConfig" (changeOption)="onStatusChange($event)"></app-select>
+            </div>
+          </div>
+        </section>
+      }
+
+      <!-- Sello digital y timbrado -->
+      @if (activeTab() === 'csd') {
+        <section class="fd-section">
+          <div class="fd-section__head">
+            <div>
+              <h3 class="fd-section__title">Sello digital (CSD)</h3>
+              <p class="fd-section__sub">Certificado, llave y contraseña del SAT. Los archivos no se vuelven a mostrar después de guardar.</p>
+            </div>
+            <span class="fd-status" [attr.data-tone]="csdSummary().tone">{{ csdSummary().label }}</span>
           </div>
 
-          <!-- Finkok Registration (solo edición) -->
-          <div *ngIf="!isNew" class="col-span-2 finkok-registration-card">
-            <div class="finkok-registration-header">
-              <div>
-                <h4>Registro en Finkok</h4>
-                <div class="finkok-registration-hint">
-                  La vinculación es por RFC: debe coincidir con el registrado en Finkok
-                  (<strong>{{ form.get('rfc')?.value || '—' }}</strong>).
-                </div>
+          <div class="fd-grid">
+            <div class="fd-field">
+              <span class="fd-label">Certificado (.cer)</span>
+              <input
+                #cerFileInput
+                type="file"
+                accept=".cer,application/x-x509-ca-cert,application/pkix-cert"
+                class="fd-hidden-input"
+                (change)="onDigitalSealSelected($event)" />
+              <button
+                type="button"
+                class="fd-drop"
+                [class.is-ready]="!!digitalSealFileName || hasDigitalSealStored"
+                [class.is-over]="dragOver() === 'cer'"
+                (click)="openCerPicker(cerFileInput)"
+                (dragover)="onCsdDragOver('cer', $event)"
+                (dragleave)="onCsdDragLeave('cer')"
+                (drop)="onCsdDrop('cer', $event)">
+                <span class="fd-drop__badge">.cer</span>
+                <span class="fd-drop__body">
+                  <span class="fd-drop__title">Certificado</span>
+                  <span class="fd-drop__file">
+                    @if (digitalSealFileName) {
+                      {{ digitalSealFileName }} · listo para guardar
+                    } @else if (hasDigitalSealStored) {
+                      Certificado guardado
+                    } @else {
+                      Arrastra el archivo o haz clic
+                    }
+                  </span>
+                </span>
+                <span class="fd-drop__action">{{ digitalSealFileName || hasDigitalSealStored ? 'Cambiar' : 'Elegir' }}</span>
+              </button>
+            </div>
+
+            <div class="fd-field">
+              <span class="fd-label">Llave privada (.key)</span>
+              <input
+                #keyFileInput
+                type="file"
+                accept=".key,.pem"
+                class="fd-hidden-input"
+                (change)="onPrivateKeySelected($event)" />
+              <button
+                type="button"
+                class="fd-drop"
+                [class.is-ready]="!!privateKeyFileName || hasPrivateKeyStored"
+                [class.is-over]="dragOver() === 'key'"
+                (click)="openKeyPicker(keyFileInput)"
+                (dragover)="onCsdDragOver('key', $event)"
+                (dragleave)="onCsdDragLeave('key')"
+                (drop)="onCsdDrop('key', $event)">
+                <span class="fd-drop__badge">.key</span>
+                <span class="fd-drop__body">
+                  <span class="fd-drop__title">Llave privada</span>
+                  <span class="fd-drop__file">
+                    @if (privateKeyFileName) {
+                      {{ privateKeyFileName }} · listo para guardar
+                    } @else if (hasPrivateKeyStored) {
+                      Llave guardada
+                    } @else {
+                      Arrastra el archivo o haz clic
+                    }
+                  </span>
+                </span>
+                <span class="fd-drop__action">{{ privateKeyFileName || hasPrivateKeyStored ? 'Cambiar' : 'Elegir' }}</span>
+              </button>
+            </div>
+
+            <div class="fd-field">
+              <label class="fd-label" for="fc_csd_password">Contraseña del CSD</label>
+              <div class="fd-secret">
+                <input
+                  id="fc_csd_password"
+                  [type]="showCsdPassword ? 'text' : 'password'"
+                  formControlName="digital_seal_password"
+                  autocomplete="new-password"
+                  [placeholder]="hasDigitalSealPasswordStored ? 'Conservar actual' : 'Contraseña'" />
+                <button
+                  type="button"
+                  class="fd-secret__eye"
+                  (click)="showCsdPassword = !showCsdPassword"
+                  [attr.aria-label]="showCsdPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                  <lucide-icon [img]="showCsdPassword ? EyeOff : Eye" [size]="16"></lucide-icon>
+                </button>
               </div>
-              <span
-                class="finkok-badge"
-                [ngClass]="getFinkokRegistrationClass()"
-                [title]="data.fiscalConfig?.finkok_registration_error || ''">
+              <p class="fd-hint">
+                {{ hasDigitalSealPasswordStored ? 'En blanco conserva la actual.' : 'No se vuelve a mostrar al guardar.' }}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="fd-section">
+          <div class="fd-section__head">
+            <div>
+              <h3 class="fd-section__title">Timbrado (Finkok)</h3>
+              <p class="fd-section__sub">
+                La vinculación es por RFC: debe coincidir con el registrado en Finkok
+                (<strong>{{ form.get('rfc')?.value || '—' }}</strong>).
+              </p>
+            </div>
+            @if (!isNew) {
+              <span class="fd-status" [attr.data-tone]="finkokTone()" [title]="data.fiscalConfig?.finkok_registration_error || ''">
                 {{ getFinkokRegistrationLabel() }}
               </span>
-            </div>
+            }
+          </div>
 
-            <div class="finkok-registration-toolbar">
-              <div class="finkok-registration-field">
-                <label for="finkok_environment">Ambiente Finkok</label>
+          @if (isNew) {
+            <div class="fd-empty">
+              <p>Guarda la razón social para registrarla o vincularla con Finkok.</p>
+            </div>
+          } @else {
+            <div class="fk-toolbar">
+              <div class="fd-field fk-env">
+                <label class="fd-label" for="finkok_environment">Ambiente Finkok</label>
                 <select
                   id="finkok_environment"
-                  class="finkok-select"
                   [(ngModel)]="finkokEnvironment"
                   [ngModelOptions]="{ standalone: true }"
                   [disabled]="finkokStatusLoading || finkokRegisterLoading"
@@ -209,348 +232,343 @@
                 </select>
               </div>
 
-              <div class="finkok-registration-actions">
-                <app-button
-                  text="Verificar en Finkok"
-                  variant="secondary"
-                  size="sm"
+              <div class="fk-actions">
+                <button
                   type="button"
-                  [fullWidth]="false"
-                  [loading]="finkokStatusLoading"
-                  [disabled]="finkokRegisterLoading"
-                  (clicked)="checkFinkokStatus()">
-                </app-button>
-
-                <app-button
-                  text="Vincular con Finkok"
-                  [variant]="isFinkokRfcInPortal ? 'primary' : 'secondary'"
-                  size="sm"
+                  class="fd-btn"
+                  [disabled]="finkokRegisterLoading || finkokStatusLoading"
+                  (click)="checkFinkokStatus()">
+                  @if (finkokStatusLoading) { <span class="fd-spin fd-spin--dark" aria-hidden="true"></span> }
+                  Verificar
+                </button>
+                <button
                   type="button"
-                  [fullWidth]="false"
-                  [loading]="finkokRegisterLoading && finkokRegisterMode === 'link_only'"
+                  class="fd-btn"
+                  [class.fd-btn--primary]="isFinkokRfcInPortal"
                   [disabled]="!canUpdateFinkok || finkokStatusLoading || (finkokRegisterLoading && finkokRegisterMode !== 'link_only')"
                   title="Solo asocia un RFC que ya existe en Finkok. No lo da de alta."
-                  (clicked)="linkFinkok()">
-                </app-button>
-
-                <app-button
-                  text="Registrar en Finkok"
-                  [variant]="isFinkokRfcInPortal ? 'secondary' : 'primary'"
-                  size="sm"
+                  (click)="linkFinkok()">
+                  @if (finkokRegisterLoading && finkokRegisterMode === 'link_only') {
+                    <span class="fd-spin" [class.fd-spin--dark]="!isFinkokRfcInPortal" aria-hidden="true"></span>
+                  }
+                  Vincular
+                </button>
+                <button
                   type="button"
-                  [fullWidth]="false"
-                  [loading]="finkokRegisterLoading && finkokRegisterMode === 'add'"
+                  class="fd-btn"
+                  [class.fd-btn--primary]="!isFinkokRfcInPortal"
                   [disabled]="!canUpdateFinkok || finkokStatusLoading || (finkokRegisterLoading && finkokRegisterMode !== 'add')"
                   title="Alta en Finkok con RFC + CSD. Si el RFC ya existe, lo vincula."
-                  (clicked)="registerInFinkok()">
-                </app-button>
+                  (click)="registerInFinkok()">
+                  @if (finkokRegisterLoading && finkokRegisterMode === 'add') {
+                    <span class="fd-spin" [class.fd-spin--dark]="isFinkokRfcInPortal" aria-hidden="true"></span>
+                  }
+                  Registrar
+                </button>
               </div>
             </div>
 
-            <div *ngIf="finkokStatusResult" class="finkok-status-result">
-              <div class="finkok-status-grid">
-                <div class="finkok-status-item">
-                  <span class="finkok-status-label">RFC</span>
-                  <span class="finkok-status-value">{{ finkokStatusResult.rfc }}</span>
-                </div>
-                <div class="finkok-status-item">
-                  <span class="finkok-status-label">En Finkok</span>
-                  <span
-                    class="finkok-status-value"
-                    [class.finkok-status-value--ok]="finkokStatusResult.exists_in_finkok"
-                    [class.finkok-status-value--warn]="!finkokStatusResult.exists_in_finkok">
-                    {{ finkokStatusResult.exists_in_finkok ? 'Sí' : 'No' }}
-                  </span>
-                </div>
-                <div class="finkok-status-item" *ngIf="finkokStatusResult.finkok_remote_status">
-                  <span class="finkok-status-label">Estado remoto</span>
-                  <span class="finkok-status-value">{{ finkokStatusResult.finkok_remote_status }}</span>
-                </div>
-                <div class="finkok-status-item" *ngIf="finkokStatusResult.finkok_stamps_counter != null">
-                  <span class="finkok-status-label">Timbres</span>
-                  <span class="finkok-status-value">{{ finkokStatusResult.finkok_stamps_counter }}</span>
-                </div>
+            @if (finkokStatusResult) {
+              <div class="fk-result">
+                <dl class="fk-grid">
+                  <div>
+                    <dt>RFC</dt>
+                    <dd>{{ finkokStatusResult.rfc }}</dd>
+                  </div>
+                  <div>
+                    <dt>En Finkok</dt>
+                    <dd [class.fk-ok]="finkokStatusResult.exists_in_finkok" [class.fk-warn]="!finkokStatusResult.exists_in_finkok">
+                      {{ finkokStatusResult.exists_in_finkok ? 'Sí' : 'No' }}
+                    </dd>
+                  </div>
+                  @if (finkokStatusResult.finkok_remote_status) {
+                    <div>
+                      <dt>Estado remoto</dt>
+                      <dd>{{ finkokStatusResult.finkok_remote_status }}</dd>
+                    </div>
+                  }
+                  @if (finkokStatusResult.finkok_stamps_counter != null) {
+                    <div>
+                      <dt>Timbres</dt>
+                      <dd>{{ finkokStatusResult.finkok_stamps_counter }}</dd>
+                    </div>
+                  }
+                </dl>
+                @if (finkokStatusResult.message) {
+                  <p class="fd-hint">{{ finkokStatusResult.message }}</p>
+                }
+                @if (finkokStatusResult.exists_in_finkok && data.fiscalConfig?.finkok_registration_status !== 'registered') {
+                  <p class="fk-note">RFC encontrado en Finkok. Usa <strong>Vincular</strong> para completar el registro en el ERP.</p>
+                }
+                @if (!finkokStatusResult.exists_in_finkok && data.fiscalConfig?.finkok_registration_status !== 'registered') {
+                  <p class="fk-note fk-note--warn">El RFC aún no está en Finkok. <strong>Vincular</strong> no lo crea. Usa <strong>Registrar</strong> (RFC + CSD).</p>
+                }
               </div>
-              <p *ngIf="finkokStatusResult.message" class="finkok-status-message">{{ finkokStatusResult.message }}</p>
-              <p *ngIf="finkokStatusResult.exists_in_finkok && data.fiscalConfig?.finkok_registration_status !== 'registered'" class="finkok-status-hint">
-                RFC encontrado en Finkok. Usa <strong>Vincular con Finkok</strong> para completar el registro en el ERP.
+            }
+
+            @if (!finkokStatusResult && data.fiscalConfig?.finkok_registration_status === 'pending') {
+              <p class="fk-note fk-note--warn">
+                Vincular solo asocia un RFC que ya existe en Finkok. Si aún no está en el portal, usa <strong>Registrar</strong>.
               </p>
-              <p *ngIf="!finkokStatusResult.exists_in_finkok && data.fiscalConfig?.finkok_registration_status !== 'registered'" class="finkok-status-hint finkok-status-hint--warn">
-                El RFC aún no está en Finkok. <strong>Vincular</strong> no lo crea. Usa <strong>Registrar en Finkok</strong> (RFC + CSD).
-              </p>
+            }
+
+            @if (getFinkokRegistrationError(); as registrationError) {
+              <p class="fd-error fk-error">{{ registrationError }}</p>
+            }
+          }
+        </section>
+      }
+
+      <!-- Impuestos y transferencias -->
+      @if (activeTab() === 'impuestos') {
+        <section class="fd-section">
+          <label class="fd-check">
+            <input type="checkbox" formControlName="iva_enabled" />
+            <span class="fd-check__title">IVA habilitado</span>
+            <span class="fd-check__hint">Muestra y calcula IVA en órdenes de compra, órdenes de venta y cotizaciones de esta razón social.</span>
+          </label>
+          <label class="fd-check">
+            <input type="checkbox" formControlName="ieps_enabled" />
+            <span class="fd-check__title">IEPS habilitado</span>
+            <span class="fd-check__hint">
+              Muestra y calcula IEPS en el producto, órdenes de compra, órdenes de venta, cotizaciones, PDFs y exportaciones de esta razón social. Si está apagado, IEPS no aparece y el impuesto queda en cero.
+            </span>
+          </label>
+          <label class="fd-check">
+            <input type="checkbox" formControlName="multi_fiscal_transfers_enabled" />
+            <span class="fd-check__title">Permitir transferencias a otra razón social</span>
+            <span class="fd-check__hint">Si está apagado, esta razón social solo transfiere inventario a almacenes de la misma razón social.</span>
+          </label>
+        </section>
+      }
+
+      <!-- Cotizaciones -->
+      @if (activeTab() === 'cotizaciones') {
+        <section class="fd-section">
+          <div class="fd-grid">
+            <div class="fd-field">
+              <label class="fd-label" for="fc_quote_days">Días de vigencia de cotizaciones</label>
+              <input
+                id="fc_quote_days"
+                type="number"
+                min="1"
+                max="3650"
+                inputmode="numeric"
+                formControlName="quotation_expiration_days"
+                placeholder="Ej. 15" />
+              @if (form.get('quotation_expiration_days')?.invalid && form.get('quotation_expiration_days')?.touched) {
+                <p class="fd-error">Ingresa un número entre 1 y 3650, o déjalo vacío.</p>
+              } @else {
+                <p class="fd-hint">Las cotizaciones en estado Creada se cancelan solas al cumplir estos días. Vacío = no vencen.</p>
+              }
             </div>
+          </div>
+          <label class="fd-check">
+            <input type="checkbox" formControlName="advance_invoicing_enabled" />
+            <span class="fd-check__title">Permitir factura de anticipo</span>
+            <span class="fd-check__hint">Activa el CFDI de anticipo en cotizaciones y órdenes de esta razón social.</span>
+          </label>
+        </section>
+      }
 
-            <p *ngIf="!finkokStatusResult && data.fiscalConfig?.finkok_registration_status === 'pending'" class="finkok-status-hint finkok-status-hint--warn">
-              Vincular solo asocia un RFC que ya existe en Finkok. Si aún no está en el portal, usa <strong>Registrar en Finkok</strong>.
-            </p>
-
-            <p *ngIf="getFinkokRegistrationError() as registrationError" class="finkok-registration-error">
-              {{ registrationError }}
+      <!-- Público en general -->
+      @if (activeTab() === 'publico') {
+        <section class="fd-section">
+          <div>
+            <h3 class="fd-section__title">Facturas a público en general</h3>
+            <p class="fd-section__sub">
+              El último día del mes, a la hora de esta zona, se pueden timbrar solas las órdenes que el cliente no facturó. Cada una lleva en sus notas el folio de ese proceso.
             </p>
           </div>
-      </div>
+          <div class="fd-grid">
+            <div class="fd-field">
+              <label class="fd-label" for="fc_tz">Zona horaria</label>
+              <select id="fc_tz" formControlName="global_invoice_timezone">
+                @for (zone of publicInvoiceTimeZones; track zone.id) {
+                  <option [value]="zone.id">{{ zone.label }}</option>
+                }
+              </select>
+              <p class="fd-hint">El mes de la orden y la hora de cierre se cuentan aquí.</p>
+            </div>
+            <div class="fd-field">
+              <label class="fd-label" for="fc_hour">Hora de cierre</label>
+              <select id="fc_hour" formControlName="global_invoice_hour">
+                @for (hour of publicInvoiceHours; track hour.id) {
+                  <option [value]="hour.id">{{ hour.label }}</option>
+                }
+              </select>
+              <p class="fd-hint">Hora en punto del último día del mes.</p>
+            </div>
+          </div>
+          <label class="fd-check">
+            <input type="checkbox" formControlName="global_invoice_auto_enabled" />
+            <span class="fd-check__title">Timbrar automáticamente el último día del mes</span>
+            <span class="fd-check__hint">
+              A esa hora toma, por sucursal, las órdenes del mes que sigan sin factura y timbra la factura a público en general. Si ya hay una vigente, no la repite. Se puede cancelar y generar otra desde Caja y cuentas.
+            </span>
+          </label>
+          <label class="fd-check">
+            <input type="checkbox" formControlName="global_invoice_block_after_month" />
+            <span class="fd-check__title">No permitir facturar órdenes después del mes de la orden</span>
+            <span class="fd-check__hint">
+              A partir de esa hora ya no se puede facturar la orden por separado, ni desde la orden ni en el portal. La factura a público en general sí se puede generar, cancelar y volver a generar.
+            </span>
+          </label>
+        </section>
+      }
+    </form>
 
-      <div *ngIf="activeTab === 'impuestos'" class="tab-pane fiscal-form-grid">
-        <div class="col-span-2">
-          <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
-            <input type="checkbox" formControlName="iva_enabled">
-            IVA habilitado
-          </label>
-          <p class="csd-field-hint">
-            Muestra y calcula IVA en órdenes de compra, órdenes de venta y cotizaciones de esta razón social.
-          </p>
-        </div>
-        <div class="col-span-2">
-          <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
-            <input type="checkbox" formControlName="ieps_enabled">
-            IEPS habilitado
-          </label>
-          <p class="csd-field-hint">
-            Muestra y calcula IEPS en el producto, órdenes de compra, órdenes de venta, cotizaciones, PDFs y exportaciones de esta razón social. Si está apagado, IEPS no aparece y el impuesto queda en cero.
-          </p>
-        </div>
-        <div class="col-span-2">
-          <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
-            <input type="checkbox" formControlName="multi_fiscal_transfers_enabled">
-            Permitir transferencias a otra razón social
-          </label>
-          <p class="csd-field-hint">
-            Si está apagado, esta razón social solo transfiere inventario a almacenes de la misma razón social.
-          </p>
-        </div>
-      </div>
-
-      <div *ngIf="activeTab === 'cotizaciones'" class="tab-pane fiscal-form-grid">
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Días de vigencia de cotizaciones</label>
-          <input
-            type="number"
-            min="1"
-            max="3650"
-            formControlName="quotation_expiration_days"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
-            placeholder="Ej. 15">
-          <p class="csd-field-hint">
-            Las cotizaciones en estado Creada se cancelan solas al cumplir estos días. Vacío = no vencen.
-          </p>
-          <p *ngIf="form.get('quotation_expiration_days')?.invalid && form.get('quotation_expiration_days')?.touched" class="text-xs text-red-600 mt-1">
-            Ingresa un número entre 1 y 3650, o déjalo vacío.
-          </p>
-        </div>
-
-        <div class="col-span-2">
-          <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
-            <input type="checkbox" formControlName="advance_invoicing_enabled">
-            Permitir factura de anticipo
-          </label>
-          <p class="csd-field-hint">
-            Activa el CFDI de anticipo en cotizaciones y órdenes de esta razón social.
-          </p>
-        </div>
-      </div>
-
-      <div *ngIf="activeTab === 'publico'" class="tab-pane fiscal-form-grid">
-        <div class="col-span-2">
-          <h3 class="text-sm font-semibold text-gray-800">Facturas a público en general</h3>
-          <p class="csd-field-hint">
-            El último día del mes, a la hora de esta zona, se pueden timbrar solas las órdenes que el cliente no facturó. Cada una lleva en sus notas el folio de ese proceso.
-          </p>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Zona horaria</label>
-          <select
-            formControlName="global_invoice_timezone"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500">
-            <option *ngFor="let zone of publicInvoiceTimeZones" [value]="zone.id">{{ zone.label }}</option>
-          </select>
-          <p class="csd-field-hint">El mes de la orden y la hora de cierre se cuentan aquí.</p>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Hora de cierre</label>
-          <select
-            formControlName="global_invoice_hour"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500">
-            <option *ngFor="let hour of publicInvoiceHours" [value]="hour.id">{{ hour.label }}</option>
-          </select>
-          <p class="csd-field-hint">Hora en punto del último día del mes.</p>
-        </div>
-        <div class="col-span-2">
-          <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
-            <input type="checkbox" formControlName="global_invoice_auto_enabled">
-            Timbrar automáticamente el último día del mes
-          </label>
-          <p class="csd-field-hint">
-            A esa hora toma, por sucursal, las órdenes del mes que sigan sin factura y timbra la factura a público en general. Si ya hay una vigente, no la repite. Se puede cancelar y generar otra desde Caja y cuentas.
-          </p>
-        </div>
-        <div class="col-span-2">
-          <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
-            <input type="checkbox" formControlName="global_invoice_block_after_month">
-            No permitir facturar órdenes después del mes de la orden
-          </label>
-          <p class="csd-field-hint">
-            A partir de esa hora ya no se puede facturar la orden por separado, ni desde la orden ni en el portal. La factura a público en general sí se puede generar, cancelar y volver a generar.
-          </p>
-        </div>
-      </div>
-      </form>
-
-      <!-- Tab: Sucursales -->
-      <div *ngIf="activeTab === 'sucursales'" class="tab-pane">
-        <div class="tab-header">
-          <button class="btn btn--sm btn--primary" (click)="openBranchModal()" type="button">
-            + Agregar Sucursal
+    <!-- Sucursales -->
+    @if (activeTab() === 'sucursales') {
+      <section class="fd-section">
+        <div class="fd-section__head">
+          <div>
+            <h3 class="fd-section__title">Sucursales</h3>
+            <p class="fd-section__sub">Cada sucursal agrupa sus almacenes. Toca una para editarla.</p>
+          </div>
+          <button type="button" class="fd-btn fd-btn--sm" (click)="openBranchModal()">
+            <lucide-icon [img]="Plus" [size]="14"></lucide-icon>
+            Agregar sucursal
           </button>
         </div>
 
-        <div *ngIf="loadingBranches" class="loading-state">
-          <app-spinner></app-spinner>
-        </div>
-
-        <div *ngIf="!loadingBranches && branches.length === 0" class="empty-state">
-          <p>No hay sucursales configuradas</p>
-        </div>
-
-        <div *ngIf="!loadingBranches && branches.length > 0" class="branches-table-wrapper">
-        <table class="data-table branches-table">
-          <thead>
-            <tr>
-              <th>NOMBRE</th>
-              <th>DIRECCIÓN</th>
-              <th>CIUDAD</th>
-              <th>ESTADO</th>
-              <th>ALMACENES</th>
-              <th>STATUS</th>
-              <th class="actions-col">ACCIONES</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let branch of branches">
-              <td>{{ branch.name ?? branch.code }}</td>
-              <td>{{ branch.address }}</td>
-              <td>{{ branch.city }}</td>
-              <td>{{ branch.state }}</td>
-              <td class="text-center">{{ getWarehousesCount(branch) }}</td>
-              <td>
-                <span [class]="'status-badge ' + getStatusClass(branch.status)">
-                  {{ getStatusLabel(branch.status) }}
-                </span>
-              </td>
-              <td class="actions-col">
-                <div class="settings-table-actions">
-                  <button
-                    type="button"
-                    class="settings-table-action"
-                    (click)="openBranchModal(branch)">
-                    Editar
-                  </button>
+        @if (loadingBranches()) {
+          <div class="fd-loading"><app-spinner></app-spinner></div>
+        } @else if (!branches().length) {
+          <div class="fd-empty">
+            <p>{{ isNew ? 'Guarda la razón social antes de agregar sucursales.' : 'No hay sucursales configuradas' }}</p>
+          </div>
+        } @else {
+          <div class="fd-items">
+            @for (branch of branches(); track branch.id) {
+              <div class="fd-item fd-item--click" (click)="openBranchModal(branch)">
+                <div class="fd-item__main">
+                  <span class="fd-item__title">
+                    <span>{{ branch.name ?? branch.code }}</span>
+                    @if (branch.prefix) {
+                      <em class="fd-tag">{{ branch.prefix }}</em>
+                    }
+                  </span>
+                  <span class="fd-item__meta">
+                    {{ branchAddress(branch) }} ·
+                    {{ getWarehousesCount(branch) }} {{ getWarehousesCount(branch) === 1 ? 'almacén' : 'almacenes' }}
+                  </span>
                 </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        </div>
-      </div>
+                <span class="fd-status" [attr.data-tone]="branchStatusTone(branch.status)">{{ getStatusLabel(branch.status) }}</span>
+                <span class="fd-item__actions">
+                  <button type="button" class="fd-btn fd-btn--link" (click)="$event.stopPropagation(); openBranchModal(branch)">Editar</button>
+                </span>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
 
-      <!-- Tab: Logo y color -->
-      <div *ngIf="activeTab === 'logo'" class="tab-pane">
-        <div *ngIf="isNew" class="empty-state">
+    <!-- Logo y color -->
+    @if (activeTab() === 'logo') {
+      @if (isNew) {
+        <div class="fd-empty">
           <p>Guarda la razón social antes de subir el logo y elegir los colores del menú.</p>
         </div>
-
-        <div *ngIf="!isNew" class="brand-layout">
+      } @else {
+        <div class="brand-layout">
           <section class="brand-layout__logo" aria-label="Logo del sistema">
-            <div
-              class="logo-preview"
-              [class.logo-preview--mask]="!!logoMaskPreview"
-              [style.background]="logoMaskPreview ? brandGradient : null">
-              <img *ngIf="logoMaskPreview || logoUrl; else emptyLogo" [src]="logoMaskPreview || logoUrl" alt="Logo fiscal" />
-              <ng-template #emptyLogo>
-                <div class="logo-placeholder">Sin logo</div>
-              </ng-template>
-            </div>
-
             <input
               #logoFileInput
               type="file"
               accept="image/png,image/jpeg,image/jpg,image/webp"
-              class="hidden-file-input"
-              (change)="onLogoSelected($event)"
-            />
+              class="fd-hidden-input"
+              (change)="onLogoSelected($event)" />
 
-            <div class="logo-actions">
-              <button
-                type="button"
-                class="logo-upload-btn"
-                (click)="openLogoPicker(logoFileInput)"
-                [disabled]="uploadingLogo()"
-              >
-                {{ uploadingLogo() ? 'Subiendo...' : 'Subir logo' }}
+            <button
+              type="button"
+              class="logo-preview"
+              [class.logo-preview--mask]="!!logoMaskPreview"
+              [style.background]="logoMaskPreview ? brandGradient : null"
+              [disabled]="uploadingLogo()"
+              [attr.aria-label]="logoUrl ? 'Cambiar logo' : 'Subir logo'"
+              (click)="openLogoPicker(logoFileInput)">
+              @if (logoMaskPreview || logoUrl) {
+                <img [src]="logoMaskPreview || logoUrl" alt="Logo fiscal" />
+              } @else {
+                <span class="logo-placeholder">
+                  <strong>Sin logo</strong>
+                  PNG, JPG o WEBP · haz clic para subir
+                </span>
+              }
+            </button>
+
+            <div class="logo-file">
+              <span class="logo-file__name">
+                @if (uploadingLogo()) {
+                  Subiendo {{ logoFileName }}…
+                } @else if (logoFileName) {
+                  {{ logoFileName }} · subido
+                } @else {
+                  {{ logoUrl ? 'Logo guardado' : 'Sin archivo' }}
+                }
+              </span>
+              <button type="button" class="fd-btn fd-btn--sm" [disabled]="uploadingLogo()" (click)="openLogoPicker(logoFileInput)">
+                {{ uploadingLogo() ? 'Subiendo…' : (logoUrl ? 'Cambiar logo' : 'Subir logo') }}
               </button>
-              <p *ngIf="logoFileName" class="logo-file-name">{{ logoFileName }}</p>
-              <label
-                class="logo-system-toggle"
-                [class.logo-system-toggle--disabled]="!logoUrl || savingSystemLogo()">
-                <input
-                  type="checkbox"
-                  [checked]="useAsSystemLogo"
-                  [disabled]="!logoUrl || savingSystemLogo()"
-                  (change)="onUseAsSystemLogoChange($event)"
-                />
-                <span>Utilizar como logo del sistema</span>
-              </label>
-              <small class="logo-help">
-                Si lo activas, este logo reemplaza Pólux arriba del menú. Solo una razón social puede tenerlo activo.
-                Se guarda en este navegador y se vuelve a armar si cambias el archivo o la máscara.
-              </small>
-              <label
-                class="logo-system-toggle"
-                [class.logo-system-toggle--disabled]="!logoUrl || savingLogoMask()">
-                <input
-                  type="checkbox"
-                  [checked]="logoMaskEnabled"
-                  [disabled]="!logoUrl || savingLogoMask()"
-                  (change)="onLogoMaskToggle($event)"
-                />
-                <span>Agregar máscara de color</span>
-              </label>
-              <div *ngIf="logoMaskEnabled" class="logo-mask">
-                <label class="logo-mask__picker" [style.background]="logoMaskColor">
+            </div>
+
+            <label class="fd-check" [class.fd-check--disabled]="!logoUrl || savingSystemLogo()">
+              <input
+                type="checkbox"
+                [checked]="useAsSystemLogo"
+                [disabled]="!logoUrl || savingSystemLogo()"
+                (change)="onUseAsSystemLogoChange($event)" />
+              <span class="fd-check__title">Utilizar como logo del sistema</span>
+              <span class="fd-check__hint">
+                Reemplaza Pólux arriba del menú. Solo una razón social puede tenerlo activo. Se guarda en este navegador y se vuelve a armar si cambias el archivo o la máscara.
+              </span>
+            </label>
+
+            <label class="fd-check" [class.fd-check--disabled]="!logoUrl || savingLogoMask()">
+              <input
+                type="checkbox"
+                [checked]="logoMaskEnabled"
+                [disabled]="!logoUrl || savingLogoMask()"
+                (change)="onLogoMaskToggle($event)" />
+              <span class="fd-check__title">Agregar máscara de color</span>
+              <span class="fd-check__hint">
+                Pinta el dibujo de un solo color y vuelve transparente el blanco, para verlo sobre el menú oscuro. El archivo original no cambia.
+              </span>
+            </label>
+
+            @if (logoMaskEnabled) {
+              <div class="logo-mask">
+                <label class="brand-stop__picker" [style.background]="logoMaskColor">
                   <input
                     type="color"
                     [value]="logoMaskColor"
                     [disabled]="savingLogoMask()"
                     aria-label="Color de la máscara"
-                    (input)="onLogoMaskPicker($event)"
-                  />
+                    (input)="onLogoMaskPicker($event)" />
                 </label>
                 <input
-                  class="logo-mask__hex"
+                  class="brand-hex"
                   [ngModel]="logoMaskText"
                   (ngModelChange)="onLogoMaskText($event)"
                   [disabled]="savingLogoMask()"
                   maxlength="7"
                   spellcheck="false"
                   autocomplete="off"
-                  aria-label="Hexadecimal de la máscara"
-                />
+                  aria-label="Hexadecimal de la máscara" />
               </div>
-              <small class="logo-help">
-                Pinta el dibujo de un solo color y vuelve transparente el blanco, para verlo sobre el menú oscuro.
-                El archivo original no cambia.
-              </small>
-              <p *ngIf="logoMaskSkipped" class="brand-warning">
-                Este archivo casi no tiene dibujo. La máscara lo dejaría vacío, así que se muestra como está.
-              </p>
-            </div>
+            }
+            @if (logoMaskSkipped) {
+              <p class="brand-warning">Este archivo casi no tiene dibujo. La máscara lo dejaría vacío, así que se muestra como está.</p>
+            }
           </section>
 
           <section class="brand-panel" aria-label="Colores del menú">
-            <header class="brand-panel__head">
-              <p class="brand-panel__kicker">Menú</p>
-              <h3>Colores de la marca</h3>
-              <p>El mismo degradado de la barra: arriba, centro y abajo.</p>
-            </header>
+            <div>
+              <h3 class="fd-section__title">Colores de la marca</h3>
+              <p class="fd-section__sub">El mismo degradado de la barra del menú: arriba, centro y abajo.</p>
+            </div>
 
             <div class="brand-stage">
               <div class="brand-stage__nav" [style.background]="brandGradient">
@@ -567,121 +585,120 @@
             </div>
 
             <div class="brand-stops">
-              <label class="brand-stop" *ngFor="let stop of brandStops">
-                <span class="brand-stop__picker" [style.background]="brandColors[stop.id]">
+              @for (stop of brandStops; track stop.id) {
+                <label class="brand-stop">
+                  <span class="brand-stop__picker" [style.background]="brandColors[stop.id]">
+                    <input
+                      type="color"
+                      [value]="brandColors[stop.id]"
+                      [disabled]="savingBrand()"
+                      [attr.aria-label]="'Elegir color de ' + stop.name"
+                      (input)="onBrandPicker(stop.id, $event)" />
+                  </span>
+                  <span class="brand-stop__copy">
+                    <span class="brand-stop__name">{{ stop.name }}</span>
+                    <span class="brand-stop__hint">{{ stop.hint }}</span>
+                  </span>
                   <input
-                    type="color"
-                    [value]="brandColors[stop.id]"
+                    class="brand-hex"
+                    [ngModel]="brandTexts[stop.id]"
+                    (ngModelChange)="onBrandText(stop.id, $event)"
                     [disabled]="savingBrand()"
-                    [attr.aria-label]="'Elegir color de ' + stop.name"
-                    (input)="onBrandPicker(stop.id, $event)"
-                  />
-                </span>
-                <span class="brand-stop__copy">
-                  <span class="brand-stop__name">{{ stop.name }}</span>
-                  <span class="brand-stop__hint">{{ stop.hint }}</span>
-                </span>
-                <input
-                  class="brand-stop__hex"
-                  [ngModel]="brandTexts[stop.id]"
-                  (ngModelChange)="onBrandText(stop.id, $event)"
-                  [disabled]="savingBrand()"
-                  maxlength="7"
-                  spellcheck="false"
-                  autocomplete="off"
-                  [attr.aria-label]="'Hexadecimal de ' + stop.name"
-                />
-              </label>
+                    maxlength="7"
+                    spellcheck="false"
+                    autocomplete="off"
+                    [attr.aria-label]="'Hexadecimal de ' + stop.name" />
+                </label>
+              }
             </div>
 
-            <div class="brand-pos">
-              <p class="brand-panel__kicker">Barras</p>
-              <div class="brand-stop brand-stop--bar" *ngFor="let bar of posBars">
-                <input
-                  class="brand-pos__check"
-                  type="checkbox"
-                  [checked]="posBarEnabled[bar.id]"
-                  [disabled]="savingBrand()"
-                  [attr.aria-label]="'Usar color en ' + bar.name"
-                  (change)="onPosBarToggle(bar.id, $event)"
-                />
-                <span
-                  class="brand-stop__picker"
-                  [class.brand-pos__picker--off]="!posBarEnabled[bar.id]"
-                  [style.background]="posBarColors[bar.id]">
+            <p class="brand-kicker">Barras de POS</p>
+            <div class="brand-stops">
+              @for (bar of posBars; track bar.id) {
+                <div class="brand-stop brand-stop--bar">
                   <input
-                    type="color"
-                    [value]="posBarColors[bar.id]"
+                    class="brand-pos__check"
+                    type="checkbox"
+                    [checked]="posBarEnabled[bar.id]"
+                    [disabled]="savingBrand()"
+                    [attr.aria-label]="'Usar color en ' + bar.name"
+                    (change)="onPosBarToggle(bar.id, $event)" />
+                  <span
+                    class="brand-stop__picker"
+                    [class.brand-pos__picker--off]="!posBarEnabled[bar.id]"
+                    [style.background]="posBarColors[bar.id]">
+                    <input
+                      type="color"
+                      [value]="posBarColors[bar.id]"
+                      [disabled]="savingBrand() || !posBarEnabled[bar.id]"
+                      [attr.aria-label]="'Elegir color de ' + bar.name"
+                      (input)="onPosBarPicker(bar.id, $event)" />
+                  </span>
+                  <span class="brand-stop__copy">
+                    <span class="brand-stop__name">{{ bar.name }}</span>
+                    <span class="brand-stop__hint">{{ bar.hint }}</span>
+                  </span>
+                  <input
+                    class="brand-hex"
+                    [ngModel]="posBarTexts[bar.id]"
+                    (ngModelChange)="onPosBarText(bar.id, $event)"
                     [disabled]="savingBrand() || !posBarEnabled[bar.id]"
-                    [attr.aria-label]="'Elegir color de ' + bar.name"
-                    (input)="onPosBarPicker(bar.id, $event)"
-                  />
-                </span>
-                <span class="brand-stop__copy">
-                  <span class="brand-stop__name">{{ bar.name }}</span>
-                  <span class="brand-stop__hint">{{ bar.hint }}</span>
-                </span>
-                <input
-                  class="brand-stop__hex"
-                  [ngModel]="posBarTexts[bar.id]"
-                  (ngModelChange)="onPosBarText(bar.id, $event)"
-                  [disabled]="savingBrand() || !posBarEnabled[bar.id]"
-                  maxlength="7"
-                  spellcheck="false"
-                  autocomplete="off"
-                  [attr.aria-label]="'Hexadecimal de ' + bar.name"
-                />
-              </div>
+                    maxlength="7"
+                    spellcheck="false"
+                    autocomplete="off"
+                    [attr.aria-label]="'Hexadecimal de ' + bar.name" />
+                </div>
+              }
             </div>
 
-            <p *ngIf="brandHexError" class="brand-warning">{{ brandHexError }}</p>
-            <p *ngIf="brandLooksLight" class="brand-warning">
-              El texto del menú y de esas barras es claro. Con un color claro se va a perder.
-            </p>
+            @if (brandHexError) {
+              <p class="brand-warning">{{ brandHexError }}</p>
+            }
+            @if (brandLooksLight) {
+              <p class="brand-warning">El texto del menú y de esas barras es claro. Con un color claro se va a perder.</p>
+            }
 
             <div class="brand-actions">
               <button
                 type="button"
-                class="logo-upload-btn"
-                (click)="saveBrandColors()"
+                class="fd-btn fd-btn--primary"
                 [disabled]="savingBrand() || !brandDirty || !brandValid"
-              >
-                {{ savingBrand() ? 'Guardando...' : 'Guardar colores' }}
+                (click)="saveBrandColors()">
+                {{ savingBrand() ? 'Guardando…' : 'Guardar colores' }}
               </button>
               <button
                 type="button"
-                class="brand-restore"
-                (click)="restoreBrandColors()"
+                class="fd-btn"
                 [disabled]="savingBrand() || !canRestoreBrand"
-              >
+                (click)="restoreBrandColors()">
                 Restaurar Pólux
               </button>
             </div>
-            <small class="logo-help brand-panel__note">
-              El menú y las barras de POS toman estos colores cuando esta razón social es la plantilla.
-              Si una barra no está marcada, se queda en el tono oscuro de siempre.
-              En el celular, la barra y el fondo usan el de arriba para verse continuos.
-              Quedan guardados aquí; este navegador los pinta al entrar y, si alguien los cambia, al regresar a la pestaña.
-            </small>
+            <p class="fd-hint">
+              El menú y las barras de POS toman estos colores cuando esta razón social es la plantilla. Si una barra no está marcada, se queda en el tono oscuro de siempre. En el celular, la barra y el fondo usan el de arriba para verse continuos. Quedan guardados aquí; este navegador los pinta al entrar y, si alguien los cambia, al regresar a la pestaña.
+            </p>
           </section>
         </div>
-      </div>
-    </div>
+      }
+    }
   </div>
 
-  <div class="fiscal-modal__footer">
-    <app-button
-      text="Cerrar"
-      custom_class="btn_secondary"
-      (clicked)="close()">
-    </app-button>
-    <app-button
-      *ngIf="activeTab === 'configuracion' || activeTab === 'impuestos' || activeTab === 'cotizaciones' || activeTab === 'publico'"
-      [text]="isNew ? 'Crear Razón Social' : 'Guardar Cambios'"
-      custom_class="btn_primary"
-      [loading]="saving()"
-      [disabled]="form.invalid || saving()"
-      (clicked)="save()">
-    </app-button>
-  </div>
+  <footer class="fd-foot">
+    @if (!isFormTab() && activeTab() === 'logo' && !isNew) {
+      <p class="fd-foot__note">El logo y los colores se guardan al momento.</p>
+    }
+    <button type="button" class="fd-btn fd-btn--ghost" (click)="close()">{{ isFormTab() ? 'Cancelar' : 'Cerrar' }}</button>
+    @if (isFormTab()) {
+      <button
+        type="button"
+        class="fd-btn fd-btn--primary"
+        [disabled]="form.invalid || saving()"
+        (click)="save()">
+        @if (saving()) {
+          <span class="fd-spin" aria-hidden="true"></span>
+        }
+        {{ isNew ? 'Crear razón social' : 'Guardar' }}
+      </button>
+    }
+  </footer>
 </div>

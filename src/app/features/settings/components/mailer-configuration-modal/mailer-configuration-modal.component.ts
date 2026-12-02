@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, Inject, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { Eye, EyeOff, LucideAngularModule, X } from 'lucide-angular';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { MailerConfiguration, CreateMailerConfigurationDto, UpdateMailerConfigurationDto } from '../../models/mailer-configuration.model';
 import { MailerConfigurationService } from '../../services/mailer-configuration.service';
@@ -9,14 +11,24 @@ import { MailerConfigurationService } from '../../services/mailer-configuration.
 @Component({
   selector: 'app-mailer-configuration-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule],
   templateUrl: './mailer-configuration-modal.component.html',
   styleUrls: ['./mailer-configuration-modal.component.scss']
 })
 export class MailerConfigurationModalComponent implements OnInit {
+  readonly X = X;
+  readonly Eye = Eye;
+  readonly EyeOff = EyeOff;
+
   form: FormGroup;
-  loading = false;
-  isEdit = false;
+  // Estado que lee la plantilla (la app no usa zone.js): siempre signals.
+  readonly loading = signal(false);
+  readonly isEdit = signal(false);
+  readonly formValid = signal(false);
+  /** Muestra u oculta el API key mientras se escribe. */
+  readonly showApiKey = signal(false);
+
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(
     private fb: FormBuilder,
@@ -33,12 +45,13 @@ export class MailerConfigurationModalComponent implements OnInit {
       replyTo: ['', [Validators.email]],
       isActive: [true]
     });
+    this.dialogRef.addPanelClass('stm-modal-panel');
   }
 
   ngOnInit() {
     if (this.data?.configuration) {
       const vendorConfig = this.getVendorConfig(this.data.configuration);
-      this.isEdit = true;
+      this.isEdit.set(true);
       this.form.get('apiKey')?.clearValidators();
       this.form.get('apiKey')?.updateValueAndValidity();
       this.form.patchValue({
@@ -50,6 +63,21 @@ export class MailerConfigurationModalComponent implements OnInit {
         isActive: this.isConfigurationActive(this.data.configuration)
       });
     }
+
+    this.formValid.set(this.form.valid);
+    this.form.statusChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.formValid.set(this.form.valid));
+  }
+
+  toggleApiKey() {
+    this.showApiKey.update(value => !value);
+  }
+
+  /** Error visible de un control (tocado e inválido). */
+  hasError(name: string): boolean {
+    const control = this.form.get(name);
+    return Boolean(control?.invalid && control?.touched);
   }
 
   submit() {
@@ -62,9 +90,9 @@ export class MailerConfigurationModalComponent implements OnInit {
       return;
     }
 
-    this.loading = true;
+    this.loading.set(true);
     const formValue = this.form.value;
-    const request$ = this.isEdit && this.data?.configuration
+    const request$ = this.isEdit() && this.data?.configuration
       ? this.mailerConfigurationService.updateMailerConfiguration(this.data.configuration.id, this.buildUpdatePayload())
       : this.mailerConfigurationService.createMailerConfiguration(this.buildCreatePayload(formValue));
 
@@ -78,7 +106,7 @@ export class MailerConfigurationModalComponent implements OnInit {
         this.finishSuccessfully(result);
       },
       error: (err) => {
-        this.loading = false;
+        this.loading.set(false);
         this.interceptorService.openSnackbar({
           type: 'error',
           title: 'Error',
@@ -139,7 +167,7 @@ export class MailerConfigurationModalComponent implements OnInit {
         this.finishSuccessfully(activatedConfiguration);
       },
       error: (err) => {
-        this.loading = false;
+        this.loading.set(false);
         this.interceptorService.openSnackbar({
           type: 'error',
           title: 'Error',
@@ -150,11 +178,11 @@ export class MailerConfigurationModalComponent implements OnInit {
   }
 
   private finishSuccessfully(configuration: MailerConfiguration) {
-    this.loading = false;
+    this.loading.set(false);
     this.interceptorService.openSnackbar({
       type: 'success',
       title: 'Éxito',
-      message: this.isEdit ? 'Configuración actualizada correctamente' : 'Configuración creada correctamente'
+      message: this.isEdit() ? 'Configuración actualizada correctamente' : 'Configuración creada correctamente'
     });
     this.dialogRef.close(configuration);
   }

@@ -9,7 +9,7 @@ import { signal } from '@angular/core';
 import { SearchComponent } from '../../../../core/components/search/search.component';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { LeadEditDialog } from '../../components/lead-edit-dialog/lead-edit-dialog';
+import { LEAD_FORM_DIALOG_CONFIG, LeadEditDialog } from '../../components/lead-edit-dialog/lead-edit-dialog';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IDatatableConfig, IColumn, IPaginationEvent, ISortEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { LeadsStatsComponent } from '../../components/leads-stats/leads-stats.component';
@@ -328,8 +328,8 @@ export class LeadsList implements OnDestroy {
 
   createLead() {
     this.dialog.open(LeadEditDialog, {
-      data: {
-      }
+      ...LEAD_FORM_DIALOG_CONFIG,
+      data: {},
     }).afterClosed().subscribe(res => {
       if (res) {
         this.getLeads();

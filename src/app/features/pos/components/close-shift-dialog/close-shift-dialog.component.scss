@@ -1,3 +1,5 @@
+@use '../../styles/pos-dialog-sheet' as sheet;
+
 .dialog-container {
   min-width: 460px;
   max-width: 520px;
@@ -332,3 +334,6 @@ mat-dialog-actions {
     grid-template-columns: 1fr;
   }
 }
+
+// Móvil: hoja de pantalla completa (<640px), campos de 16px y controles al dedo.
+@include sheet.pos-dialog-sheet('app-close-shift-dialog', '.dialog-container', '.mat-mdc-dialog-content', '.mat-mdc-dialog-actions');

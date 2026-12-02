@@ -7,7 +7,6 @@ import { WarehouseService } from '../../services/warehouse.service';
 import { BranchService } from '../../services/branch.service';
 import { Warehouse } from '../../models/warehouse.model';
 import { Branch, BranchWarehouse } from '../../models/branch.model';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { SelectComponent } from '../../../../core/components/select/select.component';
 import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { LocationMapFieldsComponent } from '../../../../core/components/location-map-fields/location-map-fields.component';
@@ -40,7 +39,6 @@ export interface WarehouseBranchLocationSeed {
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    ButtonComponent,
     SelectComponent,
     LucideAngularModule,
     LocationMapFieldsComponent,
@@ -56,7 +54,7 @@ export class WarehouseDetailModalComponent implements OnInit {
   saving = signal(false);
   isNew = true;
   nested = false;
-  mapActive = false;
+  readonly mapActive = signal(false);
   branches = signal<Branch[]>([]);
   loadingBranches = signal(false);
   branchLocationSeed: WarehouseBranchLocationSeed | null = null;
@@ -84,6 +82,8 @@ export class WarehouseDetailModalComponent implements OnInit {
       branchLocation?: WarehouseBranchLocationSeed | null;
     }
   ) {
+    // Spec de modales (panel 14px, pantalla completa en celular): ver _fiscal-dialog.scss.
+    this.dialogRef.addPanelClass('fd-dialog-panel');
     this.nested = !!data.nested;
     this.isNew = !data.warehouse;
     this.branchLocationSeed = data.branchLocation ?? null;
@@ -104,10 +104,10 @@ export class WarehouseDetailModalComponent implements OnInit {
   ngOnInit(): void {
     this.initializeSelectConfigs();
     this.dialogRef.afterOpened().subscribe(() => {
-      this.mapActive = true;
+      this.mapActive.set(true);
     });
     setTimeout(() => {
-      this.mapActive = true;
+      this.mapActive.set(true);
     }, 200);
 
     if (this.nested) {

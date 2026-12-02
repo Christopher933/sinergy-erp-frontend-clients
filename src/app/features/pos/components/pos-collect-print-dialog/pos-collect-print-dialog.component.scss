@@ -1,3 +1,5 @@
+@use '../../styles/pos-dialog-sheet' as sheet;
+
 :host {
   display: block;
   width: 100%;
@@ -486,3 +488,6 @@
     cursor: not-allowed;
   }
 }
+
+// Móvil: hoja de pantalla completa (<640px), campos de 16px y controles al dedo.
+@include sheet.pos-dialog-sheet('app-pos-collect-print-dialog', '.modal-container', '.modal-body', '.modal-footer');

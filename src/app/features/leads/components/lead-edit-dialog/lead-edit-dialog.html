@@ -1,32 +1,36 @@
-<div class="dialog">
-  <div class="dialog__header">
-    <h2>{{ data.id ? 'Actualizar lead' : 'Crear lead' }}</h2>
-    <lucide-icon
-      [img]="X"
-      class="close cursor-pointer"
-      (click)="closeDialog()">
-    </lucide-icon>
-  </div>
+<div class="lead-form-modal" [class.lead-form-modal--embedded]="embedded">
+  @if (!embedded) {
+    <div class="lead-form-modal__header">
+      <h2>{{ data?.id ? 'Actualizar lead' : 'Crear lead' }}</h2>
+      <button type="button" class="lead-form-modal__close" aria-label="Cerrar" (click)="closeDialog()">
+        <lucide-icon [img]="X" [size]="18"></lucide-icon>
+      </button>
+    </div>
+  }
 
-  <div class="dialog__body">
-    <div class="lead-form" [formGroup]="form">
+  <div class="lead-form-modal__body">
+    <form class="lead-form" [formGroup]="form" novalidate>
       <app-input
-        label="Nombre"
+        label="Nombre *"
+        placeholder="Nombre"
         [form_control]="form.controls['name']">
       </app-input>
 
       <app-input
-        label="Apellido"
+        label="Apellido *"
+        placeholder="Apellido"
         [form_control]="form.controls['lastname']">
       </app-input>
 
       <app-input
         label="Email"
+        placeholder="correo@empresa.com"
         [form_control]="form.controls['email']">
       </app-input>
 
       <app-input
-        label="Teléfono"
+        label="Teléfono *"
+        placeholder="Teléfono"
         appPhoneDigits
         [form_control]="form.controls['phone']">
       </app-input>
@@ -37,11 +41,13 @@
 
       <app-input
         label="Nombre de la empresa"
+        placeholder="Empresa"
         [form_control]="form.controls['company_name']">
       </app-input>
 
       <app-input
         label="Sitio web"
+        placeholder="www.empresa.com"
         [form_control]="form.controls['website']">
       </app-input>
 
@@ -52,15 +58,29 @@
           groupType="lead">
         </app-group-select>
       </div>
-    </div>
+    </form>
   </div>
 
-  <div class="dialog__footer">
-    <app-button
-      [text]="data.id ? 'Actualizar' : 'Crear'"
-      custom_class="btn_primary"
-      [loading]="loading()"
+  <div class="lead-form-modal__footer">
+    <button
+      type="button"
+      class="lead-form-modal__btn lead-form-modal__btn--ghost"
+      [disabled]="loading()"
+      (click)="closeDialog()">
+      Cancelar
+    </button>
+    <button
+      type="button"
+      class="lead-form-modal__btn lead-form-modal__btn--primary"
+      [disabled]="loading()"
+      [attr.aria-busy]="loading()"
       (click)="submit()">
-    </app-button>
+      @if (loading()) {
+        <span class="lead-form-modal__spinner" aria-hidden="true"></span>
+        Guardando…
+      } @else {
+        {{ data?.id ? 'Guardar cambios' : 'Crear lead' }}
+      }
+    </button>
   </div>
 </div>

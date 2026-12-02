@@ -2,6 +2,18 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-02 — Caja móvil
+
+Caja ya sirve en celular y tablet (<1024px), como el punto de venta. Escritorio (≥1024px) igual.
+
+- **Barra verde**: una sola fila de 40px con scroll horizontal (sin barra visible): corte + terminal, sucursal, cajero, total, Folios, Actualizar, Impresora. Todo se alcanza con el dedo (34px+). Pantalla completa se oculta.
+- **Un solo scroll**: la página entera; la barra queda fija arriba. Pestañas (Por cobrar · Cobradas · Cortes) en fila deslizable; indicadores del corte en cuadrícula (4, o 2 en <480px); Corte parcial y Cerrar corte en dos botones de 34px.
+- **Por cobrar** y **Órdenes cobradas** en tarjeta única `.lp-card`: folio + cliente + estado (Venta / Anticipo / Llegó, o el método de pago) · monto MXN + fecha `Aug 3 26` · vendedor · tipo · empresa, con iconos de 34px (Regresar a ventas, Ver detalle, Envío, Ticket). La seleccionada va resaltada. Filtros a 34px; buscador y vendedor con texto de 16px.
+- **Panel para cobrar**: hoja de alto completo que entra por la derecha (`--cobranza-drawer-dir`: 1 derecha, -1 izquierda; ancho `min(640px, 100%)`), fondo oscuro; se cierra con la X (34px), Esc o tocando afuera. Campos de 44px con texto de 16px y teclado numérico (`inputmode="decimal"`); formas de pago 3 por fila. **Cobrar** a todo el ancho (48px), fijo abajo con zona segura; Cancelar se quita (cierra la X). El detalle de una cobrada abre igual.
+- **Cortes**: primero el resumen de caja, luego las órdenes. Secciones planas (línea #e5e7eb, radio 10, sin sombras, números tabulares).
+- **Diálogos de caja** (Folios, código de caja, abrir/cerrar/parcial, cliente, impresora, cobro/impresión, vista previa, confirmaciones): pantalla completa en <640px, un solo scroll, pie abajo con zona segura, campos de 16px, botones de 34–44px. Mixin `src/app/features/pos/styles/_pos-dialog-sheet.scss`.
+- Permisos, validaciones de montos y factura, reglas del corte, atajos de escritorio e impresión sin cambios.
+
 ## Tabs
 
 Grid **3 columnas** de botones con icono + etiqueta. Nunca 4 o 5 en una sola fila.

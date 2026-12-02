@@ -1,8 +1,11 @@
-<div class="modal-container">
-  <!-- Header -->
-  <div class="modal-header">
-    <div class="modal-header__title">
-      <h2>Crear Orden de Compra</h2>
+<div
+  class="oc-modal"
+  (keydown.control.enter)="onSaveShortcut($event)"
+  (keydown.meta.enter)="onSaveShortcut($event)">
+  <!-- Header compacto (fijo: el scroll es del cuerpo) -->
+  <header class="oc-head">
+    <div class="oc-head__title">
+      <h2>Crear orden de compra</h2>
       <span
         class="currency-badge"
         [class.currency-badge--usd]="orderCurrency === 'USD'"
@@ -11,305 +14,457 @@
         {{ orderCurrency || '—' }}
       </span>
     </div>
-    <button class="close-btn" (click)="cancel()" type="button">
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+    <button class="oc-close" (click)="cancel()" type="button" aria-label="Cerrar" title="Cerrar">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"/>
       </svg>
     </button>
-  </div>
+  </header>
 
-  <!-- Content -->
-  <div class="modal-content">
-    <form [formGroup]="form">
-      <div class="mb-4">
-        <app-tab [tabs]="tabs" [activeTabId]="activeTab" (tabChange)="onTabChange($event)"></app-tab>
-      </div>
-
-      @if (activeTab === 'info') {
-      <!-- Form Grid -->
-      <div class="form-grid">
-        <div class="form-field form-field--full">
-          <label class="form-label">BUSCAR ALMACÉN</label>
-          <div class="vendor-picker">
-            <input
-              type="text"
-              class="form-input vendor-picker__input"
-              formControlName="warehouse_search"
-              placeholder="Ej. CEDIS Bodega Ensenada"
-              [matAutocomplete]="autoWarehouse"
-              (focus)="onWarehouseLookupFocus()">
-            <lucide-icon [img]="ChevronDown" [size]="16" class="vendor-picker__chevron"></lucide-icon>
+  <div class="oc-body">
+    <form class="oc-form" [formGroup]="form">
+      <div class="oc-top">
+        <!-- Proveedor -->
+        <section class="oc-section">
+          <div class="oc-section__head">
+            <h3 class="oc-section__title">Proveedor</h3>
           </div>
-          <mat-autocomplete
-            #autoWarehouse="matAutocomplete"
-            [displayWith]="displayWarehouseLookup"
-            (optionSelected)="onWarehouseLookupSelected($event.option.value)">
-            <mat-option *ngIf="filteredWarehouseLookups.length === 0" disabled>
-              No se encontraron almacenes
-            </mat-option>
-            <mat-option *ngFor="let warehouse of filteredWarehouseLookups" [value]="warehouse">
-              {{ displayWarehouseLookup(warehouse) }}
-            </mat-option>
-          </mat-autocomplete>
-          <p class="field-hint">Si conoces el CEDIS, búscalo aquí: se llena razón social y sucursal.</p>
-        </div>
-
-        <!-- Razón social -->
-        <div class="form-field form-field--full">
-          <label class="form-label">RAZÓN SOCIAL *</label>
-          <select class="form-select" formControlName="fiscal_configuration_id">
-            <option value="">Selecciona una razón social</option>
-            <option *ngFor="let config of fiscalConfigurations" [value]="config.id">
-              {{ config.razon_social || config.rfc || config.id }}
-            </option>
-          </select>
-        </div>
-
-        <!-- Sucursal -->
-        <div class="form-field">
-          <label class="form-label">SUCURSAL *</label>
-          <select class="form-select" formControlName="billing_branch_id">
-            <option value="">Selecciona una sucursal</option>
-            <option *ngFor="let branch of branches" [value]="branch.id">
-              {{ branchLabel(branch) }}
-            </option>
-          </select>
-        </div>
-
-        <!-- Almacén -->
-        <div class="form-field">
-          <label class="form-label">ALMACÉN *</label>
-          <select class="form-select" formControlName="warehouse_id">
-            <option value="">Selecciona un almacén</option>
-            <option *ngFor="let warehouse of warehouses" [value]="warehouse.id">
-              {{ warehouse.name }}
-            </option>
-          </select>
-        </div>
-
-        @if (locationHint) {
-          <p class="field-hint field-hint--warn form-field--full">{{ locationHint }}</p>
-        }
-
-        <!-- Vendor -->
-        <div class="form-field">
-          <div class="form-label-row">
-            <label class="form-label">PROVEEDOR *</label>
-            <div class="form-label-actions">
-              <button
-                type="button"
-                class="label-action-btn"
-                (click)="openCreateVendor()"
-                title="Crear proveedor"
-                aria-label="Crear proveedor">
-                <lucide-icon [img]="Plus" [size]="14"></lucide-icon>
-                <span>Crear</span>
-              </button>
-              <button
-                type="button"
-                class="label-action-btn"
-                [disabled]="!form.get('vendor_id')?.value"
-                (click)="openSelectedVendorDetail()"
-                title="Editar proveedor"
-                aria-label="Editar proveedor">
-                <lucide-icon [img]="Pencil" [size]="14"></lucide-icon>
-                <span>Editar</span>
-              </button>
+          <div class="oc-grid">
+            <div class="oc-field oc-field--full">
+              <div class="oc-label-row">
+                <label class="oc-label" for="po-vendor">Proveedor *</label>
+                <span class="oc-label-actions">
+                  <button
+                    type="button"
+                    class="oc-label-btn"
+                    (click)="openCreateVendor()"
+                    title="Crear proveedor"
+                    aria-label="Crear proveedor">
+                    <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+                    <span>Crear</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="oc-label-btn"
+                    [disabled]="!form.get('vendor_id')?.value"
+                    (click)="openSelectedVendorDetail()"
+                    title="Editar proveedor"
+                    aria-label="Editar proveedor">
+                    <lucide-icon [img]="Pencil" [size]="13"></lucide-icon>
+                    <span>Editar</span>
+                  </button>
+                </span>
+              </div>
+              <div class="picker">
+                <input
+                  id="po-vendor"
+                  type="text"
+                  class="form-input picker__input"
+                  formControlName="vendor_search"
+                  placeholder="Buscar por nombre o RFC..."
+                  autocomplete="off"
+                  [matAutocomplete]="autoVendor"
+                  (focus)="onVendorSearchFocus()">
+                <lucide-icon [img]="ChevronDown" [size]="16" class="picker__chevron"></lucide-icon>
+              </div>
+              <mat-autocomplete
+                #autoVendor="matAutocomplete"
+                class="oc-ac-panel"
+                [displayWith]="displayVendor.bind(this)"
+                (optionSelected)="onVendorSelected($event.option.value)">
+                <mat-option *ngIf="loadingVendors && filteredVendors.length === 0" disabled>
+                  Cargando proveedores...
+                </mat-option>
+                <mat-option *ngIf="!loadingVendors && filteredVendors.length === 0" disabled>
+                  {{ currentVendorSearchTerm() ? 'No se encontraron proveedores' : 'No hay proveedores activos' }}
+                </mat-option>
+                <mat-option *ngFor="let vendor of filteredVendors" [value]="vendor">
+                  {{ vendor.display_name }}
+                </mat-option>
+              </mat-autocomplete>
             </div>
-          </div>
-          <div class="vendor-picker">
-            <input
-              type="text"
-              class="form-input vendor-picker__input"
-              formControlName="vendor_search"
-              placeholder="Buscar por nombre o RFC..."
-              [matAutocomplete]="autoVendor"
-              (focus)="onVendorSearchFocus()">
-            <lucide-icon [img]="ChevronDown" [size]="16" class="vendor-picker__chevron"></lucide-icon>
-          </div>
-          <mat-autocomplete
-            #autoVendor="matAutocomplete"
-            [displayWith]="displayVendor.bind(this)"
-            (optionSelected)="onVendorSelected($event.option.value)">
-            <mat-option *ngIf="loadingVendors && filteredVendors.length === 0" disabled>
-              Cargando proveedores...
-            </mat-option>
-            <mat-option *ngIf="!loadingVendors && filteredVendors.length === 0" disabled>
-              {{ currentVendorSearchTerm() ? 'No se encontraron proveedores' : 'No hay proveedores activos' }}
-            </mat-option>
-            <mat-option *ngFor="let vendor of filteredVendors" [value]="vendor">
-              {{ vendor.display_name }}
-            </mat-option>
-          </mat-autocomplete>
-        </div>
 
-        <!-- Expected Delivery Date -->
-        <div class="form-field">
-          <label class="form-label">FECHA ESPERADA DE ENTREGA *</label>
-          <input type="date" class="form-input" formControlName="expected_delivery_date">
-        </div>
-
-        @if (isInternationalVendor) {
-          <div class="form-field form-field--full">
-            <label class="form-label">PEDIMENTO</label>
-            <input
-              type="text"
-              class="form-input"
-              formControlName="pedimento_number"
-              appPedimentoMask
-              [placeholder]="pedimentoPlaceholder"
-              [attr.maxlength]="pedimentoMaxLength">
-            <p class="field-hint">{{ pedimentoHint }}</p>
-            @if (pedimentoError()) {
-              <p class="field-error">{{ pedimentoError() }}</p>
+            @if (isInternationalVendor) {
+              <div class="oc-field oc-field--full">
+                <label class="oc-label" for="po-pedimento">Pedimento</label>
+                <input
+                  id="po-pedimento"
+                  type="text"
+                  class="form-input"
+                  formControlName="pedimento_number"
+                  appPedimentoMask
+                  inputmode="numeric"
+                  [placeholder]="pedimentoPlaceholder"
+                  [attr.maxlength]="pedimentoMaxLength">
+                <p class="oc-hint">{{ pedimentoHint }}</p>
+                @if (pedimentoError()) {
+                  <p class="oc-error">{{ pedimentoError() }}</p>
+                }
+              </div>
             }
-          </div>
-        }
 
-        <div class="form-field form-field--full">
-          <label class="form-label">NO. FACTURA DE PROVEEDOR</label>
-          @for (invoice of vendorInvoiceInputs(); track $index) {
-            <div class="invoice-row">
-              <input
-                type="text"
-                class="form-input"
-                [attr.id]="'vendor-invoice-' + $index"
-                placeholder="No. factura de proveedor"
-                [attr.maxlength]="vendorInvoiceMaxLength"
-                [ngModel]="invoice"
-                (ngModelChange)="updateVendorInvoice($index, $event)"
-                [ngModelOptions]="{standalone: true}">
-              @if (vendorInvoiceInputs().length > 1) {
-                <button
-                  type="button"
-                  class="invoice-row__remove"
-                  aria-label="Quitar factura"
-                  (click)="removeVendorInvoice($index)">
-                  ×
+            <div class="oc-field oc-field--full">
+              <label class="oc-label" for="vendor-invoice-0">No. factura de proveedor</label>
+              @for (invoice of vendorInvoiceInputs(); track $index) {
+                <div class="invoice-row">
+                  <input
+                    type="text"
+                    class="form-input"
+                    [attr.id]="'vendor-invoice-' + $index"
+                    placeholder="No. factura de proveedor"
+                    [attr.maxlength]="vendorInvoiceMaxLength"
+                    [ngModel]="invoice"
+                    (ngModelChange)="updateVendorInvoice($index, $event)"
+                    [ngModelOptions]="{standalone: true}">
+                  @if (vendorInvoiceInputs().length > 1) {
+                    <button
+                      type="button"
+                      class="invoice-row__remove"
+                      aria-label="Quitar factura"
+                      (click)="removeVendorInvoice($index)">
+                      ×
+                    </button>
+                  }
+                </div>
+              }
+              @if (canAddVendorInvoice()) {
+                <button type="button" class="invoice-add" (click)="addVendorInvoice()">
+                  + Agregar factura
                 </button>
               }
             </div>
-          }
-          @if (canAddVendorInvoice()) {
-            <button type="button" class="invoice-add" (click)="addVendorInvoice()">
-              + Agregar factura
-            </button>
-          }
-        </div>
+          </div>
+        </section>
 
-        <!-- Notes -->
-        <div class="form-field form-field--full">
-          <label class="form-label">NOTAS</label>
-          <textarea class="form-textarea" formControlName="notes" placeholder="Notas opcionales" rows="3"></textarea>
-        </div>
+        <!-- Datos de la orden -->
+        <section class="oc-section">
+          <div class="oc-section__head">
+            <h3 class="oc-section__title">Datos de la orden</h3>
+          </div>
+          <div class="oc-grid">
+            <div class="oc-field oc-field--full">
+              <label class="oc-label" for="po-wh-search">Buscar almacén</label>
+              <div class="picker">
+                <input
+                  id="po-wh-search"
+                  type="text"
+                  class="form-input picker__input"
+                  formControlName="warehouse_search"
+                  placeholder="Ej. CEDIS Bodega Ensenada"
+                  autocomplete="off"
+                  [matAutocomplete]="autoWarehouse"
+                  (focus)="onWarehouseLookupFocus()">
+                <lucide-icon [img]="ChevronDown" [size]="16" class="picker__chevron"></lucide-icon>
+              </div>
+              <mat-autocomplete
+                #autoWarehouse="matAutocomplete"
+                class="oc-ac-panel"
+                [displayWith]="displayWarehouseLookup"
+                (optionSelected)="onWarehouseLookupSelected($event.option.value)">
+                <mat-option *ngIf="filteredWarehouseLookups.length === 0" disabled>
+                  No se encontraron almacenes
+                </mat-option>
+                <mat-option *ngFor="let warehouse of filteredWarehouseLookups" [value]="warehouse">
+                  {{ displayWarehouseLookup(warehouse) }}
+                </mat-option>
+              </mat-autocomplete>
+              <p class="oc-hint">Si conoces el CEDIS, búscalo aquí: se llena razón social y sucursal.</p>
+            </div>
+
+            <div class="oc-field oc-field--full">
+              <label class="oc-label" for="po-fiscal">Razón social *</label>
+              <select id="po-fiscal" class="form-select" formControlName="fiscal_configuration_id">
+                <option value="">Selecciona una razón social</option>
+                <option *ngFor="let config of fiscalConfigurations" [value]="config.id">
+                  {{ config.razon_social || config.rfc || config.id }}
+                </option>
+              </select>
+            </div>
+
+            <div class="oc-field">
+              <label class="oc-label" for="po-branch">Sucursal *</label>
+              <select id="po-branch" class="form-select" formControlName="billing_branch_id">
+                <option value="">Selecciona una sucursal</option>
+                <option *ngFor="let branch of branches" [value]="branch.id">
+                  {{ branchLabel(branch) }}
+                </option>
+              </select>
+            </div>
+
+            <div class="oc-field">
+              <label class="oc-label" for="po-warehouse">Almacén *</label>
+              <select id="po-warehouse" class="form-select" formControlName="warehouse_id">
+                <option value="">Selecciona un almacén</option>
+                <option *ngFor="let warehouse of warehouses" [value]="warehouse.id">
+                  {{ warehouse.name }}
+                </option>
+              </select>
+            </div>
+
+            @if (locationHint) {
+              <p class="oc-hint oc-hint--warn oc-field--full">{{ locationHint }}</p>
+            }
+
+            <div class="oc-field">
+              <label class="oc-label" for="po-date">Fecha esperada de entrega *</label>
+              <input id="po-date" type="date" class="form-input" formControlName="expected_delivery_date">
+            </div>
+
+            <div class="oc-field oc-field--full">
+              <label class="oc-label" for="po-notes">Notas</label>
+              <textarea id="po-notes" class="form-textarea" formControlName="notes" placeholder="Notas opcionales" rows="2"></textarea>
+            </div>
+          </div>
+        </section>
       </div>
-      }
 
-      @if (activeTab === 'products') {
-      <!-- Line Items Section -->
-      <div class="line-items-section">
-        <div class="section-header">
-          <h3>Productos</h3>
-          <button type="button" class="btn btn--sm btn--primary" (click)="openAddProductModal()" [disabled]="!form.get('vendor_id')?.value">
-            + Agregar Producto
+      <!-- Productos -->
+      <section class="oc-section">
+        <div class="oc-section__head">
+          <h3 class="oc-section__title">
+            Productos
+            @if (lineItems.length > 0) {
+              <span class="oc-count">{{ lineItems.length }}</span>
+            }
+          </h3>
+        </div>
+
+        <div class="oc-toolbar">
+          <label class="oc-search" [class.is-disabled]="!hasVendor">
+            <i class="fi fi-rr-search" aria-hidden="true"></i>
+            <input
+              class="capture-control"
+              type="text"
+              [ngModel]="inlineProductTerm"
+              (ngModelChange)="onInlineProductSearch($event)"
+              [ngModelOptions]="{ standalone: true }"
+              [matAutocomplete]="autoInlineProduct"
+              [disabled]="!hasVendor"
+              placeholder="Buscar producto del proveedor por nombre o SKU"
+              autocomplete="off"
+              enterkeyhint="search"
+              aria-label="Buscar producto" />
+            @if (loadingProducts) {
+              <span class="oc-search__status">Cargando…</span>
+            }
+          </label>
+          <button type="button" class="btn btn--sm btn--secondary" (click)="openAddProductModal()" [disabled]="!hasVendor">
+            + Agregar producto
           </button>
         </div>
+        <mat-autocomplete
+          #autoInlineProduct="matAutocomplete"
+          class="oc-ac-panel"
+          [displayWith]="displayInlineProduct"
+          (optionSelected)="onInlineProductPicked($event.option.value)">
+          @for (product of inlineProductResults; track product.product_id) {
+            <mat-option [value]="product">{{ getProductOptionLabel(product) }}</mat-option>
+          }
+          @if (!loadingProducts && inlineProductResults.length === 0) {
+            <mat-option disabled>{{ vendorProducts.length ? 'Sin resultados' : 'El proveedor no tiene productos' }}</mat-option>
+          }
+        </mat-autocomplete>
 
-        <div *ngIf="lineItems.length === 0" class="empty-state">
-          <p>No hay productos agregados. Selecciona un proveedor y agrega productos.</p>
-        </div>
-
-        <div *ngIf="lineItems.length > 0" class="line-items-table">
-          <table>
-            <thead>
-              <tr>
-                <th>Producto</th>
-                <th>UOM</th>
-                <th>Cantidad</th>
-                <th>Costo unitario</th>
+        @if (lineItems.length === 0) {
+          <div class="oc-empty">
+            {{ hasVendor ? 'Sin productos. Búscalo arriba: se abre la captura de costo, cantidad e impuestos.' : 'Selecciona un proveedor para agregar productos.' }}
+          </div>
+        } @else if (!compact()) {
+          <!-- Escritorio: tabla densa con edición en línea -->
+          <div class="oc-table-wrap">
+            <table class="oc-table lines-table">
+              <colgroup>
+                <col />
+                <col class="col-uom" />
+                <col class="col-qty" />
+                <col class="col-price" />
                 @if (showIva) {
-                <th>IVA %</th>
+                  <col class="col-tax" />
                 }
                 @if (showIeps) {
-                <th>IEPS %</th>
+                  <col class="col-tax" />
                 }
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let item of lineItems; let i = index">
-                <td>
-                  <div class="product-cell">
-                    <div class="product-cell__name">{{ item.product_name || '—' }}</div>
-                    <textarea
-                      class="line-note-input"
-                      rows="2"
-                      maxlength="500"
-                      [(ngModel)]="item.notes"
-                      [ngModelOptions]="{standalone: true}"
-                      placeholder="Nota de la línea"></textarea>
-                    <div class="product-cell__meta">
-                      <span>SKU: {{ item.product_sku || 'N/A' }}</span>
+                <col class="col-amount" />
+                <col class="col-remove" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th>UOM</th>
+                  <th class="num">Cant.</th>
+                  <th class="num">Costo unit.</th>
+                  @if (showIva) {
+                    <th class="num">IVA %</th>
+                  }
+                  @if (showIeps) {
+                    <th class="num">IEPS %</th>
+                  }
+                  <th class="num">Importe</th>
+                  <th><span class="sr-only">Quitar</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of lineItems; track $index; let i = $index) {
+                  <tr>
+                    <td>
+                      <div class="oc-line-name" [title]="item.product_name || ''">{{ item.product_name || '—' }}</div>
+                      <div class="oc-line-meta">
+                        <span>SKU {{ item.product_sku || 'N/A' }}</span>
+                        <span>{{ item.currency }}</span>
+                      </div>
+                      <textarea
+                        class="oc-line-note"
+                        rows="1"
+                        maxlength="500"
+                        [(ngModel)]="item.notes"
+                        [ngModelOptions]="{standalone: true}"
+                        placeholder="Nota de la línea"></textarea>
+                    </td>
+                    <td>
+                      <select class="cell-input" [(ngModel)]="item.uom_id" [ngModelOptions]="{standalone: true}" (change)="onUomChange(i)" aria-label="Unidad">
+                        <option value="">Seleccionar...</option>
+                        <option *ngFor="let uom of getProductUoms(i)" [value]="uom.uom_id">
+                          {{ uom.uom_name }}
+                        </option>
+                      </select>
+                    </td>
+                    <td>
+                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.quantity" [ngModelOptions]="{standalone: true}" min="0.001" step="any" aria-label="Cantidad">
+                    </td>
+                    <td>
+                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.unit_total" [ngModelOptions]="{standalone: true}" (change)="calculateTotals(item)" min="0" step="any" aria-label="Costo unitario">
+                    </td>
+                    @if (showIva) {
+                      <td>
+                        <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.iva_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01" (change)="calculateTotals(item)" aria-label="IVA">
+                      </td>
+                    }
+                    @if (showIeps) {
+                      <td>
+                        <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.ieps_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01" (change)="calculateTotals(item)" aria-label="IEPS">
+                      </td>
+                    }
+                    <td class="num oc-amount">{{ formatMoney(lineTotal(item)) }}</td>
+                    <td>
+                      <button type="button" class="oc-icon-btn" (click)="removeLineItem(i)" title="Eliminar" aria-label="Eliminar renglón">
+                        <i class="fi fi-rr-trash" aria-hidden="true"></i>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <!-- Táctil: un renglón por tarjeta -->
+          <div class="line-cards">
+            @for (item of lineItems; track $index; let i = $index) {
+              <article class="line-card">
+                <div class="line-card__head">
+                  <div class="line-card__info">
+                    <div class="line-card__name">{{ item.product_name || '—' }}</div>
+                    <div class="line-card__sku">
+                      <span>SKU {{ item.product_sku || 'N/A' }}</span>
+                      <span>{{ item.currency }}</span>
                     </div>
                   </div>
-                </td>
-                <td>
-                  <select class="form-select form-select--inline" [(ngModel)]="item.uom_id" [ngModelOptions]="{standalone: true}" (change)="onUomChange(i)">
-                    <option value="">Seleccionar...</option>
-                    <option *ngFor="let uom of getProductUoms(i)" [value]="uom.uom_id">
-                      {{ uom.uom_name }}
-                    </option>
-                  </select>
-                </td>
-                <td>
-                  <input type="number" class="form-input form-input--inline" [(ngModel)]="item.quantity" [ngModelOptions]="{standalone: true}" min="0.001" step="any">
-                </td>
-                <td>
-                  <input type="number" class="form-input form-input--inline" [(ngModel)]="item.unit_total" [ngModelOptions]="{standalone: true}" (change)="calculateTotals(item)" min="0" step="any">
-                </td>
-                @if (showIva) {
-                <td>
-                  <input type="number" class="form-input form-input--inline" [(ngModel)]="item.iva_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01" (change)="calculateTotals(item)">
-                </td>
-                }
-                @if (showIeps) {
-                <td>
-                  <input type="number" class="form-input form-input--inline" [(ngModel)]="item.ieps_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01" (change)="calculateTotals(item)">
-                </td>
-                }
-                <td>
-                  <button type="button" class="btn-icon btn-icon--danger" (click)="removeLineItem(i)" title="Eliminar">
-                    <i class="fi fi-rr-trash"></i>
+                  <button type="button" class="oc-icon-btn line-card__remove" (click)="removeLineItem(i)" aria-label="Eliminar renglón">
+                    <i class="fi fi-rr-trash" aria-hidden="true"></i>
                   </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      }
+                </div>
+
+                <div class="line-card__grid">
+                  <!-- div y no label: el clic en la etiqueta no debe activar el botón − -->
+                  <div class="line-card__field">
+                    <span>Cantidad</span>
+                    <span class="qty-stepper">
+                      <button type="button" (click)="stepQty(item, -1)" aria-label="Restar uno">−</button>
+                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.quantity" [ngModelOptions]="{standalone: true}" min="0.001" step="any" aria-label="Cantidad">
+                      <button type="button" (click)="stepQty(item, 1)" aria-label="Sumar uno">+</button>
+                    </span>
+                  </div>
+                  <label class="line-card__field">
+                    <span>Costo unitario</span>
+                    <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.unit_total" [ngModelOptions]="{standalone: true}" (change)="calculateTotals(item)" min="0" step="any">
+                  </label>
+                  <label class="line-card__field">
+                    <span>UOM</span>
+                    <select class="cell-input" [(ngModel)]="item.uom_id" [ngModelOptions]="{standalone: true}" (change)="onUomChange(i)">
+                      <option value="">Seleccionar...</option>
+                      <option *ngFor="let uom of getProductUoms(i)" [value]="uom.uom_id">
+                        {{ uom.uom_name }}
+                      </option>
+                    </select>
+                  </label>
+                  @if (showIva) {
+                    <label class="line-card__field">
+                      <span>IVA %</span>
+                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.iva_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01" (change)="calculateTotals(item)">
+                    </label>
+                  }
+                  @if (showIeps) {
+                    <label class="line-card__field">
+                      <span>IEPS %</span>
+                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.ieps_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01" (change)="calculateTotals(item)">
+                    </label>
+                  }
+                </div>
+
+                <textarea
+                  class="oc-line-note"
+                  rows="1"
+                  maxlength="500"
+                  [(ngModel)]="item.notes"
+                  [ngModelOptions]="{standalone: true}"
+                  placeholder="Nota de la línea"></textarea>
+
+                <div class="line-card__total">
+                  <span>Importe</span>
+                  <strong>{{ formatMoney(lineTotal(item)) }}</strong>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
     </form>
   </div>
 
-  <!-- Footer -->
-  <div class="modal-footer">
-    <button class="btn btn--secondary" (click)="cancel()" type="button">Cancelar</button>
-    <button class="btn btn--primary" (click)="save()" [disabled]="saving" type="button">
-      <span *ngIf="!saving">Crear Orden</span>
-      <span *ngIf="saving">Creando...</span>
-    </button>
-  </div>
+  <!-- Pie fijo: totales + acciones -->
+  <footer class="oc-foot">
+    <div class="oc-totals" aria-live="polite">
+      @if (lineItems.length > 0) {
+        <span>{{ lineItems.length }} {{ lineItems.length === 1 ? 'producto' : 'productos' }}</span>
+        <span>Subtotal <strong>{{ formatMoney(draftSubtotal) }}</strong></span>
+        @if (showIva) {
+          <span>IVA <strong>{{ formatMoney(draftIva) }}</strong></span>
+        }
+        @if (showIeps && draftIeps > 0) {
+          <span>IEPS <strong>{{ formatMoney(draftIeps) }}</strong></span>
+        }
+        <span class="oc-totals__total">Total <strong>{{ formatMoney(draftTotal) }} {{ orderCurrency || '' }}</strong></span>
+      } @else {
+        <span>Sin productos</span>
+      }
+    </div>
+    <div class="oc-actions">
+      <button class="btn btn--secondary" (click)="cancel()" type="button">Cancelar</button>
+      <button class="btn btn--primary" (click)="save()" [disabled]="saving" type="button" title="Guardar (Ctrl+Enter)">
+        {{ saving ? 'Creando...' : 'Crear orden' }}
+      </button>
+    </div>
+  </footer>
 </div>
 
 @if (addProductModalOpen) {
   <div class="add-product-overlay" (click)="closeAddProductModal()">
-    <div class="add-product-modal" (click)="$event.stopPropagation()">
+    <div class="add-product-modal" (click)="$event.stopPropagation()" role="dialog" aria-label="Agregar producto">
       <div class="add-product-modal__header">
         <h3>Agregar producto</h3>
       </div>
       <div class="add-product-modal__body">
-        <div class="form-field form-field--full">
-          <label class="form-label">PRODUCTO *</label>
+        <div class="oc-field oc-field--full">
+          <label class="oc-label">Producto *</label>
           <div class="product-picker-row">
             <div class="product-picker-row__search">
               <input
@@ -318,9 +473,11 @@
                 [(ngModel)]="productSearchTerm"
                 [ngModelOptions]="{ standalone: true }"
                 placeholder="Buscar por nombre o SKU..."
+                autocomplete="off"
                 [matAutocomplete]="autoProductPicker">
               <mat-autocomplete
                 #autoProductPicker="matAutocomplete"
+                class="oc-ac-panel"
                 [displayWith]="displayProduct.bind(this)"
                 (optionSelected)="onProductSelectedForModal($event.option.value)">
                 <mat-option *ngFor="let product of filteredProductsForModal" [value]="product">
@@ -347,9 +504,9 @@
           }
         </div>
 
-        <div class="form-grid">
-          <div class="form-field">
-            <label class="form-label">UOM *</label>
+        <div class="oc-grid">
+          <div class="oc-field">
+            <label class="oc-label">UOM *</label>
             <select class="form-select" [(ngModel)]="selectedUomId" [ngModelOptions]="{ standalone: true }" (change)="onSelectedUomChange()">
               <option value="">Seleccionar...</option>
               <option *ngFor="let uom of selectedProductUoms" [value]="uom.uom_id">
@@ -357,18 +514,18 @@
               </option>
             </select>
           </div>
-          <div class="form-field">
-            <label class="form-label">SKU</label>
+          <div class="oc-field">
+            <label class="oc-label">SKU</label>
             <input type="text" class="form-input" [value]="selectedProduct?.product_sku || selectedProduct?.sku || ''" readonly>
           </div>
-          <div class="form-field">
-            <label class="form-label">CANTIDAD *</label>
-            <input type="number" class="form-input" [(ngModel)]="selectedQuantity" [ngModelOptions]="{ standalone: true }" min="0.001" step="any">
+          <div class="oc-field">
+            <label class="oc-label">Cantidad *</label>
+            <input type="number" inputmode="decimal" class="form-input" [(ngModel)]="selectedQuantity" [ngModelOptions]="{ standalone: true }" min="0.001" step="any">
           </div>
-          <div class="form-field">
-            <label class="form-label">COSTO UNITARIO</label>
+          <div class="oc-field">
+            <label class="oc-label">Costo unitario</label>
             <div class="cost-with-currency">
-              <input type="number" class="form-input" [(ngModel)]="selectedUnitTotal" [ngModelOptions]="{ standalone: true }" min="0" step="any">
+              <input type="number" inputmode="decimal" class="form-input" [(ngModel)]="selectedUnitTotal" [ngModelOptions]="{ standalone: true }" min="0" step="any">
               @if (selectedCurrencyLocked) {
                 <span class="currency-badge" [class.currency-badge--usd]="selectedLineCurrency === 'USD'">
                   {{ selectedLineCurrency }}
@@ -377,8 +534,8 @@
             </div>
           </div>
           @if (!selectedCurrencyLocked) {
-            <div class="form-field">
-              <label class="form-label">MONEDA *</label>
+            <div class="oc-field">
+              <label class="oc-label">Moneda *</label>
               <div class="toggle-container">
                 <button
                   type="button"
@@ -398,16 +555,16 @@
             </div>
           }
           @if (showIva) {
-          <div class="form-field">
-            <label class="form-label">IVA %</label>
-            <input type="number" class="form-input" [(ngModel)]="selectedIva" [ngModelOptions]="{ standalone: true }" min="0" max="100" step="0.01">
-          </div>
+            <div class="oc-field">
+              <label class="oc-label">IVA %</label>
+              <input type="number" inputmode="decimal" class="form-input" [(ngModel)]="selectedIva" [ngModelOptions]="{ standalone: true }" min="0" max="100" step="0.01">
+            </div>
           }
           @if (showIeps) {
-          <div class="form-field">
-            <label class="form-label">IEPS %</label>
-            <input type="number" class="form-input" [(ngModel)]="selectedIeps" [ngModelOptions]="{ standalone: true }" min="0" max="100" step="0.01">
-          </div>
+            <div class="oc-field">
+              <label class="oc-label">IEPS %</label>
+              <input type="number" inputmode="decimal" class="form-input" [(ngModel)]="selectedIeps" [ngModelOptions]="{ standalone: true }" min="0" max="100" step="0.01">
+            </div>
           }
         </div>
       </div>

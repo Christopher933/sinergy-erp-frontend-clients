@@ -1,10 +1,7 @@
 import { Component, Inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TagModule } from 'primeng/tag';
-import { ButtonModule } from 'primeng/button';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
 import { InputComponent } from '../../../../core/components/input/input.component';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { PhoneCountrySelectComponent } from '../../../../core/components/phone-country-select/phone-country-select.component';
 import { PhoneCodeSelectComponent } from '../../../../core/components/phone-code-select/phone-code-select.component';
 import { GroupSelectComponent } from '../../../../core/components/group-select/group-select.component';
@@ -15,11 +12,20 @@ import { LeadService } from '../../../../core/services/leads.service';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { AuthService } from '../../../../core/services/auth.service';
 
+/** Configuración del diálogo de crear / actualizar lead (pantalla completa en teléfono vía panelClass). */
+export const LEAD_FORM_DIALOG_CONFIG: MatDialogConfig = {
+  width: '680px',
+  maxWidth: '95vw',
+  maxHeight: '90vh',
+  panelClass: 'lead-form-panel',
+  autoFocus: 'first-tabbable',
+};
+
 @Component({
   selector: 'app-lead-edit-dialog',
   standalone: true,
   styleUrls: ['./lead-edit-dialog.scss'],
-  imports: [CommonModule, TagModule, ButtonModule, ButtonComponent, LucideAngularModule, InputComponent, ReactiveFormsModule, GroupSelectComponent, PhoneCountrySelectComponent, PhoneCodeSelectComponent, PhoneDigitsDirective],
+  imports: [CommonModule, LucideAngularModule, InputComponent, ReactiveFormsModule, GroupSelectComponent, PhoneCountrySelectComponent, PhoneCodeSelectComponent, PhoneDigitsDirective],
   templateUrl: 'lead-edit-dialog.html',
 })
 export class LeadEditDialog {
@@ -29,6 +35,11 @@ export class LeadEditDialog {
 
   readonly X = X;
   form: FormGroup;
+  /**
+   * true cuando vive embebido (pestaña "Editar" de la vista rápida): ahí el dialogRef es un
+   * objeto propio, no una instancia de MatDialogRef, y se oculta el encabezado de diálogo.
+   */
+  readonly embedded: boolean;
 
   constructor(
     private fb: FormBuilder,
@@ -39,6 +50,7 @@ export class LeadEditDialog {
     public interceptor_service: InterceptorService,
     public auth_service: AuthService
   ) {
+    this.embedded = !(this.dialog_ref instanceof MatDialogRef);
     this.form = this.fb.group({
       name: ['', [Validators.required]],
       lastname: ['', [Validators.required]],

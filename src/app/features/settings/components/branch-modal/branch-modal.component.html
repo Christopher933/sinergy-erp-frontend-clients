@@ -1,155 +1,178 @@
-<div class="branch-modal">
-  <div class="branch-modal__header">
-    <h2>{{ isNew ? 'Nueva Sucursal' : 'Editar Sucursal' }}</h2>
-    <lucide-icon [img]="X" class="close cursor-pointer" (click)="close()"> </lucide-icon>
-  </div>
-
-  <div class="branch-modal__body">
-    <div *ngIf="loading()" class="loading-state">
-      <app-spinner></app-spinner>
+<div class="fd">
+  <header class="fd-head">
+    <div class="fd-head__body">
+      <div class="fd-head__line">
+        <h2 class="fd-head__title">{{ isNew ? 'Nueva sucursal' : 'Editar sucursal' }}</h2>
+        @if (!loading()) {
+          <span class="fd-status" [attr.data-tone]="isActiveStatus() ? 'good' : 'neutral'">
+            {{ isActiveStatus() ? 'Activa' : 'Inactiva' }}
+          </span>
+        }
+      </div>
+      <p class="fd-head__sub">{{ form.get('name')?.value || 'Datos, ubicación y almacenes de la sucursal' }}</p>
     </div>
+    <button type="button" class="fd-close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </header>
 
-    <ng-container *ngIf="!loading()">
-      <app-tab [tabs]="tabs" [activeTabId]="activeTab" (tabChange)="onTabChange($event)"></app-tab>
+  @if (!loading()) {
+    <nav class="fd-tabs" role="tablist" aria-label="Secciones de la sucursal">
+      @for (tab of tabs; track tab.id) {
+        <button
+          type="button"
+          role="tab"
+          [class.is-on]="activeTab() === tab.id"
+          [class.has-error]="tab.id === 'sucursal' && branchHasErrors()"
+          [attr.aria-selected]="activeTab() === tab.id"
+          (click)="onTabChange(tab.id)">
+          {{ tab.title }}@if (tab.id === 'almacenes' && warehouses().length) { ({{ warehouses().length }}) }
+        </button>
+      }
+    </nav>
+  }
 
-      <div class="tab-content">
-        <div *ngIf="activeTab === 'sucursal'" class="tab-pane">
-          <form [formGroup]="form" class="branch-form">
-            <div class="branch-form__meta">
-              <div>
-                <label>Nombre *</label>
-                <input type="text" formControlName="name" placeholder="Ej. Sucursal Buenos Aires" />
-                <p *ngIf="form.get('name')?.invalid && form.get('name')?.touched" class="err">
-                  Nombre requerido (mín. 2 caracteres)
-                </p>
+  <div class="fd-body">
+    @if (loading()) {
+      <div class="fd-loading">
+        <app-spinner></app-spinner>
+        <p>Cargando sucursal…</p>
+      </div>
+    } @else {
+      @if (activeTab() === 'sucursal') {
+        <form [formGroup]="form">
+          <section class="fd-section">
+            <div class="fd-grid">
+              <div class="fd-field">
+                <label class="fd-label" for="br_name">Nombre <span class="fd-req">*</span></label>
+                <input id="br_name" type="text" formControlName="name" placeholder="Ej. Sucursal Buenos Aires" />
+                @if (form.get('name')?.invalid && form.get('name')?.touched) {
+                  <p class="fd-error">Nombre requerido (mín. 2 caracteres)</p>
+                }
               </div>
-              <div>
-                <label>Prefijo</label>
+
+              <div class="fd-field">
+                <label class="fd-label" for="br_prefix">Prefijo</label>
                 <input
+                  id="br_prefix"
                   type="text"
                   formControlName="prefix"
-                  class="uppercase"
+                  class="fd-upper"
                   [maxlength]="prefixMaxLength"
                   placeholder="Ej. SBA"
                   (blur)="onPrefixBlur()" />
-                <p class="hint">Segmento del lote al recibir mercancía (letras y números, máx. 10).</p>
-                <p *ngIf="form.get('prefix')?.invalid && form.get('prefix')?.touched" class="err">
-                  {{ prefixErrorMessage }}
-                </p>
+                @if (form.get('prefix')?.invalid && form.get('prefix')?.touched) {
+                  <p class="fd-error">{{ prefixErrorMessage }}</p>
+                } @else {
+                  <p class="fd-hint">Segmento del lote al recibir mercancía (letras y números, máx. 10).</p>
+                }
               </div>
-              <div>
-                <label>Teléfono</label>
-                <input type="text" formControlName="phone" placeholder="6641234567" maxlength="50" />
+
+              <div class="fd-field">
+                <label class="fd-label" for="br_phone">Teléfono</label>
+                <input id="br_phone" type="tel" formControlName="phone" placeholder="6641234567" maxlength="50" />
               </div>
-              <div>
-                <label>Status</label>
-                <app-select [config]="statusSelectConfig" (changeOption)="onStatusChange($event)">
-                </app-select>
+
+              <div class="fd-field">
+                <span class="fd-label">Estado</span>
+                <app-select [config]="statusSelectConfig" (changeOption)="onStatusChange($event)"></app-select>
               </div>
             </div>
+          </section>
 
-            <div class="branch-form__location">
-              <h3>Ubicación</h3>
-              <app-location-map-fields
-                [formGroup]="form"
-                streetControl="address"
-                postalControl="postal_code"
-                streetLabel="Dirección *"
-                postalLabel="Código postal *"
-                [mapActive]="mapActive && activeTab === 'sucursal'"
-              ></app-location-map-fields>
+          <section class="fd-section">
+            <div>
+              <h3 class="fd-section__title">Ubicación</h3>
+              <p class="fd-section__sub">Dirección fiscal de la sucursal y su punto en el mapa.</p>
             </div>
-          </form>
-        </div>
+            <app-location-map-fields
+              [formGroup]="form"
+              streetControl="address"
+              postalControl="postal_code"
+              streetLabel="Dirección *"
+              postalLabel="Código postal *"
+              [mapActive]="mapActive() && activeTab() === 'sucursal'"
+            ></app-location-map-fields>
+            @if (form.get('postal_code')?.invalid && form.get('postal_code')?.touched) {
+              <p class="fd-error">El código postal debe tener 5 dígitos.</p>
+            }
+          </section>
+        </form>
+      }
 
-        <div *ngIf="activeTab === 'almacenes'" class="tab-pane">
-          <div class="tab-header">
-            <button class="btn btn--sm btn--primary" (click)="openWarehouseModal()" type="button">
-              + Agregar Almacén
+      @if (activeTab() === 'almacenes') {
+        <section class="fd-section">
+          <div class="fd-section__head">
+            <div>
+              <h3 class="fd-section__title">Almacenes</h3>
+              <p class="fd-section__sub">Se guardan junto con la sucursal.</p>
+            </div>
+            <button type="button" class="fd-btn fd-btn--sm" (click)="openWarehouseModal()">
+              <lucide-icon [img]="Plus" [size]="14"></lucide-icon>
+              Agregar almacén
             </button>
           </div>
 
-          <div *ngIf="warehouses.length === 0" class="empty-state">
-            <p>No hay almacenes configurados</p>
-          </div>
-
-          <div *ngIf="warehouses.length > 0" class="warehouses-table-wrapper">
-            <table class="data-table warehouses-table">
-              <thead>
-                <tr>
-                  <th>NOMBRE</th>
-                  <th>PREFIJO</th>
-                  <th>GPS</th>
-                  <th>STATUS</th>
-                  <th class="actions-col">ACCIONES</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let warehouse of warehouses; let i = index">
-                  <td>
-                    {{ warehouse.name }}
-                    <span
-                      *ngIf="warehouseLocationIssue(warehouse) as issue"
-                      class="warehouse-address-missing">
-                      {{ issue }}
+          @if (!warehouses().length) {
+            <div class="fd-empty">
+              <p>No hay almacenes configurados</p>
+            </div>
+          } @else {
+            <div class="fd-items">
+              @for (warehouse of warehouses(); track $index; let i = $index) {
+                <div class="fd-item fd-item--click" (click)="openWarehouseModal(warehouse, i)">
+                  <div class="fd-item__main">
+                    <span class="fd-item__title">
+                      <span>{{ warehouse.name }}</span>
+                      @if (warehouse.prefix) {
+                        <em class="fd-tag">{{ warehouse.prefix }}</em>
+                      }
                     </span>
-                  </td>
-                  <td>{{ warehouse.prefix || '—' }}</td>
-                  <td>
-                    {{
-                      warehouse.latitude != null && warehouse.longitude != null ? 'OK' : 'Sin GPS'
-                    }}
-                  </td>
-                  <td>
-                    <span [class]="'status-badge ' + getWarehouseStatusClass(warehouse.status)">
-                      {{ getWarehouseStatusLabel(warehouse.status) }}
+                    <span class="fd-item__meta">
+                      {{ warehouse.city || 'Sin ciudad' }} ·
+                      {{ warehouse.latitude != null && warehouse.longitude != null ? 'GPS OK' : 'Sin GPS' }}
                     </span>
-                  </td>
-                  <td class="actions-col">
-                    <div class="settings-table-actions">
-                      <button
-                        type="button"
-                        class="settings-table-action"
-                        (click)="openWarehouseModal(warehouse, i)"
-                      >
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        class="settings-table-action settings-table-action--danger"
-                        (click)="removeWarehouse(i)"
-                      >
-                        Eliminar
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </ng-container>
+                    @if (warehouseLocationIssue(warehouse); as issue) {
+                      <span class="fd-item__issue">{{ issue }}</span>
+                    }
+                  </div>
+                  <span class="fd-status" [attr.data-tone]="warehouse.status === 'active' ? 'good' : 'neutral'">
+                    {{ getWarehouseStatusLabel(warehouse.status) }}
+                  </span>
+                  <span class="fd-item__actions">
+                    <button
+                      type="button"
+                      class="fd-btn fd-btn--link"
+                      (click)="$event.stopPropagation(); openWarehouseModal(warehouse, i)">
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      class="fd-btn fd-btn--link fd-btn--danger"
+                      (click)="$event.stopPropagation(); removeWarehouse(i)">
+                      Eliminar
+                    </button>
+                  </span>
+                </div>
+              }
+            </div>
+          }
+        </section>
+      }
+    }
   </div>
 
-  <div class="branch-modal__footer">
-    <app-button
-      text="Cancelar"
-      variant="secondary"
-      size="sm"
-      [fullWidth]="false"
-      (clicked)="close()">
-    </app-button>
-    <app-button
-      [text]="isNew ? 'Crear Sucursal' : 'Guardar Cambios'"
-      variant="primary"
-      size="sm"
-      customClass="btn_primary"
-      [fullWidth]="false"
-      [loading]="saving()"
+  <footer class="fd-foot">
+    <button type="button" class="fd-btn fd-btn--ghost" (click)="close()">Cancelar</button>
+    <button
+      type="button"
+      class="fd-btn fd-btn--primary"
       [disabled]="form.invalid || saving() || loading()"
-      (clicked)="save()"
-    >
-    </app-button>
-  </div>
+      (click)="save()">
+      @if (saving()) {
+        <span class="fd-spin" aria-hidden="true"></span>
+      }
+      {{ isNew ? 'Crear sucursal' : 'Guardar' }}
+    </button>
+  </footer>
 </div>

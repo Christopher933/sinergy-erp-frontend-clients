@@ -1,5 +1,6 @@
 @use '../open-daily-shift-dialog/open-daily-shift-dialog.component.scss';
 @use '../partial-shift-dialog/partial-shift-dialog.component.scss';
+@use '../../styles/pos-dialog-sheet' as sheet;
 
 :host {
   display: block;
@@ -166,3 +167,6 @@
     color: #b91c1c;
   }
 }
+
+// Móvil: hoja de pantalla completa (<640px), campos de 16px y controles al dedo.
+@include sheet.pos-dialog-sheet('app-close-daily-shift-dialog', '.close-shift-dialog', '.close-shift-dialog__body', '.close-shift-dialog .pos-dialog__actions');

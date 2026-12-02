@@ -1,5 +1,11 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-02 — Móvil: botón Agregar y acciones del carrito
+
+- Tarjeta de la lista: "Agregar" ahora es un botón cuadrado de ícono de 32px (antes botón con texto que quedaba grande); el ícono tiene tamaño fijo de 16px.
+- Carrito lateral en móvil: se quita "Cancelar" de abajo; "Descartar orden" pasa a un ícono de bote (rojo, círculo de 34px) junto a la X, con la misma confirmación. La X de cerrar es un círculo de 34px con fondo.
+- Acciones en una fila de 44px: Cotizar y Registrar venta (este más ancho), texto en una línea. Escritorio sin cambios.
+
 ## 2026-12-02 — POS móvil: carrito lateral y lista
 
 - **Carrito lateral** (<1024px): el catálogo ocupa toda la pantalla y el carrito es un drawer de `min(420px, 100%)` que entra desde la **derecha** (el botón está a la derecha de la barra), con fondo oscuro. Se abre con el carrito de la barra móvil del layout (con número de productos). Se cierra con el fondo, la ✕ del carrito, Esc, al cambiar de ruta y al terminar venta / cotización / anticipo. Lado configurable con `--pos-cart-drawer-dir` (1 derecha, -1 izquierda). Todo el carrito (cliente, renglones, totales, IVA, C1/C2/C3, anticipo/folio, Cancelar/Cotizar/Registrar venta) va dentro; la barra de acciones respeta el área segura. Escritorio igual.

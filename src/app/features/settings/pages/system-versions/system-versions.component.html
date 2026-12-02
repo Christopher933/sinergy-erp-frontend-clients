@@ -1,85 +1,106 @@
-<div class="versions-page">
-  <header class="versions-page__header">
-    <div class="versions-page__intro">
-      <button type="button" class="versions-page__back" (click)="back()">
-        <lucide-icon [img]="ArrowLeft" [size]="16"></lucide-icon>
-        Configuración
-      </button>
-      <h1>Versiones</h1>
-      <p>Cambios publicados para esta organización.</p>
-    </div>
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page vr-page">
+  <app-page-header title="Versiones" subtitle="Cambios publicados para esta organización">
+    <!-- Regreso a Configuración: se acomoda antes del título (order: -1 en el scss). -->
+    <a pageTabs routerLink="/settings" class="set-back" aria-label="Volver a configuración" data-tip="Configuración">
+      <lucide-icon [img]="ArrowLeft" [size]="15"></lucide-icon>
+    </a>
+  </app-page-header>
 
-    <label class="versions-search">
-      <lucide-icon [img]="Search" [size]="16"></lucide-icon>
-      <input
-        class="versions-search__input"
-        type="search"
-        [ngModel]="searchQuery"
-        (ngModelChange)="onSearch($event)"
-        placeholder="Buscar versión o cambio"
-        aria-label="Buscar en versiones"
-        autocomplete="off" />
-    </label>
-  </header>
-
-  @if (showLoader) {
-    <div class="versions-loader" role="status" aria-live="polite" aria-busy="true" aria-label="Cargando versiones">
-      <app-spinner></app-spinner>
-    </div>
-  }
-
-  @if (!showLoader && errorMessage && items.length === 0) {
-    <p class="versions-page__error">{{ errorMessage }}</p>
-  }
-
-  @if (!showLoader && !errorMessage && items.length === 0) {
-    <div class="versions-empty">
-      @if (searchQuery.trim()) {
-        <p class="versions-empty__title">Sin resultados</p>
-        <p>No hay versiones que coincidan con esa búsqueda.</p>
-      } @else {
-        <p class="versions-empty__title">Todavía no hay versiones</p>
-        <p>Cuando se publique una actualización del sistema, el detalle va a quedar en este historial.</p>
-      }
-    </div>
-  }
-
-  @if (!showLoader && items.length > 0) {
-    <ol class="versions-list">
-      @for (item of items; track item.id) {
-        <li class="version-card">
-          <div class="version-card__top">
-            <div>
-              <p class="version-card__kicker">{{ channelLabel(item.channel) }}</p>
-              <h2>Versión {{ item.version }}</h2>
-            </div>
-            <time [attr.datetime]="item.released_at">{{ formatReleasedAt(item.released_at) }}</time>
-          </div>
-
-          <div class="version-card__groups">
-            @for (group of groups(item); track group.label) {
-              <section>
-                <p class="version-card__module">{{ group.label }}</p>
-                @if (group.messages.length) {
-                  <ul>
-                    @for (message of group.messages; track $index) {
-                      <li>{{ message }}</li>
-                    }
-                  </ul>
-                }
-              </section>
-            }
-          </div>
-        </li>
-      }
-    </ol>
-
-    @if (totalPages > 1) {
-      <div class="versions-pager">
-        <button type="button" (click)="previousPage()" [disabled]="page <= 1">Anterior</button>
-        <span>{{ page }} / {{ totalPages }}</span>
-        <button type="button" (click)="nextPage()" [disabled]="page >= totalPages">Siguiente</button>
+  <div class="list-body vr-body">
+    <div class="vr-col">
+      <div class="list-filters">
+        <div class="list-filters__fields">
+          <app-search
+            class="lp-search vr-search"
+            [showSearchIcon]="true"
+            placeholder="Buscar versión o cambio"
+            [param_activate]="false"
+            [default_value]="searchQuery()"
+            (searchChange)="onSearch($event)">
+          </app-search>
+        </div>
+        @if (searchQuery()) {
+          <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearSearch()"></button>
+        }
       </div>
-    }
-  }
+
+      @if (loading()) {
+        <div class="vr-list" aria-busy="true" aria-label="Cargando versiones">
+          @for (n of [1, 2, 3]; track n) {
+            <div class="vr-skeleton"></div>
+          }
+        </div>
+      } @else if (errorMessage() && !entries().length) {
+        <p class="vr-error" role="alert">{{ errorMessage() }}</p>
+      } @else if (!entries().length) {
+        <div class="vr-empty">
+          @if (searchQuery().trim()) {
+            <p class="vr-empty__title">Sin resultados</p>
+            <p>No hay versiones que coincidan con esa búsqueda.</p>
+          } @else {
+            <p class="vr-empty__title">Todavía no hay versiones</p>
+            <p>Cuando se publique una actualización del sistema, el detalle va a quedar en este historial.</p>
+          }
+        </div>
+      } @else {
+        <!-- Línea de tiempo: etiqueta de versión + fecha + módulos; notas desplegables. -->
+        <ol class="vr-list">
+          @for (entry of entries(); track entry.item.id) {
+            <li class="vr-item" [class.is-open]="isExpanded(entry.item.id)">
+              <button
+                type="button"
+                class="vr-item__head"
+                [attr.aria-expanded]="isExpanded(entry.item.id)"
+                [attr.aria-controls]="'vr-notes-' + entry.item.id"
+                (click)="toggle(entry.item.id)">
+                <span class="vr-item__line">
+                  <span class="vr-tag">v{{ entry.item.version }}</span>
+                  <time class="vr-date" [attr.datetime]="entry.item.released_at" [title]="formatReleasedAt(entry.item.released_at)">
+                    {{ entry.date ? (entry.date | date:'MMM d yy') : entry.item.released_at }}
+                  </time>
+                  <span class="vr-channel">{{ channelLabel(entry.item.channel) }}</span>
+                  <lucide-icon class="vr-chevron" [img]="ChevronDown" [size]="16" aria-hidden="true"></lucide-icon>
+                </span>
+                @if (hasOwnTitle(entry.item)) {
+                  <span class="vr-title">{{ entry.item.title }}</span>
+                }
+                <span class="vr-chips">
+                  @for (group of entry.groups; track group.label) {
+                    <span class="lp-tag">{{ group.label }}</span>
+                  }
+                  <span class="vr-count">{{ entry.changeCount }} {{ entry.changeCount === 1 ? 'cambio' : 'cambios' }}</span>
+                </span>
+              </button>
+
+              @if (isExpanded(entry.item.id)) {
+                <div class="vr-notes" [id]="'vr-notes-' + entry.item.id">
+                  @for (group of entry.groups; track group.label) {
+                    <section class="vr-group">
+                      <h3 class="vr-group__label">{{ group.label }}</h3>
+                      @if (group.messages.length) {
+                        <ul>
+                          @for (message of group.messages; track $index) {
+                            <li>{{ message }}</li>
+                          }
+                        </ul>
+                      }
+                    </section>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ol>
+
+        @if (totalPages() > 1) {
+          <div class="lp-cards__pager">
+            <button type="button" class="lp-btn" (click)="previousPage()" [disabled]="page() <= 1">Anterior</button>
+            <span>{{ page() }} / {{ totalPages() }}</span>
+            <button type="button" class="lp-btn" (click)="nextPage()" [disabled]="page() >= totalPages()">Siguiente</button>
+          </div>
+        }
+      }
+    </div>
+  </div>
 </div>

@@ -1,185 +1,221 @@
-<div class="modal-container">
-  <!-- Header -->
-  <div class="modal-header">
-    <h2>
-      @if (isEditingQuotation) {
-        Editar Cotización{{ editingFolio ? ' · ' + editingFolio : '' }}
-      } @else if (asQuotation) {
-        Crear Cotización
-      } @else {
-        Crear Orden de Venta
+<div
+  class="oc-modal"
+  (keydown.control.enter)="onSaveShortcut($event)"
+  (keydown.meta.enter)="onSaveShortcut($event)">
+  <!-- Header compacto (fijo: el scroll es del cuerpo) -->
+  <header class="oc-head">
+    <div class="oc-head__title">
+      <h2>
+        @if (isEditingQuotation) {
+          Editar cotización{{ editingFolio ? ' · ' + editingFolio : '' }}
+        } @else if (asQuotation) {
+          Crear cotización
+        } @else {
+          Crear orden de venta
+        }
+      </h2>
+      @if (asQuotation) {
+        <span class="oc-head__sub">No aparta inventario</span>
       }
-    </h2>
-    <button class="close-btn" (click)="cancel()" type="button">
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+    </div>
+    <button class="oc-close" (click)="cancel()" type="button" aria-label="Cerrar" title="Cerrar">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"/>
       </svg>
     </button>
-  </div>
+  </header>
 
-  <!-- Content -->
-  <div class="modal-content">
-    <form [formGroup]="form">
-      <div class="mb-4">
-        <app-tab [tabs]="tabs" [activeTabId]="activeTab" (tabChange)="onTabChange($event)"></app-tab>
-      </div>
-
-      @if (activeTab === 'info') {
-      <div class="form-grid">
-        <div class="form-field form-field--full">
-          <label class="form-label">RAZÓN SOCIAL{{ fieldRequired('fiscal_configuration_id') ? ' *' : '' }}</label>
-          <select class="form-select" formControlName="fiscal_configuration_id">
-            <option value="">Selecciona una razón social</option>
-            <option *ngFor="let config of fiscalConfigurations" [value]="config.id">
-              {{ config.razon_social || config.rfc || config.id }}
-            </option>
-          </select>
-        </div>
-
-        @if (showField('billing_branch_id')) {
-        <div class="form-field">
-          <label class="form-label">SUCURSAL{{ fieldRequired('billing_branch_id') ? ' *' : '' }}</label>
-          <select class="form-select" formControlName="billing_branch_id">
-            <option value="">Selecciona una sucursal</option>
-            <option *ngFor="let branch of branches" [value]="branch.id">
-              {{ branchLabel(branch) }}
-            </option>
-          </select>
-        </div>
-        }
-
-        <div class="form-field">
-          <div class="form-label-row">
-            <label class="form-label">CLIENTE{{ fieldRequired('customer') ? ' *' : '' }}</label>
-            <button
-              type="button"
-              class="btn-label-add"
-              (click)="openCreateCustomerModal()"
-              title="Crear cliente"
-              aria-label="Crear cliente">
-              <i class="fi fi-rr-plus"></i>
-            </button>
+  <div class="oc-body">
+    <form class="oc-form" [formGroup]="form">
+      <div class="oc-top">
+        <!-- Cliente -->
+        <section class="oc-section">
+          <div class="oc-section__head">
+            <h3 class="oc-section__title">Cliente</h3>
           </div>
-          <input
-            type="text"
-            class="form-input"
-            formControlName="customer_search"
-            placeholder="Buscar cliente..."
-            [matAutocomplete]="autoCustomer">
-          <mat-autocomplete
-            #autoCustomer="matAutocomplete"
-            [displayWith]="displayCustomer.bind(this)"
-            (optionSelected)="onCustomerSelected($event.option.value)">
-            <mat-option *ngFor="let customer of filteredCustomers" [value]="customer">
-              {{ customer.display_name }}
-            </mat-option>
-          </mat-autocomplete>
-        </div>
-
-        @if (showDeliveryDate()) {
-        <div class="form-field">
-          <label class="form-label">FECHA TENTATIVA{{ estimatedDateMark() ? ' *' : '' }}</label>
-          <input type="date" class="form-input" formControlName="expected_delivery_date">
-        </div>
-        }
-
-        @if (showField('sale_scope')) {
-        <div class="form-field form-field--full">
-          <label class="form-label">TIPO DE ORDEN{{ fieldRequired('sale_scope') ? ' *' : '' }}</label>
-          <select class="form-select" formControlName="sale_scope">
-            <option value="inventory">Inventario</option>
-            <option value="services">Servicios</option>
-            <option value="combined">Productos y servicios</option>
-          </select>
-          <p class="assembly-helper" style="margin-left: 0">
-            @if (saleScope === 'services') {
-              Solo cobro de servicios. No pide inventario ni Mesa de Control.
-            } @else if (saleScope === 'combined') {
-              Puedes mezclar mercancía y servicios. El surtido solo aplica a productos.
-            } @else {
-              Venta de mercancía con stock de la sucursal.
-            }
-          </p>
-        </div>
-        }
-
-        @if (showField('currency')) {
-          <div class="form-field form-field--full">
-            <label class="form-label">MONEDA DE LA ORDEN{{ fieldRequired('currency') ? ' *' : '' }}</label>
-            <select class="form-select" formControlName="currency">
-              <option value="MXN">Pesos (MXN)</option>
-              <option value="USD">Dólares (USD)</option>
-            </select>
-            <p class="assembly-helper" style="margin-left: 0">
-              @if (orderCurrency === 'USD') {
-                Esta orden es en USD. La factura sale en dólares
-                @if (dailyExchangeRate) {
-                  al tipo de cambio {{ dailyExchangeRate }}.
-                } @else {
-                  . Hace falta el tipo de cambio del día.
-                }
-              } @else {
-                Esta orden es en MXN. La factura sale en pesos.
-              }
-            </p>
-          </div>
-        }
-
-        @if (showAssemblyCheckbox || showShippingToggle) {
-        <div class="option-list">
-          @if (showAssemblyCheckbox) {
-            <label class="option-card">
-              <span class="option-card__copy">
-                <span class="option-card__title">Mesa de control</span>
-                <span class="option-card__hint">La orden se surte por almacén: picking y armado.</span>
-              </span>
-              <input type="checkbox" class="switch" formControlName="requires_selection_assembly" />
-            </label>
-          }
-          @if (showShippingToggle) {
-            <label class="option-card">
-              <span class="option-card__copy">
-                <span class="option-card__title">Requiere envío</span>
-                <span class="option-card__hint">Si se apaga, no pide fecha tentativa ni ruta. La venta queda en mostrador.</span>
-              </span>
-              <input type="checkbox" class="switch" formControlName="for_shipping" />
-            </label>
-          }
-        </div>
-        }
-
-        @if (showRouteField()) {
-          <div class="form-field form-field--full">
-            <div class="form-label-row">
-              <label class="form-label">RUTA{{ routeRequiredMark() ? ' *' : '' }}</label>
-              <button type="button" class="btn-label-add" (click)="openAssignRoute()">Asignar</button>
+          <div class="oc-grid">
+            <div class="oc-field oc-field--full">
+              <div class="oc-label-row">
+                <label class="oc-label" for="so-customer">Cliente{{ fieldRequired('customer') ? ' *' : '' }}</label>
+                <button
+                  type="button"
+                  class="oc-label-btn"
+                  (click)="openCreateCustomerModal()"
+                  title="Crear cliente"
+                  aria-label="Crear cliente">
+                  <i class="fi fi-rr-plus" aria-hidden="true"></i>
+                  <span>Nuevo</span>
+                </button>
+              </div>
+              <input
+                id="so-customer"
+                type="text"
+                class="form-input"
+                formControlName="customer_search"
+                placeholder="Buscar cliente..."
+                autocomplete="off"
+                [matAutocomplete]="autoCustomer">
+              <mat-autocomplete
+                #autoCustomer="matAutocomplete"
+                class="oc-ac-panel"
+                [displayWith]="displayCustomer.bind(this)"
+                (optionSelected)="onCustomerSelected($event.option.value)">
+                <mat-option *ngFor="let customer of filteredCustomers" [value]="customer">
+                  {{ customer.display_name }}
+                </mat-option>
+              </mat-autocomplete>
             </div>
-            <select class="form-select" formControlName="route_id">
-              <option value="">Sin ruta</option>
-              @for (route of creationSettings.routes; track route.id) {
-                <option [value]="route.id">{{ route.name }} · {{ route.code }}</option>
-              }
-            </select>
+
+            <div class="oc-field" [class.oc-field--full]="!showField('billing_branch_id')">
+              <label class="oc-label" for="so-fiscal">Razón social{{ fieldRequired('fiscal_configuration_id') ? ' *' : '' }}</label>
+              <select id="so-fiscal" class="form-select" formControlName="fiscal_configuration_id">
+                <option value="">Selecciona una razón social</option>
+                <option *ngFor="let config of fiscalConfigurations" [value]="config.id">
+                  {{ config.razon_social || config.rfc || config.id }}
+                </option>
+              </select>
+            </div>
+
+            @if (showField('billing_branch_id')) {
+              <div class="oc-field">
+                <label class="oc-label" for="so-branch">Sucursal{{ fieldRequired('billing_branch_id') ? ' *' : '' }}</label>
+                <select id="so-branch" class="form-select" formControlName="billing_branch_id">
+                  <option value="">Selecciona una sucursal</option>
+                  <option *ngFor="let branch of branches" [value]="branch.id">
+                    {{ branchLabel(branch) }}
+                  </option>
+                </select>
+              </div>
+            }
           </div>
-        }
+        </section>
 
-        @if (showField('notes')) {
-        <div class="form-field form-field--full">
-          <label class="form-label">{{ asQuotation ? 'OBSERVACIONES' : 'NOTAS' }}{{ fieldRequired('notes') ? ' *' : '' }}</label>
-          <textarea
-            class="form-textarea"
-            formControlName="notes"
-            [placeholder]="asQuotation ? 'Texto que aparece en el PDF de la cotización' : 'Notas opcionales'"
-            rows="2"></textarea>
-        </div>
-        }
+        <!-- Datos de la orden -->
+        <section class="oc-section">
+          <div class="oc-section__head">
+            <h3 class="oc-section__title">{{ asQuotation ? 'Datos de la cotización' : 'Datos de la orden' }}</h3>
+          </div>
+          <div class="oc-grid">
+            @if (showDeliveryDate()) {
+              <div class="oc-field">
+                <label class="oc-label" for="so-date">Fecha tentativa{{ estimatedDateMark() ? ' *' : '' }}</label>
+                <input id="so-date" type="date" class="form-input" formControlName="expected_delivery_date">
+              </div>
+            }
+
+            @if (showField('sale_scope')) {
+              <div class="oc-field">
+                <label class="oc-label" for="so-scope">Tipo de orden{{ fieldRequired('sale_scope') ? ' *' : '' }}</label>
+                <select id="so-scope" class="form-select" formControlName="sale_scope">
+                  <option value="inventory">Inventario</option>
+                  <option value="services">Servicios</option>
+                  <option value="combined">Productos y servicios</option>
+                </select>
+              </div>
+            }
+
+            @if (showField('currency')) {
+              <div class="oc-field">
+                <label class="oc-label" for="so-currency">Moneda de la orden{{ fieldRequired('currency') ? ' *' : '' }}</label>
+                <select id="so-currency" class="form-select" formControlName="currency">
+                  <option value="MXN">Pesos (MXN)</option>
+                  <option value="USD">Dólares (USD)</option>
+                </select>
+              </div>
+            }
+
+            @if (showField('sale_scope') || showField('currency')) {
+              <div class="oc-field oc-field--full">
+                @if (showField('sale_scope')) {
+                  <p class="oc-hint">
+                    @if (saleScope === 'services') {
+                      Solo cobro de servicios. No pide inventario ni Mesa de Control.
+                    } @else if (saleScope === 'combined') {
+                      Puedes mezclar mercancía y servicios. El surtido solo aplica a productos.
+                    } @else {
+                      Venta de mercancía con stock de la sucursal.
+                    }
+                  </p>
+                }
+                @if (showField('currency')) {
+                  <p class="oc-hint">
+                    @if (orderCurrency === 'USD') {
+                      Esta orden es en USD. La factura sale en dólares
+                      @if (dailyExchangeRate) {
+                        al tipo de cambio {{ dailyExchangeRate }}.
+                      } @else {
+                        . Hace falta el tipo de cambio del día.
+                      }
+                    } @else {
+                      Esta orden es en MXN. La factura sale en pesos.
+                    }
+                  </p>
+                }
+              </div>
+            }
+
+            @if (showAssemblyCheckbox) {
+              <label class="oc-option oc-field--full">
+                <span class="oc-option__copy">
+                  <span class="oc-option__title">Mesa de control</span>
+                  <span class="oc-option__hint">La orden se surte por almacén: picking y armado.</span>
+                </span>
+                <input type="checkbox" class="oc-switch" formControlName="requires_selection_assembly" />
+              </label>
+            }
+            @if (showShippingToggle) {
+              <label class="oc-option oc-field--full">
+                <span class="oc-option__copy">
+                  <span class="oc-option__title">Requiere envío</span>
+                  <span class="oc-option__hint">Si se apaga, no pide fecha tentativa ni ruta. La venta queda en mostrador.</span>
+                </span>
+                <input type="checkbox" class="oc-switch" formControlName="for_shipping" />
+              </label>
+            }
+
+            @if (showRouteField()) {
+              <div class="oc-field oc-field--full">
+                <div class="oc-label-row">
+                  <label class="oc-label" for="so-route">Ruta{{ routeRequiredMark() ? ' *' : '' }}</label>
+                  <button type="button" class="oc-label-btn" (click)="openAssignRoute()">Asignar</button>
+                </div>
+                <select id="so-route" class="form-select" formControlName="route_id">
+                  <option value="">Sin ruta</option>
+                  @for (route of creationSettings.routes; track route.id) {
+                    <option [value]="route.id">{{ route.name }} · {{ route.code }}</option>
+                  }
+                </select>
+              </div>
+            }
+
+            @if (showField('notes')) {
+              <div class="oc-field oc-field--full">
+                <label class="oc-label" for="so-notes">{{ asQuotation ? 'Observaciones' : 'Notas' }}{{ fieldRequired('notes') ? ' *' : '' }}</label>
+                <textarea
+                  id="so-notes"
+                  class="form-textarea"
+                  formControlName="notes"
+                  [placeholder]="asQuotation ? 'Texto que aparece en el PDF de la cotización' : 'Notas opcionales'"
+                  rows="2"></textarea>
+              </div>
+            }
+          </div>
+        </section>
       </div>
-      }
 
-      @if (activeTab === 'products') {
-      <div class="line-items-section">
-        <div class="products-toolbar">
-          <label class="capture-search">
+      <!-- Productos -->
+      <section class="oc-section">
+        <div class="oc-section__head">
+          <h3 class="oc-section__title">
+            {{ productsTitle }}
+            @if (lineItems.length > 0) {
+              <span class="oc-count">{{ lineItems.length }}</span>
+            }
+          </h3>
+        </div>
+
+        <div class="oc-toolbar">
+          <label class="oc-search" [class.is-disabled]="!hasBillingBranch">
             <i class="fi fi-rr-search" aria-hidden="true"></i>
             <input
               #productSearchInput
@@ -193,9 +229,10 @@
               [matAutocomplete]="autoProductPicker"
               [disabled]="!hasBillingBranch"
               autocomplete="off"
+              enterkeyhint="search"
               aria-label="Buscar producto" />
             @if (loadingProducts) {
-              <span class="capture-search__status">Buscando…</span>
+              <span class="oc-search__status">Buscando…</span>
             }
           </label>
           @if (canCreateServiceInline) {
@@ -204,61 +241,56 @@
             </button>
           }
         </div>
-          <mat-autocomplete
-            #autoProductPicker="matAutocomplete"
-            panelClass="capture-product-panel"
-            [displayWith]="displayProduct"
-            autoActiveFirstOption
-            (optionSelected)="onProductPicked($event)">
-            @for (product of filteredProductsForModal; track product.product_id || product.id) {
-              <mat-option [value]="product">
-                <span class="product-option">
-                  <span class="product-option__name">{{ product.product_name || product.name }}</span>
-                  <span class="product-option__badges">
-                    <span class="sku-badge">{{ product.product_sku || product.sku || 'Sin código' }}</span>
-                    <span
-                      class="stock-badge"
-                      [class.is-service]="isServiceProduct(product)"
-                      [class.is-empty]="!isServiceProduct(product) && getAvailableQty(product) <= 0">
-                      {{ stockLabel(product) }}
-                    </span>
+        <mat-autocomplete
+          #autoProductPicker="matAutocomplete"
+          class="oc-ac-panel capture-product-panel"
+          [displayWith]="displayProduct"
+          autoActiveFirstOption
+          (optionSelected)="onProductPicked($event)">
+          @for (product of filteredProductsForModal; track product.product_id || product.id) {
+            <mat-option [value]="product">
+              <span class="product-option">
+                <span class="product-option__name">{{ product.product_name || product.name }}</span>
+                <span class="product-option__badges">
+                  <span class="sku-badge">{{ product.product_sku || product.sku || 'Sin código' }}</span>
+                  <span
+                    class="stock-badge"
+                    [class.is-service]="isServiceProduct(product)"
+                    [class.is-empty]="!isServiceProduct(product) && getAvailableQty(product) <= 0">
+                    {{ stockLabel(product) }}
                   </span>
                 </span>
-              </mat-option>
-            }
-            @if (!loadingProducts && productSearchText.length > 0 && filteredProductsForModal.length === 0) {
-              <mat-option disabled>Sin resultados</mat-option>
-            }
-          </mat-autocomplete>
-
-          @if (!hasBillingBranch) {
-            <p class="capture-hint">
-              {{ showField('billing_branch_id') ? 'Selecciona una sucursal en Información para buscar.' : 'Selecciona la razón social para buscar.' }}
-            </p>
-          } @else if (lineItems.length === 0 && !missingProductUom) {
-            <p class="capture-hint">Elige un resultado y el renglón queda en la lista. Ahí se edita.</p>
+              </span>
+            </mat-option>
           }
-
-          @if (missingProductUom) {
-            <div class="uom-missing" role="alert">
-              <p>{{ selectedProduct.product_name || selectedProduct.name }} no tiene unidad de medida.</p>
-              <button type="button" class="uom-missing__action" [disabled]="refreshingProductUoms" (click)="openProductUomEditor()">
-                {{ refreshingProductUoms ? 'Cargando…' : 'Agregar unidad' }}
-              </button>
-            </div>
+          @if (!loadingProducts && productSearchText.length > 0 && filteredProductsForModal.length === 0) {
+            <mat-option disabled>Sin resultados</mat-option>
           }
+        </mat-autocomplete>
 
-
-        <div class="lines-scroll">
-        @if (lineItems.length === 0) {
-          <div class="empty-state">
-            <p>Sin renglones.</p>
+        @if (missingProductUom) {
+          <div class="uom-missing" role="alert">
+            <p>{{ selectedProduct.product_name || selectedProduct.name }} no tiene unidad de medida.</p>
+            <button type="button" class="uom-missing__action" [disabled]="refreshingProductUoms" (click)="openProductUomEditor()">
+              {{ refreshingProductUoms ? 'Cargando…' : 'Agregar unidad' }}
+            </button>
           </div>
-        } @else {
-          <div class="lines-wrap">
-            <table class="lines-table">
+        }
+
+        @if (lineItems.length === 0) {
+          <div class="oc-empty">
+            @if (!hasBillingBranch) {
+              {{ showField('billing_branch_id') ? 'Selecciona una sucursal para buscar productos.' : 'Selecciona la razón social para buscar productos.' }}
+            } @else {
+              Sin renglones. Elige un resultado de la búsqueda y queda aquí para editarlo.
+            }
+          </div>
+        } @else if (!compact()) {
+          <!-- Escritorio: tabla densa con edición en línea -->
+          <div class="oc-table-wrap">
+            <table class="oc-table lines-table">
               <colgroup>
-                <col class="col-product" />
+                <col />
                 <col class="col-uom" />
                 <col class="col-list" />
                 <col class="col-qty" />
@@ -280,32 +312,23 @@
                   <th>Lista</th>
                   <th class="num">Cant.</th>
                   <th class="num">Precio</th>
-                  <th class="num">Desc.</th>
+                  <th class="num">Desc. %</th>
                   @if (showIva) {
                     <th>IVA</th>
                   }
                   @if (showIeps) {
-                    <th class="num">IEPS</th>
+                    <th class="num">IEPS %</th>
                   }
                   <th class="num">Importe</th>
-                  <th></th>
+                  <th><span class="sr-only">Quitar</span></th>
                 </tr>
               </thead>
               <tbody>
                 @for (item of lineItems; track $index; let i = $index) {
                   <tr>
-                    <td class="lines-product">
-                      <div class="lines-product__name">{{ item.product_name || '—' }}</div>
-                      @if (!asQuotation) {
-                        <textarea
-                          class="line-note-input"
-                          rows="2"
-                          maxlength="500"
-                          [(ngModel)]="item.notes"
-                          [ngModelOptions]="{standalone: true}"
-                          placeholder="Nota de la línea"></textarea>
-                      }
-                      <div class="lines-product__meta">
+                    <td>
+                      <div class="oc-line-name" [title]="item.product_name || ''">{{ item.product_name || '—' }}</div>
+                      <div class="oc-line-meta">
                         <span class="sku-badge">{{ item.product_sku || 'Sin código' }}</span>
                         <span
                           class="stock-badge"
@@ -317,13 +340,23 @@
                           <span class="lines-wh" [title]="item.warehouse_names.join(', ')">{{ item.warehouse_names.join(', ') }}</span>
                         }
                       </div>
+                      @if (!asQuotation) {
+                        <textarea
+                          class="oc-line-note"
+                          rows="1"
+                          maxlength="500"
+                          [(ngModel)]="item.notes"
+                          [ngModelOptions]="{standalone: true}"
+                          placeholder="Nota de la línea"></textarea>
+                      }
                     </td>
                     <td>
                       <select
                         class="cell-input"
                         [(ngModel)]="item.product_uom_id"
                         [ngModelOptions]="{standalone: true}"
-                        (change)="onLineUomChange(i)">
+                        (change)="onLineUomChange(i)"
+                        aria-label="Unidad">
                         <option value="">UOM</option>
                         @if (item.product_uom_id && getProductUoms(i).length === 0) {
                           <option [value]="item.product_uom_id">{{ item.uom_name || 'UOM' }}</option>
@@ -340,7 +373,8 @@
                         class="cell-input"
                         [(ngModel)]="item.selected_pricing_option_id"
                         [ngModelOptions]="{standalone: true}"
-                        (change)="onLinePricingOptionChange(i)">
+                        (change)="onLinePricingOptionChange(i)"
+                        aria-label="Lista de precio">
                         <option value="">Sugerido</option>
                         @for (option of visiblePricingOptions(item.pricing_options); track option.price_list_id || option.id) {
                           <option [value]="option.price_list_id || option.id">
@@ -350,13 +384,13 @@
                       </select>
                     </td>
                     <td>
-                      <input type="number" class="cell-input cell-input--num" [(ngModel)]="item.quantity" [ngModelOptions]="{standalone: true}" min="0.001" step="any">
+                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.quantity" [ngModelOptions]="{standalone: true}" min="0.001" step="any" aria-label="Cantidad">
                     </td>
                     <td>
-                      <input type="number" class="cell-input cell-input--num" [(ngModel)]="item.unit_price" [ngModelOptions]="{standalone: true}" min="0" step="any" title="Precio unitario sin IVA">
+                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.unit_price" [ngModelOptions]="{standalone: true}" min="0" step="any" title="Precio unitario sin IVA" aria-label="Precio unitario">
                     </td>
                     <td>
-                      <input type="number" class="cell-input cell-input--num" [(ngModel)]="item.discount_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01">
+                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.discount_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01" aria-label="Descuento">
                     </td>
                     @if (showIva) {
                       <td>
@@ -374,92 +408,210 @@
                     }
                     @if (showIeps) {
                       <td>
-                        <input type="number" class="cell-input cell-input--num" [(ngModel)]="item.ieps_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01">
+                        <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.ieps_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01" aria-label="IEPS">
                       </td>
                     }
-                    <td class="num lines-amount">{{ formatMoney(lineTotal(item)) }}</td>
-                    <td class="lines-actions">
-                      <button type="button" class="btn-icon btn-icon--danger" (click)="removeLineItem(i)" title="Quitar renglón">
-                        <i class="fi fi-rr-trash"></i>
+                    <td class="num oc-amount">{{ formatMoney(lineTotal(item)) }}</td>
+                    <td>
+                      <button type="button" class="oc-icon-btn" (click)="removeLineItem(i)" title="Quitar renglón" aria-label="Quitar renglón">
+                        <i class="fi fi-rr-trash" aria-hidden="true"></i>
                       </button>
                     </td>
                   </tr>
                 }
               </tbody>
             </table>
-            <div #linesEnd></div>
           </div>
-        }
-        </div>
+        } @else {
+          <!-- Táctil: un renglón por tarjeta -->
+          <div class="line-cards">
+            @for (item of lineItems; track $index; let i = $index) {
+              <article class="line-card">
+                <div class="line-card__head">
+                  <div class="line-card__info">
+                    <div class="line-card__name">{{ item.product_name || '—' }}</div>
+                    <div class="line-card__sku">
+                      <span>{{ item.product_sku || 'Sin código' }}</span>
+                      <span
+                        class="stock-badge"
+                        [class.is-service]="item.item_kind === 'service'"
+                        [class.is-empty]="item.item_kind !== 'service' && !(item.available_quantity > 0)">
+                        {{ lineStockLabel(item) }}
+                      </span>
+                      @if (item.warehouse_names?.length) {
+                        <span class="lines-wh">{{ item.warehouse_names.join(', ') }}</span>
+                      }
+                    </div>
+                  </div>
+                  <button type="button" class="oc-icon-btn line-card__remove" (click)="removeLineItem(i)" aria-label="Quitar renglón">
+                    <i class="fi fi-rr-trash" aria-hidden="true"></i>
+                  </button>
+                </div>
 
-        @if (lineItems.length > 0) {
-          <div class="capture-totals">
-            <span>{{ lineItems.length }} {{ lineItems.length === 1 ? 'renglón' : 'renglones' }}</span>
-            <div class="capture-totals__figures">
-              <span>Subtotal <strong>{{ formatMoney(draftSubtotal) }}</strong></span>
-              @if (showIva) {
-                <span>IVA <strong>{{ formatMoney(draftIva) }}</strong></span>
-              }
-              @if (showIeps && draftIeps > 0) {
-                <span>IEPS <strong>{{ formatMoney(draftIeps) }}</strong></span>
-              }
-              <span class="capture-totals__total">Total <strong>{{ formatMoney(draftTotal) }} {{ orderCurrency }}</strong></span>
-            </div>
+                <div class="line-card__grid">
+                  <!-- div y no label: el clic en la etiqueta no debe activar el botón − -->
+                  <div class="line-card__field">
+                    <span>Cantidad</span>
+                    <span class="qty-stepper">
+                      <button type="button" (click)="stepQty(item, -1)" aria-label="Restar uno">−</button>
+                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.quantity" [ngModelOptions]="{standalone: true}" min="0.001" step="any" aria-label="Cantidad">
+                      <button type="button" (click)="stepQty(item, 1)" aria-label="Sumar uno">+</button>
+                    </span>
+                  </div>
+                  <label class="line-card__field">
+                    <span>Precio (sin IVA)</span>
+                    <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.unit_price" [ngModelOptions]="{standalone: true}" min="0" step="any">
+                  </label>
+                  <label class="line-card__field">
+                    <span>UOM</span>
+                    <select
+                      class="cell-input"
+                      [(ngModel)]="item.product_uom_id"
+                      [ngModelOptions]="{standalone: true}"
+                      (change)="onLineUomChange(i)">
+                      <option value="">UOM</option>
+                      @if (item.product_uom_id && getProductUoms(i).length === 0) {
+                        <option [value]="item.product_uom_id">{{ item.uom_name || 'UOM' }}</option>
+                      }
+                      @for (uom of getProductUoms(i); track uom.id || uom.product_uom_id || uom.uom_id) {
+                        <option [value]="uom.id || uom.product_uom_id || uom.uom_id">
+                          {{ uom.name || uom.uom_name }}
+                        </option>
+                      }
+                    </select>
+                  </label>
+                  <label class="line-card__field">
+                    <span>Lista</span>
+                    <select
+                      class="cell-input"
+                      [(ngModel)]="item.selected_pricing_option_id"
+                      [ngModelOptions]="{standalone: true}"
+                      (change)="onLinePricingOptionChange(i)">
+                      <option value="">Sugerido</option>
+                      @for (option of visiblePricingOptions(item.pricing_options); track option.price_list_id || option.id) {
+                        <option [value]="option.price_list_id || option.id">
+                          {{ option.price_list_name || 'Lista' }} ({{ option.price }})
+                        </option>
+                      }
+                    </select>
+                  </label>
+                  <label class="line-card__field">
+                    <span>Desc. %</span>
+                    <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.discount_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01">
+                  </label>
+                  @if (showIva) {
+                    <label class="line-card__field">
+                      <span>IVA</span>
+                      <select
+                        class="cell-input"
+                        [ngModel]="item.iva_percentage"
+                        (ngModelChange)="setLineIva(i, $event)"
+                        [ngModelOptions]="{standalone: true}">
+                        @for (preset of ivaChoices(item.iva_percentage); track preset) {
+                          <option [ngValue]="preset">{{ preset }}%</option>
+                        }
+                      </select>
+                    </label>
+                  }
+                  @if (showIeps) {
+                    <label class="line-card__field">
+                      <span>IEPS %</span>
+                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.ieps_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01">
+                    </label>
+                  }
+                </div>
+
+                @if (!asQuotation) {
+                  <textarea
+                    class="oc-line-note"
+                    rows="1"
+                    maxlength="500"
+                    [(ngModel)]="item.notes"
+                    [ngModelOptions]="{standalone: true}"
+                    placeholder="Nota de la línea"></textarea>
+                }
+
+                <div class="line-card__total">
+                  <span>Importe</span>
+                  <strong>{{ formatMoney(lineTotal(item)) }}</strong>
+                </div>
+              </article>
+            }
           </div>
         }
-      </div>
-      }
+        <div #linesEnd></div>
+      </section>
     </form>
   </div>
 
-  <!-- Footer -->
-  <div class="modal-footer">
-    <button class="btn btn--secondary" (click)="cancel()" type="button">Cancelar</button>
-    <button class="btn btn--primary" (click)="save()" [disabled]="saving" type="button">
-      <span *ngIf="!saving">{{ isEditingQuotation ? 'Guardar cambios' : asQuotation ? 'Crear Cotización' : 'Crear Orden' }}</span>
-      <span *ngIf="saving">{{ isEditingQuotation ? 'Guardando...' : 'Creando...' }}</span>
-    </button>
-  </div>
+  <!-- Pie fijo: totales + acciones -->
+  <footer class="oc-foot">
+    <div class="oc-totals" aria-live="polite">
+      @if (lineItems.length > 0) {
+        <span>{{ lineItems.length }} {{ lineItems.length === 1 ? 'renglón' : 'renglones' }}</span>
+        <span>Subtotal <strong>{{ formatMoney(draftSubtotal) }}</strong></span>
+        @if (showIva) {
+          <span>IVA <strong>{{ formatMoney(draftIva) }}</strong></span>
+        }
+        @if (showIeps && draftIeps > 0) {
+          <span>IEPS <strong>{{ formatMoney(draftIeps) }}</strong></span>
+        }
+        <span class="oc-totals__total">Total <strong>{{ formatMoney(draftTotal) }} {{ orderCurrency }}</strong></span>
+      } @else {
+        <span>Sin renglones</span>
+      }
+    </div>
+    <div class="oc-actions">
+      <button class="btn btn--secondary" (click)="cancel()" type="button">Cancelar</button>
+      <button class="btn btn--primary" (click)="save()" [disabled]="saving" type="button" title="Guardar (Ctrl+Enter)">
+        @if (saving) {
+          {{ isEditingQuotation ? 'Guardando...' : 'Creando...' }}
+        } @else {
+          {{ isEditingQuotation ? 'Guardar cambios' : asQuotation ? 'Crear cotización' : 'Crear orden' }}
+        }
+      </button>
+    </div>
+  </footer>
 </div>
 
 @if (createServiceModalOpen) {
   <div class="add-product-overlay" (click)="closeCreateServiceModal()">
-    <div class="add-product-modal" (click)="$event.stopPropagation()">
+    <div class="add-product-modal" (click)="$event.stopPropagation()" role="dialog" aria-label="Nuevo servicio">
       <div class="add-product-modal__header">
         <h3>Nuevo servicio</h3>
       </div>
       <div class="add-product-modal__body">
-        <div class="form-grid">
-          <div class="form-field form-field--full">
-            <label class="form-label">NOMBRE *</label>
+        <div class="oc-grid">
+          <div class="oc-field oc-field--full">
+            <label class="oc-label">Nombre *</label>
             <input type="text" class="form-input" [(ngModel)]="newService.name" [ngModelOptions]="{ standalone: true }" placeholder="Ej. Desarrollo de software">
           </div>
-          <div class="form-field form-field--full">
-            <label class="form-label">DESCRIPCIÓN</label>
+          <div class="oc-field oc-field--full">
+            <label class="oc-label">Descripción</label>
             <textarea class="form-textarea" [(ngModel)]="newService.description" [ngModelOptions]="{ standalone: true }" rows="2" placeholder="Qué incluye el servicio"></textarea>
           </div>
-          <div class="form-field">
-            <label class="form-label">SKU</label>
+          <div class="oc-field">
+            <label class="oc-label">SKU</label>
             <input type="text" class="form-input" [(ngModel)]="newService.sku" [ngModelOptions]="{ standalone: true }" placeholder="Opcional">
           </div>
-          <div class="form-field">
-            <label class="form-label">CLAVE SAT</label>
-            <input type="text" class="form-input" [(ngModel)]="newService.sat_clave" [ngModelOptions]="{ standalone: true }" maxlength="8" placeholder="Ej. 81111810">
+          <div class="oc-field">
+            <label class="oc-label">Clave SAT</label>
+            <input type="text" class="form-input" [(ngModel)]="newService.sat_clave" [ngModelOptions]="{ standalone: true }" maxlength="8" inputmode="numeric" placeholder="Ej. 81111810">
           </div>
-          <div class="form-field">
-            <label class="form-label">UOM *</label>
+          <div class="oc-field">
+            <label class="oc-label">UOM *</label>
             <select class="form-select" [(ngModel)]="newService.base_uom_catalog_id" [ngModelOptions]="{ standalone: true }">
               <option value="">Seleccionar...</option>
               <option *ngFor="let uom of uomCatalog" [value]="uom.id">{{ uom.name }}</option>
             </select>
           </div>
-          <div class="form-field">
-            <label class="form-label">PRECIO UNITARIO</label>
-            <input type="number" class="form-input" [(ngModel)]="newService.unit_price" [ngModelOptions]="{ standalone: true }" min="0" step="any">
+          <div class="oc-field">
+            <label class="oc-label">Precio unitario</label>
+            <input type="number" inputmode="decimal" class="form-input" [(ngModel)]="newService.unit_price" [ngModelOptions]="{ standalone: true }" min="0" step="any">
           </div>
-          <div class="form-field">
-            <label class="form-label">IVA %</label>
-            <input type="number" class="form-input" [(ngModel)]="newService.iva_percentage" [ngModelOptions]="{ standalone: true }" min="0" max="100" step="0.01">
+          <div class="oc-field">
+            <label class="oc-label">IVA %</label>
+            <input type="number" inputmode="decimal" class="form-input" [(ngModel)]="newService.iva_percentage" [ngModelOptions]="{ standalone: true }" min="0" max="100" step="0.01">
           </div>
         </div>
       </div>

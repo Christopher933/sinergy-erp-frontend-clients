@@ -1,0 +1,10 @@
+# UI — Alta y edición de cotización
+
+La cotización se crea y edita con el mismo modal que la OV (`sales-orders/components/create-sales-order-modal`, `data: { asQuotation: true }` y `quotationId` para editar). Detalle del alta: `sales-orders/docs/UI_SALES_ORDER_CREATE.md`.
+
+## 2026-12-02 — Creación responsive
+
+- Secciones **Cliente** y **Datos de la cotización** (fecha, observaciones) y **Productos** en un solo scroll; sin pestañas. El header dice "No aparta inventario".
+- Escritorio: tabla densa con edición en línea y pie fijo con totales + Cancelar / Crear cotización (o Guardar cambios). Ctrl+Enter guarda.
+- < 1024px: renglones como tarjetas y totales fijos arriba de botones de 44px. < 640px: pantalla completa, textos de 16px.
+- Sin cambios de reglas: sin moneda, mesa de control ni envío; producto sin stock sí entra; en cotizaciones POS la razón social y la sucursal siguen bloqueadas.

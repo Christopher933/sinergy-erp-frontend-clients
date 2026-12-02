@@ -145,24 +145,8 @@
   }
 }
 
-// Formulario existente embebido: sin su encabezado de diálogo (aquí ya hay uno).
-:host ::ng-deep .qv-edit {
-  .dialog__header {
-    display: none;
-  }
-
-  .dialog,
-  .dialog__body {
-    padding: 0;
-    box-shadow: none;
-  }
-
-  .dialog__footer {
-    display: flex;
-    justify-content: flex-end;
-    padding: 0.75rem 0 0;
-  }
-}
+// Formulario de lead embebido (.qv-edit): LeadEditDialog detecta que no está en un diálogo,
+// oculta su encabezado y ajusta su pie pegajoso al padding de .qv-body (ver lead-edit-dialog.scss).
 
 // La sección de correos trae su propia tarjeta: sin sombra ni márgenes extra.
 :host ::ng-deep .qv-emails > * > div:first-child {

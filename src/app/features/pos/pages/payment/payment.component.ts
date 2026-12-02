@@ -664,6 +664,17 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
       this.clearSelectedSale();
       return;
     }
+    // Móvil: el detalle de una cobrada es hoja lateral; Esc la cierra (en escritorio no cambia nada).
+    if (
+      event.key === 'Escape' &&
+      this.selectedCollectedSale() &&
+      !this.dialog.openDialogs.length &&
+      window.matchMedia('(max-width: 1023px)').matches
+    ) {
+      event.preventDefault();
+      this.clearSelectedCollected();
+      return;
+    }
     if (!event.ctrlKey || event.altKey || event.shiftKey || event.metaKey || event.code !== 'KeyQ') {
       return;
     }
@@ -2631,6 +2642,14 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
       .replace(/\./g, '')
       .trim();
     return `${date.getDate()} ${month} ${String(date.getFullYear()).slice(-2)}`;
+  }
+
+  /** Fecha corta de las tarjetas móviles: `Aug 3 26` (mes corto, día, año a 2 dígitos). */
+  formatCardDate(value?: string): string {
+    const date = parseApiDateTime(value);
+    if (!date) return '—';
+    const month = date.toLocaleDateString('en-US', { month: 'short' });
+    return `${month} ${date.getDate()} ${String(date.getFullYear()).slice(-2)}`;
   }
 
   formatCurrency(amount: number): string {

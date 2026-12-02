@@ -1,12 +1,56 @@
 {
-  "version": "0.0.252",
-  "buildId": "0.0.252-1796244416727",
-  "builtAt": "2026-12-02T20:46:56.727Z",
+  "version": "0.0.253",
+  "buildId": "0.0.253-1796249079219",
+  "builtAt": "2026-12-02T22:04:39.219Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Actualización de la plataforma."
+      "message": "Cambios en clientes"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en metas"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en CRM"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en compras"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en accesos y permisos"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en configuración"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en tipo de cambio"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en facturación"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en correo"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en versiones"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en cotizaciones"
     }
   ]
 }

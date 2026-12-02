@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Inject, ChangeDetectorRef, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, Inject, ChangeDetectorRef, DestroyRef, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -23,7 +23,6 @@ import {
   flattenPurchaseOrderWarehouses,
   warehouseLookupLabel,
 } from '../../utils/purchase-order-location.util';
-import { TabComponent, TabItem } from '../../../../core/components/tab/tab.component';
 import { ProductDetailModalComponent } from '../../../../features/settings/components/product-detail-modal/product-detail-modal.component';
 import { PRODUCT_DETAIL_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 import {
@@ -68,7 +67,7 @@ interface LineItem {
 @Component({
   selector: 'app-create-purchase-order-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, TabComponent, LucideAngularModule, PedimentoMaskDirective],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, LucideAngularModule, PedimentoMaskDirective],
   templateUrl: './create-purchase-order-modal.component.html',
   styleUrls: ['./create-purchase-order-modal.component.scss']
 })
@@ -92,11 +91,11 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
   loadingVendors = false;
   locationHint = '';
   private destroy$ = new Subject<void>();
-  tabs: TabItem[] = [
-    { id: 'info', title: 'Información' },
-    { id: 'products', title: 'Productos' }
-  ];
-  activeTab = 'info';
+  /** < 1024px: una columna y renglones como tarjetas. */
+  readonly compact = signal(false);
+  private readonly destroyRef = inject(DestroyRef);
+  /** Búsqueda en línea de la sección Productos (abre la captura con el producto elegido). */
+  inlineProductTerm = '';
   addProductModalOpen = false;
   productSearchTerm: string | VendorCatalogProduct = '';
   selectedProduct: any = null;
@@ -149,6 +148,7 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.watchViewport();
     this.loadLocations();
     this.setupLocationCascade();
     this.loadVendorOptions();
@@ -381,8 +381,97 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  onTabChange(tabId: string): void {
-    this.activeTab = tabId;
+  get hasVendor(): boolean {
+    return !!this.form.get('vendor_id')?.value;
+  }
+
+  /** Sigue el ancho de pantalla para cambiar entre tabla y tarjetas. */
+  private watchViewport(): void {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(max-width: 1023.98px)');
+    const sync = () => this.compact.set(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    this.destroyRef.onDestroy(() => query.removeEventListener('change', sync));
+  }
+
+  /** Ctrl/Cmd + Enter guarda (escritorio). No aplica con la captura de producto abierta. */
+  onSaveShortcut(event: Event): void {
+    if (this.addProductModalOpen || this.saving) return;
+    event.preventDefault();
+    this.save();
+  }
+
+  get inlineProductResults(): VendorCatalogProduct[] {
+    const term = this.inlineProductTerm.toLowerCase().trim();
+    if (!term) return this.vendorProducts;
+    return this.vendorProducts.filter((product) => {
+      const haystack = `${product.product_name || ''} ${product.product_sku || product.sku || ''}`.toLowerCase();
+      return haystack.includes(term);
+    });
+  }
+
+  onInlineProductSearch(value: unknown): void {
+    this.inlineProductTerm = typeof value === 'string' ? value : '';
+  }
+
+  /** El input en línea queda vacío al elegir: la captura sigue en el modal de agregar. */
+  displayInlineProduct = (): string => '';
+
+  /** Elegir en la búsqueda abre la captura (UOM, costo, moneda, impuestos) con el producto ya puesto. */
+  onInlineProductPicked(product: VendorCatalogProduct | null): void {
+    this.inlineProductTerm = '';
+    if (!product) return;
+    this.openAddProductModal();
+    if (this.addProductModalOpen) {
+      this.onProductSelectedForModal(product);
+    }
+  }
+
+  /** Botones − / + de la tarjeta: suma o resta 1 sin bajar de 1. */
+  stepQty(item: LineItem, delta: number): void {
+    const current = Number(item.quantity) || 0;
+    const next = Math.round((current + delta) * 1000) / 1000;
+    if (next < 1 && delta < 0) {
+      if (current > 1) item.quantity = 1;
+      return;
+    }
+    item.quantity = Math.max(next, 0.001);
+  }
+
+  /** Importe estimado del renglón: cantidad × costo + IVA + IEPS (el servidor calcula el definitivo). */
+  lineNet(item: LineItem): number {
+    return (Number(item.quantity) || 0) * (Number(item.unit_total) || 0);
+  }
+
+  lineTotal(item: LineItem): number {
+    const net = this.lineNet(item);
+    const iva = this.showIva ? (Number(item.iva_percentage) || 0) : 0;
+    const ieps = this.showIeps ? (Number(item.ieps_percentage) || 0) : 0;
+    return net + (net * iva) / 100 + (net * ieps) / 100;
+  }
+
+  get draftSubtotal(): number {
+    return this.lineItems.reduce((sum, item) => sum + this.lineNet(item), 0);
+  }
+
+  get draftIva(): number {
+    if (!this.showIva) return 0;
+    return this.lineItems.reduce((sum, item) => sum + (this.lineNet(item) * (Number(item.iva_percentage) || 0)) / 100, 0);
+  }
+
+  get draftIeps(): number {
+    if (!this.showIeps) return 0;
+    return this.lineItems.reduce((sum, item) => sum + (this.lineNet(item) * (Number(item.ieps_percentage) || 0)) / 100, 0);
+  }
+
+  get draftTotal(): number {
+    return this.draftSubtotal + this.draftIva + this.draftIeps;
+  }
+
+  formatMoney(value: number): string {
+    const amount = Number.isFinite(value) ? value : 0;
+    return new Intl.NumberFormat('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
   }
 
   onVendorChange(): void {
@@ -403,11 +492,13 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
         this.lineItems = [];
         this.resetAddProductForm();
         this.loadingProducts = false;
+        this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Error loading vendor products:', error);
         this.toast.error('Error al cargar productos del proveedor');
         this.loadingProducts = false;
+        this.cdr.detectChanges();
       }
     });
   }

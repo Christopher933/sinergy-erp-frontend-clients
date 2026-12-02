@@ -1,3 +1,5 @@
+@use '../../styles/pos-dialog-sheet' as sheet;
+
 .open-pos-dialog {
   max-width: 100%;
 }
@@ -214,3 +216,6 @@
     max-height: 48vh;
   }
 }
+
+// Móvil: hoja de pantalla completa (<640px), campos de 16px y controles al dedo.
+@include sheet.pos-dialog-sheet('app-open-shift-dialog', '.open-pos-dialog', '.open-pos-dialog__body', '.open-pos-dialog__actions');

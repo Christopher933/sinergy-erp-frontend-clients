@@ -12,7 +12,6 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { LucideAngularModule, X } from 'lucide-angular';
 import { Subject, takeUntil } from 'rxjs';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { SelectComponent } from '../../../../core/components/select/select.component';
 import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { BranchService } from '../../../settings/services/branch.service';
@@ -32,7 +31,6 @@ export interface GoalFormDialogData {
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    ButtonComponent,
     SelectComponent,
     LucideAngularModule,
   ],
@@ -46,6 +44,9 @@ export class GoalFormDialogComponent implements OnInit, OnDestroy {
   saving = signal(false);
   loadingLookups = signal(true);
   isNew = true;
+  // Estado que lee la plantilla (la app no usa zone.js): signals.
+  readonly formValid = signal(false);
+  readonly isUserRoleScope = signal(false);
 
   branches: Branch[] = [];
   roles: Role[] = [];
@@ -89,6 +90,7 @@ export class GoalFormDialogComponent implements OnInit, OnDestroy {
   ) {
     this.isNew = !data?.goal;
     this.form = this.createForm();
+    this.dialogRef.addPanelClass('stm-modal-panel');
   }
 
   ngOnInit(): void {
@@ -97,15 +99,26 @@ export class GoalFormDialogComponent implements OnInit, OnDestroy {
       .get('goal_scope')
       ?.valueChanges.pipe(takeUntil(this.destroy$))
       .subscribe((scope) => this.onScopeChange(scope));
+
+    this.syncFormState();
+    this.form.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => this.syncFormState());
+    this.form.statusChanges.pipe(takeUntil(this.destroy$)).subscribe(() => this.syncFormState());
+  }
+
+  /** Error visible de un control (tocado e inválido). */
+  hasError(name: string): boolean {
+    const control = this.form.get(name);
+    return Boolean(control?.invalid && control?.touched);
+  }
+
+  private syncFormState(): void {
+    this.formValid.set(this.form.valid);
+    this.isUserRoleScope.set(this.form.get('goal_scope')?.value === 'user_role');
   }
 
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
-  }
-
-  get isUserRoleScope(): boolean {
-    return this.form.get('goal_scope')?.value === 'user_role';
   }
 
   close(): void {

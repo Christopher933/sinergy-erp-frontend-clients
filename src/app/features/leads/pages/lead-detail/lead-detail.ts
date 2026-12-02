@@ -19,7 +19,7 @@ import {
   Activity,
   ExternalLink,
 } from 'lucide-angular';
-import { LeadEditDialog } from '../../components/lead-edit-dialog/lead-edit-dialog';
+import { LEAD_FORM_DIALOG_CONFIG, LeadEditDialog } from '../../components/lead-edit-dialog/lead-edit-dialog';
 import { LeadService } from '../../../../core/services/leads.service';
 import { LeadActivityDialog } from '../../components/lead-activity-dialog/lead-activity-dialog';
 import { LeadAddressDialog } from '../../components/lead-address-dialog/lead-address-dialog';
@@ -134,7 +134,8 @@ export class LeadDetail {
 
   openEdit() {
     this.dialog.open(LeadEditDialog, {
-      data: this.lead()
+      ...LEAD_FORM_DIALOG_CONFIG,
+      data: this.lead(),
     }).afterClosed().subscribe(res => {
       if (res) {
         this.getDetail();

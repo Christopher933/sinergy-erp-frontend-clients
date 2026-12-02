@@ -1,6 +1,5 @@
-import { Component, ChangeDetectorRef, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import {
   ArrowLeftRight,
@@ -26,6 +25,7 @@ import {
   Users,
 } from 'lucide-angular';
 import { AuthService } from '../../../../core/services/auth.service';
+import { PageHeaderComponent } from '../../../../core/components/list-page';
 import { Subscription } from 'rxjs';
 import { MADERERIA_INVENTORY_IMPORT_PERMISSIONS } from '../../../madereria-inventory-import/config/permissions.config';
 import { GPS_TRACKING_PERMISSIONS } from '../../../logistics/config/permissions.config';
@@ -45,254 +45,343 @@ interface SettingsSection {
   requireGranted?: boolean;
 }
 
+interface SettingsGroup {
+  id: string;
+  title: string;
+  /** Un color por grupo (no por opción), para que el menú no se vea revuelto. */
+  tone: 'indigo' | 'emerald' | 'amber' | 'sky' | 'slate';
+  sections: SettingsSection[];
+}
+
 /**
- * SettingsComponent
- * Main settings page with grid menu for navigating to different management sections
- * Displays Users and Roles management options
+ * Menú principal de Configuración (estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md).
+ * Cada grupo es una tarjeta con filas (ícono · título · descripción · ›), como los ajustes de
+ * una app: en escritorio dos columnas de grupos; en iPad y celular una columna, filas al dedo.
  */
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [CommonModule, LucideAngularModule, PageHeaderComponent],
   template: `
-    <div class="min-h-screen">
-      <div class="px-2 py-2">
-        <div class="settings-header mb-6">
-          <div class="settings-header__titles">
-            <h1 class="text-3xl font-bold text-gray-900 mb-2">Configuración</h1>
-            <p class="text-gray-600">Gestiona usuarios, roles y permisos de tu empresa</p>
-          </div>
-          <div class="settings-search">
-            <lucide-icon class="settings-search__icon" [img]="Search" [size]="18"></lucide-icon>
-            <input
-              type="search"
-              class="settings-search__input"
-              [(ngModel)]="searchQuery"
-              placeholder="Buscar configuración…"
-              aria-label="Buscar en configuración"
-              autocomplete="off" />
-          </div>
-        </div>
+    <div class="list-page st-page">
+      <app-page-header title="Configuración" subtitle="Usuarios, empresa, comunicación y sistema">
+        <label pageActions class="st-search">
+          <lucide-icon class="st-search__icon" [img]="Search" [size]="14"></lucide-icon>
+          <input
+            type="search"
+            class="st-search__input"
+            [value]="searchQuery()"
+            (input)="onSearch($event)"
+            placeholder="Buscar configuración…"
+            aria-label="Buscar en configuración"
+            autocomplete="off" />
+        </label>
+      </app-page-header>
 
-        <div class="mb-8" *ngIf="visibleAccessSections.length > 0">
-          <h2 class="text-lg font-semibold text-gray-700 mb-4 px-1">Accesos y Permisos</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <ng-container *ngFor="let section of visibleAccessSections">
-              <ng-container *ngTemplateOutlet="sectionCard; context: { $implicit: section }"></ng-container>
-            </ng-container>
-          </div>
-        </div>
-
-        <div class="mb-8" *ngIf="visibleCompanySections.length > 0">
-          <h2 class="text-lg font-semibold text-gray-700 mb-4 px-1">Empresa</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <ng-container *ngFor="let section of visibleCompanySections">
-              <ng-container *ngTemplateOutlet="sectionCard; context: { $implicit: section }"></ng-container>
-            </ng-container>
-          </div>
-        </div>
-
-        <div class="mb-8" *ngIf="showEmployeePortal">
-          <h2 class="text-lg font-semibold text-gray-700 mb-4 px-1">Mi Portal</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div (click)="navigateTo('/employee-portal')"
-                 class="bg-white rounded-lg p-5 hover:shadow-md transition-shadow duration-300 cursor-pointer border border-gray-200">
-              <div class="flex flex-col h-full">
-                <span class="settings-card__icon">
-                  <lucide-icon [img]="UserCog" [size]="22"></lucide-icon>
-                </span>
-                <h3 class="text-lg font-semibold text-gray-900 mb-2">Portal de empleado</h3>
-                <p class="text-gray-600 text-sm mb-4 grow">Consulta tu información, tus días de vacaciones y envía solicitudes de ausencia</p>
-                <div class="inline-flex items-center text-indigo-600 font-medium text-sm hover:text-indigo-700 transition-colors">
-                  Ir a mi portal
-                  <lucide-icon [img]="ChevronRight" [size]="16" class="ml-2"></lucide-icon>
-                </div>
-              </div>
+      <div class="st-body">
+        @for (group of visibleGroups(); track group.id) {
+          <section class="st-group" [attr.data-tone]="group.tone" [attr.aria-label]="group.title">
+            <h2 class="st-group__title">{{ group.title }}</h2>
+            <div class="st-group__list">
+              @for (section of group.sections; track section.id) {
+                <button type="button" class="st-row" (click)="navigateTo(section.route)">
+                  <span class="st-row__icon">
+                    <lucide-icon [img]="section.icon" [size]="16"></lucide-icon>
+                  </span>
+                  <span class="st-row__text">
+                    <span class="st-row__title">{{ section.title }}</span>
+                    <span class="st-row__desc">{{ section.description }}</span>
+                  </span>
+                  <lucide-icon class="st-row__chev" [img]="ChevronRight" [size]="16"></lucide-icon>
+                </button>
+              }
             </div>
+          </section>
+        } @empty {
+          <div class="st-empty">
+            <p class="st-empty__title">Sin resultados</p>
+            <p class="st-empty__sub">
+              @if (searchQuery().trim()) {
+                No hay opciones que coincidan con «{{ searchQuery().trim() }}».
+              } @else {
+                No tienes opciones de configuración disponibles.
+              }
+            </p>
           </div>
-        </div>
-
-        <div class="mb-8" *ngIf="visibleCommunicationSections.length > 0">
-          <h2 class="text-lg font-semibold text-gray-700 mb-4 px-1">Comunicación</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <ng-container *ngFor="let section of visibleCommunicationSections">
-              <ng-container *ngTemplateOutlet="sectionCard; context: { $implicit: section }"></ng-container>
-            </ng-container>
-          </div>
-        </div>
-
-        <div class="mb-8" *ngIf="visibleSystemSections.length > 0">
-          <h2 class="text-lg font-semibold text-gray-700 mb-4 px-1">Sistema</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <ng-container *ngFor="let section of visibleSystemSections">
-              <ng-container *ngTemplateOutlet="sectionCard; context: { $implicit: section }"></ng-container>
-            </ng-container>
-          </div>
-        </div>
-
-        <div
-          class="settings-empty"
-          *ngIf="hasActiveSearch && !hasAnyVisibleSection">
-          <p class="settings-empty__title">Sin resultados</p>
-          <p class="settings-empty__subtitle">No hay opciones que coincidan con “{{ searchQuery.trim() }}”.</p>
-        </div>
+        }
       </div>
     </div>
-
-    <ng-template #sectionCard let-section>
-      <div (click)="navigateTo(section.route)"
-           class="bg-white rounded-lg p-5 hover:shadow-md transition-shadow duration-300 cursor-pointer border border-gray-200">
-        <div class="flex flex-col h-full">
-          <span class="settings-card__icon">
-            <lucide-icon [img]="section.icon" [size]="22"></lucide-icon>
-          </span>
-          <h3 class="text-lg font-semibold text-gray-900 mb-2">{{ section.title }}</h3>
-          <p class="text-gray-600 text-sm mb-4 grow">{{ section.description }}</p>
-          <div class="inline-flex items-center text-indigo-600 font-medium text-sm hover:text-indigo-700 transition-colors">
-            Ir a {{ section.title }}
-            <lucide-icon [img]="ChevronRight" [size]="16" class="ml-2"></lucide-icon>
-          </div>
-        </div>
-      </div>
-    </ng-template>
   `,
   styles: [`
     :host {
       display: block;
-      height: 100%;
     }
 
-    .settings-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 1rem 1.5rem;
+    /* Dos columnas tipo mampostería: cada grupo cae donde hay espacio (sin huecos). */
+    .st-body {
+      columns: 2;
+      column-gap: 1.25rem;
+      max-width: 1280px;
+      padding: 1rem 1rem 1.5rem;
     }
 
-    .settings-header__titles {
+    .st-group {
       min-width: 0;
-      flex: 1 1 16rem;
+      margin-bottom: 1rem;
+      break-inside: avoid;
     }
 
-    .settings-search {
+    .st-group__title {
+      margin: 0 0 0.4rem 0.2rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #64748b;
+    }
+
+    /* Una tarjeta por grupo; las opciones son filas separadas por una línea fina. */
+    .st-group__list {
+      overflow: hidden;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .st-row {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
-      flex: 0 1 20rem;
+      gap: 0.75rem;
       width: 100%;
-      max-width: 20rem;
-      height: 2.5rem;
-      padding: 0 0.9rem;
-      border: 1px solid #e5e7eb;
-      border-radius: 0.625rem;
-      background: #fff;
-      box-sizing: border-box;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      min-height: 56px;
+      padding: 0.6rem 0.85rem;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
     }
 
-    .settings-search:focus-within {
-      border-color: #a5b4fc;
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+    .st-row + .st-row {
+      border-top: 1px solid #f1f5f9;
     }
 
-    .settings-search__icon {
-      flex-shrink: 0;
+    .st-row:hover {
+      background: #f8fafc;
+    }
+
+    .st-row:active {
+      background: #f1f5f9;
+    }
+
+    .st-row:focus-visible {
+      outline: 2px solid #a5b4fc;
+      outline-offset: -2px;
+    }
+
+    .st-row__icon {
       display: inline-flex;
-      color: #9ca3af;
-      pointer-events: none;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--st-tone-bg);
+      color: var(--st-tone-fg);
     }
 
-    .settings-search__input {
+    .st-row__text {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      gap: 0.1rem;
+      min-width: 0;
+    }
+
+    .st-row__title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    .st-row__desc {
+      overflow: hidden;
+      font-size: 0.75rem;
+      line-height: 1.35;
+      color: #64748b;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .st-row__chev {
+      display: inline-flex;
+      flex-shrink: 0;
+      color: #cbd5e1;
+    }
+
+    .st-row:hover .st-row__chev {
+      color: #64748b;
+    }
+
+    .st-group[data-tone='indigo'] { --st-tone-bg: #eef2ff; --st-tone-fg: #4f46e5; }
+    .st-group[data-tone='emerald'] { --st-tone-bg: #ecfdf5; --st-tone-fg: #047857; }
+    .st-group[data-tone='amber'] { --st-tone-bg: #fffbeb; --st-tone-fg: #b45309; }
+    .st-group[data-tone='sky'] { --st-tone-bg: #f0f9ff; --st-tone-fg: #0369a1; }
+    .st-group[data-tone='slate'] { --st-tone-bg: #f1f5f9; --st-tone-fg: #475569; }
+
+    /* Búsqueda en el header: 28px como los demás filtros. */
+    .st-search {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      width: 240px;
+      height: 28px;
+      padding: 0 0.5rem;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      background: #fff;
+      cursor: text;
+    }
+
+    .st-search:focus-within {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
+    }
+
+    .st-search__icon {
+      display: inline-flex;
+      flex-shrink: 0;
+      color: #94a3b8;
+    }
+
+    .st-search__input {
       flex: 1;
       min-width: 0;
       height: 100%;
       padding: 0;
-      border: none;
+      border: 0;
       background: transparent;
-      font-size: 0.875rem;
-      color: #334155;
+      color: #1f2937;
+      font-size: 0.78rem;
       outline: none;
       box-shadow: none;
       appearance: none;
       -webkit-appearance: none;
     }
 
-    .settings-search__input::-webkit-search-decoration,
-    .settings-search__input::-webkit-search-cancel-button {
+    .st-search__input::-webkit-search-decoration,
+    .st-search__input::-webkit-search-cancel-button {
       -webkit-appearance: none;
     }
 
-    .settings-search__input::placeholder {
-      color: #9ca3af;
+    .st-search__input::placeholder {
+      color: #94a3b8;
     }
 
-    .settings-card__icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 2.5rem;
-      height: 2.5rem;
-      margin-bottom: 0.75rem;
-      border-radius: 0.75rem;
-      background: #eef2ff;
-      color: #4f46e5;
-    }
-
-    .settings-empty {
-      margin-top: 2rem;
+    .st-empty {
+      column-span: all;
       padding: 2.5rem 1rem;
-      text-align: center;
-      background: #fff;
       border: 1px solid #e5e7eb;
-      border-radius: 0.75rem;
+      border-radius: 10px;
+      background: #fff;
+      text-align: center;
     }
 
-    .settings-empty__title {
+    .st-empty__title {
       margin: 0;
-      font-size: 1rem;
+      font-size: 0.95rem;
       font-weight: 600;
       color: #334155;
     }
 
-    .settings-empty__subtitle {
+    .st-empty__sub {
       margin: 0.35rem 0 0;
-      font-size: 0.875rem;
-      color: #9ca3af;
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+
+    /* iPad: una columna de grupos con ancho cómodo; búsqueda de 34px. */
+    @media (max-width: 1023px) {
+      /* Una columna; aquí Accesos va primero (Empresa solo va primero por el balance de columnas). */
+      .st-body {
+        display: flex;
+        flex-direction: column;
+        columns: auto;
+        max-width: 720px;
+        padding: 0.75rem 1rem 1.5rem;
+      }
+
+      .st-search {
+        width: 200px;
+        height: 34px;
+        border-radius: 8px;
+      }
+
+      .st-group[data-tone='indigo'] {
+        order: -1;
+      }
+    }
+
+    /* Celular: búsqueda a todo lo ancho debajo del título; filas de 60px. */
+    @media (max-width: 640px) {
+      :host ::ng-deep .st-page .list-head {
+        flex-wrap: wrap;
+        padding-block: 0.5rem;
+      }
+
+      :host ::ng-deep .st-page .list-head__actions {
+        flex: 1 1 100%;
+      }
+
+      .st-search {
+        width: 100%;
+      }
+
+      .st-search__input {
+        font-size: 16px;
+      }
+
+      .st-row {
+        min-height: 60px;
+      }
     }
   `]
 })
 export class SettingsComponent implements OnInit, OnDestroy {
   readonly ChevronRight = ChevronRight;
-  readonly UserCog = UserCog;
   readonly Search = Search;
 
-  searchQuery = '';
+  readonly searchQuery = signal('');
+  /** Cambia cuando llegan permisos nuevos: los grupos visibles se recalculan. */
+  private readonly permissionsTick = signal(0);
 
-  accessSections: SettingsSection[] = [
+  private readonly accessSections: SettingsSection[] = [
     {
       id: 'users',
       title: 'Usuarios',
-      description: 'Gestiona usuarios, asigna roles y controla permisos de acceso de forma centralizada',
+      description: 'Usuarios, roles asignados y acceso a sucursales',
       icon: Users,
       route: 'users',
       permissions: ['user:ViewMenu']
     },
     {
       id: 'roles',
-      title: 'Roles y Permisos',
-      description: 'Crea y gestiona roles personalizados, define permisos granulares y organiza el control de acceso',
+      title: 'Roles y permisos',
+      description: 'Roles personalizados y permisos por módulo',
       icon: Shield,
       route: 'roles',
       permissions: ['role:ViewMenu']
     }
   ];
 
-  companySections: SettingsSection[] = [
+  private readonly companySections: SettingsSection[] = [
     {
       id: 'fiscal-configurations',
-      title: 'Razones Sociales y Sucursales',
-      description: 'Gestiona razones sociales, sucursales, almacenes, RFC, régimen fiscal y certificados digitales',
+      title: 'Razones sociales y sucursales',
+      description: 'RFC, régimen fiscal, certificados, sucursales y almacenes',
       icon: Landmark,
       route: 'fiscal-configurations',
       permissions: ['billing:ViewMenu', 'warehouses:ViewMenu']
@@ -300,15 +389,15 @@ export class SettingsComponent implements OnInit, OnDestroy {
     {
       id: 'madereria-inventory-import',
       title: 'Importación de inventario',
-      description: 'Importa productos, precios, costos y lotes desde el Excel de inventario de Madereria',
+      description: 'Productos, precios, costos y lotes desde Excel',
       icon: FileDown,
       route: 'madereria-inventory-import',
       permissions: [MADERERIA_INVENTORY_IMPORT_PERMISSIONS.viewMenu]
     },
     {
       id: 'pos-configuration',
-      title: 'Punto de Venta',
-      description: 'Configura y gestiona tu punto de venta, terminales, cajas y configuraciones de ventas',
+      title: 'Punto de venta',
+      description: 'Terminales, cajas y turnos',
       icon: Monitor,
       route: 'pos-configuration',
       permissions: ['pos_configuration:ViewMenu']
@@ -316,7 +405,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
     {
       id: 'customer-list',
       title: 'Clientes',
-      description: 'Quién abre el listado con su razón social y sucursal ya seleccionadas',
+      description: 'Razón social y sucursal con las que abre el listado',
       icon: Contact,
       route: 'customer-list',
       permissions: [CUSTOMER_PERMISSIONS.update, CUSTOMER_PERMISSIONS.viewMenu],
@@ -324,15 +413,15 @@ export class SettingsComponent implements OnInit, OnDestroy {
     {
       id: 'sales-order-creation',
       title: 'Órdenes de venta',
-      description: 'Campos visibles, obligatorios y valores por defecto del alta de órdenes de venta',
+      description: 'Campos visibles, obligatorios y valores por defecto',
       icon: ClipboardList,
       route: 'sales-order-creation',
       permissions: [SALES_ORDER_PERMISSIONS.update, SALES_ORDER_PERMISSIONS.viewMenu],
     },
     {
       id: 'exchange-rates',
-      title: 'Tipo de Cambio',
-      description: 'Registra y consulta el tipo de cambio diario USD/MXN para operaciones financieras',
+      title: 'Tipo de cambio',
+      description: 'Tipo de cambio diario USD/MXN',
       icon: ArrowLeftRight,
       route: 'exchange-rates',
       permissions: ['exchangerate:ViewMenu', 'exchangerate:Read', 'exchangerate:Update']
@@ -340,7 +429,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
     {
       id: 'goals',
       title: 'Metas',
-      description: 'Define metas de venta por sucursal y periodo, y configura la comisión activa del reporte',
+      description: 'Metas de venta por sucursal y comisión del reporte',
       icon: Target,
       route: 'goals',
       permissions: ['goals:ViewMenu', 'goals:Read']
@@ -348,7 +437,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
     {
       id: 'global-discounts',
       title: 'Descuentos globales',
-      description: 'Administra descuentos generales de orden para POS (porcentaje o monto fijo)',
+      description: 'Descuentos de orden para el POS (porcentaje o monto)',
       icon: Tag,
       route: 'global-discounts',
       permissions: ['global_discounts:ViewMenu', 'global_discounts:Read', 'globalDiscount:ViewMenu', 'globalDiscount:Read']
@@ -356,18 +445,18 @@ export class SettingsComponent implements OnInit, OnDestroy {
     {
       id: 'customer-groups',
       title: 'Grupos de clientes',
-      description: 'Administra el catálogo de grupos de clientes de tu organización',
+      description: 'Catálogo de grupos de clientes',
       icon: FolderOpen,
       route: 'customer-groups',
       permissions: ['CustomerGroup:ViewMenu']
     }
   ];
 
-  communicationSections: SettingsSection[] = [
+  private readonly communicationSections: SettingsSection[] = [
     {
       id: 'email-templates',
-      title: 'Plantillas de Correo',
-      description: 'Crea y gestiona plantillas de correo personalizadas para notificaciones y comunicaciones',
+      title: 'Plantillas de correo',
+      description: 'Plantillas para notificaciones y envíos',
       icon: Mail,
       route: 'email-templates',
       permissions: [
@@ -385,8 +474,8 @@ export class SettingsComponent implements OnInit, OnDestroy {
     },
     {
       id: 'mailer-configurations',
-      title: 'Configuración de Correo',
-      description: 'Configura el proveedor de envío de correos, incluyendo Resend y la configuración activa',
+      title: 'Envío de correo',
+      description: 'Proveedor de envío (Resend) y cuenta activa',
       icon: Send,
       route: 'mailer-configurations',
       permissions: []
@@ -394,7 +483,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
     {
       id: 'gps-tracking',
       title: 'Rastreo GPS',
-      description: 'Configura la cuenta de 3D Tracking para consultar la posición de los camiones',
+      description: 'Cuenta de 3D Tracking para ubicar los camiones',
       icon: Radio,
       route: 'gps-tracking',
       permissions: [GPS_TRACKING_PERMISSIONS.viewMenu, GPS_TRACKING_PERMISSIONS.read],
@@ -403,7 +492,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
     {
       id: 'whatsapp',
       title: 'WhatsApp',
-      description: 'Conecta el WhatsApp de tu empresa escaneando un código QR para enviar mensajes desde el ERP',
+      description: 'Conecta el WhatsApp de tu empresa con un código QR',
       icon: MessageCircle,
       route: 'whatsapp',
       permissions: [WHATSAPP_PERMISSIONS.viewMenu, WHATSAPP_PERMISSIONS.read],
@@ -411,11 +500,11 @@ export class SettingsComponent implements OnInit, OnDestroy {
     }
   ];
 
-  systemSections: SettingsSection[] = [
+  private readonly systemSections: SettingsSection[] = [
     {
       id: 'versions',
       title: 'Versiones',
-      description: 'Consulta los cambios publicados en cada actualización del sistema',
+      description: 'Cambios publicados en cada actualización',
       icon: History,
       route: 'versions',
       permissions: [
@@ -426,19 +515,55 @@ export class SettingsComponent implements OnInit, OnDestroy {
     }
   ];
 
-  sections: SettingsSection[] = [];
+  /** Portal de empleado: solo para usuarios empleado. */
+  private readonly employeePortal: SettingsSection = {
+    id: 'employee-portal',
+    title: 'Portal de empleado',
+    description: 'Tu información, vacaciones y solicitudes de ausencia',
+    icon: UserCog,
+    route: '/employee-portal',
+    permissions: [],
+  };
+
+  readonly visibleGroups = computed<SettingsGroup[]>(() => {
+    this.permissionsTick();
+    const groups: SettingsGroup[] = [
+      // Empresa primero: es el grupo más largo y llena la columna izquierda; el resto
+      // se acomoda a la derecha (columnas balanceadas, sin huecos).
+      { id: 'company', title: 'Empresa', tone: 'emerald', sections: this.companySections },
+      { id: 'access', title: 'Accesos y permisos', tone: 'indigo', sections: this.accessSections },
+      {
+        id: 'portal',
+        title: 'Mi portal',
+        tone: 'amber',
+        sections: this.authService.isEmployeeUser() ? [this.employeePortal] : [],
+      },
+      { id: 'communication', title: 'Comunicación', tone: 'sky', sections: this.communicationSections },
+      { id: 'system', title: 'Sistema', tone: 'slate', sections: this.systemSections },
+    ];
+    return groups
+      .map((group) => ({
+        ...group,
+        sections: group.sections.filter(
+          (section) =>
+            (section.id === 'employee-portal' || this.hasAccess(section)) &&
+            this.matchesSearch(section.title, section.description),
+        ),
+      }))
+      .filter((group) => group.sections.length > 0);
+  });
+
   private permissionsSubscription?: Subscription;
 
   constructor(
     private router: Router,
     private activatedRoute: ActivatedRoute,
     public authService: AuthService,
-    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     this.permissionsSubscription = this.authService.permissions$.subscribe(() => {
-      this.cdr.markForCheck();
+      this.permissionsTick.update((n) => n + 1);
     });
   }
 
@@ -446,9 +571,11 @@ export class SettingsComponent implements OnInit, OnDestroy {
     this.permissionsSubscription?.unsubscribe();
   }
 
-  /**
-   * Check if user has permission to access a section
-   */
+  onSearch(event: Event): void {
+    this.searchQuery.set((event.target as HTMLInputElement).value);
+  }
+
+  /** ¿El usuario puede entrar a la sección? */
   hasAccess(section: SettingsSection): boolean {
     if (section.requireGranted) {
       return (section.permissions ?? []).some((permission) =>
@@ -464,62 +591,16 @@ export class SettingsComponent implements OnInit, OnDestroy {
     return section.permissions.some(permission => this.authService.hasPermission(permission));
   }
 
-  get hasActiveSearch(): boolean {
-    return this.searchQuery.trim().length > 0;
-  }
-
-  get hasAnyVisibleSection(): boolean {
-    return (
-      this.visibleAccessSections.length > 0 ||
-      this.visibleCompanySections.length > 0 ||
-      this.visibleCommunicationSections.length > 0 ||
-      this.visibleSystemSections.length > 0 ||
-      this.showEmployeePortal
-    );
-  }
-
-  /**
-   * Get filtered sections based on user permissions
-   */
-  get visibleAccessSections(): SettingsSection[] {
-    return this.filterSections(this.accessSections);
-  }
-
-  get visibleCompanySections(): SettingsSection[] {
-    return this.filterSections(this.companySections);
-  }
-
-  get visibleCommunicationSections(): SettingsSection[] {
-    return this.filterSections(this.communicationSections);
-  }
-
-  get visibleSystemSections(): SettingsSection[] {
-    return this.filterSections(this.systemSections);
-  }
-
-  /** The employee self-service portal is only shown to employee users. */
-  get showEmployeePortal(): boolean {
-    if (!this.authService.isEmployeeUser()) {
-      return false;
-    }
-    return this.matchesSearch(
-      'Portal de empleado',
-      'Consulta tu información, tus días de vacaciones y envía solicitudes de ausencia',
-    );
-  }
-
   navigateTo(route: string): void {
+    if (route.startsWith('/')) {
+      this.router.navigateByUrl(route);
+      return;
+    }
     this.router.navigate([route], { relativeTo: this.activatedRoute });
   }
 
-  private filterSections(sections: SettingsSection[]): SettingsSection[] {
-    return sections.filter(
-      (section) => this.hasAccess(section) && this.matchesSearch(section.title, section.description),
-    );
-  }
-
   private matchesSearch(title: string, description: string): boolean {
-    const q = this.searchQuery.trim().toLowerCase();
+    const q = this.searchQuery().trim().toLowerCase();
     if (!q) return true;
     return title.toLowerCase().includes(q) || description.toLowerCase().includes(q);
   }

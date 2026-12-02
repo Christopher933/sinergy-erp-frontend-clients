@@ -1,0 +1,108 @@
+// =============================================================================
+// Piezas comunes de las vistas de Configuración con la estructura base
+// (src/app/core/docs/UI_LIST_PAGE_STANDARD.md):
+//   .set-back  → ícono fantasma "volver a Configuración" antes del título
+//                (va en el slot pageTabs de app-page-header; order: -1)
+//   .set-act   → botón de ícono de 28px para acciones de fila (34px en tarjeta)
+//   .set-panel → sección blanca plana con borde fino (sin sombra)
+// Uso: @use '<ruta>/settings/styles/settings-page' as sp; @include sp.base;
+// =============================================================================
+
+@mixin base {
+  .set-back {
+    order: -1;
+    display: grid;
+    place-items: center;
+    align-self: center;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    margin-right: -0.55rem;
+    border-radius: 6px;
+    color: #64748b;
+    text-decoration: none;
+    transition: background-color 0.12s ease, color 0.12s ease;
+
+    &:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #a5b4fc;
+      outline-offset: 1px;
+    }
+
+    // El tooltip global sale a la derecha (no se corta en el borde izquierdo).
+    &[data-tip]::after {
+      right: auto;
+      left: 0;
+    }
+  }
+
+  .set-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.15rem;
+  }
+
+  .set-act {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+
+    &:hover:not(:disabled) {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    &--go:hover:not(:disabled) {
+      background: #ecfdf5;
+      color: #047857;
+    }
+
+    &--bad:hover:not(:disabled) {
+      background: #fff1f2;
+      color: #e11d48;
+    }
+  }
+
+  .lp-card__actions .set-act {
+    width: 34px;
+    height: 34px;
+  }
+
+  .set-panel {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .set-panel__title {
+    margin: 0;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #0f172a;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .set-back,
+    .set-act {
+      transition: none;
+    }
+  }
+}

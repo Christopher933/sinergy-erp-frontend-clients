@@ -1,0 +1,1056 @@
+// Alta de órdenes (venta, cotización y compra). Lo usan:
+//   sales-orders/components/create-sales-order-modal (OV y cotización)
+//   purchase-orders/components/create-purchase-order-modal (OC)
+// Escritorio: modal de 14px de radio, header de 56px, campos de 34px con etiqueta arriba,
+//   secciones claras y pie fijo con totales + Cancelar / Guardar.
+// < 1024px: una columna, renglones como tarjetas, totales y botones de 44px fijos abajo.
+// < 640px: pantalla completa, texto de 16px (iOS no hace zoom), paneles de autocompletar
+//   al ancho de la pantalla.
+// Uso: `@include sheet.order-create-sheet('app-mi-modal');`
+// Guía: src/app/core/docs/UI_LIST_PAGE_STANDARD.md
+
+$oc-compact: 1023.98px;
+$oc-phone: 639.98px;
+$oc-hairline: #e5e7eb;
+$oc-ink: #0f172a;
+$oc-text: #334155;
+$oc-muted: #64748b;
+$oc-soft: #f8fafc;
+$oc-primary: #2563eb;
+$oc-control: 34px;
+
+// Controles de texto (sin checkbox, radio ni archivo); `:not(#x-none)` le gana a la regla global de 40px.
+$oc-text-inputs: "input:not([type='checkbox']):not([type='radio']):not([type='file']):not(#x-none)";
+
+@mixin order-create-sheet($host) {
+  // ---------- Panel del overlay (vive fuera del componente) ----------
+  ::ng-deep .cdk-overlay-pane:has(#{$host}) .mat-mdc-dialog-surface {
+    border-radius: 14px !important;
+    box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.35) !important;
+    overflow: hidden !important;
+  }
+
+  // Paneles de autocompletar (cliente, proveedor, almacén, producto).
+  ::ng-deep .oc-ac-panel {
+    .mat-mdc-option {
+      min-height: 40px;
+      height: auto;
+    }
+
+    .mdc-list-item__primary-text {
+      width: 100%;
+      white-space: normal;
+      line-height: 1.25;
+      font-size: 13px;
+    }
+  }
+
+  // ---------- Contenedor ----------
+  .oc-modal {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: min(860px, 90vh);
+    min-height: min(560px, 90vh);
+    background: #fff;
+    color: $oc-ink;
+    overflow: hidden;
+  }
+
+  .oc-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 56px;
+    padding: 0 12px 0 20px;
+    border-bottom: 1px solid $oc-hairline;
+    background: #fff;
+
+    &__title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+
+      h2 {
+        margin: 0;
+        overflow: hidden;
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.25;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: $oc-ink;
+      }
+    }
+
+    &__sub {
+      overflow: hidden;
+      font-size: 12px;
+      color: $oc-muted;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .oc-close {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: $oc-muted;
+    cursor: pointer;
+
+    &:hover {
+      background: #f1f5f9;
+      color: $oc-ink;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $oc-primary;
+      outline-offset: 1px;
+    }
+  }
+
+  // Único scroll del diálogo.
+  .oc-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 16px 20px;
+  }
+
+  .oc-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  // Cliente/Proveedor y Datos de la orden lado a lado en escritorio.
+  .oc-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  .oc-section {
+    min-width: 0;
+    padding: 14px 16px 16px;
+    border: 1px solid $oc-hairline;
+    border-radius: 10px;
+    background: #fff;
+
+    &__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 24px;
+      margin-bottom: 12px;
+    }
+
+    &__title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: $oc-ink;
+    }
+  }
+
+  .oc-count {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #eef2f7;
+    color: #1e3a5f;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+  }
+
+  .oc-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .oc-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+
+    &--full {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .oc-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: $oc-text;
+  }
+
+  .oc-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .oc-hint {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: $oc-muted;
+
+    &--warn {
+      color: #b45309;
+    }
+  }
+
+  .oc-error {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #dc2626;
+  }
+
+  // ---------- Controles ----------
+  .form-input,
+  .form-select,
+  .form-textarea {
+    width: 100%;
+    padding: 0 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #fff;
+    color: $oc-ink;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.15s, box-shadow 0.15s;
+
+    &:focus {
+      border-color: $oc-primary;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    &:disabled,
+    &[readonly] {
+      background: $oc-soft;
+      color: #94a3b8;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+
+  #{$oc-text-inputs}.form-input,
+  select.form-select:not(#x-none) {
+    height: $oc-control !important;
+    min-height: $oc-control !important;
+    max-height: $oc-control !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    line-height: normal !important;
+  }
+
+  .form-select {
+    padding-right: 32px;
+    appearance: none;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 8px center;
+    background-repeat: no-repeat;
+    background-size: 18px;
+  }
+
+  .form-textarea {
+    min-height: 64px;
+    padding: 8px 10px;
+    line-height: 1.45;
+    resize: vertical;
+  }
+
+  input[type='number'] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+  }
+
+  // Interruptor (Mesa de control, envío).
+  .oc-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 12px;
+    border: 1px solid $oc-hairline;
+    border-radius: 10px;
+    background: $oc-soft;
+    cursor: pointer;
+
+    &__copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    &__title {
+      font-size: 13px;
+      font-weight: 600;
+      color: $oc-ink;
+    }
+
+    &__hint {
+      font-size: 12px;
+      line-height: 1.4;
+      color: $oc-muted;
+    }
+  }
+
+  .oc-switch {
+    position: relative;
+    flex: none;
+    width: 36px;
+    height: 20px;
+    margin: 0;
+    border-radius: 999px;
+    background: #d1d5db;
+    appearance: none;
+    cursor: pointer;
+    transition: background 0.15s;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.15s;
+    }
+
+    &:checked {
+      background: $oc-ink;
+
+      &::after {
+        transform: translateX(16px);
+      }
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+  }
+
+  // Botón chico junto a la etiqueta (crear cliente, asignar ruta, crear proveedor).
+  .oc-label-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid #c7d2fe;
+    border-radius: 6px;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 12px;
+    font-weight: 500;
+    font-family: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+
+    i {
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    &:hover:not(:disabled) {
+      background: #e0e7ff;
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+
+  // ---------- Productos ----------
+  .oc-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: $oc-control;
+    padding: 0 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #fff;
+    color: $oc-muted;
+    box-sizing: border-box;
+
+    &:focus-within {
+      border-color: $oc-primary;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    &.is-disabled {
+      background: $oc-soft;
+    }
+
+    i,
+    lucide-icon {
+      flex: none;
+      display: inline-flex;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    input {
+      flex: 1 1 auto;
+      width: 100%;
+      min-width: 0;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      box-shadow: none;
+      color: $oc-ink;
+      font-size: 13px;
+      font-family: inherit;
+
+      &:disabled {
+        color: #94a3b8;
+        cursor: not-allowed;
+      }
+    }
+
+    &__status {
+      flex: none;
+      font-size: 11px;
+      font-weight: 500;
+      color: $oc-muted;
+    }
+  }
+
+  .oc-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .oc-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 120px;
+    padding: 16px;
+    border: 1px dashed #d6dbe3;
+    border-radius: 10px;
+    background: $oc-soft;
+    color: $oc-muted;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  // Tabla densa (escritorio).
+  .oc-table-wrap {
+    overflow-x: auto;
+    border: 1px solid $oc-hairline;
+    border-radius: 10px;
+  }
+
+  .oc-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 13px;
+
+    th {
+      height: 34px;
+      padding: 0 6px;
+      border-bottom: 1px solid $oc-hairline;
+      background: #f6f7f9;
+      color: $oc-muted;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-align: left;
+      text-transform: uppercase;
+      white-space: nowrap;
+
+      &.num {
+        text-align: right;
+      }
+    }
+
+    td {
+      padding: 6px;
+      border-bottom: 1px solid #eef1f4;
+      vertical-align: top;
+      color: $oc-ink;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tbody tr:hover td {
+      background: #fafbfc;
+    }
+
+    .num {
+      text-align: right;
+    }
+  }
+
+  .oc-amount {
+    padding-top: 13px !important;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .cell-input {
+    width: 100%;
+    min-width: 0;
+    padding: 0 8px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+    color: $oc-ink;
+    font-size: 13px;
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+    box-sizing: border-box;
+
+    &:focus {
+      outline: none;
+      border-color: $oc-primary;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+
+    &--num {
+      text-align: right;
+    }
+  }
+
+  #{$oc-text-inputs}.cell-input,
+  select.cell-input:not(#x-none) {
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  select.cell-input {
+    cursor: pointer;
+  }
+
+  .oc-line-name {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .oc-line-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-top: 3px;
+    font-size: 12px;
+    color: $oc-muted;
+  }
+
+  .oc-line-note {
+    display: block;
+    width: 100%;
+    min-height: 34px;
+    margin-top: 6px;
+    padding: 6px 8px;
+    border: 1px solid #fde68a;
+    border-radius: 6px;
+    background: #fffbeb;
+    color: #92400e;
+    font-size: 12px;
+    font-family: inherit;
+    line-height: 1.35;
+    resize: vertical;
+    box-sizing: border-box;
+  }
+
+  .oc-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: $oc-muted;
+    cursor: pointer;
+
+    &:hover {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+  }
+
+  // Tarjeta de renglón (< 1024px): hairline, radio 10px.
+  .line-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .line-card {
+    padding: 0.65rem 0.8rem;
+    border: 1px solid $oc-hairline;
+    border-radius: 10px;
+    background: #fff;
+
+    &__head {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    &__info {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    &__name {
+      display: -webkit-box;
+      overflow: hidden;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: $oc-ink;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    &__sku {
+      margin-top: 2px;
+      font-size: 12px;
+      color: $oc-muted;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+    }
+
+    &__remove {
+      flex: none;
+      width: 34px;
+      height: 34px;
+      margin: -4px -6px 0 0;
+    }
+
+    &__grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    &__field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+
+      > span {
+        font-size: 11px;
+        font-weight: 500;
+        color: $oc-muted;
+      }
+
+      &--wide {
+        grid-column: span 2;
+      }
+    }
+
+    &__total {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #f1f5f9;
+      font-size: 12px;
+      color: $oc-muted;
+
+      strong {
+        font-size: 15px;
+        font-weight: 600;
+        color: $oc-ink;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    // Controles de la tarjeta: 40px para dedo.
+    #{$oc-text-inputs}.cell-input,
+    select.cell-input:not(#x-none) {
+      height: 40px !important;
+      min-height: 40px !important;
+      max-height: 40px !important;
+    }
+  }
+
+  .qty-stepper {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fff;
+
+    &:focus-within {
+      border-color: $oc-primary;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+
+    button {
+      flex: none;
+      width: 36px;
+      padding: 0;
+      border: 0;
+      background: $oc-soft;
+      color: $oc-text;
+      font-size: 18px;
+      line-height: 1;
+      font-family: inherit;
+      cursor: pointer;
+
+      &:active {
+        background: #e2e8f0;
+      }
+    }
+
+    // El alto (40px) lo da la regla de controles de la tarjeta.
+    input.cell-input {
+      flex: 1 1 auto;
+      border: 0 !important;
+      border-radius: 0;
+      box-shadow: none !important;
+      text-align: center;
+    }
+  }
+
+  // ---------- Pie con totales ----------
+  .oc-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 20px;
+    border-top: 1px solid $oc-hairline;
+    background: #fff;
+  }
+
+  .oc-totals {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 16px;
+    min-width: 0;
+    font-size: 12px;
+    color: $oc-muted;
+    font-variant-numeric: tabular-nums;
+
+    strong {
+      font-weight: 600;
+      color: $oc-ink;
+    }
+
+    &__total strong {
+      font-size: 15px;
+    }
+  }
+
+  .oc-actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    &--primary {
+      background: $oc-primary;
+      color: #fff;
+
+      &:hover:not(:disabled) {
+        background: #1d4ed8;
+      }
+    }
+
+    &--secondary {
+      border-color: #d1d5db;
+      background: #fff;
+      color: $oc-text;
+
+      &:hover:not(:disabled) {
+        background: #f8fafc;
+      }
+    }
+
+    &--sm {
+      height: 34px;
+      padding: 0 12px;
+      font-size: 12px;
+    }
+  }
+
+  // ---------- Modal secundario (agregar producto / nuevo servicio) ----------
+  .add-product-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.4);
+  }
+
+  .add-product-modal {
+    display: flex;
+    flex-direction: column;
+    width: min(720px, calc(100vw - 32px));
+    max-height: calc(var(--app-h, 100vh) - 48px);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.35);
+    overflow: hidden;
+
+    &__header {
+      flex: none;
+      display: flex;
+      align-items: center;
+      height: 52px;
+      padding: 0 20px;
+      border-bottom: 1px solid $oc-hairline;
+
+      h3 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        color: $oc-ink;
+      }
+    }
+
+    &__body {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 16px 20px;
+      overflow-y: auto;
+
+      > .oc-field--full {
+        margin-bottom: 12px;
+      }
+    }
+
+    &__footer {
+      flex: none;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 20px;
+      border-top: 1px solid $oc-hairline;
+    }
+  }
+
+  // ---------- Táctil: una columna ----------
+  @media (max-width: $oc-compact) {
+    .oc-head {
+      height: 52px;
+      padding: 0 8px 0 16px;
+    }
+
+    .oc-body {
+      padding: 12px 16px;
+    }
+
+    .oc-form {
+      gap: 12px;
+    }
+
+    .oc-top {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .oc-section {
+      padding: 12px;
+    }
+
+    .oc-toolbar {
+      flex-wrap: wrap;
+
+      .oc-search {
+        flex-basis: 100%;
+      }
+
+      .btn {
+        flex: 1 1 auto;
+        height: 40px;
+      }
+    }
+
+    // Totales arriba de los botones; botones de 44px.
+    .oc-foot {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+      box-shadow: 0 -6px 16px -12px rgba(15, 23, 42, 0.25);
+    }
+
+    .oc-totals {
+      justify-content: space-between;
+      gap: 2px 12px;
+    }
+
+    .oc-actions {
+      .btn {
+        flex: 1 1 0;
+        height: 44px;
+      }
+    }
+
+    .add-product-modal__footer .btn {
+      flex: 1 1 0;
+      height: 44px;
+    }
+  }
+
+  // ---------- Celular: pantalla completa ----------
+  @media (max-width: $oc-phone) {
+    ::ng-deep .cdk-overlay-pane:has(#{$host}) {
+      width: 100vw !important;
+      max-width: 100vw !important;
+      height: var(--app-h, 100dvh) !important;
+      max-height: var(--app-h, 100dvh) !important;
+      margin: 0 !important;
+    }
+
+    ::ng-deep .cdk-overlay-pane:has(#{$host}) .mat-mdc-dialog-container {
+      max-width: 100vw !important;
+      max-height: var(--app-h, 100dvh) !important;
+    }
+
+    ::ng-deep .cdk-overlay-pane:has(#{$host}) .mat-mdc-dialog-surface {
+      border-radius: 0 !important;
+    }
+
+    // El panel de producto no pasa del ancho de la pantalla.
+    ::ng-deep .oc-ac-panel {
+      min-width: 0 !important;
+      max-width: calc(100vw - 16px) !important;
+    }
+
+    .oc-modal {
+      height: var(--app-h, 100dvh);
+      min-height: 0;
+    }
+
+    .oc-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .line-card__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .oc-head__sub {
+      display: none;
+    }
+
+    // Texto de 16px: iOS no hace zoom al enfocar.
+    #{$oc-text-inputs},
+    select:not(#x-none),
+    textarea:not(#x-none) {
+      font-size: 16px !important;
+    }
+
+    .add-product-overlay {
+      align-items: stretch;
+    }
+
+    .add-product-modal {
+      width: 100vw;
+      max-height: none;
+      height: var(--app-h, 100dvh);
+      border-radius: 0;
+
+      &__footer {
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
+      }
+    }
+  }
+}

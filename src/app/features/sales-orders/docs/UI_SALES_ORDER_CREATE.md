@@ -1,5 +1,15 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-02 — Creación responsive
+
+El alta de OV y de cotización (`create-sales-order-modal`) se rehízo para escritorio, iPad y celular. Mismo comportamiento: API, validaciones, stock, listas de precio, IVA/IEPS por razón social, moneda, ruta y envío.
+
+- Sin pestañas: secciones **Cliente** (cliente, razón social, sucursal) y **Datos de la orden** lado a lado; abajo **Productos**. Un solo scroll.
+- Escritorio: radio 14px, header de 56px con cerrar de 32px, campos de 34px con etiqueta arriba, tabla densa con edición en línea. Pie fijo con totales (renglones, subtotal, IVA, IEPS, total) y Cancelar / Crear. Ctrl+Enter guarda.
+- < 1024px: una columna; búsqueda de producto a todo el ancho; cada renglón es tarjeta (nombre 2 líneas, SKU, cantidad con − / +, precio, UOM, lista, desc., IVA, importe; quitar de 34px). Totales arriba de botones de 44px con margen seguro.
+- < 640px: pantalla completa (regla `:has(app-create-sales-order-modal)`, sin tocar quien abre), textos de 16px, panel de productos al ancho de la pantalla, fecha nativa.
+- Estilos compartidos con la OC en `sales-orders/styles/_order-create-sheet.scss`.
+
 ## 2026-11-04
 
 En Productos hay una sola lista. La búsqueda queda debajo de las pestañas. Al elegir un producto, el renglón entra a esa lista y ahí se edita unidad, lista, cantidad, precio, descuento, IVA e IEPS. No hay una segunda fila para confirmar.

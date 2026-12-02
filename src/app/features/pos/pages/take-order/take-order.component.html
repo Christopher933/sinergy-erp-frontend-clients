@@ -568,10 +568,10 @@
                       type="button"
                       class="pos-list-card__add"
                       [attr.aria-label]="'Agregar ' + product.name"
+                      title="Agregar al carrito"
                       [disabled]="!canAddToCart(product)"
                       (click)="onCatalogRow(i, product); $event.stopPropagation()">
                       <lucide-icon [img]="Plus" [size]="16" />
-                      <span>Agregar</span>
                     </button>
                   </span>
                 }
@@ -755,6 +755,18 @@
               </button>
             }
           </div>
+        }
+        <!-- Solo en móvil (drawer): descartar la orden (en móvil no hay botón "Cancelar" abajo). -->
+        @if (posService.cart().items.length > 0 || isEditingReturnedTicket()) {
+          <button
+            type="button"
+            class="pos-cart__close pos-cart__discard"
+            (click)="cancel()"
+            [disabled]="saving() || confirming()"
+            title="Descartar orden"
+            aria-label="Descartar orden">
+            <lucide-icon [img]="Trash2" [size]="16" />
+          </button>
         }
         <!-- Solo en móvil (drawer): cerrar el carrito lateral. -->
         <button
@@ -1262,7 +1274,7 @@
       </div>
 
       <div class="pos-cart__actions">
-        <button type="button" class="pos-btn pos-btn--muted" (click)="cancel()" [disabled]="saving() || confirming()">
+        <button type="button" class="pos-btn pos-btn--muted pos-btn--cancel" (click)="cancel()" [disabled]="saving() || confirming()">
           Cancelar
         </button>
         @if (canQuote() && !isEditingReturnedTicket()) {

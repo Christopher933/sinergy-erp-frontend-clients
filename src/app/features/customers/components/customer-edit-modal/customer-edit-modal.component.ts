@@ -4,7 +4,6 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InputComponent } from '../../../../core/components/input/input.component';
 import { PhoneCountrySelectComponent } from '../../../../core/components/phone-country-select/phone-country-select.component';
 import { PhoneCodeSelectComponent } from '../../../../core/components/phone-code-select/phone-code-select.component';
@@ -53,7 +52,6 @@ import {
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    ButtonComponent,
     InputComponent,
     LucideAngularModule,
     CustomerGroupDropdownComponent,

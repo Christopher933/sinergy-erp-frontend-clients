@@ -1,14 +1,20 @@
-import { Component, OnDestroy, OnInit, TemplateRef, ViewChild, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, TemplateRef, ViewChild, computed, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { LucideAngularModule, Edit2, Trash2 } from 'lucide-angular';
+import { LucideAngularModule, ArrowLeft, Edit2, Plus, Trash2 } from 'lucide-angular';
 import { Subject, takeUntil } from 'rxjs';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
+import {
+  FilterChip,
+  FilterChipsComponent,
+  PageHeaderComponent,
+  StatStripComponent,
+  StatStripItem,
+} from '../../../../core/components/list-page';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IDatatableConfig } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
-import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
 import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { ConfirmDialogComponent } from '../../../rbac-tenant-ui/components/confirm-dialog/confirm-dialog.component';
@@ -27,9 +33,11 @@ import { GoalService } from '../../services/goal.service';
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    ButtonComponent,
+    RouterLink,
+    PageHeaderComponent,
+    StatStripComponent,
+    FilterChipsComponent,
     DatatableWrapperComponent,
-    FilterClearButtonComponent,
     HasPermissionDirective,
     LucideAngularModule,
   ],
@@ -39,6 +47,8 @@ import { GoalService } from '../../services/goal.service';
 export class GoalsListComponent implements OnInit, OnDestroy {
   @ViewChild('tableTemplate') tableTemplate: TemplateRef<any>;
 
+  readonly ArrowLeft = ArrowLeft;
+  readonly Plus = Plus;
   readonly Edit2 = Edit2;
   readonly Trash2 = Trash2;
   readonly permissions = GOAL_PERMISSIONS;
@@ -47,8 +57,11 @@ export class GoalsListComponent implements OnInit, OnDestroy {
   private readonly branchMap = new Map<string, string>();
   private readonly roleMap = new Map<string, string>();
 
-  branches: Branch[] = [];
+  // Estado que lee la plantilla (la app no usa zone.js): signals.
+  readonly branches = signal<Branch[]>([]);
   roles: Role[] = [];
+  /** Versión de los mapas de sucursal/rol: re-pinta etiquetas cuando llegan. */
+  private readonly lookupsVersion = signal(0);
 
   commissionRate = new FormControl<number | null>(1, {
     validators: [],
@@ -56,12 +69,18 @@ export class GoalsListComponent implements OnInit, OnDestroy {
   settingsLoading = signal(false);
   settingsSaving = signal(false);
   settingsIsDefault = signal(false);
-  private savedCommissionRate: number | null = null;
+  private readonly savedCommissionRate = signal<number | null>(null);
+  /** Valor actual del input de comisión (espejo del FormControl). */
+  private readonly commissionValue = signal<number | null>(1);
+  private readonly commissionTouched = signal(false);
 
   branchFilter = new FormControl<string>('', { nonNullable: true });
   yearFilter = new FormControl<string>('', { nonNullable: true });
   monthFilter = new FormControl<string>('', { nonNullable: true });
   activeFilter = new FormControl<string>('true', { nonNullable: true });
+
+  /** Espejo de los filtros en signals (para chips y botón de limpiar). */
+  private readonly filterState = signal({ branch: '', year: '', month: '', active: 'true' });
 
   yearOptions: string[] = [];
   readonly monthOptions = [
@@ -82,13 +101,13 @@ export class GoalsListComponent implements OnInit, OnDestroy {
   table_config = signal<IDatatableConfig>({
     rows: [],
     columns: [
-      { name: 'Sucursal', prop: 'branch', sortable: false, canAutoResize: true, width: 180 },
-      { name: 'Tipo', prop: 'scope', sortable: false, canAutoResize: true, width: 140 },
-      { name: 'Métrica', prop: 'metric', sortable: false, canAutoResize: true, width: 120 },
-      { name: 'Meta', prop: 'target', sortable: false, canAutoResize: true, width: 120 },
-      { name: 'Periodo', prop: 'period', sortable: false, canAutoResize: true, width: 120 },
+      { name: 'Sucursal', prop: 'branch', sortable: false, canAutoResize: true, width: 200 },
+      { name: 'Tipo', prop: 'scope', sortable: false, canAutoResize: true, width: 160 },
+      { name: 'Métrica', prop: 'metric', sortable: false, canAutoResize: true, width: 110 },
+      { name: 'Meta', prop: 'target', sortable: false, canAutoResize: true, width: 130 },
+      { name: 'Periodo', prop: 'period', sortable: false, canAutoResize: true, width: 100 },
       { name: 'Estado', prop: 'status', sortable: false, canAutoResize: true, width: 100 },
-      { name: 'Acciones', prop: 'actions', sortable: false, canAutoResize: true, width: 110 },
+      { name: '', prop: 'actions', sortable: false, canAutoResize: false, width: 90 },
     ],
     externalPaging: false,
     externalSorting: false,
@@ -99,6 +118,86 @@ export class GoalsListComponent implements OnInit, OnDestroy {
     emptyState: { title: 'Sin resultados', subtitle: 'No se encontraron metas' },
     columnMode: 'force',
     reorderable: false,
+  });
+
+  readonly commissionDirty = computed(() => {
+    const current = this.normalizeCommissionRate(this.commissionValue());
+    return current != null && current !== this.savedCommissionRate();
+  });
+
+  readonly commissionInvalid = computed(() => {
+    const value = this.normalizeCommissionRate(this.commissionValue());
+    return value == null || value < 0 || value > 100;
+  });
+
+  readonly commissionError = computed(() => this.commissionInvalid() && this.commissionTouched());
+
+  readonly hasActiveFilters = computed(() => this.activeChips().length > 0);
+
+  /** Filtros distintos al valor por defecto (sucursal todas, año y mes actuales, activas). */
+  readonly activeChips = computed<FilterChip[]>(() => {
+    const state = this.filterState();
+    const now = new Date();
+    const chips: FilterChip[] = [];
+    if (state.branch) {
+      const branch = this.branches().find((item) => item.id === state.branch);
+      chips.push({ key: 'branch', label: `Sucursal: ${branch?.display_name || branch?.code || '—'}` });
+    }
+    if (state.year !== String(now.getFullYear())) {
+      chips.push({ key: 'year', label: state.year ? `Año: ${state.year}` : 'Todos los años' });
+    }
+    if (state.month !== String(now.getMonth() + 1)) {
+      const month = this.monthOptions.find((item) => item.value === state.month);
+      chips.push({ key: 'month', label: month ? `Mes: ${month.label}` : 'Todos los meses' });
+    }
+    if (state.active !== 'true') {
+      chips.push({ key: 'active', label: state.active === 'false' ? 'Inactivas' : 'Activas e inactivas' });
+    }
+    return chips;
+  });
+
+  /** Stats con las metas ya cargadas (sin llamadas extra al API). */
+  readonly stats = computed<StatStripItem[]>(() => {
+    const rows = (this.table_config().rows ?? []) as Goal[];
+    const active = rows.filter((goal) => goal.is_active !== false);
+    const amount = active.filter((goal) => goal.metric_type === 'amount');
+    const count = active.filter((goal) => goal.metric_type === 'sales_count');
+    const sum = (list: Goal[]) => list.reduce((total, goal) => total + Number(goal.target_value || 0), 0);
+    const rate = this.savedCommissionRate();
+    return [
+      { key: 'total', label: 'Metas', count: rows.length, meta: 'Con los filtros actuales', clickable: false },
+      {
+        key: 'active',
+        label: 'Activas',
+        count: active.length,
+        meta: rows.length ? `${Math.round((active.length / rows.length) * 100)}% del total` : 'Sin metas',
+        tone: 'good',
+        clickable: false,
+      },
+      {
+        key: 'amount',
+        label: 'Meta en monto',
+        count: amount.length,
+        amount: amount.length ? `$${sum(amount).toLocaleString('es-MX', { maximumFractionDigits: 0 })}` : '—',
+        meta: 'Suma de metas activas',
+        clickable: false,
+      },
+      {
+        key: 'count',
+        label: 'Meta en # ventas',
+        count: count.length,
+        amount: count.length ? sum(count).toLocaleString('es-MX') : '—',
+        meta: 'Suma de metas activas',
+        clickable: false,
+      },
+      {
+        key: 'commission',
+        label: 'Comisión activa',
+        amount: rate != null ? `${rate.toFixed(2)}%` : '—',
+        meta: this.settingsIsDefault() ? 'Valor por defecto' : 'Reporte Ventas Zona Norte',
+        clickable: false,
+      },
+    ];
   });
 
   constructor(
@@ -119,6 +218,7 @@ export class GoalsListComponent implements OnInit, OnDestroy {
     ];
     this.yearFilter.setValue(String(currentYear));
     this.monthFilter.setValue(String(now.getMonth() + 1));
+    this.syncFilterState();
   }
 
   ngOnInit(): void {
@@ -130,22 +230,30 @@ export class GoalsListComponent implements OnInit, OnDestroy {
     this.yearFilter.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => this.loadGoals());
     this.monthFilter.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => this.loadGoals());
     this.activeFilter.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => this.loadGoals());
+    this.commissionRate.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((value) => this.commissionValue.set(value));
   }
 
-  get commissionDirty(): boolean {
-    const current = this.normalizeCommissionRate(this.commissionRate.value);
-    return current != null && current !== this.savedCommissionRate;
+  /** Marca el input de comisión como tocado (para mostrar el error). */
+  touchCommission(): void {
+    this.commissionRate.markAsTouched();
+    this.commissionTouched.set(true);
   }
 
-  get commissionInvalid(): boolean {
-    const value = this.normalizeCommissionRate(this.commissionRate.value);
-    return value == null || value < 0 || value > 100;
+  /** Quita un chip: regresa ese filtro a su valor por defecto. */
+  removeChip(key: string): void {
+    const now = new Date();
+    if (key === 'branch') this.branchFilter.setValue('');
+    if (key === 'year') this.yearFilter.setValue(String(now.getFullYear()));
+    if (key === 'month') this.monthFilter.setValue(String(now.getMonth() + 1));
+    if (key === 'active') this.activeFilter.setValue('true');
   }
 
   saveCommissionSettings(): void {
     const rate = this.normalizeCommissionRate(this.commissionRate.value);
     if (rate == null || rate < 0 || rate > 100 || this.settingsSaving()) {
-      this.commissionRate.markAsTouched();
+      this.touchCommission();
       return;
     }
 
@@ -180,16 +288,6 @@ export class GoalsListComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  get hasActiveFilters(): boolean {
-    const now = new Date();
-    return (
-      !!this.branchFilter.value ||
-      this.yearFilter.value !== String(now.getFullYear()) ||
-      this.monthFilter.value !== String(now.getMonth() + 1) ||
-      this.activeFilter.value !== 'true'
-    );
-  }
-
   clearFilters(): void {
     const now = new Date();
     this.branchFilter.setValue('', { emitEvent: false });
@@ -201,8 +299,9 @@ export class GoalsListComponent implements OnInit, OnDestroy {
 
   openCreateModal(): void {
     const dialogRef = this.dialog.open(GoalFormDialogComponent, {
-      width: '560px',
-      maxWidth: '95vw',
+      width: '600px',
+      maxWidth: '100vw',
+      panelClass: 'stm-modal-panel',
       data: { goal: null },
     });
 
@@ -215,8 +314,9 @@ export class GoalsListComponent implements OnInit, OnDestroy {
 
   openEditModal(goal: Goal): void {
     const dialogRef = this.dialog.open(GoalFormDialogComponent, {
-      width: '560px',
-      maxWidth: '95vw',
+      width: '600px',
+      maxWidth: '100vw',
+      panelClass: 'stm-modal-panel',
       data: { goal },
     });
 
@@ -266,6 +366,7 @@ export class GoalsListComponent implements OnInit, OnDestroy {
   }
 
   getBranchLabel(goal: Goal): string {
+    this.lookupsVersion();
     return (
       goal.billing_branch?.display_name ||
       goal.billing_branch?.name ||
@@ -276,6 +377,7 @@ export class GoalsListComponent implements OnInit, OnDestroy {
   }
 
   getScopeLabel(goal: Goal): string {
+    this.lookupsVersion();
     if (goal.goal_scope === 'user_role') {
       const roleName =
         goal.role?.name ||
@@ -309,10 +411,9 @@ export class GoalsListComponent implements OnInit, OnDestroy {
     return `${monthLabel} ${goal.period_year ?? ''}`.trim();
   }
 
-  getStatusClass(goal: Goal): string {
-    return goal.is_active === false
-      ? 'settings-badge--status-inactive'
-      : 'settings-badge--status-active';
+  /** Tono de .lp-status: verde activa, gris inactiva. */
+  statusTone(goal: Goal): string {
+    return goal.is_active === false ? 'neutral' : 'good';
   }
 
   getStatusLabel(goal: Goal): string {
@@ -331,7 +432,7 @@ export class GoalsListComponent implements OnInit, OnDestroy {
       error: (error) => {
         this.settingsLoading.set(false);
         this.commissionRate.setValue(1);
-        this.savedCommissionRate = 1;
+        this.savedCommissionRate.set(1);
         this.settingsIsDefault.set(true);
         this.setCommissionControlEnabled(true);
         this.snackBar.openFromComponent(CustomSnackbarComponent, {
@@ -348,7 +449,7 @@ export class GoalsListComponent implements OnInit, OnDestroy {
   private applySettings(settings: GoalSettings): void {
     const rate = this.normalizeCommissionRate(settings?.commission_rate) ?? 1;
     this.commissionRate.setValue(rate);
-    this.savedCommissionRate = rate;
+    this.savedCommissionRate.set(rate);
     this.settingsIsDefault.set(!!settings?.is_default);
   }
 
@@ -374,11 +475,13 @@ export class GoalsListComponent implements OnInit, OnDestroy {
   private loadLookups(): void {
     this.branchService.getAllBranches().subscribe({
       next: (branches) => {
-        this.branches = branches ?? [];
+        const list = branches ?? [];
         this.branchMap.clear();
-        this.branches.forEach((branch) => {
+        list.forEach((branch) => {
           this.branchMap.set(branch.id, branch.display_name || branch.code || branch.id);
         });
+        this.branches.set(list);
+        this.lookupsVersion.update((version) => version + 1);
       },
     });
 
@@ -389,11 +492,22 @@ export class GoalsListComponent implements OnInit, OnDestroy {
         this.roles.forEach((role) => {
           this.roleMap.set(role.id, role.name);
         });
+        this.lookupsVersion.update((version) => version + 1);
       },
     });
   }
 
+  private syncFilterState(): void {
+    this.filterState.set({
+      branch: this.branchFilter.value,
+      year: this.yearFilter.value,
+      month: this.monthFilter.value,
+      active: this.activeFilter.value,
+    });
+  }
+
   private loadGoals(): void {
+    this.syncFilterState();
     this.table_config.update((config) => ({ ...config, loading: true }));
 
     const filters: GoalListParams = {};

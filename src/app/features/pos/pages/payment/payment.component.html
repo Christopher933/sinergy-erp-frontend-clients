@@ -92,7 +92,7 @@
         </button>
         <button
           type="button"
-          class="pos-session-bar__icon-btn"
+          class="pos-session-bar__icon-btn pos-fullscreen-btn"
           (click)="toggleFullscreen()"
           [attr.aria-label]="isFullscreen() ? 'Salir de pantalla completa' : 'Pantalla completa'"
           [title]="isFullscreen() ? 'Salir de pantalla completa' : 'Pantalla completa'">
@@ -330,7 +330,7 @@
         </div>
       </aside>
 
-      <main class="cobranza-panel cobranza-panel--collect">
+      <main class="cobranza-panel cobranza-panel--collect cobranza-panel--summary">
         @if (shiftDrawer(); as drawer) {
           <div class="cobranza-collect-scroll">
             <div class="cobranza-collect-body">
@@ -468,7 +468,65 @@
             } @else if (filteredPendingSales().length === 0) {
               <p class="cobranza-empty">{{ pendingEmptyMessage() }}</p>
             } @else {
-              <ul class="cobranza-sales cobranza-sales--even" [class.cobranza-sales--grid]="queueBoard()">
+              <!-- Móvil (<1024px): tarjeta única .lp-card; tocarla abre el panel de cobro. -->
+              <div class="lp-cards cobranza-cards cobranza-m-only">
+                @for (sale of filteredPendingSales(); track sale.id) {
+                  <div
+                    class="lp-card"
+                    role="button"
+                    tabindex="0"
+                    [class.lp-card--active]="selectedSale()?.id === sale.id"
+                    [class.cobranza-card--advance]="sale.kind === 'advance'"
+                    (click)="selectSale(sale)"
+                    (keydown.enter)="$event.target === $event.currentTarget && selectSale(sale)">
+                    <span class="lp-card__row">
+                      <span class="lp-card__code">{{ sale.folio || sale.id.substring(0, 8) }}</span>
+                      <span class="lp-card__title">{{ customerLabel(sale) }}</span>
+                      @if (arrivedIds().includes(sale.id)) {
+                        <span class="lp-status" data-tone="good">Llegó</span>
+                      } @else if (sale.kind === 'advance') {
+                        <span class="lp-status" data-tone="warn">Anticipo</span>
+                      } @else {
+                        <span class="lp-status" data-tone="info">Venta</span>
+                      }
+                    </span>
+                    <span class="lp-card__row">
+                      <span class="lp-card__amount">{{ saleTotal(sale) }} <small class="lp-card__cur">MXN</small></span>
+                      <span class="lp-card__side">{{ formatCardDate(sale.created_at) }}</span>
+                    </span>
+                    <span class="lp-card__row">
+                      <span class="lp-card__meta">{{ sellerLabel(sale) }} · {{ sale.kind === 'advance' ? 'Anticipo' : (sale.quotation_folio ? 'Desde ' + sale.quotation_folio : 'Venta') }}{{ sale.customer?.is_walk_in ? ' · Mostrador' : '' }}{{ customerCompanyLabel(sale) ? ' · ' + customerCompanyLabel(sale) : '' }}</span>
+                      <span class="lp-card__actions">
+                        @if (canReturnToSales()) {
+                          <button
+                            type="button"
+                            class="cobranza-card-btn"
+                            [disabled]="returningToSales()"
+                            (click)="returnSaleFromCard($event, sale)"
+                            aria-label="Regresar a ventas">
+                            <lucide-icon [img]="Undo2" [size]="16" />
+                          </button>
+                        }
+                        @if (sale.kind !== 'advance') {
+                          <button type="button" class="cobranza-card-btn" (click)="openSaleDetail($event, sale.id)" aria-label="Ver detalle">
+                            <lucide-icon [img]="Eye" [size]="16" />
+                          </button>
+                          <button
+                            type="button"
+                            class="cobranza-card-btn"
+                            [class.is-on]="isForShipping(sale.for_shipping)"
+                            [disabled]="shippingBusyId() === sale.id"
+                            (click)="togglePendingShipping($event, sale)"
+                            [attr.aria-label]="isForShipping(sale.for_shipping) ? 'Para envío' : 'Marcar envío'">
+                            <lucide-icon [img]="Truck" [size]="16" />
+                          </button>
+                        }
+                      </span>
+                    </span>
+                  </div>
+                }
+              </div>
+              <ul class="cobranza-sales cobranza-sales--even cobranza-d-only" [class.cobranza-sales--grid]="queueBoard()">
                 @for (sale of filteredPendingSales(); track sale.id) {
                   <li>
                     <article
@@ -590,7 +648,56 @@
             } @else if (filteredCollectedSales().length === 0 && !currentShift.advance_payments?.length) {
               <p class="cobranza-empty">No hay ventas cobradas en este corte.</p>
             } @else {
-              <ul class="cobranza-sales cobranza-sales--even" [class.cobranza-sales--grid]="queueBoard()">
+              <!-- Móvil (<1024px): tarjeta única .lp-card; tocarla abre el detalle del cobro. -->
+              <div class="lp-cards cobranza-cards cobranza-m-only">
+                @for (item of filteredCollectedSales(); track item.collection_id || item.sales_order?.id) {
+                  <div
+                    class="lp-card"
+                    role="button"
+                    tabindex="0"
+                    [class.lp-card--active]="selectedCollectedSale()?.collection_id === item.collection_id || selectedCollectedSale()?.sales_order?.id === item.sales_order?.id"
+                    (click)="selectCollectedSale(item)"
+                    (keydown.enter)="$event.target === $event.currentTarget && selectCollectedSale(item)">
+                    <span class="lp-card__row">
+                      <span class="lp-card__code">{{ collectedSaleFolio(item) }}</span>
+                      <span class="lp-card__title">{{ collectedSaleCustomerLabel(item) }}</span>
+                      <span class="lp-status" data-tone="good">{{ paymentMethodLabel(item.payment?.payment_method) }}</span>
+                    </span>
+                    <span class="lp-card__row">
+                      <span class="lp-card__amount">{{ collectedSaleTotal(item) }} <small class="lp-card__cur">MXN</small></span>
+                      <span class="lp-card__side">{{ formatCardDate(item.collected_at) }}</span>
+                    </span>
+                    <span class="lp-card__row">
+                      <span class="lp-card__meta">{{ collectedSaleCustomerCompany(item) || collectedSaleSellerLabel(item) }}</span>
+                      <span class="lp-card__actions">
+                        <button type="button" class="cobranza-card-btn" (click)="openSaleDetail($event, item.sales_order?.id)" aria-label="Ver detalle">
+                          <lucide-icon [img]="Eye" [size]="16" />
+                        </button>
+                        <button
+                          type="button"
+                          class="cobranza-card-btn"
+                          [disabled]="!item.sales_order?.id"
+                          (click)="$event.stopPropagation(); previewTicket(item)"
+                          aria-label="Ticket o factura">
+                          <lucide-icon [img]="Receipt" [size]="16" />
+                        </button>
+                        @if (item.sales_order?.id) {
+                          <button
+                            type="button"
+                            class="cobranza-card-btn"
+                            [class.is-on]="isForShipping(item.sales_order?.for_shipping)"
+                            [disabled]="shippingBusyId() === item.sales_order?.id"
+                            (click)="toggleCollectedShipping($event, item.sales_order?.id, item.sales_order?.for_shipping)"
+                            [attr.aria-label]="isForShipping(item.sales_order?.for_shipping) ? 'Para envío' : 'Marcar envío'">
+                            <lucide-icon [img]="Truck" [size]="16" />
+                          </button>
+                        }
+                      </span>
+                    </span>
+                  </div>
+                }
+              </div>
+              <ul class="cobranza-sales cobranza-sales--even cobranza-d-only" [class.cobranza-sales--grid]="queueBoard()">
                 @for (item of filteredCollectedSales(); track item.collection_id || item.sales_order?.id) {
                   <li>
                     <article
@@ -1039,7 +1146,7 @@
                       <label class="cobranza-manual-received">
                         <span>Monto manual recibido</span>
                         <input
-                          type="number"
+                          type="number" inputmode="decimal"
                           min="0"
                           step="0.01"
                           class="cobranza-field__input cobranza-field__input--highlight"
@@ -1068,7 +1175,7 @@
                               <label class="cobranza-tc-field__label" for="cobranza-usd-tc">TC $</label>
                               <input
                                 id="cobranza-usd-tc"
-                                type="number"
+                                type="number" inputmode="decimal"
                                 min="0"
                                 step="0.0001"
                                 class="cobranza-tc-field__input"
@@ -1098,7 +1205,7 @@
                       <label class="cobranza-manual-received">
                         <span>Monto manual recibido</span>
                         <input
-                          type="number"
+                          type="number" inputmode="decimal"
                           min="0"
                           step="0.01"
                           class="cobranza-field__input cobranza-field__input--highlight"
@@ -1122,7 +1229,7 @@
                   <label class="cobranza-field">
                     <span>Monto MXN</span>
                     <input
-                      type="number"
+                      type="number" inputmode="decimal"
                       min="0"
                       step="0.01"
                       placeholder="0.00"
@@ -1180,7 +1287,7 @@
                   <label class="cobranza-field">
                     <span>Monto MXN</span>
                     <input
-                      type="number"
+                      type="number" inputmode="decimal"
                       min="0"
                       step="0.01"
                       placeholder="0.00"
@@ -1246,7 +1353,7 @@
                         <label class="cobranza-tc-field__label" for="cobranza-check-usd-tc">TC $</label>
                         <input
                           id="cobranza-check-usd-tc"
-                          type="number"
+                          type="number" inputmode="decimal"
                           min="0"
                           step="0.0001"
                           class="cobranza-tc-field__input"
@@ -1259,7 +1366,7 @@
                     <label class="cobranza-field">
                       <span>Monto USD</span>
                       <input
-                        type="number"
+                        type="number" inputmode="decimal"
                         min="0"
                         step="0.01"
                         placeholder="0.00"
@@ -1276,7 +1383,7 @@
                     <label class="cobranza-field">
                       <span>Monto MXN</span>
                       <input
-                        type="number"
+                        type="number" inputmode="decimal"
                         min="0"
                         step="0.01"
                         placeholder="0.00"
@@ -1441,7 +1548,7 @@
                               <label class="cobranza-field">
                                 <span>Aplica MXN</span>
                                 <input
-                                  type="number"
+                                  type="number" inputmode="decimal"
                                   min="0"
                                   step="0.01"
                                   placeholder="0.00"
@@ -1451,7 +1558,7 @@
                               <label class="cobranza-field">
                                 <span>Recibió MXN</span>
                                 <input
-                                  type="number"
+                                  type="number" inputmode="decimal"
                                   min="0"
                                   step="0.01"
                                   placeholder="0.00"
@@ -1476,7 +1583,7 @@
                                   <label class="cobranza-tc-field__label" for="cobranza-mixed-usd-tc">TC $</label>
                                   <input
                                     id="cobranza-mixed-usd-tc"
-                                    type="number"
+                                    type="number" inputmode="decimal"
                                     min="0"
                                     step="0.0001"
                                     class="cobranza-tc-field__input"
@@ -1490,7 +1597,7 @@
                               <label class="cobranza-field">
                                 <span>Aplica USD</span>
                                 <input
-                                  type="number"
+                                  type="number" inputmode="decimal"
                                   min="0"
                                   step="0.01"
                                   placeholder="0.00"
@@ -1500,7 +1607,7 @@
                               <label class="cobranza-field">
                                 <span>Recibió USD</span>
                                 <input
-                                  type="number"
+                                  type="number" inputmode="decimal"
                                   min="0"
                                   step="0.01"
                                   placeholder="0.00"
@@ -1588,7 +1695,7 @@
                             <label class="cobranza-field">
                               <span>Monto MXN</span>
                               <input
-                                type="number"
+                                type="number" inputmode="decimal"
                                 min="0"
                                 step="0.01"
                                 placeholder="0.00"
@@ -1699,7 +1806,7 @@
                             <label class="cobranza-field">
                               <span>Monto MXN</span>
                               <input
-                                type="number"
+                                type="number" inputmode="decimal"
                                 min="0"
                                 step="0.01"
                                 placeholder="0.00"
@@ -1802,7 +1909,7 @@
                                   <label class="cobranza-tc-field__label" for="cobranza-mixed-check-usd-tc">TC $</label>
                                   <input
                                     id="cobranza-mixed-check-usd-tc"
-                                    type="number"
+                                    type="number" inputmode="decimal"
                                     min="0"
                                     step="0.0001"
                                     class="cobranza-tc-field__input"
@@ -1815,7 +1922,7 @@
                               <label class="cobranza-field">
                                 <span>Monto USD</span>
                                 <input
-                                  type="number"
+                                  type="number" inputmode="decimal"
                                   min="0"
                                   step="0.01"
                                   placeholder="0.00"
@@ -1832,7 +1939,7 @@
                               <label class="cobranza-field">
                                 <span>Monto MXN</span>
                                 <input
-                                  type="number"
+                                  type="number" inputmode="decimal"
                                   min="0"
                                   step="0.01"
                                   placeholder="0.00"
@@ -1994,8 +2101,22 @@
         }
       </main>
       } @else if (dashboardTab() === 'collected' && selectedCollectedSale()) {
-      <main class="cobranza-panel cobranza-panel--collect">
+      <!-- Móvil: el detalle de la cobrada es una hoja lateral con fondo oscuro (se cierra con X, Esc o tocando afuera). -->
+      <div class="cobranza-collect-overlay cobranza-m-only" (click)="clearSelectedCollected()"></div>
+      <main class="cobranza-panel cobranza-panel--collect cobranza-panel--detail">
         @if (selectedCollectedSale(); as item) {
+          <header class="cobranza-drawer__head cobranza-m-only">
+            <div class="cobranza-drawer__id">
+              <div class="cobranza-drawer__folio">
+                <strong>{{ collectedSaleFolio(item) }}</strong>
+                <time>{{ formatDate(item.collected_at) }}</time>
+              </div>
+              <small>{{ paymentMethodLabel(item.payment?.payment_method) }}</small>
+            </div>
+            <button type="button" class="cobranza-drawer__close" (click)="clearSelectedCollected()" aria-label="Cerrar">
+              <lucide-icon [img]="X" [size]="18" />
+            </button>
+          </header>
           <div class="cobranza-collect-scroll">
             <div class="cobranza-collect-body">
             <section class="cobranza-total-card">

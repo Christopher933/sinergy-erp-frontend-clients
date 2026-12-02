@@ -1,165 +1,198 @@
-<div class="settings-list-page goals-list px-4 pb-6">
-  <div class="goals-list__header">
-    <h2 class="text-lg font-semibold text-gray-800">Metas</h2>
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page gl-page">
+  <app-page-header title="Metas" subtitle="Objetivos de venta por sucursal y rol">
+    <!-- Regreso a Configuración: se acomoda antes del título (order: -1 en el scss). -->
+    <a pageTabs routerLink="/settings" class="set-back" aria-label="Volver a configuración" data-tip="Configuración">
+      <lucide-icon [img]="ArrowLeft" [size]="15"></lucide-icon>
+    </a>
+    <button *hasPermission="permissions.create" pageActions type="button" class="lp-btn lp-btn--primary" (click)="openCreateModal()">
+      <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+      Nueva meta
+    </button>
+  </app-page-header>
 
-    <div class="flex flex-wrap items-center gap-3">
-      <ng-container *hasPermission="permissions.create">
-        <app-button
-          text="Nueva meta"
-          custom_class="btn_primary"
-          (clicked)="openCreateModal()">
-        </app-button>
-      </ng-container>
+  <app-stat-strip [items]="stats()" [loading]="table_config().loading"></app-stat-strip>
+
+  <div class="list-body">
+    <!-- Comisión activa (configuración del Reporte de Ventas Zona Norte). -->
+    <section class="set-panel gl-commission" aria-labelledby="gl-commission-title">
+      <div class="gl-commission__info">
+        <h3 id="gl-commission-title" class="set-panel__title">Comisión activa</h3>
+        <p class="gl-commission__hint">
+          Se aplica al Reporte de Ventas Zona Norte
+          @if (settingsIsDefault()) {
+            <span class="gl-commission__default">· valor por defecto (aún no guardado)</span>
+          }
+        </p>
+      </div>
+
+      <div class="gl-commission__controls">
+        <label class="gl-commission__field" [class.is-invalid]="commissionError()">
+          <input
+            id="goals-commission-rate"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            max="100"
+            step="0.01"
+            class="gl-commission__input"
+            [formControl]="commissionRate"
+            (blur)="touchCommission()"
+            aria-label="Comisión activa"
+            aria-describedby="goals-commission-help" />
+          <span class="gl-commission__unit" aria-hidden="true">%</span>
+        </label>
+
+        <button
+          *hasPermission="permissions.update"
+          type="button"
+          class="lp-btn lp-btn--primary"
+          [disabled]="settingsLoading() || settingsSaving() || commissionInvalid() || !commissionDirty()"
+          (click)="saveCommissionSettings()">
+          {{ settingsSaving() ? 'Guardando…' : 'Guardar' }}
+        </button>
+      </div>
+
+      @if (commissionError()) {
+        <p id="goals-commission-help" class="gl-commission__error">Ingresa un porcentaje entre 0 y 100</p>
+      }
+    </section>
+
+    <div class="list-filters" role="search" aria-label="Filtros de metas">
+      <div class="list-filters__fields">
+        <div class="lp-field">
+          <select [formControl]="branchFilter" aria-label="Filtrar por sucursal">
+            <option value="">Todas las sucursales</option>
+            @for (branch of branches(); track branch.id) {
+              <option [value]="branch.id">{{ branch.display_name || branch.code }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="lp-field gl-field--sm">
+          <select [formControl]="yearFilter" aria-label="Filtrar por año">
+            <option value="">Todos los años</option>
+            @for (year of yearOptions; track year) {
+              <option [value]="year">{{ year }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="lp-field gl-field--sm">
+          <select [formControl]="monthFilter" aria-label="Filtrar por mes">
+            <option value="">Todos los meses</option>
+            @for (month of monthOptions; track month.value) {
+              <option [value]="month.value">{{ month.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="lp-field gl-field--sm">
+          <select [formControl]="activeFilter" aria-label="Filtrar por estado">
+            <option value="">Todas</option>
+            <option value="true">Activas</option>
+            <option value="false">Inactivas</option>
+          </select>
+        </div>
+      </div>
+
+      @if (hasActiveFilters()) {
+        <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearFilters()"></button>
+      }
+    </div>
+
+    <app-filter-chips [chips]="activeChips()" (remove)="removeChip($event)"></app-filter-chips>
+
+    <app-datatable-wrapper
+      class="lp-desktop-only"
+      [autoFitRows]="true"
+      [config]="table_config()"
+      [rowTemplate]="tableTemplate">
+    </app-datatable-wrapper>
+
+    <!-- Tarjetas (< 1280px): forma única .lp-card (_list-page.scss). Es div con
+         role=button porque lleva botones dentro (no se anidan botones). -->
+    <div class="lp-mobile-only">
+      @if (table_config().loading && !table_config().rows.length) {
+        <div class="lp-cards" aria-busy="true">
+          @for (n of [1, 2, 3, 4]; track n) {
+            <div class="lp-card lp-card--skeleton"></div>
+          }
+        </div>
+      } @else if (!table_config().rows.length) {
+        <p class="gl-empty">No se encontraron metas con estos filtros.</p>
+      } @else {
+        <div class="lp-cards">
+          @for (item of table_config().rows; track item.id) {
+            <div class="lp-card lp-card--static">
+              <span class="lp-card__row">
+                <span class="lp-card__title" [title]="getBranchLabel(item)">{{ getBranchLabel(item) }}</span>
+                <span class="lp-status" [attr.data-tone]="statusTone(item)">{{ getStatusLabel(item) }}</span>
+              </span>
+              <span class="lp-card__row">
+                <span class="lp-card__amount">
+                  @if (item.metric_type === 'amount') { $ }{{ getTargetLabel(item) }}
+                  <small class="lp-card__cur">{{ item.metric_type === 'amount' ? 'MXN' : 'ventas' }}</small>
+                </span>
+                <span class="lp-card__side">{{ getPeriodLabel(item) }}</span>
+              </span>
+              <span class="lp-card__row">
+                <span class="lp-card__meta">{{ getScopeLabel(item) }}{{ item.notes ? ' · ' + item.notes : '' }}</span>
+                <span class="lp-card__actions">
+                  <ng-container [ngTemplateOutlet]="rowActions" [ngTemplateOutletContext]="{ $implicit: item }"></ng-container>
+                </span>
+              </span>
+            </div>
+          }
+        </div>
+      }
     </div>
   </div>
-
-  <div class="goals-list__commission">
-    <div class="goals-list__commission-info">
-      <h3 class="goals-list__commission-title">Comisión activa</h3>
-      <p class="goals-list__commission-hint">
-        Se aplica al Reporte de Ventas Zona Norte
-        <span *ngIf="settingsIsDefault()" class="goals-list__commission-default">
-          · valor por defecto (aún no guardado)
-        </span>
-      </p>
-    </div>
-
-    <div class="goals-list__commission-controls">
-      <div class="goals-list__commission-field">
-        <input
-          id="goals-commission-rate"
-          type="number"
-          min="0"
-          max="100"
-          step="0.01"
-          class="goals-list__commission-input"
-          [formControl]="commissionRate"
-          aria-label="Comisión activa"
-          aria-describedby="goals-commission-help" />
-        <span class="goals-list__commission-unit" aria-hidden="true">%</span>
-      </div>
-
-      <ng-container *hasPermission="permissions.update">
-        <app-button
-          text="Guardar"
-          custom_class="btn_primary"
-          [loading]="settingsSaving()"
-          [disabled]="settingsLoading() || settingsSaving() || commissionInvalid || !commissionDirty"
-          (clicked)="saveCommissionSettings()">
-        </app-button>
-      </ng-container>
-    </div>
-
-    <p
-      id="goals-commission-help"
-      *ngIf="commissionInvalid && commissionRate.touched"
-      class="goals-list__commission-error">
-      Ingresa un porcentaje entre 0 y 100
-    </p>
-  </div>
-
-  <div class="filter-bar goals-list__filters" role="search" aria-label="Filtros de metas">
-    <div class="filter-bar__container filter-bar__container--goals">
-      <div class="filter-bar__field">
-        <select
-          class="filter-bar__select"
-          [formControl]="branchFilter"
-          aria-label="Filtrar por sucursal">
-          <option value="">Todas las sucursales</option>
-          <option *ngFor="let branch of branches" [value]="branch.id">
-            {{ branch.display_name || branch.code }}
-          </option>
-        </select>
-      </div>
-
-      <div class="filter-bar__field">
-        <select
-          class="filter-bar__select"
-          [formControl]="yearFilter"
-          aria-label="Filtrar por año">
-          <option value="">Todos los años</option>
-          <option *ngFor="let year of yearOptions" [value]="year">{{ year }}</option>
-        </select>
-      </div>
-
-      <div class="filter-bar__field">
-        <select
-          class="filter-bar__select"
-          [formControl]="monthFilter"
-          aria-label="Filtrar por mes">
-          <option value="">Todos los meses</option>
-          <option *ngFor="let month of monthOptions" [value]="month.value">
-            {{ month.label }}
-          </option>
-        </select>
-      </div>
-
-      <div class="filter-bar__field">
-        <select
-          class="filter-bar__select"
-          [formControl]="activeFilter"
-          aria-label="Filtrar por estado">
-          <option value="">Todas</option>
-          <option value="true">Activas</option>
-          <option value="false">Inactivas</option>
-        </select>
-      </div>
-
-      <div class="filter-bar__field filter-bar__field--clear">
-        <app-filter-clear-button
-          [active]="hasActiveFilters"
-          (clear)="clearFilters()">
-        </app-filter-clear-button>
-      </div>
-    </div>
-  </div>
-
-  <app-datatable-wrapper
-    variant="settings"
-    [config]="table_config()"
-    [rowTemplate]="tableTemplate">
-  </app-datatable-wrapper>
 </div>
 
+<!-- Acciones de fila (tabla y tarjeta): editar y eliminar, según permisos. -->
+<ng-template #rowActions let-item>
+  <button
+    *hasPermission="permissions.update"
+    type="button"
+    class="set-act"
+    aria-label="Editar"
+    data-tip="Editar"
+    (click)="openEditModal(item); $event.stopPropagation()">
+    <lucide-icon [img]="Edit2" [size]="15"></lucide-icon>
+  </button>
+  <button
+    *hasPermission="permissions.delete"
+    type="button"
+    class="set-act set-act--bad"
+    aria-label="Eliminar"
+    data-tip="Eliminar"
+    (click)="deleteGoal(item); $event.stopPropagation()">
+    <lucide-icon [img]="Trash2" [size]="15"></lucide-icon>
+  </button>
+</ng-template>
+
 <ng-template #tableTemplate let-item="$implicit">
+  <td><span class="lp-cell__main" [title]="getBranchLabel(item)">{{ getBranchLabel(item) }}</span></td>
   <td>
-    <p class="settings-cell-primary truncate">{{ getBranchLabel(item) }}</p>
+    <div class="lp-cell">
+      <span class="lp-cell__sub gl-scope">{{ getScopeLabel(item) }}</span>
+      @if (item.notes) {
+        <span class="lp-cell__sub lp-muted" [title]="item.notes">{{ item.notes }}</span>
+      }
+    </div>
   </td>
+  <td><span class="lp-tag">{{ item.metric_type === 'sales_count' ? '# ventas' : 'Monto $' }}</span></td>
   <td>
-    <span class="settings-cell-text">{{ getScopeLabel(item) }}</span>
-  </td>
-  <td>
-    <span class="settings-cell-text">{{ getMetricLabel(item) }}</span>
-  </td>
-  <td>
-    <span class="settings-cell-text">{{ getTargetLabel(item) }}</span>
-  </td>
-  <td>
-    <span class="settings-cell-text">{{ getPeriodLabel(item) }}</span>
-  </td>
-  <td>
-    <span class="settings-badge" [ngClass]="getStatusClass(item)">
-      {{ getStatusLabel(item) }}
+    <span class="lp-cell__main lp-num">
+      @if (item.metric_type === 'amount') { $ }{{ getTargetLabel(item) }}
     </span>
   </td>
+  <td><span class="lp-cell__sub lp-num">{{ getPeriodLabel(item) }}</span></td>
+  <td><span class="lp-status" [attr.data-tone]="statusTone(item)">{{ getStatusLabel(item) }}</span></td>
   <td>
-    <div class="flex gap-2">
-      <button
-        *hasPermission="permissions.update"
-        type="button"
-        (click)="openEditModal(item); $event.stopPropagation()"
-        class="p-1.5 text-gray-600 hover:text-white hover:bg-gray-600 rounded-md transition-all duration-200"
-        title="Editar">
-        <lucide-icon [img]="Edit2" [size]="16"></lucide-icon>
-      </button>
-      <button
-        *hasPermission="permissions.delete"
-        type="button"
-        (click)="deleteGoal(item); $event.stopPropagation()"
-        class="p-1.5 text-red-600 hover:text-white hover:bg-red-600 rounded-md transition-all duration-200"
-        title="Eliminar">
-        <lucide-icon [img]="Trash2" [size]="16"></lucide-icon>
-      </button>
+    <div class="set-actions">
+      <ng-container [ngTemplateOutlet]="rowActions" [ngTemplateOutletContext]="{ $implicit: item }"></ng-container>
     </div>
   </td>
 </ng-template>

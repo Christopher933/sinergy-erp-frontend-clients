@@ -1,131 +1,138 @@
-<div class="px-4 exchange-rate-page">
-  <div class="mb-5">
-    <h2 class="text-lg font-semibold text-gray-800">Tipo de cambio</h2>
-    <p class="text-sm text-gray-600 mt-1">
-      Registra el valor diario del USD para operaciones y auditoría.
-    </p>
-  </div>
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page fx-page">
+  <app-page-header title="Tipo de cambio" subtitle="Valor diario del USD para operaciones y auditoría">
+    <!-- Regreso a Configuración: se acomoda antes del título (order: -1 en el scss). -->
+    <a pageTabs routerLink="/settings" class="set-back" aria-label="Volver a configuración" data-tip="Configuración">
+      <lucide-icon [img]="ArrowLeft" [size]="15"></lucide-icon>
+    </a>
+  </app-page-header>
 
   @if (!canRead) {
-    <div class="rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-3 text-yellow-800">
-      No tienes permisos para consultar este modulo.
+    <div class="list-body">
+      <p class="fx-alert">No tienes permiso para consultar este módulo.</p>
     </div>
   } @else {
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-      <section class="bg-white rounded-lg border border-gray-200 p-4 lg:col-span-2">
-        <h3 class="text-lg font-semibold text-gray-800 mb-4">Captura diaria</h3>
+    <app-stat-strip [items]="stats()" [loading]="loadingCurrent() || loadingHistory()"></app-stat-strip>
 
-        <form [formGroup]="form" (ngSubmit)="saveDailyRate()">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Fecha</label>
-              <input
-                type="date"
-                class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm disabled:bg-gray-100"
-                formControlName="rate_date"
-                [disabled]="!canUpdate || saving"
-              />
-            </div>
+    <div class="list-body fx-body">
+      <!-- Captura diaria (a la izquierda en escritorio, arriba en tablet/celular). -->
+      <section class="set-panel fx-capture" aria-labelledby="fx-capture-title">
+        <header class="fx-capture__head">
+          <h3 id="fx-capture-title" class="set-panel__title">Captura diaria</h3>
+          @if (!canUpdate) {
+            <span class="lp-tag">Solo lectura</span>
+          }
+        </header>
 
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Tipo de cambio (USD -> MXN)</label>
-              <input
-                type="number"
-                min="0"
-                step="0.0001"
-                placeholder="17.0000"
-                class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm disabled:bg-gray-100"
-                formControlName="exchange_rate"
-                [disabled]="!canUpdate || saving"
-              />
-            </div>
-          </div>
+        @if (todayLoadError()) {
+          <p class="fx-msg fx-msg--bad">{{ todayLoadError() }}</p>
+        }
 
-          <div class="mt-4">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Notas (opcional)</label>
+        <form [formGroup]="form" (ngSubmit)="saveDailyRate()" class="fx-form">
+          <label class="fx-field">
+            <span class="fx-field__label">Fecha</span>
+            <input type="date" class="fx-input" formControlName="rate_date" />
+          </label>
+
+          <label class="fx-field">
+            <span class="fx-field__label">Tipo de cambio (USD → MXN)</span>
+            <input
+              type="number"
+              inputmode="decimal"
+              min="0"
+              step="0.0001"
+              placeholder="17.0000"
+              class="fx-input fx-input--num"
+              formControlName="exchange_rate" />
+          </label>
+
+          <label class="fx-field fx-field--full">
+            <span class="fx-field__label">Notas (opcional)</span>
             <textarea
-              rows="3"
-              class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm disabled:bg-gray-100"
+              rows="2"
+              class="fx-input fx-input--area"
               formControlName="notes"
-              [disabled]="!canUpdate || saving"
-              placeholder="Fuente o comentario del ajuste"
-            ></textarea>
-          </div>
+              placeholder="Fuente o comentario del ajuste"></textarea>
+          </label>
 
-          <div class="mt-4 flex flex-wrap items-center gap-3">
-            @if (canUpdate) {
-              <button
-                type="submit"
-                class="px-4 py-2 rounded-md bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-60"
-                [disabled]="saving || form.invalid"
-              >
-                {{ saving ? 'Guardando...' : 'Guardar tipo de cambio' }}
+          @if (canUpdate) {
+            <div class="fx-form__foot">
+              <button type="submit" class="lp-btn lp-btn--primary fx-save" [disabled]="saving() || !formValid()">
+                @if (saving()) {
+                  <app-spinner size="sm"></app-spinner>
+                }
+                {{ saving() ? 'Guardando…' : 'Guardar tipo de cambio' }}
               </button>
-            }
+            </div>
+          }
 
-            @if (statusMessage) {
-              <span class="text-sm text-green-700">{{ statusMessage }}</span>
-            }
-
-            @if (errorMessage) {
-              <span class="text-sm text-red-700">{{ errorMessage }}</span>
-            }
-          </div>
+          @if (statusMessage()) {
+            <p class="fx-msg fx-msg--good" role="status">{{ statusMessage() }}</p>
+          }
+          @if (errorMessage()) {
+            <p class="fx-msg fx-msg--bad" role="alert">{{ errorMessage() }}</p>
+          }
         </form>
       </section>
 
-      <section class="bg-white rounded-lg border border-gray-200 p-4">
-        <h3 class="text-lg font-semibold text-gray-800 mb-4">Hoy</h3>
-
-        @if (loadingCurrent) {
-          <p class="text-sm text-gray-500"><app-spinner size="sm"></app-spinner></p>
-        } @else if (todayLoadError) {
-          <p class="text-sm text-red-600">{{ todayLoadError }}</p>
-        } @else if (todaysRate) {
-          <div class="rounded-md bg-blue-50 border border-blue-200 p-3">
-            <p class="text-xs uppercase text-blue-700 tracking-wide">USD/MXN</p>
-            <p class="text-2xl font-bold text-blue-900">{{ todaysRate.exchange_rate | number:'1.4-4' }}</p>
-            <p class="text-xs text-blue-700 mt-1">Fecha: {{ todaysRate.rate_date }}</p>
-          </div>
-        } @else {
-          <p class="text-sm text-gray-500">
-            Aun no existe un tipo de cambio cargado para hoy.
-          </p>
+      <!-- Historial reciente: tabla ≥1280px, tarjetas abajo. -->
+      <section class="fx-history" aria-label="Historial reciente">
+        @if (historyLoadError()) {
+          <p class="fx-msg fx-msg--bad">{{ historyLoadError() }}</p>
         }
+
+        <app-datatable-wrapper
+          class="lp-desktop-only"
+          [autoFitRows]="true"
+          [config]="table_config()"
+          [rowTemplate]="tableTemplate">
+        </app-datatable-wrapper>
+
+        <div class="lp-mobile-only">
+          <h3 class="fx-history__title">Historial reciente</h3>
+          @if (loadingHistory() && !rows().length) {
+            <div class="lp-cards" aria-busy="true">
+              @for (n of [1, 2, 3]; track n) {
+                <div class="lp-card lp-card--skeleton"></div>
+              }
+            </div>
+          } @else if (!rows().length) {
+            <p class="fx-empty">Aún no hay tipos de cambio capturados.</p>
+          } @else {
+            <div class="lp-cards">
+              @for (item of rows(); track item.rate_date) {
+                <div class="lp-card lp-card--static">
+                  <span class="lp-card__row">
+                    <span class="lp-card__title lp-num">{{ asLocalDate(item.rate_date) | date:'MMM d yy' }}</span>
+                    <span class="fx-change" [attr.data-tone]="changeTone(item.change)">{{ formatChange(item.change) }}</span>
+                  </span>
+                  <span class="lp-card__row">
+                    <span class="lp-card__amount">{{ item.exchange_rate | number:'1.4-4' }} <small class="lp-card__cur">MXN</small></span>
+                    @if (item.updated_at || item.created_at) {
+                      <span class="lp-card__side">Act. {{ (item.updated_at || item.created_at) | date:'MMM d yy' }}</span>
+                    }
+                  </span>
+                  @if (item.notes) {
+                    <span class="lp-card__meta" [title]="item.notes">{{ item.notes }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
       </section>
     </div>
-
-    <section class="bg-white rounded-lg border border-gray-200 p-4 mt-5">
-      <h3 class="text-lg font-semibold text-gray-800 mb-3">Historial reciente</h3>
-
-      @if (loadingHistory) {
-        <p class="text-sm text-gray-500"><app-spinner size="sm"></app-spinner></p>
-      } @else if (historyLoadError) {
-        <p class="text-sm text-red-600">{{ historyLoadError }}</p>
-      } @else if (history.length === 0) {
-        <p class="text-sm text-gray-500">No hay registros de tipo de cambio.</p>
-      } @else {
-        <div class="overflow-x-auto">
-          <table class="min-w-full text-sm">
-            <thead>
-              <tr class="text-left text-gray-600 border-b border-gray-200">
-                <th class="py-2 pr-4">Fecha</th>
-                <th class="py-2 pr-4">Tipo de cambio</th>
-                <th class="py-2 pr-4">Notas</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of history; track trackByRateDate($index, item)) {
-                <tr class="border-b border-gray-100">
-                  <td class="py-2 pr-4 text-gray-700">{{ item.rate_date }}</td>
-                  <td class="py-2 pr-4 font-medium text-gray-900">{{ item.exchange_rate | number:'1.4-4' }}</td>
-                  <td class="py-2 pr-4 text-gray-600">{{ item.notes || '-' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </section>
   }
 </div>
+
+<ng-template #tableTemplate let-item="$implicit">
+  <td><span class="lp-cell__main lp-num">{{ asLocalDate(item.rate_date) | date:'MMM d yy' }}</span></td>
+  <td><span class="lp-cell__main lp-num">{{ item.exchange_rate | number:'1.4-4' }}</span></td>
+  <td><span class="fx-change" [attr.data-tone]="changeTone(item.change)">{{ formatChange(item.change) }}</span></td>
+  <td><span class="lp-cell__sub" [title]="item.notes || ''">{{ item.notes || '—' }}</span></td>
+  <td>
+    <span class="lp-cell__sub lp-num">
+      {{ (item.updated_at || item.created_at) ? ((item.updated_at || item.created_at) | date:'MMM d yy') : '—' }}
+    </span>
+  </td>
+</ng-template>

@@ -1,4 +1,5 @@
 @use '../open-daily-shift-dialog/open-daily-shift-dialog.component.scss';
+@use '../../styles/pos-dialog-sheet' as sheet;
 
 :host {
   display: block;
@@ -879,3 +880,7 @@
     cursor: not-allowed;
   }
 }
+
+// Móvil: hoja de pantalla completa (<640px), campos de 16px y controles al dedo.
+@include sheet.pos-dialog-sheet('app-pos-checkout-confirm-dialog', '.pos-checkout-dialog', null, '.pos-dialog__actions', 1.35rem);
+@include sheet.pos-dialog-sheet('app-pos-checkout-confirm-dialog', '.quote-dialog', '.quote-dialog__body', '.quote-dialog__footer');

@@ -1,0 +1,13 @@
+# UI — Formulario de cliente (crear / editar)
+
+Componente `app-customer-edit-modal` (`components/customer-edit-modal/`). Se abre con `CUSTOMER_FORM_DIALOG_CONFIG` (panelClass `customer-edit-dialog`) desde el listado, el detalle, contratos y POS.
+
+## 2026-12-02 — Formulario responsive
+
+- Modal: radio 14px, sombra `0 24px 60px -20px rgba(15,23,42,.35)`, encabezado de 56px con título y botón cerrar fantasma de 32px.
+- Pestañas subrayadas (Cliente / Fiscal / Registro / Crédito) fijas bajo el encabezado; scroll horizontal si no caben. Un solo scroll: el cuerpo (padding 16px 20px).
+- Etiquetas arriba (13px, 500, #334155) y campos de 34px: se sobreescriben las reglas globales de 40px y las de `app-input`/`app-select` solo dentro de `.customer-modal form` (`:not(#x-none)` + `!important`).
+- Rejilla de 2 columnas en escritorio/tablet (filas completas para empresa, razón social, calle, colonia…); 1 columna bajo 640px con campos de 40px y fuente 16px (sin zoom en iOS).
+- Pie fijo: Cancelar (fantasma) / Crear cliente o Guardar cambios (primario); deshabilitado mientras guarda con spinner "Guardando…"; 40px en teléfono y padding con `safe-area-inset-bottom`. En la pestaña Crédito el botón dice "Cerrar".
+- Bajo 640px el panel es pantalla completa (reglas `.cdk-overlay-pane.customer-edit-dialog:has(app-customer-edit-modal)`, para no tocar el diálogo de actividad que comparte la clase).
+- Sin cambios de comportamiento: validaciones (RFC, email, teléfono, CP), revisión de duplicados, grupo, catálogos de registro y llamadas a la API iguales.

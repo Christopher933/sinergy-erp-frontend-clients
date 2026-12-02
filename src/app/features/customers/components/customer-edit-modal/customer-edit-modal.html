@@ -1,24 +1,25 @@
 <div class="customer-modal">
   <div class="customer-modal__header">
-    <h2>{{ data.onlyCredit ? 'Crédito' : (isCreateMode() ? 'Crear Cliente' : 'Editar Cliente') }}</h2>
-    <lucide-icon
-      [img]="X"
-      class="close cursor-pointer"
-      (click)="closeDialog()">
-    </lucide-icon>
+    <h2>{{ data.onlyCredit ? 'Crédito' : (isCreateMode() ? 'Crear cliente' : 'Editar cliente') }}</h2>
+    <button type="button" class="customer-modal__close" aria-label="Cerrar" (click)="closeDialog()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
+
+  @if (!data.onlyCredit) {
+    <!-- Pestañas fijas bajo el encabezado: el scroll vive solo en el cuerpo -->
+    <div class="customer-modal__tabs">
+      <app-tab
+        [tabs]="tabs"
+        [activeTabId]="activeTab()"
+        (tabChange)="setActiveTab($event)">
+      </app-tab>
+    </div>
+  }
 
   <div class="customer-modal__body">
     @if (!data.onlyCredit) {
-    <form [formGroup]="form">
-      <div class="col-span-2">
-        <app-tab
-          [tabs]="tabs"
-          [activeTabId]="activeTab()"
-          (tabChange)="setActiveTab($event)">
-        </app-tab>
-      </div>
-
+    <form [formGroup]="form" novalidate>
       @if (activeTab() === 'customer') {
       <!-- Nombre -->
       <div>
@@ -406,18 +407,27 @@
   </div>
 
   <div class="customer-modal__footer">
-    <app-button
-      text="Cancelar"
-      custom_class="btn_secondary"
-      (clicked)="closeDialog()">
-    </app-button>
+    <button
+      type="button"
+      class="customer-modal__btn customer-modal__btn--ghost"
+      [disabled]="loading()"
+      (click)="closeDialog()">
+      {{ data.onlyCredit || activeTab() === 'credit' ? 'Cerrar' : 'Cancelar' }}
+    </button>
     @if (!data.onlyCredit && activeTab() !== 'credit') {
-      <app-button
-        [text]="isCreateMode() ? 'Crear' : 'Actualizar'"
-        custom_class="btn_primary"
-        [loading]="loading()"
-        (clicked)="submit()">
-      </app-button>
+      <button
+        type="button"
+        class="customer-modal__btn customer-modal__btn--primary"
+        [disabled]="loading()"
+        [attr.aria-busy]="loading()"
+        (click)="submit()">
+        @if (loading()) {
+          <span class="customer-modal__spinner" aria-hidden="true"></span>
+          Guardando…
+        } @else {
+          {{ isCreateMode() ? 'Crear cliente' : 'Guardar cambios' }}
+        }
+      </button>
     }
   </div>
 </div>

@@ -3433,22 +3433,31 @@
   font-weight: 600;
 }
 
+// Agregar: botón cuadrado de ícono (32px; el área táctil crece con el padding de la fila).
 .pos-list-card__add {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.3rem;
-  height: 34px;
-  min-width: 34px;
-  padding: 0 0.75rem;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border: 1px solid #c7d2fe;
   border-radius: 8px;
   background: #eef2ff;
   color: #4338ca;
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
   cursor: pointer;
+
+  lucide-icon {
+    display: flex;
+    width: 16px;
+    height: 16px;
+  }
+
+  lucide-icon ::ng-deep svg {
+    width: 16px;
+    height: 16px;
+  }
 
   &:hover:not(:disabled) {
     background: #e0e7ff;
@@ -3574,25 +3583,51 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    // Círculo de 34px con fondo: se ve accionable al dedo.
     width: 34px;
     height: 34px;
-    margin-left: 0.25rem;
-    margin-right: -0.4rem;
+    margin-left: 0.35rem;
     padding: 0;
     border: none;
-    border-radius: 8px;
-    background: transparent;
-    color: #64748b;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
     cursor: pointer;
 
-    &:hover {
-      background: #f1f5f9;
-      color: #0f172a;
+    &:active {
+      background: #e2e8f0;
     }
   }
 
+  .pos-cart__discard {
+    color: #e11d48;
+    background: #fff1f2;
+
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+
+  // Móvil: sin "Cancelar" (descartar va arriba con el bote); Cotizar y Registrar venta en
+  // una fila, 44px, texto en una sola línea.
   .pos-cart__actions {
-    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    gap: 0.5rem;
+    padding: 0.6rem var(--pos-panel-x) calc(0.6rem + env(safe-area-inset-bottom, 0px));
+
+    .pos-btn {
+      height: 44px;
+      padding: 0 0.75rem;
+      font-size: 0.875rem;
+      white-space: nowrap;
+    }
+
+    .pos-btn--cancel {
+      display: none;
+    }
+
+    .pos-btn:last-child {
+      flex: 2 1 0;
+    }
   }
 }
 

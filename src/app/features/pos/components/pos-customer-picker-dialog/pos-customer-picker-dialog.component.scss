@@ -1,3 +1,5 @@
+@use '../../styles/pos-dialog-sheet' as sheet;
+
 :host {
   display: flex;
   width: 100%;
@@ -337,3 +339,6 @@
   text-align: center;
   line-height: 1.5;
 }
+
+// Móvil: hoja de pantalla completa (<640px), campos de 16px y controles al dedo.
+@include sheet.pos-dialog-sheet('app-pos-customer-picker-dialog', '.modal-container', '.modal-content');

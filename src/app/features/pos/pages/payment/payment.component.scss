@@ -416,7 +416,6 @@
   }
 }
 
-.cobranza-collected-summary__icon lucide-icon svg,
 .cobranza-collected-summary__icon-wrap lucide-icon svg {
   width: 1rem;
   height: 1rem;
@@ -489,18 +488,6 @@
   flex-shrink: 0;
 }
 
-.cobranza-head-btn--print {
-  color: #4338ca;
-  border-color: #c7d2fe;
-  background: #eef2ff;
-}
-
-.cobranza-head-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
 .cobranza-panel {
   display: flex;
   flex-direction: column;
@@ -533,12 +520,6 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-
-  h2 {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 600;
-  }
 }
 
 .cobranza-count {
@@ -1112,29 +1093,6 @@
   }
 }
 
-.cobranza-detail {
-  margin: 0.75rem 0 0;
-
-  div {
-    display: flex;
-    justify-content: space-between;
-    padding: 0.45rem 0;
-    border-bottom: 1px solid #f1f5f9;
-    font-size: 0.85rem;
-  }
-
-  dt {
-    color: var(--pos-muted);
-    font-weight: 500;
-  }
-
-  dd {
-    margin: 0;
-    font-weight: 600;
-    color: #111827;
-  }
-}
-
 .cobranza-queue-bar {
   display: flex;
   align-items: center;
@@ -1317,6 +1275,8 @@
 }
 
 .cobranza-panel--drawer {
+  // Lado del panel de cobro: 1 entra por la derecha (como el carrito del POS), -1 por la izquierda.
+  --cobranza-drawer-dir: 1;
   position: fixed;
   top: 0;
   right: 0;
@@ -1341,7 +1301,7 @@
 
 @keyframes cobranza-drawer-in {
   from {
-    transform: translateX(100%);
+    transform: translateX(calc(var(--cobranza-drawer-dir, 1) * 100%));
   }
 
   to {
@@ -1494,6 +1454,9 @@
 }
 
 .cobranza-head-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
   border: 1px solid #e5e7eb;
   background: #fff;
   color: #64748b;
@@ -2426,10 +2389,6 @@
       cursor: default;
     }
   }
-
-  &--tc input {
-    max-width: 160px;
-  }
 }
 
 .cobranza-cash-hint {
@@ -2720,68 +2679,6 @@
     color: #334155;
   }
 
-  &__due {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.55rem 0.65rem;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.85);
-    border: 1px solid #e2e8f0;
-
-    span {
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: #64748b;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-
-    strong {
-      font-size: 1rem;
-      font-weight: 600;
-      color: #0f172a;
-      letter-spacing: -0.02em;
-    }
-
-    input {
-      width: 100%;
-      max-width: 120px;
-      box-sizing: border-box;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 0.35rem 0.5rem;
-      font-size: 0.95rem;
-      font-weight: 600;
-      color: #0f172a;
-      text-align: right;
-      background: #fff;
-
-      &:focus {
-        outline: none;
-        border-color: #6366f1;
-        box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.12);
-      }
-    }
-  }
-
-  &__received {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    padding: 0.65rem;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.75);
-    border: 1px dashed #cbd5e1;
-  }
-
-  &__received-label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: #475569;
-  }
-
   .cobranza-field__input {
     width: 100%;
     box-sizing: border-box;
@@ -2819,10 +2716,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-
-  &--inline {
-    margin-top: -0.25rem;
-  }
 }
 
 .cobranza-quick-btn {
@@ -2871,18 +2764,6 @@
   background: #fff;
   border: 1px solid #e2e8f0;
 
-  &--band {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.35rem 1.5rem;
-
-    .cobranza-cash-fx {
-      flex: 1 0 100%;
-    }
-  }
-
   &--change {
     background: #fff;
     border-color: #e2e8f0;
@@ -2892,20 +2773,6 @@
   &--short {
     background: #fff;
     border-color: #e2e8f0;
-  }
-
-  &__copy {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-self: stretch;
-    gap: 0.35rem;
-
-    span {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: #64748b;
-    }
   }
 
   &__item {
@@ -2925,15 +2792,6 @@
     }
   }
 
-  &__values {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.2rem 1rem;
-    margin-left: 0;
-    width: 100%;
-  }
-
-  &__amount,
   &__change {
     display: inline-flex;
     align-items: baseline;
@@ -2952,21 +2810,11 @@
     }
   }
 
-  &__amount {
-    color: #c2410c;
-  }
-
-  &__amount--sub {
-    font-size: 1.05rem;
-    margin-top: -0.1rem;
-  }
-
   &__change {
     color: #047857;
   }
 
-  &--change &__item > span,
-  &--change:not(.cobranza-cash-result--short) &__copy span {
+  &--change &__item > span {
     color: #065f46;
     font-weight: 600;
   }
@@ -3137,17 +2985,6 @@
     }
   }
 
-  &--return {
-    flex: 1.1;
-    border: 1px solid #fde68a;
-    background: #fffbeb;
-    color: #92400e;
-
-    &:hover:not(:disabled) {
-      background: #fef3c7;
-    }
-  }
-
   &--primary {
     flex: 1.4;
     border: none;
@@ -3227,46 +3064,8 @@
   color: #c7d2fe;
 }
 
-@media (max-width: 1024px) {
-  .cobranza-body {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(240px, 35vh) minmax(0, 1fr);
-  }
-
-  .cobranza-body--board {
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  .cobranza-chrome {
-    padding-top: 0.15rem;
-    padding-bottom: 0.35rem;
-  }
-
-  .cobranza-chrome__aside {
-    width: 100%;
-    margin-left: 0;
-    justify-content: space-between;
-    flex-wrap: wrap;
-  }
-
-  .cobranza-kpis {
-    flex-wrap: wrap;
-
-    > div {
-      border-right: none;
-      padding: 0.15rem 0.75rem 0.15rem 0;
-    }
-  }
-
-  .cobranza-chrome__actions {
-    width: 100%;
-    margin-left: 0;
-  }
-
-  .cobranza-pay-tabs {
-    flex-wrap: wrap;
-  }
-
+// Formulario de cobro en una columna (móvil/tablet; el resto del móvil va al final del archivo).
+@media (max-width: 1023px) {
   .cobranza-cash-currencies.is-split {
     grid-template-columns: 1fr;
   }
@@ -3358,5 +3157,488 @@
     padding: 0 1rem;
     color: #64748b;
     font-size: 0.8rem;
+  }
+}
+
+/* ——— Móvil y tablet (<1024px). Escritorio queda igual. ——— */
+// Visibilidad por tamaño: tarjetas .lp-card solo en móvil; lista de escritorio solo desde 1024.
+@media (min-width: 1024px) {
+  .cobranza-m-only {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  .cobranza-d-only,
+  .pos-fullscreen-btn {
+    display: none !important;
+  }
+
+  // Un solo scroll: la página completa; la barra verde queda fija arriba.
+  .cobranza-root.pos-take-root {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+
+    > * {
+      flex-shrink: 0;
+    }
+  }
+
+  .pos-session-bar {
+    position: sticky;
+    top: 0;
+  }
+
+  // Filas deslizables con el dedo, sin barra visible: barra verde, pestañas y filtros.
+  .pos-session-bar__content,
+  .cobranza-dashboard-tabs,
+  .cobranza-queue-filters {
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    > * {
+      flex-shrink: 0;
+    }
+  }
+
+  // Barra verde: una sola fila de 40px (igual que en punto de venta).
+  .pos-session-bar__content {
+    flex-wrap: nowrap;
+    height: 40px;
+    min-height: 40px;
+    max-height: 40px;
+  }
+
+  .pos-session-bar__brand,
+  .pos-session-bar__meta,
+  .pos-session-bar__tools {
+    flex: 0 0 auto;
+    min-width: auto;
+    margin-left: 0;
+    overflow: visible;
+  }
+
+  .pos-meta,
+  .pos-session-bar__icon-btn {
+    flex: 0 0 auto;
+    min-height: 34px;
+  }
+
+  .pos-session-bar__icon-btn {
+    width: 40px;
+    min-width: 40px;
+  }
+
+  .pos-meta__v {
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  // Sin hover en táctil: la terminal va en línea junto al corte.
+  .pos-meta.pos-meta--shift .pos-meta__line {
+    display: flex;
+    position: static;
+    max-width: none;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+
+  // Pestañas en fila deslizable; indicadores y acciones del corte debajo.
+  .cobranza-chrome {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: 0;
+  }
+
+  .cobranza-dashboard-tabs {
+    padding: 0 0.5rem;
+    border-bottom: 1px solid var(--pos-border);
+  }
+
+  .cobranza-dashboard-tab {
+    min-height: 40px;
+    padding: 0 0.75rem;
+    white-space: nowrap;
+  }
+
+  .cobranza-chrome__aside {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    width: auto;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .cobranza-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #e5e7eb;
+
+    > div,
+    > div:first-child,
+    > div:last-child {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.1rem;
+      min-width: 0;
+      padding: 0.4rem 0.6rem;
+      border: 0;
+      background: #fff;
+    }
+
+    dd {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .cobranza-chrome__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: auto;
+
+    .pos-btn {
+      height: 34px;
+      font-size: 0.8rem;
+    }
+  }
+
+  // Cuerpo: columna libre (sin alto fijo ni scroll interno).
+  .cobranza-body,
+  .cobranza-body--board {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    flex: none;
+    overflow: visible;
+    margin-top: 0.5rem;
+    margin-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .cobranza-panel--list {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .cobranza-panel--list .cobranza-panel__head {
+    padding: 0 0 0.5rem;
+    border: 0;
+  }
+
+  .cobranza-panel__content,
+  .cobranza-sales-scroll {
+    flex: none;
+    overflow: visible;
+    padding: 0;
+  }
+
+  .cobranza-panel__content {
+    gap: 0.5rem;
+  }
+
+  // En Cortes, el resumen de caja va primero.
+  .cobranza-panel--summary {
+    order: -1;
+    overflow: visible;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .cobranza-panel--summary .cobranza-collect-scroll {
+    overflow: visible;
+  }
+
+  .cobranza-panel--summary .cobranza-collect-body {
+    padding: 0;
+  }
+
+  // Filtros: búsqueda arriba; tipo, vendedor y actualizar en una fila deslizable (34px).
+  .cobranza-queue-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+
+    .cobranza-search {
+      min-width: 0;
+    }
+  }
+
+  .cobranza-search {
+    min-height: 34px;
+
+    input {
+      padding: 0.3rem 0;
+      font-size: 16px;
+    }
+  }
+
+  .cobranza-queue-kinds,
+  .cobranza-queue-seller {
+    height: 34px;
+    min-height: 34px;
+    max-height: 34px;
+  }
+
+  .cobranza-queue-kinds button {
+    padding: 0 0.7rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .cobranza-queue-seller {
+    font-size: 16px;
+    line-height: 32px;
+  }
+
+  .cobranza-refresh-btn,
+  .cobranza-queue-filters .cobranza-refresh-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  // Tarjetas (lp-card): fila de iconos de 34px a la derecha de la meta.
+  .cobranza-card--advance {
+    box-shadow: inset 3px 0 0 #f59e0b;
+  }
+
+  .cobranza-card-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #64748b;
+
+    &.is-on {
+      background: #f0fdfa;
+      color: #0f766e;
+    }
+
+    &:disabled {
+      opacity: 0.45;
+    }
+  }
+
+  // Tarjetas que quedan (Cortes, anticipos): planas.
+  .cobranza-sale,
+  .cobranza-sale--order,
+  .cobranza-sale--advance {
+    padding: 0.65rem 0.8rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: none;
+  }
+
+  // Panel de cobro y detalle de cobrada: hoja de alto completo que entra de lado.
+  .cobranza-collect-overlay {
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .cobranza-panel--drawer,
+  .cobranza-panel--detail {
+    --cobranza-drawer-dir: 1;
+    --cobranza-drawer-w: min(640px, 100%);
+    position: fixed;
+    top: 0;
+    right: auto;
+    // dir 1 → pegado a la derecha; dir -1 → a la izquierda.
+    left: calc((1 + var(--cobranza-drawer-dir)) / 2 * (100% - var(--cobranza-drawer-w)));
+    z-index: 71;
+    width: var(--cobranza-drawer-w);
+    height: var(--app-h, 100dvh);
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: 0 0 32px rgba(15, 23, 42, 0.28);
+  }
+
+  // El detalle de cobrada entra igual que el panel de cobro (que ya trae su animación).
+  @media (prefers-reduced-motion: no-preference) {
+    .cobranza-panel--detail {
+      animation: cobranza-drawer-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+
+  .cobranza-drawer__head {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: calc(0.5rem + env(safe-area-inset-top, 0px)) 0.75rem 0.5rem 1rem;
+  }
+
+  .cobranza-drawer__folio {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .cobranza-drawer__close {
+    width: 34px;
+    height: 34px;
+  }
+
+  .cobranza-drawer__ship {
+    height: 34px;
+    padding: 0 0.7rem;
+    font-size: 0.75rem;
+  }
+
+  .cobranza-collect-scroll {
+    overscroll-behavior: contain;
+  }
+
+  .cobranza-collect-body {
+    gap: 0.6rem;
+    padding: 0.75rem;
+  }
+
+  // Secciones planas: línea fina, radio 10, sin sombras, números tabulares.
+  .cobranza-total-card,
+  .cobranza-block,
+  .cobranza-balance,
+  .cobranza-mixed-card,
+  .cobranza-collected-summary {
+    border-color: #e5e7eb;
+    border-radius: 10px;
+    box-shadow: none;
+  }
+
+  .cobranza-collected-summary {
+    background: #fff;
+  }
+
+  .cobranza-block {
+    padding: 0.75rem 0.85rem 0.85rem;
+  }
+
+  .cobranza-total-card__breakdown,
+  .cobranza-total-card__meta {
+    padding-inline: 0.85rem;
+  }
+
+  .cobranza-total-card__top {
+    flex-wrap: wrap;
+  }
+
+  // Campos de captura: 44px y 16px (iOS no hace zoom).
+  .cobranza-panel--drawer input:is([type='number'], [type='text'], [type='tel']) {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  .cobranza-panel--drawer input.cobranza-tc-field__input {
+    min-height: 34px;
+    height: 34px;
+  }
+
+  // Formas de pago: 3 por fila, icono arriba del texto.
+  .cobranza-pay-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .cobranza-pay-tab {
+    flex-direction: column;
+    gap: 0.15rem;
+    min-height: 52px;
+    padding: 0.35rem 0.25rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cobranza-cash-mode__btn,
+  .cobranza-currency-toggle button,
+  .cobranza-mixed__pick-btn,
+  .cobranza-invoice__envs button,
+  .cobranza-customer-edit,
+  .cobranza-credit-badge,
+  .cobranza-head-btn,
+  .cobranza-fiscal-warn__actions button,
+  .cobranza-mixed-card__fill,
+  .cobranza-quick-btn {
+    min-height: 34px;
+    white-space: nowrap;
+  }
+
+  .cobranza-bill-btn {
+    min-height: 40px;
+    font-size: 0.8rem;
+  }
+
+  .cobranza-customer-pick__go,
+  .cobranza-mixed-card__remove {
+    width: 34px;
+    height: 34px;
+  }
+
+  .cobranza-invoice {
+    flex-wrap: wrap;
+    padding: 0.4rem 0.75rem;
+  }
+
+  .cobranza-invoice__switch {
+    height: 34px;
+  }
+
+  .cobranza-invoice__track {
+    height: 18px;
+  }
+
+  .cobranza-fiscal {
+    grid-template-columns: 1fr;
+  }
+
+  // Pie del cobro: fijo abajo, botón Cobrar a todo el ancho (48px). Cerrar va en la X.
+  .cobranza-collect-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .cobranza-collect-actions .cobranza-action--ghost {
+    display: none;
+  }
+
+  .cobranza-action--primary {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 48px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 479px) {
+  .cobranza-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

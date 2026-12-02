@@ -1,3 +1,5 @@
+@use '../../styles/pos-dialog-sheet' as sheet;
+
 .pos-folios {
   display: flex;
   flex-direction: column;
@@ -530,4 +532,28 @@
 .pos-folios__abono-folio {
   margin: 0;
   color: #64748b;
+}
+
+// Móvil: hoja de pantalla completa (<640px), campos de 16px y controles al dedo.
+@include sheet.pos-dialog-sheet('app-pos-folios-dialog', '.pos-folios');
+
+@media (max-width: 639.98px) {
+  // Un solo scroll (la raíz): la lista ya no tiene scroll propio; tarjetas planas.
+  .pos-folios {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .pos-folios__list {
+    flex: none;
+    overflow: visible;
+  }
+
+  .pos-folios__card {
+    border-color: #e5e7eb;
+    border-radius: 10px;
+  }
+
+  .pos-folios__abono label input {
+    min-height: 44px;
+  }
 }
