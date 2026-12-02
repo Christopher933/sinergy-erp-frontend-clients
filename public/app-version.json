@@ -1,26 +1,12 @@
 {
-  "version": "0.0.241",
-  "buildId": "0.0.241-1796183475184",
-  "builtAt": "2026-12-02T03:51:15.184Z",
+  "version": "0.0.242",
+  "buildId": "0.0.242-1796184780002",
+  "builtAt": "2026-12-02T04:13:00.002Z",
   "channel": "full",
   "changes": [
     {
       "scope": "frontend",
-      "message": "En Editar, contrato, montos y fiscal llevan cabecera gris. El lote va en filas. Eliminar queda en contorno y la barra de acciones pegada al fondo.",
-      "module": "contracts",
-      "moduleLabel": "Contratos"
-    },
-    {
-      "scope": "frontend",
-      "message": "La lista de contratos va de lado a lado. La búsqueda, los stats y el paginador quedan más bajos, y la flecha de la fila en gris claro.",
-      "module": "contracts",
-      "moduleLabel": "Contratos"
-    },
-    {
-      "scope": "frontend",
-      "message": "En Pagos cada cuota marca su color. Inicio y fin quedan pegados arriba. Imprimir y Exportar se ocultan y el botón de arriba abre el estado de cuenta.",
-      "module": "contracts",
-      "moduleLabel": "Contratos"
+      "message": "Actualización de la plataforma."
     }
   ]
 }
