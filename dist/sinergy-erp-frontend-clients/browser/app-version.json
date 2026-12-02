@@ -1,28 +1,12 @@
 {
-  "version": "0.0.254",
-  "buildId": "0.0.254-1796250675826",
-  "builtAt": "2026-12-02T22:31:15.826Z",
+  "version": "0.0.255",
+  "buildId": "0.0.255-1796250876220",
+  "builtAt": "2026-12-02T22:34:36.220Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
       "message": "Cambios en contratos"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en Divino"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en accesos y permisos"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en WhatsApp"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en configuración"
     }
   ]
 }

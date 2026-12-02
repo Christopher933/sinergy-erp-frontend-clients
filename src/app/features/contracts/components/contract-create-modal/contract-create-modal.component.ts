@@ -140,8 +140,8 @@ export class ContractCreateModalComponent implements OnInit, AfterViewInit {
   currencySelectConfig: ISelect = {
     placeholder: 'Selecciona una moneda',
     data: [
-      { value: 'MXN', label: 'MXN - Peso Mexicano' },
       { value: 'USD', label: 'USD - Dólar' },
+      { value: 'MXN', label: 'MXN - Peso Mexicano' },
       { value: 'EUR', label: 'EUR - Euro' }
     ],
     value: 'value',
@@ -198,7 +198,7 @@ export class ContractCreateModalComponent implements OnInit, AfterViewInit {
       first_payment_date: [''],
       interest_rate: [DEFAULT_LATE_INTEREST_RATE_PERCENT, [Validators.required, Validators.min(0), Validators.max(100)]],
       payment_due_day: [DEFAULT_LATE_INTEREST_GRACE_DAYS, [Validators.required, Validators.min(0), Validators.max(365)]],
-      currency: ['MXN', Validators.required],
+      currency: ['USD', Validators.required], // Dólar por defecto; si el lote trae otra moneda, se toma la del lote.
       status: ['activo', Validators.required],
       fiscal_configuration_id: [null, Validators.required],
       notes: [''],
@@ -719,6 +719,8 @@ export class ContractCreateModalComponent implements OnInit, AfterViewInit {
       property_id: property.id,
       total_price: property.total_price,
       list_price: listPrice,
+      // La moneda sale del lote (como dice el formulario); sin moneda, dólar.
+      currency: String(property.currency || 'USD').toUpperCase() === 'MXN' ? 'MXN' : 'USD',
     });
   }
 
