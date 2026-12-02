@@ -1,174 +1,229 @@
-<div class="doc-page">
-      <div class="doc-page__header">
-        <div class="doc-page__heading">
-          <h1 class="doc-page__title">Cotizaciones</h1>
-          @if (!canViewAll || !canViewAllBranches) {
-            <p class="doc-page__note">
-              @if (!canViewAll) {
-                Tus cotizaciones como vendedor o comisionado
-              }
-              @if (!canViewAll && !canViewAllBranches) {
-                ·
-              }
-              @if (!canViewAllBranches) {
-                Solo sucursales asignadas
-              }
-            </p>
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page">
+  <app-page-header title="Cotizaciones" [subtitle]="subtitle()">
+    @if (canCreate) {
+      <button pageActions type="button" class="lp-btn lp-btn--primary" (click)="openCreate()">
+        <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+        Crear cotización
+      </button>
+    }
+  </app-page-header>
+
+  <app-stat-strip
+    [items]="stats()"
+    [activeKey]="statusFilter() || null"
+    [loading]="loading() && !statsReady()"
+    (select)="onStatSelect($event)">
+  </app-stat-strip>
+
+  <div class="list-body">
+    <div class="list-filters" role="search" aria-label="Filtros de cotizaciones">
+      <div class="list-filters__fields">
+        <app-search
+          class="lp-search"
+          [showSearchIcon]="true"
+          placeholder="Buscar folio o cliente"
+          [default_value]="searchTerm()"
+          (searchChange)="onSearchChange($event)">
+        </app-search>
+
+        <app-mobile-filter-sheet [activeCount]="sheetFilterCount()" (cleared)="clearAll()">
+          <app-select
+            class="lp-field"
+            aria-label="Filtrar por razón social"
+            [config]="fiscalSelect()"
+            (changeOption)="onFiscalChange($event)">
+          </app-select>
+
+          <app-select
+            class="lp-field qt-field--narrow"
+            aria-label="Filtrar por sucursal"
+            [config]="branchSelect()"
+            (changeOption)="onBranchChange($event)">
+          </app-select>
+
+          <app-select
+            class="lp-field qt-field--narrow"
+            aria-label="Filtrar por estado"
+            [config]="statusSelect()"
+            (changeOption)="onStatusChange($event)">
+          </app-select>
+
+          <app-select
+            class="lp-field qt-field--narrow"
+            aria-label="Filtrar por tipo"
+            [config]="typeSelect()"
+            (changeOption)="onTypeChange($event)">
+          </app-select>
+
+          @if (canViewAll) {
+            <app-select
+              class="lp-field"
+              aria-label="Filtrar por vendedor"
+              [config]="sellerSelect()"
+              (changeOption)="onSellerChange($event)">
+            </app-select>
           }
-        </div>
-        @if (canCreate) {
-          <div class="doc-page__actions">
-            <button type="button" class="doc-page__create" (click)="openCreate()" aria-label="Crear">
-              <i class="fi fi-rr-plus" aria-hidden="true"></i>
-              <span>Crear</span>
+
+          <app-select
+            class="lp-field qt-field--narrow"
+            aria-label="Filtrar por fecha"
+            [config]="dateSelect()"
+            (changeOption)="onDateRangeChange($event)">
+          </app-select>
+
+          @if (dateRange() === 'range') {
+            <span class="lp-field qt-field--date">
+              <input
+                type="date"
+                aria-label="Desde"
+                title="Desde"
+                [value]="dateFrom()"
+                (change)="onDateInput('from', $any($event.target).value)" />
+            </span>
+            <span class="lp-field qt-field--date">
+              <input
+                type="date"
+                aria-label="Hasta"
+                title="Hasta"
+                [value]="dateTo()"
+                (change)="onDateInput('to', $any($event.target).value)" />
+            </span>
+          }
+        </app-mobile-filter-sheet>
+      </div>
+
+      @if (activeChips().length) {
+        <button type="button" class="list-filters__clear" (click)="clearAll()">Limpiar todos</button>
+      }
+    </div>
+
+    <app-filter-chips [chips]="activeChips()" (remove)="removeChip($event)"></app-filter-chips>
+
+    <app-datatable-wrapper
+      class="lp-desktop-only"
+      [autoFitRows]="true"
+      [config]="table_config()"
+      [rowTemplate]="tableTemplate"
+      (pageChange)="onPageChange($event)"
+      (sortChange)="onSortChange($event)"
+      (rowClick)="openDetail($event.data)">
+    </app-datatable-wrapper>
+
+    <!-- Tarjetas (< 1280px) -->
+    <div class="qt-feed lp-mobile-only">
+      @if (loading() && !table_config().rows?.length) {
+        <p class="qt-feed__state">Cargando cotizaciones…</p>
+      } @else if (!table_config().rows?.length) {
+        <app-empty-stage message="Sin resultados" sub_message="No se encontraron cotizaciones"></app-empty-stage>
+      } @else {
+        @for (row of table_config().rows; track row.id) {
+          <button type="button" class="qt-card" (click)="openDetail(row)">
+            <span class="qt-card__top">
+              <span class="lp-cell__main" [title]="customerName(row)">{{ customerName(row) }}</span>
+              <span class="lp-num qt-card__total">{{ formatCurrency(getTotal(row)) }}</span>
+            </span>
+            <span class="qt-card__line">
+              <span class="lp-cell__sub">{{ folio(row) }} · {{ sellerLabel(row) }}</span>
+              <span class="lp-status" [attr.data-tone]="statusTone(row)">{{ statusLabel(row) }}</span>
+            </span>
+            <span class="qt-card__line">
+              <span class="lp-cell__sub">
+                {{ typeLabel(row.quotation_type) }} · {{ branchLabel(row) }}
+                @if (companyName(row)) {
+                  · {{ companyName(row) }}
+                }
+              </span>
+              <span class="lp-cell__sub qt-card__date" [class.qt-late]="isExpired(row)">
+                @if (row.expires_at && row.general_status === 'Creada') {
+                  {{ expiryLabel(row) }}
+                } @else {
+                  {{ formatDateHuman(row.created_at) }}
+                }
+              </span>
+            </span>
+          </button>
+        }
+
+        @if ((table_config().totalResults || 0) > (table_config().limit || 15)) {
+          <div class="qt-feed__pager">
+            <button
+              type="button"
+              class="lp-btn"
+              [disabled]="(table_config().page || 1) <= 1 || loading()"
+              (click)="onPageChange({ page: (table_config().page || 1) - 1, limit: table_config().limit || 15 })">
+              Anterior
+            </button>
+            <span>
+              {{ table_config().page }} / {{ Math.ceil((table_config().totalResults || 0) / (table_config().limit || 15)) }}
+            </span>
+            <button
+              type="button"
+              class="lp-btn"
+              [disabled]="!table_config().hasNext || loading()"
+              (click)="onPageChange({ page: (table_config().page || 1) + 1, limit: table_config().limit || 15 })">
+              Siguiente
             </button>
           </div>
         }
-      </div>
-
-      <app-sales-filter-bar
-        mode="quotation"
-        [showSellerFilter]="canViewAll"
-        [restrictBranchIds]="restrictBranchIds"
-        [sellers]="sellers"
-        [initialSearch]="initialSearch"
-        [initialStatus]="initialStatus"
-        [initialQuotationType]="initialQuotationType"
-        [initialDateFrom]="initialDateFrom"
-        [initialDateTo]="initialDateTo"
-        [initialSellerId]="initialSellerId"
-        [initialFiscalConfigurationId]="initialFiscalConfigurationId"
-        [initialBillingBranchId]="initialBillingBranchId"
-        [refreshing]="loading()"
-        (filtersChange)="applyFilters($event)"
-        (refresh)="load()">
-      </app-sales-filter-bar>
-
-      <app-list-stat-strip
-        label="Resumen de cotizaciones"
-        [cards]="statCards()"
-        [loading]="loading()"
-        [ready]="statsReady()"
-        [error]="statsError()">
-      </app-list-stat-strip>
-
-      <div class="hidden md:block">
-        <app-datatable-wrapper
-          variant="modern"
-          class="sales-order-list__table"
-          [config]="table_config()"
-          [rowTemplate]="tableTemplate"
-          (pageChange)="onPageChange($event)"
-          (sortChange)="onSortChange($event)"
-          (rowClick)="openDetail($event.data)">
-        </app-datatable-wrapper>
-      </div>
-
-      <div class="doc-feed md:hidden">
-        @if (loading() && !table_config().rows?.length) {
-          <div class="doc-feed__list" aria-busy="true">
-            @for (slot of cardSkeletonSlots; track slot) {
-              <div class="doc-card doc-card--skeleton" aria-hidden="true">
-                <span class="doc-card__avatar"></span>
-                <span class="doc-card__main">
-                  <span class="doc-card__skel doc-card__skel--name"></span>
-                  <span class="doc-card__skel doc-card__skel--meta"></span>
-                </span>
-              </div>
-            }
-          </div>
-        } @else if (!table_config().rows?.length) {
-          <app-empty-stage
-            message="Sin resultados"
-            sub_message="No se encontraron cotizaciones">
-          </app-empty-stage>
-        } @else {
-          <div class="doc-feed__list">
-            @for (row of table_config().rows; track row.id) {
-              <button type="button" class="doc-card" (click)="openDetail(row)">
-                <span class="doc-card__avatar" aria-hidden="true">{{ partyInitials(customerName(row)) }}</span>
-                <span class="doc-card__main">
-                  <span class="doc-card__top">
-                    <span class="doc-card__name" [title]="customerName(row)">{{ customerName(row) }}</span>
-                    <span class="doc-card__status" [ngClass]="statusClass(row.general_status)">{{ row.general_status }}</span>
-                  </span>
-                  <span class="doc-card__meta">{{ row.folio || row.id.substring(0, 8) }} · {{ sellerLabel(row) }}</span>
-                  @if (companyName(row)) {
-                    <span class="doc-card__meta">{{ companyName(row) }}</span>
-                  }
-                  <span class="doc-card__tags">
-                    <span class="doc-card__tag doc-card__tag--money">{{ formatCurrency(getTotal(row)) }}</span>
-                    <span class="doc-card__tag">{{ typeLabel(row.quotation_type) }}</span>
-                    <span class="doc-card__tag">{{ branchLabel(row) }}</span>
-                    @if (row.expires_at && row.general_status === 'Creada') {
-                      <span class="doc-card__tag">Vence {{ formatDateHuman(row.expires_at) }}</span>
-                    } @else {
-                      <span class="doc-card__tag">{{ formatDateHuman(row.created_at) }}</span>
-                    }
-                  </span>
-                </span>
-                <lucide-icon class="doc-card__go" [img]="ChevronRight" [size]="18"></lucide-icon>
-              </button>
-            }
-          </div>
-
-          @if ((table_config().totalResults || 0) > (table_config().limit || 15)) {
-            <div class="doc-feed__pager">
-              <button
-                type="button"
-                [disabled]="(table_config().page || 1) <= 1 || loading()"
-                (click)="onPageChange({ page: (table_config().page || 1) - 1, limit: table_config().limit || 15 })">
-                Anterior
-              </button>
-              <span>
-                {{ table_config().page }} / {{ Math.ceil((table_config().totalResults || 0) / (table_config().limit || 15)) }}
-              </span>
-              <button
-                type="button"
-                [disabled]="!table_config().hasNext || loading()"
-                (click)="onPageChange({ page: (table_config().page || 1) + 1, limit: table_config().limit || 15 })">
-                Siguiente
-              </button>
-            </div>
-          }
-        }
-      </div>
+      }
+    </div>
+  </div>
 </div>
 
 <ng-template #tableTemplate let-item="$implicit">
-  <td class="sales-orders-col-folio">
-    <span class="dt-folio-badge dt-folio-badge--odv">{{ item.folio || item.id.substring(0, 8) }}</span>
+  <td>
+    <div class="lp-cell">
+      <span class="lp-cell__main">{{ folio(item) }}</span>
+      <span class="lp-cell__sub">{{ folioSub(item) }}</span>
+    </div>
   </td>
-  <td class="sales-orders-col-customer">
-    <span class="sales-orders-col-customer__stack" [title]="customerName(item)">
-      <span class="sales-orders-col-customer__name">{{ customerName(item) }}</span>
-      @if (companyName(item)) {
-        <span class="sales-orders-col-customer__company">{{ companyName(item) }}</span>
+  <td>
+    <div class="lp-cell" [title]="customerName(item)">
+      <span class="qt-cell__name">{{ customerName(item) }}</span>
+      @if (customerSub(item)) {
+        <span class="lp-cell__sub">{{ customerSub(item) }}</span>
       }
-    </span>
+    </div>
   </td>
-  <td class="sales-orders-col-seller">
-    <span class="sales-orders-col-seller__name" [title]="sellerLabel(item)">{{ sellerLabel(item) }}</span>
+  @if (showColumn('assigned_seller_user')) {
+    <td>
+      <div class="lp-cell">
+        <span class="qt-cell__text" [title]="sellerLabel(item)">{{ sellerLabel(item) }}</span>
+        @if (!showColumn('billing_branch')) {
+          <span class="lp-cell__sub">{{ branchLabel(item) }}</span>
+        }
+      </div>
+    </td>
+  }
+  @if (showColumn('billing_branch')) {
+    <td>
+      <div class="lp-cell" [title]="branchLabel(item) + ' · ' + fiscalLabel(item)">
+        <span class="qt-cell__text">{{ branchLabel(item) }}</span>
+        <span class="lp-cell__sub">{{ fiscalLabel(item) }}</span>
+      </div>
+    </td>
+  }
+  @if (showColumn('quotation_type')) {
+    <td>
+      <span class="lp-tag">{{ typeLabel(item.quotation_type) }}</span>
+    </td>
+  }
+  <td>
+    <div class="lp-cell">
+      <span class="lp-status" [attr.data-tone]="statusTone(item)">{{ statusLabel(item) }}</span>
+      @if (!showColumn('expires_at') && item.expires_at && item.general_status === 'Creada') {
+        <span class="lp-cell__sub" [class.qt-late]="isExpired(item)">{{ expiryLabel(item) }}</span>
+      }
+    </div>
   </td>
-  <td class="sales-orders-col-billing">
-    <span class="sales-orders-col-billing__stack" [title]="branchLabel(item) + ' · ' + fiscalLabel(item)">
-      <span class="sales-orders-col-billing__branch">{{ branchLabel(item) }}</span>
-      <span class="sales-orders-col-billing__fiscal">{{ fiscalLabel(item) }}</span>
-    </span>
-  </td>
-  <td class="w-[120px]">
-    <span [ngClass]="statusClass(item.general_status)">{{ item.general_status }}</span>
-  </td>
-  <td class="w-[120px]">
-    <p class="dt-cell-amount m-0">{{ formatCurrency(getTotal(item)) }}</p>
-  </td>
-  <td class="sales-orders-col-pay">
-    <span [ngClass]="typeClass(item.quotation_type)">{{ typeLabel(item.quotation_type) }}</span>
-  </td>
-  <td class="w-[160px]">
-    <p class="dt-cell-subtle m-0">{{ formatDateHuman(item.created_at) }}</p>
-  </td>
-  <td class="w-[120px]">
-    <p class="dt-cell-subtle m-0">{{ item.expires_at ? formatDateHuman(item.expires_at) : '—' }}</p>
+  <td class="qt-cell__total lp-num">{{ formatCurrency(getTotal(item)) }}</td>
+  @if (showColumn('expires_at')) {
+    <td class="lp-num lp-cell__sub" [class.qt-late]="isExpired(item)">
+      {{ item.expires_at ? formatDateHuman(item.expires_at) : '—' }}
+    </td>
+  }
+  <td class="lp-row-go" aria-hidden="true">
+    <lucide-icon [img]="ChevronRight" [size]="14"></lucide-icon>
   </td>
 </ng-template>

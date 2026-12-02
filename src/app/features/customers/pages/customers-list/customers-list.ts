@@ -1,11 +1,11 @@
-import { Component, signal, TemplateRef, ViewChild, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, inject, signal, TemplateRef, ViewChild, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ApiDatePipe } from '../../../../core/pipes/api-date.pipe';
 import { FormsModule } from '@angular/forms';
 import { TagModule } from 'primeng/tag';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { ArrowRight, ChevronRight, LucideAngularModule } from 'lucide-angular';
+import { ChevronRight, Download, LucideAngularModule, Plus, X } from 'lucide-angular';
 import { CustomerService } from '../../../../core/services/customer.service';
 import { MatDialog } from '@angular/material/dialog';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
@@ -15,7 +15,6 @@ import { SelectComponent, ISelect } from '../../../../core/components/select/sel
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { CustomerGroupDropdownComponent } from '../../components/customer-group-dropdown/customer-group-dropdown.component';
-import { FilterIndicatorComponent } from '../../components/filter-indicator/filter-indicator.component';
 import { CustomerEditModalComponent } from '../../components/customer-edit-modal/customer-edit-modal.component';
 import { CUSTOMER_FORM_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 import { FilterStateService } from '../../services/filter-state.service';
@@ -29,7 +28,6 @@ import {
   getCustomerStatusLabel,
   getCustomerStatusPillClass,
 } from '../../utils/customer-status.util';
-import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
 import {
   CustomerExportDialogComponent,
   CustomerExportDialogResult,
@@ -66,9 +64,7 @@ import {
     SelectComponent,
     DatatableWrapperComponent,
     CustomerGroupDropdownComponent,
-    FilterIndicatorComponent,
     LucideAngularModule,
-    FilterClearButtonComponent,
     EmptyStageComponent,
     HasPermissionDirective,
     CustomerListStatsComponent,
@@ -77,20 +73,32 @@ import {
   templateUrl: './customers-list.html',
   styleUrl: './customers-list.scss',
 })
-export class CustomersList implements OnInit, OnDestroy {
+export class CustomersList implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('tableTemplate') tableTemplate: TemplateRef<any>;
+
+  /** Optional columns, dropped in this order when the table runs out of room. */
+  private static readonly COLLAPSE_ORDER = ['fiscal_razon_social', 'created_at', 'group_id'];
+
+  private static readonly ALL_COLUMNS: IColumn[] = [
+    { name: 'Cliente', prop: 'name', sortable: true, canAutoResize: true, width: 220 },
+    { name: 'Razón social', prop: 'fiscal_razon_social', sortable: false, canAutoResize: true, width: 200 },
+    { name: 'Correo', prop: 'email', sortable: true, canAutoResize: true, width: 210 },
+    { name: 'Grupo', prop: 'group_id', sortable: true, canAutoResize: true, width: 125 },
+    { name: 'Estatus', prop: 'status', sortable: true, canAutoResize: true, width: 110 },
+    { name: 'Creado', prop: 'created_at', sortable: true, canAutoResize: true, width: 110 },
+    { name: '', prop: 'actions', sortable: false, canAutoResize: false, width: 36 },
+  ];
+
+  /** Rendered cells come out wider than the configured widths (padding, badges). */
+  private static readonly RENDER_SLACK = 1.14;
+
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private resizeObserver?: ResizeObserver;
+  readonly hiddenColumns = signal<ReadonlySet<string>>(new Set());
 
   table_config = signal<IDatatableConfig>({
     rows: [],
-    columns: [
-      { name: 'Cliente', prop: 'name', sortable: true, canAutoResize: true },
-      { name: 'Razón social', prop: 'fiscal_razon_social', sortable: false, canAutoResize: true },
-      { name: 'Correo', prop: 'email', sortable: true, canAutoResize: true },
-      { name: 'Grupo', prop: 'group_id', sortable: true, canAutoResize: true },
-      { name: 'Estatus', prop: 'status', sortable: true, canAutoResize: true },
-      { name: 'Creado', prop: 'created_at', sortable: true, canAutoResize: true },
-      { name: '', prop: 'actions', sortable: false, canAutoResize: false, width: 64 },
-    ],
+    columns: CustomersList.ALL_COLUMNS,
     externalPaging: true,
     externalSorting: true,
     page: 1,
@@ -102,8 +110,10 @@ export class CustomersList implements OnInit, OnDestroy {
     reorderable: false,
   });
 
-  ArrowRight = ArrowRight;
-  ChevronRight = ChevronRight;
+  readonly ChevronRight = ChevronRight;
+  readonly Download = Download;
+  readonly Plus = Plus;
+  readonly X = X;
   readonly cardSkeletonSlots = [1, 2, 3, 4, 5];
   readonly permissions = CUSTOMER_PERMISSIONS;
   readonly Math = Math;
@@ -321,7 +331,38 @@ export class CustomersList implements OnInit, OnDestroy {
     return this.selectedInsight ? customerInsightLabel(this.selectedInsight) : null;
   }
 
+  showColumn(prop: string): boolean {
+    return !this.hiddenColumns().has(prop);
+  }
+
+  ngAfterViewInit(): void {
+    const body = this.host.nativeElement.querySelector('.list-body') as HTMLElement | null;
+    if (!body || typeof ResizeObserver === 'undefined') return;
+    this.resizeObserver = new ResizeObserver(() => this.fitColumns(body.clientWidth));
+    this.resizeObserver.observe(body);
+  }
+
+  private fitColumns(available: number): void {
+    if (!available) return;
+    const hidden = new Set<string>();
+    const widthOf = () => CustomersList.ALL_COLUMNS
+      .filter((column) => !hidden.has(column.prop))
+      .reduce((sum, column) => sum + (column.width ?? 0), 0) * CustomersList.RENDER_SLACK;
+    for (const prop of CustomersList.COLLAPSE_ORDER) {
+      if (widthOf() <= available - 24) break;
+      hidden.add(prop);
+    }
+    const current = this.hiddenColumns();
+    if (hidden.size === current.size && [...hidden].every((prop) => current.has(prop))) return;
+    this.hiddenColumns.set(hidden);
+    this.table_config.update((config) => ({
+      ...config,
+      columns: CustomersList.ALL_COLUMNS.filter((column) => !hidden.has(column.prop)),
+    }));
+  }
+
   ngOnDestroy() {
+    this.resizeObserver?.disconnect();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -560,6 +601,17 @@ export class CustomersList implements OnInit, OnDestroy {
     );
   }
 
+  get activeChips(): { type: 'status' | 'group' | 'fiscal' | 'branch' | 'search' | 'insight'; label: string }[] {
+    const chips: { type: 'status' | 'group' | 'fiscal' | 'branch' | 'search' | 'insight'; label: string }[] = [];
+    if (this.search) chips.push({ type: 'search', label: `"${this.search}"` });
+    if (this.selectedInsight) chips.push({ type: 'insight', label: this.insightLabel ?? 'Resumen' });
+    if (this.selectedFiscalId) chips.push({ type: 'fiscal', label: this.selectedFiscalName ?? 'Razón social' });
+    if (this.selectedBranchId) chips.push({ type: 'branch', label: this.selectedBranchName ?? 'Sucursal' });
+    if (this.selectedGroupId) chips.push({ type: 'group', label: this.selectedGroupName ?? 'Grupo' });
+    if (this.selectedStatusId) chips.push({ type: 'status', label: this.selectedStatusName ?? 'Estatus' });
+    return chips;
+  }
+
   get statsAreScoped(): boolean {
     return !!(this.search || this.selectedGroupId || this.selectedStatusId || this.selectedFiscalId || this.selectedBranchId);
   }
@@ -660,6 +712,12 @@ export class CustomersList implements OnInit, OnDestroy {
 
   getStatusPillClass(customer: Customer): string {
     return getCustomerStatusPillClass(customer);
+  }
+
+  /** Tone for the dot-and-label status, taken from the shared pill class. */
+  statusTone(customer: Customer): string {
+    const match = /dt-status-pill--(\w+)/.exec(getCustomerStatusPillClass(customer));
+    return match?.[1] ?? 'info';
   }
 
   getStatusLabel(customer: Customer): string {

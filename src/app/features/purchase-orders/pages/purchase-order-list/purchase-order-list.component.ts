@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject, signal, computed, ViewChild, TemplateRef } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, OnDestroy, OnInit, inject, signal, computed, viewChild, ViewChild, TemplateRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
@@ -31,24 +31,70 @@ import { TaxCalculatorService } from '../../services/tax-calculator.service';
 import { formatApiDate } from '../../../../core/utils/api-datetime.util';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PURCHASE_ORDER_PERMISSIONS } from '../../config/permissions.config';
-import { ListStatCard, ListStatStripComponent } from '../../../../core/components/list-stat-strip/list-stat-strip.component';
-import { ChevronRight, CircleAlert, CircleDollarSign, ClipboardList, LucideAngularModule, Package, ShoppingBag } from 'lucide-angular';
+import {
+  FilterChip,
+  FilterChipsComponent,
+  PageHeaderComponent,
+  StatStripComponent,
+  StatStripItem,
+} from '../../../../core/components/list-page';
+import { Download, LucideAngularModule, Plus } from 'lucide-angular';
+
+/** Celdas de la tira de stats que filtran el listado (`null` = todas). */
+type PurchaseStatKey = 'created' | 'received' | 'paid' | 'debt';
 
 @Component({
   selector: 'app-purchase-order-list',
   standalone: true,
-  imports: [CommonModule, FilterBarComponent, DatatableWrapperComponent, EmptyStageComponent, ListStatStripComponent, LucideAngularModule],
+  imports: [
+    CommonModule,
+    FilterBarComponent,
+    DatatableWrapperComponent,
+    EmptyStageComponent,
+    LucideAngularModule,
+    PageHeaderComponent,
+    StatStripComponent,
+    FilterChipsComponent,
+  ],
   templateUrl: './purchase-order-list.component.html',
   styleUrls: ['./purchase-order-list.component.scss']
 })
-export class PurchaseOrderListComponent implements OnInit {
+export class PurchaseOrderListComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('tableTemplate') tableTemplate: TemplateRef<any>;
+  private readonly filterBar = viewChild(FilterBarComponent);
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject(ElementRef<HTMLElement>);
 
   readonly Math = Math;
-  readonly ChevronRight = ChevronRight;
+  readonly Download = Download;
+  readonly Plus = Plus;
   readonly cardSkeletonSlots = [1, 2, 3, 4];
+
+  /** Columnas opcionales; se ocultan en este orden cuando la tabla no cabe y su dato pasa a otra celda. */
+  private static readonly COLLAPSE_ORDER = ['warehouse', 'razon_social', 'payment_status', 'created_at'];
+
+  private static readonly ALL_COLUMNS = [
+    { name: 'Folio', prop: 'folio', sortable: true, canAutoResize: true, width: 115 },
+    { name: 'Proveedor', prop: 'vendor', sortable: true, canAutoResize: true, width: 190 },
+    { name: 'Razón social', prop: 'razon_social', sortable: false, canAutoResize: true, width: 160 },
+    { name: 'Sucursal', prop: 'sucursal', sortable: false, canAutoResize: true, width: 120 },
+    { name: 'Almacén', prop: 'warehouse', sortable: false, canAutoResize: true, width: 130 },
+    { name: 'Estado', prop: 'status', sortable: true, canAutoResize: true, width: 110 },
+    { name: 'Total', prop: 'payable_total', sortable: true, canAutoResize: true, width: 150 },
+    { name: 'Pago', prop: 'payment_status', sortable: false, canAutoResize: true, width: 105 },
+    { name: 'Fecha', prop: 'created_at', sortable: true, canAutoResize: true, width: 120 },
+  ];
+
+  /** Las celdas salen más anchas que el ancho configurado (padding, etiquetas). */
+  private static readonly RENDER_SLACK = 1.14;
+
+  private resizeObserver?: ResizeObserver;
+  readonly hiddenColumns = signal<ReadonlySet<string>>(new Set());
+
+  showColumn(prop: string): boolean {
+    return !this.hiddenColumns().has(prop);
+  }
 
   // State signals
   private ordersData = signal<PurchaseOrder[]>([]);
@@ -65,17 +111,7 @@ export class PurchaseOrderListComponent implements OnInit {
   // Table configuration
   table_config = signal<IDatatableConfig>({
     rows: [],
-    columns: [
-      { name: 'Folio', prop: 'folio', sortable: true, canAutoResize: false, width: 120 },
-      { name: 'Proveedor', prop: 'vendor', sortable: true, canAutoResize: false, width: 150 },
-      { name: 'Razón social', prop: 'razon_social', sortable: false, canAutoResize: false, width: 150 },
-      { name: 'Sucursal', prop: 'sucursal', sortable: false, canAutoResize: false, width: 150 },
-      { name: 'Almacén', prop: 'warehouse', sortable: false, canAutoResize: false, width: 130 },
-      { name: 'Estado', prop: 'status', sortable: true, canAutoResize: false, width: 120 },
-      { name: 'Total', prop: 'payable_total', sortable: true, canAutoResize: false, width: 120 },
-      { name: 'Pago', prop: 'payment_status', sortable: false, canAutoResize: false, width: 120 },
-      { name: 'Fecha', prop: 'created_at', sortable: true, canAutoResize: false, width: 160 },
-    ],
+    columns: PurchaseOrderListComponent.ALL_COLUMNS,
     externalPaging: true,
     externalSorting: true,
     page: 1,
@@ -105,76 +141,76 @@ export class PurchaseOrderListComponent implements OnInit {
     this.paymentAmount('Pendiente', 'MXN') > 0 || this.paymentAmount('Pendiente', 'USD') > 0
   );
 
-  readonly statCards = computed((): ListStatCard[] => {
-    const total = this.totalOrders();
-    const share = (count: number) => (total > 0 ? Math.min(100, Math.round((count / total) * 100)) : 0);
+  /** Tira de stats: sale del mismo GET del listado (`response.stats`), sin llamadas extra. */
+  readonly statItems = computed((): StatStripItem[] => {
     const debt = this.hasAnyDebt();
     return [
-      {
-        key: 'total',
-        label: 'Órdenes',
-        hint: 'Todas las órdenes del filtro',
-        tone: 'slate',
-        icon: ShoppingBag,
-        value: total,
-        share: total > 0 ? 100 : 0,
-        footer: this.moneyLine(this.currencyAmount('MXN'), this.currencyAmount('USD')),
-        footerLines: this.cardLines(this.currencyAmount('MXN'), this.currencyAmount('USD')),
-        footerKind: 'pill',
-      },
-      {
-        key: 'created',
-        label: 'Creadas',
-        hint: 'Órdenes en estado Creada',
-        tone: 'indigo',
-        icon: ClipboardList,
-        value: this.creadasCount(),
-        share: share(this.creadasCount()),
-        footer: this.moneyLine(this.statusAmount('Creada', 'MXN'), this.statusAmount('Creada', 'USD')),
-        footerLines: this.cardLines(this.statusAmount('Creada', 'MXN'), this.statusAmount('Creada', 'USD')),
-        footerKind: 'pill',
-      },
-      {
-        key: 'received',
-        label: 'Recibidas',
-        hint: 'Órdenes en estado Recibida',
-        tone: 'emerald',
-        icon: Package,
-        value: this.recibidasCount(),
-        share: share(this.recibidasCount()),
-        footer: this.moneyLine(this.statusAmount('Recibida', 'MXN'), this.statusAmount('Recibida', 'USD')),
-        footerLines: this.cardLines(this.statusAmount('Recibida', 'MXN'), this.statusAmount('Recibida', 'USD')),
-        footerKind: 'pill',
-      },
-      {
-        key: 'paid',
-        label: 'Pagadas',
-        hint: 'Órdenes con pago cubierto',
-        tone: 'sky',
-        icon: CircleDollarSign,
-        value: this.pagadasCount(),
-        share: share(this.pagadasCount()),
-        footer: this.moneyLine(this.paymentAmount('Pagado', 'MXN'), this.paymentAmount('Pagado', 'USD')),
-        footerLines: this.cardLines(this.paymentAmount('Pagado', 'MXN'), this.paymentAmount('Pagado', 'USD')),
-        footerKind: 'pill',
-      },
-      {
-        key: 'debt',
-        label: 'Deuda',
-        hint: 'Órdenes con pago pendiente, en pesos y en dólares',
-        tone: debt ? 'rose' : 'emerald',
-        icon: CircleAlert,
-        value: this.pendientesCount(),
-        share: share(this.pendientesCount()),
-        footer: debt
-          ? this.moneyLine(this.paymentAmount('Pendiente', 'MXN'), this.paymentAmount('Pendiente', 'USD'))
-          : 'Sin deuda',
-        footerLines: debt
-          ? this.cardLines(this.paymentAmount('Pendiente', 'MXN'), this.paymentAmount('Pendiente', 'USD'))
-          : undefined,
-        footerKind: debt ? 'debt' : 'ok',
-      },
+      this.statItem(null, 'Órdenes', this.totalOrders(), this.currencyAmount('MXN'), this.currencyAmount('USD'), 'Todas las órdenes del filtro'),
+      this.statItem('created', 'Creadas', this.creadasCount(), this.statusAmount('Creada', 'MXN'), this.statusAmount('Creada', 'USD'), 'Órdenes en estado Creada'),
+      this.statItem('received', 'Recibidas', this.recibidasCount(), this.statusAmount('Recibida', 'MXN'), this.statusAmount('Recibida', 'USD'), 'Órdenes en estado Recibida'),
+      this.statItem('paid', 'Pagadas', this.pagadasCount(), this.paymentAmount('Pagado', 'MXN'), this.paymentAmount('Pagado', 'USD'), 'Órdenes con pago cubierto'),
+      debt
+        ? {
+            ...this.statItem('debt', 'Deuda', this.pendientesCount(), this.paymentAmount('Pendiente', 'MXN'), this.paymentAmount('Pendiente', 'USD'), 'Órdenes con pago pendiente'),
+            tone: 'late' as const,
+          }
+        : { key: 'debt', label: 'Deuda', count: this.pendientesCount(), meta: 'Sin deuda', tone: 'good' as const, hint: 'Sin órdenes con pago pendiente' },
     ];
+  });
+
+  /** Celda activa de la tira según los filtros de estado / pago. */
+  readonly activeStatKey = computed((): PurchaseStatKey | null => {
+    const filters = this.filtersState();
+    const payment = (filters.paymentStatus ?? '').toString();
+    if (filters.status && !payment && !filters.unpaid) {
+      if (filters.status === 'Creada') return 'created';
+      if (filters.status === 'Recibida') return 'received';
+      return null;
+    }
+    if (!filters.status) {
+      if (filters.unpaid || payment === 'Pendiente') return 'debt';
+      if (payment === 'Pagado') return 'paid';
+    }
+    return null;
+  });
+
+  /** Chips de filtros activos (etiquetas de los catálogos del filter-bar). */
+  readonly activeChips = computed((): FilterChip[] => {
+    const filters = this.filtersState();
+    const bar = this.filterBar();
+    bar?.catalogVersion();
+    const chips: FilterChip[] = [];
+    if (filters.search) chips.push({ key: 'search', label: `"${filters.search}"` });
+    if (filters.fiscal_configuration_id) {
+      chips.push({ key: 'fiscal_configuration_id', label: bar?.fiscalLabelById(filters.fiscal_configuration_id) ?? 'Razón social' });
+    }
+    if (filters.billing_branch_id) {
+      chips.push({ key: 'billing_branch_id', label: bar?.branchLabelById(filters.billing_branch_id) ?? 'Sucursal' });
+    }
+    if (filters.vendorId) {
+      chips.push({ key: 'vendorId', label: bar?.vendorLabelById(filters.vendorId) ?? 'Proveedor' });
+    }
+    if (filters.warehouseId) {
+      chips.push({ key: 'warehouseId', label: bar?.warehouseLabelById(filters.warehouseId) ?? 'Almacén' });
+    }
+    if (filters.status) chips.push({ key: 'status', label: `Estado: ${filters.status}` });
+    if (filters.unpaid) {
+      chips.push({ key: 'unpaid', label: 'Por pagar' });
+    } else if (filters.paymentStatus) {
+      chips.push({ key: 'paymentStatus', label: `Pago: ${filters.paymentStatus}` });
+    }
+    if (filters.dateFrom || filters.dateTo) {
+      const preset = bar?.dateRangeLabel();
+      const range = [filters.dateFrom, filters.dateTo].filter(Boolean).join(' – ');
+      chips.push({ key: 'date', label: `Fecha: ${preset || range}` });
+    }
+    return chips;
+  });
+
+  /** Filtros que solo vienen de la URL (sin control propio en el filter-bar). */
+  readonly hasUrlOnlyFilters = computed(() => {
+    const filters = this.filtersState();
+    return Boolean(filters.unpaid || filters.vendorId || filters.paymentStatus);
   });
 
   readonly canViewStats = signal(false);
@@ -225,8 +261,110 @@ export class PurchaseOrderListComponent implements OnInit {
       });
   }
 
+  ngAfterViewInit(): void {
+    const body = this.host.nativeElement.querySelector('.list-body') as HTMLElement | null;
+    if (!body || typeof ResizeObserver === 'undefined') return;
+    this.resizeObserver = new ResizeObserver(() => this.fitColumns(body.clientWidth));
+    this.resizeObserver.observe(body);
+  }
+
+  ngOnDestroy(): void {
+    this.resizeObserver?.disconnect();
+  }
+
+  private fitColumns(available: number): void {
+    if (!available) return;
+    const columns = PurchaseOrderListComponent.ALL_COLUMNS;
+    const hidden = new Set<string>();
+    const widthOf = () => columns
+      .filter((column) => !hidden.has(column.prop))
+      .reduce((sum, column) => sum + column.width, 0) * PurchaseOrderListComponent.RENDER_SLACK;
+    for (const prop of PurchaseOrderListComponent.COLLAPSE_ORDER) {
+      if (widthOf() <= available - 24) break;
+      hidden.add(prop);
+    }
+    const current = this.hiddenColumns();
+    if (hidden.size === current.size && [...hidden].every((prop) => current.has(prop))) return;
+    this.hiddenColumns.set(hidden);
+    this.table_config.update((config) => ({
+      ...config,
+      columns: columns.filter((column) => !hidden.has(column.prop)),
+    }));
+  }
+
+  /** Clic en la tira de stats: filtra por estado o pago; repetir el clic lo quita. */
+  onStatSelect(key: string | null): void {
+    const next = (key === this.activeStatKey() ? null : key) as PurchaseStatKey | null;
+    const bar = this.filterBar();
+    if (!bar) return;
+    this.clearUrlPaymentParams();
+    switch (next) {
+      case 'created':
+        bar.setQuickFilter('Creada', '');
+        break;
+      case 'received':
+        bar.setQuickFilter('Recibida', '');
+        break;
+      case 'paid':
+        bar.setQuickFilter('', 'Pagado');
+        break;
+      case 'debt':
+        bar.setQuickFilter('', 'Pendiente');
+        break;
+      default:
+        bar.setQuickFilter('', '');
+    }
+  }
+
+  /** "×" de un chip. Lo que viene de la URL también se quita de ahí. */
+  removeChip(key: string): void {
+    if (key === 'unpaid' || key === 'paymentStatus') this.clearUrlPaymentParams();
+    if (key === 'vendorId' && this.route.snapshot.queryParamMap.get('vendor_id')) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { vendor_id: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
+    this.filterBar()?.clearKey(key);
+  }
+
+  /** "Limpiar todos": el filter-bar ya emitió filtros vacíos; aquí se limpia la URL. */
+  onClearedAll(): void {
+    const params = this.route.snapshot.queryParamMap;
+    if (!['vendor_id', 'unpaid', 'payment_status'].some((name) => params.has(name))) return;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { vendor_id: null, unpaid: null, payment_status: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  /** Quita `unpaid` / `payment_status` de la URL para que la tira o el chip manden. */
+  private clearUrlPaymentParams(): void {
+    const params = this.route.snapshot.queryParamMap;
+    if (!params.has('unpaid') && !params.has('payment_status')) return;
+    this.filtersState.update((prev) => {
+      const next = { ...prev };
+      delete next.unpaid;
+      delete next.paymentStatus;
+      return next;
+    });
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { unpaid: null, payment_status: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
   private mergeQueryParamsIntoFilters(prev: OrderFilters, params: ParamMap): OrderFilters {
     const next: OrderFilters = { ...prev };
+    // Sin parámetro en la URL, proveedor y pago vuelven a lo que tenga el filter-bar
+    // (antes se borraban y se perdía, p. ej., el filtro de la tira al buscar).
+    const bar = this.filterBar()?.currentFilters();
 
     const search = params.get('search')?.trim() || undefined;
     if (search) {
@@ -238,6 +376,8 @@ export class PurchaseOrderListComponent implements OnInit {
     const vendorId = params.get('vendor_id')?.trim() || undefined;
     if (vendorId) {
       next.vendorId = vendorId;
+    } else if (bar?.vendorId) {
+      next.vendorId = bar.vendorId;
     } else {
       delete next.vendorId;
     }
@@ -252,6 +392,8 @@ export class PurchaseOrderListComponent implements OnInit {
       const paymentStatus = params.get('payment_status')?.trim() || undefined;
       if (paymentStatus) {
         next.paymentStatus = paymentStatus;
+      } else if (bar?.paymentStatus) {
+        next.paymentStatus = bar.paymentStatus;
       } else {
         delete next.paymentStatus;
       }
@@ -385,20 +527,19 @@ export class PurchaseOrderListComponent implements OnInit {
     console.log('Sort changed:', event);
   }
 
-  /**
-   * Get status badge class
-   */
-  getStatusClass(status: OrderStatus): string {
-    const base = 'dt-status-pill';
+  /** Tono de `.lp-status` para el estado de la orden. */
+  statusTone(status: OrderStatus | string | undefined): string {
     switch (status) {
       case 'Creada':
-        return `${base} dt-status-pill--info`;
+        return 'info';
       case 'Recibida':
-        return `${base} dt-status-pill--success`;
+        return 'good';
       case 'Cancelada':
-        return `${base} dt-status-pill--danger`;
+        return 'bad';
+      case 'En Proceso':
+        return 'warn';
       default:
-        return `${base} dt-status-pill--neutral`;
+        return 'neutral';
     }
   }
 
@@ -414,18 +555,16 @@ export class PurchaseOrderListComponent implements OnInit {
     return getPurchaseOrderListWarehouseLabel(order);
   }
 
-  getPaymentStatusClass(paymentStatus: PaymentStatus | string): string {
-    const base = 'dt-status-pill';
-    if (this.isPaymentPaid(paymentStatus)) {
-      return `${base} dt-status-pill--success`;
-    }
+  /** Tono de `.lp-status` para el estado de pago. */
+  paymentTone(paymentStatus: PaymentStatus | string | undefined): string {
+    if (this.isPaymentPaid(paymentStatus)) return 'good';
     switch (paymentStatus) {
       case 'Parcial':
-        return `${base} dt-status-pill--warning`;
+        return 'warn';
       case 'Pendiente':
-        return `${base} dt-status-pill--danger`;
+        return 'bad';
       default:
-        return `${base} dt-status-pill--neutral`;
+        return 'neutral';
     }
   }
 
@@ -446,23 +585,28 @@ export class PurchaseOrderListComponent implements OnInit {
     return this.statNumber(this.statsState().by_currency[currency].by_payment[status].amount);
   }
 
-  /** MXN siempre. USD solo si ese monto es mayor a cero, para no llenar la card. */
-  private cardLines(mxn: number, usd: number): string[] {
-    const lines = [this.formatStatsAmount(mxn, 'MXN')];
-    if (usd > 0) lines.push(this.formatStatsAmount(usd, 'USD'));
-    return lines;
-  }
-
-  /** Pesos y dólares siempre, cada uno en su renglón. Cero se muestra. No se suman. */
-  private moneyLines(mxn: number, usd: number): string[] {
-    return [
-      this.formatStatsAmount(mxn, 'MXN'),
-      this.formatStatsAmount(usd, 'USD'),
-    ];
-  }
-
-  private moneyLine(mxn: number, usd: number): string {
-    return this.moneyLines(mxn, usd).join(' · ');
+  /**
+   * Una celda de la tira: monto en pesos y, si hay, dólares como nota. No se suman.
+   * El detalle completo (MXN y USD) va en el tooltip.
+   */
+  private statItem(
+    key: PurchaseStatKey | null,
+    label: string,
+    count: number,
+    mxn: number,
+    usd: number,
+    hint: string,
+  ): StatStripItem {
+    const mxnText = this.formatStatsAmount(mxn, 'MXN');
+    const usdText = this.formatStatsAmount(usd, 'USD');
+    return {
+      key,
+      label,
+      count,
+      amount: mxnText,
+      meta: usd > 0 ? `+ ${usdText}` : null,
+      hint: `${hint} · ${mxnText} · ${usdText}`,
+    };
   }
 
   /** Formato de cards: `MXN $1,045,914.40`. Nunca un $ genérico mezclado. */
@@ -504,15 +648,6 @@ export class PurchaseOrderListComponent implements OnInit {
    */
   vendorName(order: PurchaseOrder): string {
     return order.vendor?.company_name || order.vendor?.name || 'Sin proveedor';
-  }
-
-  partyInitials(name: string | null | undefined): string {
-    const raw = String(name || '').trim();
-    if (!raw || /^sin\s/i.test(raw) || raw === '—') return '•';
-    const parts = raw.split(/\s+/).filter((part) => part && part !== '—');
-    const first = parts[0]?.charAt(0) || '';
-    const second = parts.length > 1 ? parts[1].charAt(0) : parts[0]?.charAt(1) || '';
-    return `${first}${second}`.toLocaleUpperCase('es-MX') || '•';
   }
 
   getOrderTotal(order: PurchaseOrder): number {

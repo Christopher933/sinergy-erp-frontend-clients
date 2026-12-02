@@ -1,4 +1,4 @@
-import { Component, effect, TemplateRef, ViewChild, OnDestroy } from '@angular/core';
+import { Component, effect, HostListener, TemplateRef, ViewChild, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TagModule } from 'primeng/tag';
@@ -8,7 +8,6 @@ import { LeadService } from '../../../../core/services/leads.service';
 import { signal } from '@angular/core';
 import { SearchComponent } from '../../../../core/components/search/search.component';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { MatDialog } from '@angular/material/dialog';
 import { LeadEditDialog } from '../../components/lead-edit-dialog/lead-edit-dialog';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
@@ -16,12 +15,13 @@ import { IDatatableConfig, IColumn, IPaginationEvent, ISortEvent } from '../../.
 import { LeadsStatsComponent } from '../../components/leads-stats/leads-stats.component';
 import { StatusBadgeComponent } from '../../components/status-badge/status-badge.component';
 import { SelectComponent, ISelect } from '../../../../core/components/select/select.component';
-import { FilterIndicatorComponent } from '../../components/filter-indicator/filter-indicator.component';
+import { FilterChip, FilterChipsComponent, PageHeaderComponent } from '../../../../core/components/list-page';
+import { ExternalLink, LucideAngularModule, PanelRight, Plus } from 'lucide-angular';
+import { LeadQuickViewComponent } from '../../components/lead-quick-view/lead-quick-view.component';
 import { CommunicationStatus } from '../../models/lead-group.model';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { PhoneComponent } from '../../../../core/components/phone/phone.component';
-import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
 import { GroupFetchService } from '../../services/group-fetch.service';
 import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
 
@@ -34,13 +34,13 @@ import { EmptyStageComponent } from '../../../../core/components/empty-stage/emp
     ButtonModule,
     DatatableWrapperComponent,
     SearchComponent,
-    ButtonComponent,
     LeadsStatsComponent,
     StatusBadgeComponent,
     SelectComponent,
-    FilterIndicatorComponent,
+    PageHeaderComponent,
+    FilterChipsComponent,
+    LucideAngularModule,
     PhoneComponent,
-    FilterClearButtonComponent,
     EmptyStageComponent,
   ],
   templateUrl: './leads-list.html',
@@ -53,14 +53,12 @@ export class LeadsList implements OnDestroy {
   table_config = signal<IDatatableConfig>({
     rows: [],
     columns: [
-      { name: 'Nombre', prop: 'name', sortable: true, canAutoResize: false, width: 100 },
-      { name: 'Estado', prop: 'status', sortable: false, canAutoResize: false, width: 75 },
-      { name: 'Contacto', prop: 'contact_status', sortable: false, canAutoResize: false, width: 85 },
-      { name: 'Grupo', prop: 'group', sortable: false, canAutoResize: false, width: 110 },
-      { name: 'Email', prop: 'email', sortable: true, canAutoResize: false, width: 140 },
-      { name: 'Teléfono', prop: 'phone', sortable: true, canAutoResize: false, width: 100 },
-      { name: 'Fecha', prop: 'created_at', sortable: true, canAutoResize: false, width: 75 },
-      { name: '', prop: 'actions', sortable: false, canAutoResize: false, width: 45 },
+      { name: 'Lead', prop: 'name', sortable: true, canAutoResize: true, width: 240 },
+      { name: 'Etapa', prop: 'status', sortable: false, canAutoResize: true, width: 120 },
+      { name: 'Contacto', prop: 'contact_status', sortable: false, canAutoResize: true, width: 130 },
+      { name: 'Grupo', prop: 'group', sortable: false, canAutoResize: true, width: 150 },
+      { name: 'Teléfono', prop: 'phone', sortable: true, canAutoResize: true, width: 150 },
+      { name: 'Creado', prop: 'created_at', sortable: true, canAutoResize: true, width: 100 },
     ],
     externalPaging: true,
     externalSorting: true,
@@ -74,6 +72,12 @@ export class LeadsList implements OnDestroy {
   });
 
   search = '';
+  readonly PlusIcon = Plus;
+  readonly QuickIcon = PanelRight;
+  readonly DetailIcon = ExternalLink;
+  /** Menú "¿cómo abrir?" que aparece donde se hizo clic en una fila. */
+  readonly openChooser = signal<{ lead: any; x: number; y: number } | null>(null);
+  private lastPointer = { x: 0, y: 0 };
   private destroy$ = new Subject<void>();
   private lastQueryParams: string = '';
   activeFilter: string | null = null;
@@ -273,7 +277,53 @@ export class LeadsList implements OnDestroy {
   }
 
   viewDetail(row: any) {
-    this.router.navigate(['/leads/detail', row.id]);
+    const lead = row?.data ?? row;
+    if (!lead?.id) return;
+    this.router.navigate(['/leads/detail', lead.id]);
+  }
+
+  @HostListener('document:pointerdown', ['$event'])
+  rememberPointer(event: PointerEvent): void {
+    this.lastPointer = { x: event.clientX, y: event.clientY };
+  }
+
+  @HostListener('document:keydown.escape')
+  closeChooser(): void {
+    this.openChooser.set(null);
+  }
+
+  /** Clic en un lead: pregunta si abrir la vista rápida o el detalle. Ctrl/⌘ + clic va directo al detalle. */
+  onLeadClick(row: any, event?: MouseEvent): void {
+    const lead = row?.data ?? row;
+    if (!lead?.id) return;
+    const ev = event ?? (window.event as MouseEvent | undefined);
+    if (ev && (ev.ctrlKey || ev.metaKey)) {
+      this.viewDetail(lead);
+      return;
+    }
+    const menuW = 210;
+    const menuH = 96;
+    const x = Math.min(this.lastPointer.x || window.innerWidth / 2, window.innerWidth - menuW - 8);
+    const y = Math.min(this.lastPointer.y || window.innerHeight / 2, window.innerHeight - menuH - 8);
+    this.openChooser.set({ lead, x: Math.max(8, x), y: Math.max(8, y) });
+  }
+
+  openQuickView(lead: any): void {
+    this.openChooser.set(null);
+    this.dialog.open(LeadQuickViewComponent, {
+      data: { lead },
+      width: '720px',
+      maxWidth: '96vw',
+      panelClass: 'lead-quick-view-panel',
+      autoFocus: false,
+    }).afterClosed().subscribe((changed) => {
+      if (changed) this.getLeads();
+    });
+  }
+
+  openDetailFromChooser(lead: any): void {
+    this.openChooser.set(null);
+    this.viewDetail(lead);
   }
 
   createLead() {
@@ -350,7 +400,7 @@ export class LeadsList implements OnDestroy {
   /**
    * Handle filter clearing
    */
-  onFilterClear(filterType: 'status' | 'group' | 'all') {
+  onFilterClear(filterType: 'status' | 'group' | 'search' | 'all') {
     if (filterType === 'status' || filterType === 'all') {
       this.activeStatusFilter = null;
       this.activeFilter = null;
@@ -359,7 +409,7 @@ export class LeadsList implements OnDestroy {
       this.activeGroupId = null;
       this.activeGroupName = null;
     }
-    if (filterType === 'all') {
+    if (filterType === 'all' || filterType === 'search') {
       this.search = '';
     }
     
@@ -402,6 +452,24 @@ export class LeadsList implements OnDestroy {
 
   get hasActiveFilters(): boolean {
     return !!(this.search || this.activeStatusFilter || this.activeGroupId || this.activeFilter);
+  }
+
+  /** Chips de filtros activos (estructura base). */
+  get activeChips(): FilterChip[] {
+    const chips: FilterChip[] = [];
+    if (this.search?.trim()) chips.push({ key: 'search', label: `Búsqueda: ${this.search.trim()}` });
+    const statusLabels: Record<string, string> = {
+      [CommunicationStatus.NOT_CONTACTED]: 'No contactado',
+      [CommunicationStatus.CONTACTED]: 'Contactado',
+      [CommunicationStatus.RESPONDED]: 'Respondió',
+    };
+    if (this.activeStatusFilter) chips.push({ key: 'status', label: `Contacto: ${statusLabels[this.activeStatusFilter] ?? this.activeStatusFilter}` });
+    if (this.activeGroupId) chips.push({ key: 'group', label: `Grupo: ${this.activeGroupName || 'Seleccionado'}` });
+    return chips;
+  }
+
+  removeChip(key: string): void {
+    this.onFilterClear(key as 'status' | 'group' | 'search');
   }
 
   clearToolbarFilters(): void {

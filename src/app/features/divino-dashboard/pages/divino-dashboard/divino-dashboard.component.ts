@@ -5,19 +5,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { ChartModule } from 'primeng/chart';
 import {
   LucideAngularModule,
-  TrendingUp,
-  DollarSign,
-  Ruler,
-  Home,
-  Tag,
-  HandCoins,
-  Percent,
-  ArrowUpDown,
-  Banknote,
-  CalendarClock,
-  Users,
+  Info,
   Loader2,
-  AlertCircle,
 } from 'lucide-angular';
 import { forkJoin } from 'rxjs';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
@@ -40,13 +29,28 @@ import { DivinoSaleMixDialogComponent } from '../../components/sale-mix-dialog/s
 interface KpiCard {
   key: string;
   label: string;
-  icon: typeof TrendingUp;
-  accent: string;
   format: 'currency' | 'number' | 'area' | 'percent' | 'combo' | 'cashFin';
   valueKey?: keyof DashboardKpis;
   valueKey2?: keyof DashboardKpis;
   semantic?: 'diffPct';
 }
+
+interface KpiBand {
+  key: string;
+  label: string;
+  cards: KpiCard[];
+}
+
+/** Aviso cuando el periodo por defecto no es el mes en curso. */
+interface PeriodNote {
+  shownLabel: string;
+  currentLabel: string;
+  currentMonthName: string;
+  reason: 'early' | 'empty';
+}
+
+/** Días iniciales del mes en los que se muestra por defecto el mes anterior. */
+const EARLY_MONTH_DAYS = 7;
 
 const MONTH_LABELS = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -70,10 +74,7 @@ const MONTH_LABELS = [
 export class DivinoDashboardComponent implements OnInit {
   @ViewChild('sellersTemplate') sellersTemplate!: TemplateRef<unknown>;
 
-  readonly icons = {
-    TrendingUp, DollarSign, Ruler, Home, Tag, HandCoins, Percent,
-    ArrowUpDown, Banknote, CalendarClock, Users, Loader2, AlertCircle,
-  };
+  readonly icons = { Info, Loader2 };
 
   readonly monthOptions = MONTH_LABELS.map((label, i) => ({ value: i + 1, label }));
   readonly yearOptions = this.buildYearOptions();
@@ -84,24 +85,46 @@ export class DivinoDashboardComponent implements OnInit {
     { label: 'A', value: 'annual' },
   ];
 
-  readonly kpiCards: KpiCard[] = [
-    { key: 'avg_m2', label: 'Precio promedio $/m²', icon: TrendingUp, accent: 'indigo', format: 'currency', valueKey: 'avg_price_per_m2' },
-    { key: 'total_amount', label: 'Total vendido', icon: DollarSign, accent: 'emerald', format: 'currency', valueKey: 'total_sold_amount' },
-    { key: 'total_m2', label: 'Total vendido (m²)', icon: Ruler, accent: 'sky', format: 'area', valueKey: 'total_sold_m2' },
-    { key: 'lots', label: 'Lotes vendidos', icon: Home, accent: 'violet', format: 'number', valueKey: 'lots_sold' },
-    { key: 'avg_list', label: 'Precio lista promedio', icon: Tag, accent: 'slate', format: 'currency', valueKey: 'avg_list_price' },
-    { key: 'avg_close', label: 'Precio cierre promedio', icon: HandCoins, accent: 'blue', format: 'currency', valueKey: 'avg_close_price' },
-    { key: 'diff_amount', label: 'Diferencia lista vs cierre', icon: ArrowUpDown, accent: 'amber', format: 'currency', valueKey: 'list_vs_close_diff_amount', semantic: 'diffPct' },
-    { key: 'diff_pct', label: 'Diferencia lista vs cierre (%)', icon: Percent, accent: 'rose', format: 'percent', valueKey: 'list_vs_close_diff_pct', semantic: 'diffPct' },
-    { key: 'minmax', label: 'Mín / Máx $/m²', icon: TrendingUp, accent: 'cyan', format: 'combo', valueKey: 'min_price_per_m2', valueKey2: 'max_price_per_m2' },
-    { key: 'cash_fin', label: 'Contado vs financiado', icon: Banknote, accent: 'teal', format: 'cashFin' },
-    { key: 'avg_dp', label: 'Enganche promedio', icon: DollarSign, accent: 'orange', format: 'currency', valueKey: 'avg_down_payment' },
-    { key: 'avg_monthly', label: 'Mensualidad promedio', icon: CalendarClock, accent: 'purple', format: 'currency', valueKey: 'avg_monthly_payment' },
+  readonly kpiBands: KpiBand[] = [
+    {
+      key: 'sales',
+      label: 'Ventas',
+      cards: [
+        { key: 'total_amount', label: 'Total vendido', format: 'currency', valueKey: 'total_sold_amount' },
+        { key: 'lots', label: 'Lotes vendidos', format: 'number', valueKey: 'lots_sold' },
+        { key: 'total_m2', label: 'm² vendidos', format: 'area', valueKey: 'total_sold_m2' },
+        { key: 'avg_m2', label: 'Precio promedio $/m²', format: 'currency', valueKey: 'avg_price_per_m2' },
+        { key: 'minmax', label: 'Mín / Máx $/m²', format: 'combo', valueKey: 'min_price_per_m2', valueKey2: 'max_price_per_m2' },
+      ],
+    },
+    {
+      key: 'prices',
+      label: 'Precios',
+      cards: [
+        { key: 'avg_list', label: 'Precio lista promedio', format: 'currency', valueKey: 'avg_list_price' },
+        { key: 'avg_close', label: 'Precio cierre promedio', format: 'currency', valueKey: 'avg_close_price' },
+        { key: 'diff_amount', label: 'Diferencia lista vs cierre', format: 'currency', valueKey: 'list_vs_close_diff_amount', semantic: 'diffPct' },
+        { key: 'diff_pct', label: 'Diferencia (%)', format: 'percent', valueKey: 'list_vs_close_diff_pct', semantic: 'diffPct' },
+      ],
+    },
+    {
+      key: 'financing',
+      label: 'Financiamiento',
+      cards: [
+        { key: 'cash_fin', label: 'Contado vs financiado', format: 'cashFin' },
+        { key: 'avg_dp', label: 'Enganche promedio', format: 'currency', valueKey: 'avg_down_payment' },
+        { key: 'avg_monthly', label: 'Mensualidad promedio', format: 'currency', valueKey: 'avg_monthly_payment' },
+      ],
+    },
   ];
 
   filterMode = signal<DashboardFilterMode>('month');
   selectedYear = new Date().getFullYear();
   selectedMonth = new Date().getMonth() + 1;
+  /** Aviso del periodo elegido automáticamente; se oculta en cuanto el usuario cambia el periodo. */
+  periodNote = signal<PeriodNote | null>(null);
+  /** true solo durante la primera carga automática del mes en curso (permite un único retroceso si no hay ventas). */
+  private autoProbeCurrentMonth = false;
   selectedProjectId = '';
   projectGroups: { id: string; name: string }[] = [];
   revenuePeriod = signal<RevenueSeriesPeriod>('monthly');
@@ -175,25 +198,84 @@ export class DivinoDashboardComponent implements OnInit {
         this.projectGroups = [];
       },
     });
+    this.applyDefaultPeriod();
     this.loadDashboard();
   }
 
   setFilterMode(mode: DashboardFilterMode): void {
     if (this.filterMode() === mode) return;
+    this.clearAutoPeriod();
     this.filterMode.set(mode);
     this.loadDashboard();
   }
 
   onYearChange(): void {
+    this.clearAutoPeriod();
     this.loadDashboard();
   }
 
   onMonthChange(): void {
+    this.clearAutoPeriod();
     this.loadDashboard();
   }
 
   onProjectChange(): void {
+    // Cambiar de proyecto no cambia el periodo: se conserva el aviso, pero ya no se retrocede de mes.
+    this.autoProbeCurrentMonth = false;
     this.loadDashboard();
+  }
+
+  /** Acción del aviso: volver al mes en curso. */
+  showCurrentMonth(): void {
+    const now = new Date();
+    this.clearAutoPeriod();
+    this.filterMode.set('month');
+    this.selectedYear = now.getFullYear();
+    this.selectedMonth = now.getMonth() + 1;
+    this.loadDashboard();
+  }
+
+  /**
+   * Periodo inicial: al inicio del mes (día <= EARLY_MONTH_DAYS) se muestra el mes anterior.
+   * En otro caso se muestra el mes en curso y, si la primera respuesta llega sin ventas,
+   * se retrocede una sola vez al mes anterior (ver loadDashboard).
+   */
+  private applyDefaultPeriod(): void {
+    const now = new Date();
+    this.filterMode.set('month');
+    this.selectedYear = now.getFullYear();
+    this.selectedMonth = now.getMonth() + 1;
+    if (now.getDate() <= EARLY_MONTH_DAYS) {
+      this.shiftToPreviousMonth('early');
+    } else {
+      this.autoProbeCurrentMonth = true;
+    }
+  }
+
+  private shiftToPreviousMonth(reason: PeriodNote['reason']): void {
+    const currentMonthName = (MONTH_LABELS[this.selectedMonth - 1] ?? '').toLowerCase();
+    const currentLabel = this.monthYearLabel(this.selectedMonth, this.selectedYear);
+    if (this.selectedMonth === 1) {
+      this.selectedMonth = 12;
+      this.selectedYear -= 1;
+    } else {
+      this.selectedMonth -= 1;
+    }
+    this.periodNote.set({
+      shownLabel: this.monthYearLabel(this.selectedMonth, this.selectedYear),
+      currentLabel,
+      currentMonthName,
+      reason,
+    });
+  }
+
+  private clearAutoPeriod(): void {
+    this.autoProbeCurrentMonth = false;
+    this.periodNote.set(null);
+  }
+
+  private monthYearLabel(month: number, year: number): string {
+    return `${(MONTH_LABELS[month - 1] ?? '').toLowerCase()} ${year}`;
   }
 
   setRevenuePeriod(period: RevenueSeriesPeriod): void {
@@ -207,6 +289,7 @@ export class DivinoDashboardComponent implements OnInit {
     this.error.set(null);
 
     const params = this.buildQueryParams();
+    const isAutoProbe = this.autoProbeCurrentMonth;
 
     forkJoin({
       summary: this.dashboardService.getSummary(params),
@@ -215,6 +298,15 @@ export class DivinoDashboardComponent implements OnInit {
       revenue: this.dashboardService.getRevenueSeries(this.buildRevenueParams()),
     }).subscribe({
       next: ({ summary, sellers, leadOrigins, revenue }) => {
+        // Retroceso único: el mes en curso llegó sin ventas en la carga inicial automática.
+        if (isAutoProbe && this.autoProbeCurrentMonth) {
+          this.autoProbeCurrentMonth = false;
+          if ((summary.kpis?.lots_sold ?? 0) === 0) {
+            this.shiftToPreviousMonth('empty');
+            this.loadDashboard();
+            return;
+          }
+        }
         this.kpis.set(summary.kpis);
         this.saleMix.set(summary.sale_mix ?? []);
         const breakdown = [...(summary.yearly_breakdown ?? [])].sort((a, b) => a.year - b.year);
@@ -231,6 +323,7 @@ export class DivinoDashboardComponent implements OnInit {
         this.loading.set(false);
       },
       error: (err) => {
+        if (isAutoProbe) this.autoProbeCurrentMonth = false;
         this.loading.set(false);
         this.kpis.set(null);
         this.saleMix.set([]);
@@ -304,7 +397,7 @@ export class DivinoDashboardComponent implements OnInit {
           backgroundColor: 'rgba(99, 102, 241, 0.85)',
           borderColor: gradient,
           borderWidth: 0,
-          borderRadius: 8,
+          borderRadius: 4,
           borderSkipped: false,
           yAxisID: 'y',
         },
@@ -314,8 +407,8 @@ export class DivinoDashboardComponent implements OnInit {
           type: 'line',
           borderColor: '#10b981',
           backgroundColor: 'rgba(16, 185, 129, 0.1)',
-          borderWidth: 2.5,
-          pointRadius: 4,
+          borderWidth: 2,
+          pointRadius: 2.5,
           pointBackgroundColor: '#10b981',
           tension: 0.35,
           yAxisID: 'y1',
@@ -337,7 +430,7 @@ export class DivinoDashboardComponent implements OnInit {
           label: 'Total vendido',
           data: rows.map((r) => r.total_sold_amount),
           backgroundColor: 'rgba(99, 102, 241, 0.75)',
-          borderRadius: 6,
+          borderRadius: 4,
           yAxisID: 'y',
         },
         {
@@ -346,8 +439,8 @@ export class DivinoDashboardComponent implements OnInit {
           type: 'line',
           borderColor: '#10b981',
           backgroundColor: 'rgba(16, 185, 129, 0.08)',
-          borderWidth: 2.5,
-          pointRadius: 4,
+          borderWidth: 2,
+          pointRadius: 2.5,
           tension: 0.3,
           yAxisID: 'y1',
         },
@@ -372,7 +465,7 @@ export class DivinoDashboardComponent implements OnInit {
         {
           data: rows.map((r) => r.revenue),
           backgroundColor: rows.map((_, i) => palette[i % palette.length]),
-          hoverOffset: 8,
+          hoverOffset: 4,
           borderWidth: 0,
         },
       ],
@@ -382,18 +475,19 @@ export class DivinoDashboardComponent implements OnInit {
   private initChartOptions(): void {
     this.chartOptions.set({
       responsive: true,
+      animation: this.chartAnimation(),
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: {
           position: 'top',
           align: 'end',
-          labels: { usePointStyle: true, padding: 16, font: { size: 12, weight: '500' } },
+          labels: { usePointStyle: true, boxWidth: 8, boxHeight: 8, padding: 12, font: { size: 11 } },
         },
         tooltip: {
           backgroundColor: 'rgba(15, 23, 42, 0.92)',
-          padding: 12,
-          cornerRadius: 10,
+          padding: 10,
+          cornerRadius: 6,
           callbacks: {
             label: (ctx: any) => {
               if (ctx.datasetIndex === 0) {
@@ -427,17 +521,18 @@ export class DivinoDashboardComponent implements OnInit {
 
     this.originChartOptions.set({
       responsive: true,
+      animation: this.chartAnimation(),
       maintainAspectRatio: false,
       cutout: '62%',
       plugins: {
         legend: {
           position: 'right',
-          labels: { usePointStyle: true, padding: 12, font: { size: 11 } },
+          labels: { usePointStyle: true, boxWidth: 8, boxHeight: 8, padding: 10, font: { size: 11 } },
         },
         tooltip: {
           backgroundColor: 'rgba(15, 23, 42, 0.92)',
-          padding: 12,
-          cornerRadius: 10,
+          padding: 10,
+          cornerRadius: 6,
           callbacks: {
             label: (ctx: any) => {
               const row = this.leadOrigins()[ctx.dataIndex];
@@ -455,18 +550,19 @@ export class DivinoDashboardComponent implements OnInit {
 
     this.trendChartOptions.set({
       responsive: true,
+      animation: this.chartAnimation(),
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: {
           position: 'top',
           align: 'end',
-          labels: { usePointStyle: true, padding: 12, font: { size: 11 } },
+          labels: { usePointStyle: true, boxWidth: 8, boxHeight: 8, padding: 10, font: { size: 11 } },
         },
         tooltip: {
           backgroundColor: 'rgba(15, 23, 42, 0.92)',
-          padding: 12,
-          cornerRadius: 10,
+          padding: 10,
+          cornerRadius: 6,
           callbacks: {
             label: (ctx: any) => {
               if (ctx.datasetIndex === 0) {
@@ -559,7 +655,9 @@ export class DivinoDashboardComponent implements OnInit {
     if (card.semantic !== 'diffPct') return null;
     const k = this.kpis();
     if (!k) return null;
-    return k.list_vs_close_diff_pct > 0;
+    const v = k.list_vs_close_diff_pct;
+    if (!v) return null;
+    return v > 0;
   }
 
   formatCurrency(value: number): string {
@@ -582,6 +680,14 @@ export class DivinoDashboardComponent implements OnInit {
     if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
     if (value >= 1_000) return `$${(value / 1_000).toFixed(0)}K`;
     return `$${value}`;
+  }
+
+  /** Animación breve de Chart.js; desactivada si el usuario prefiere menos movimiento. */
+  private chartAnimation(): false | { duration: number } {
+    const reduce =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    return reduce ? false : { duration: 250 };
   }
 
   private buildYearOptions(): number[] {

@@ -32,7 +32,8 @@
   .layout-sidebar {
     z-index: 30;
     height: 100%;
-    overflow-y: auto;
+    // Visible: el menú asomado por hover flota sobre el contenido.
+    overflow: visible;
   }
 }
 
@@ -109,7 +110,58 @@
     }
   }
 
+  // Toda vista con la estructura base (.list-page) va pegada a los bordes.
+  &:has(.list-page) {
+    padding: 0;
+    background: #f3f4f6;
+  }
+
   &:has(app-contracts-list) {
+    padding: 0;
+    background: #f3f4f6;
+  }
+
+  &:has(app-properties-list) {
+    padding: 0;
+    background: #f3f4f6;
+  }
+
+  &:has(app-reservation-formats-list) {
+    padding: 0;
+    background: #f3f4f6;
+  }
+
+  &:has(app-customer-detail) {
+    padding: 0;
+    background: #f3f4f6;
+  }
+
+  &:has(app-lead-detail) {
+    padding: 0;
+    background: #f3f4f6;
+  }
+
+  &:has(app-divino-dashboard) {
+    padding: 0;
+    background: #f3f4f6;
+  }
+
+  &:has(app-customers-list) {
+    padding: 0;
+    background: #f3f4f6;
+  }
+
+  &:has(app-crm-inbox) {
+    padding: 0;
+    background: #f3f4f6;
+  }
+
+  &:has(app-employee-list) {
+    padding: 0;
+    background: #f3f4f6;
+  }
+
+  &:has(app-employee-detail) {
     padding: 0;
     background: #f3f4f6;
   }

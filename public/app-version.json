@@ -1,12 +1,56 @@
 {
-  "version": "0.0.242",
-  "buildId": "0.0.242-1796184780002",
-  "builtAt": "2026-12-02T04:13:00.002Z",
-  "channel": "full",
+  "version": "0.0.243",
+  "buildId": "0.0.243-1796196997788",
+  "builtAt": "2026-12-02T07:36:37.788Z",
+  "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Actualización de la plataforma."
+      "message": "Cambios en versiones"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en contratos"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en CRM"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en clientes"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en Divino"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en empleados"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en inmuebles"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en compras"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en cotizaciones"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en proveedores"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en configuración"
     }
   ]
 }

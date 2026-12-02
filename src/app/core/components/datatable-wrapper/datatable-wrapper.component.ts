@@ -35,6 +35,12 @@ export class DatatableWrapperComponent implements OnInit, OnChanges, OnDestroy {
   @Input() rowTemplate: TemplateRef<any>;
   /** Tema visual: `settings` alinea con listados tipo órdenes de venta */
   @Input() variant: DatatableVariant = 'default';
+  /**
+   * Listados de página completa: en la primera página pide tantas filas como quepan
+   * en la pantalla, para no dejar espacio en blanco. Deja de hacerlo si el usuario
+   * elige "Por página" a mano.
+   */
+  @Input() autoFitRows = false;
 
   @Output() pageChange = new EventEmitter<IPaginationEvent>();
   @Output() sortChange = new EventEmitter<ISortEvent>();
@@ -57,6 +63,10 @@ export class DatatableWrapperComponent implements OnInit, OnChanges, OnDestroy {
   private scrollEl?: HTMLElement;
   private scrollParent?: HTMLElement;
   private fitFrame = 0;
+  private fitTimer?: ReturnType<typeof setTimeout>;
+  private pageResize?: ResizeObserver;
+  private userChoseLimit = false;
+  private lastAutoLimit = 0;
   private readonly onParentScroll = () => this.scheduleFit();
   readonly defaultPageSizeOptions = [10, 20, 50, 100];
 
@@ -100,6 +110,8 @@ export class DatatableWrapperComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     cancelAnimationFrame(this.fitFrame);
+    clearTimeout(this.fitTimer);
+    this.pageResize?.disconnect();
     this.scrollParent?.removeEventListener('scroll', this.onParentScroll);
   }
 
@@ -129,15 +141,27 @@ export class DatatableWrapperComponent implements OnInit, OnChanges, OnDestroy {
   /** La barra horizontal queda al borde visible, no al final de la lista. */
   private scheduleFit(): void {
     cancelAnimationFrame(this.fitFrame);
+    clearTimeout(this.fitTimer);
     this.fitFrame = requestAnimationFrame(() => this.fitScroll());
+    // Respaldo: el navegador pausa requestAnimationFrame en pestañas/paneles en segundo plano.
+    this.fitTimer = setTimeout(() => this.fitScroll(), 120);
   }
 
   private bindScrollParent(): void {
     const next = this.scrollEl?.closest('.mat-mdc-dialog-content, .main-workspace, .page-body') as HTMLElement | null;
     if (next === this.scrollParent) return;
     this.scrollParent?.removeEventListener('scroll', this.onParentScroll);
+    this.pageResize?.disconnect();
     this.scrollParent = next ?? undefined;
     this.scrollParent?.addEventListener('scroll', this.onParentScroll, { passive: true });
+
+    // Listados de página completa: si la página cambia de alto (llegan las stats,
+    // aparecen chips de filtros…) se recalcula para no dejar doble scroll.
+    if (this.autoFitRows && this.scrollParent && typeof ResizeObserver !== 'undefined') {
+      this.pageResize = new ResizeObserver(() => this.scheduleFit());
+      Array.from(this.scrollParent.children).forEach((child) => this.pageResize!.observe(child));
+      this.pageResize.observe(this.scrollParent);
+    }
   }
 
   private fitScroll(): void {
@@ -148,8 +172,41 @@ export class DatatableWrapperComponent implements OnInit, OnChanges, OnDestroy {
     const bottom = host ? host.getBoundingClientRect().bottom : window.innerHeight;
     const footer = scroll.parentElement?.querySelector('.pagination-controls');
     const footerHeight = footer ? footer.getBoundingClientRect().height : 52;
-    const available = bottom - top - footerHeight - 8;
-    scroll.style.maxHeight = `${Math.max(220, Math.floor(available))}px`;
+    let available = Math.max(220, Math.floor(bottom - top - footerHeight - 8));
+    scroll.style.maxHeight = `${available}px`;
+
+    // Lo que hay debajo de la tabla (padding de la página, bordes) no entra en la cuenta
+    // anterior: si el contenedor todavía desborda, se lo quitamos a la tabla para que
+    // solo haya un scroll (el de la tabla), no dos.
+    if (this.autoFitRows && host && host.classList.contains('main-workspace')) {
+      const overflow = host.scrollHeight - host.clientHeight;
+      if (overflow > 0) {
+        available = Math.max(220, Math.min(available, scroll.clientHeight) - overflow);
+        scroll.style.maxHeight = `${available}px`;
+      }
+    }
+    this.autoFitLimit(scroll, available);
+  }
+
+  /** Sube el límite de la primera página hasta llenar el alto disponible. */
+  private autoFitLimit(scroll: HTMLElement, available: number): void {
+    if (!this.autoFitRows || this.userChoseLimit || this.config?.loading) return;
+    const page = Number(this.config?.page) || 1;
+    const limit = Number(this.config?.limit) || 20;
+    const total = Number(this.config?.totalResults) || 0;
+    const rows = this.config?.rows?.length ?? 0;
+    if (page !== 1 || rows < limit || total <= limit) return;
+
+    const row = scroll.querySelector('tbody tr') as HTMLElement | null;
+    const head = scroll.querySelector('thead') as HTMLElement | null;
+    const rowHeight = row?.getBoundingClientRect().height ?? 0;
+    if (rowHeight < 16) return;
+    const headHeight = head?.getBoundingClientRect().height ?? 0;
+
+    const fit = Math.min(200, Math.floor((available - headHeight) / rowHeight));
+    if (fit <= limit || fit === this.lastAutoLimit) return;
+    this.lastAutoLimit = fit;
+    this.pageChange.emit({ page: 1, limit: fit });
   }
 
   checkMobileView(): void {
@@ -361,6 +418,7 @@ export class DatatableWrapperComponent implements OnInit, OnChanges, OnDestroy {
     if (!limit || limit === this.config?.limit) {
       return;
     }
+    this.userChoseLimit = true;
     this.pageChange.emit({ page: 1, limit });
   }
 

@@ -2,6 +2,7 @@ import { Component, OnInit, Output, EventEmitter, ChangeDetectionStrategy, Chang
 import { CommonModule } from '@angular/common';
 import { LeadService } from '../../../../core/services/leads.service';
 import { LeadsStats } from '../../models/lead-group.model';
+import { StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 
 interface StatCard {
   title: string;
@@ -14,7 +15,7 @@ interface StatCard {
 @Component({
   selector: 'app-leads-stats',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, StatStripComponent],
   templateUrl: './leads-stats.component.html',
   styleUrl: './leads-stats.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,6 +25,23 @@ export class LeadsStatsComponent implements OnInit {
   @Output() filterChange = new EventEmitter<string | null>();
 
   stats: StatCard[] = [];
+
+  /** Celdas para la tira base (sin iconos ni degradados). */
+  get items(): StatStripItem[] {
+    const metas: Record<string, string> = {
+      all: 'Todos los prospectos',
+      not_contacted: 'Sin primer contacto',
+      contacted_no_response: 'Esperando respuesta',
+      customer_responded: 'Ya respondieron',
+    };
+    return this.stats.map((stat) => ({
+      key: stat.filter,
+      label: stat.title.replace('Total de Leads', 'Leads'),
+      count: stat.value,
+      meta: metas[stat.filter ?? 'all'],
+      tone: stat.filter === 'customer_responded' ? 'good' : 'default',
+    }));
+  }
   loading = false;
 
   constructor(private leadsService: LeadService, private cdr: ChangeDetectorRef) {}

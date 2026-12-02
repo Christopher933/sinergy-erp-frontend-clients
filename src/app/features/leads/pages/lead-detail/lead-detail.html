@@ -1,305 +1,263 @@
-<div class="space-y-6 sm:space-y-10 min-h-screen">
+<div class="ld-page">
 
-    <!-- HEADER -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-      <div class="min-w-0">
-        <h2 class="text-lg font-bold text-gray-900 truncate">
-          {{ lead()?.name }} {{ lead()?.lastname }}
-        </h2>
-        <p class="text-sm text-gray-500 truncate">
-          {{ lead()?.email }}
-        </p>
+  <!-- HEADER: identidad del lead + acciones -->
+  <header class="cd-head">
+    <div class="cd-head__lead">
+      <a routerLink="/leads" class="cd-head__back" aria-label="Volver a leads">Leads</a>
+      <span class="cd-head__sep" aria-hidden="true">/</span>
+      <div class="cd-head__mark" aria-hidden="true">{{ initials() }}</div>
+      <div class="cd-head__body">
+        <div class="cd-head__title">
+          <h2>{{ loaded() ? fullName() : 'Cargando…' }}</h2>
+          @if (contactStatus(); as cs) {
+            <span class="lp-status ld-head__status" [attr.data-tone]="cs.tone">{{ cs.label }}</span>
+          }
+          @if (lead()?.status?.name) {
+            <span class="lp-tag ld-head__stage" [title]="'Etapa: ' + lead()?.status?.name">{{ lead()?.status?.name }}</span>
+          }
+        </div>
+        @if (loaded()) {
+          <div class="cd-head__facts">
+            @if (lead()?.email) {
+              <a [href]="'mailto:' + lead()?.email">{{ lead()?.email }}</a>
+            }
+            @if (lead()?.phone) {
+              <span class="ld-head__phone">
+                <app-phone [phone]="lead()?.phone" [countryCode]="lead()?.phone_country" [countryPhoneCode]="lead()?.phone_code"></app-phone>
+              </span>
+            }
+            @if (lead()?.company_name) {
+              <span>{{ lead()?.company_name }}</span>
+            }
+            @if (lead()?.group?.name) {
+              <span>{{ lead()?.group?.name }}</span>
+            }
+            @if (lead()?.source) {
+              <span>{{ lead()?.source }}</span>
+            }
+          </div>
+        }
       </div>
-  
-      <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+    </div>
+
+    @if (loaded()) {
+      <div class="ld-head__actions">
         @if (lead()?.customer_id) {
-          <button
-            (click)="openCustomer()"
-            pButton
-            label="Ver cliente"
-            icon="pi pi-user"
-            class="p-button-rounded p-button-outlined text-sm w-full sm:w-auto"
-            size="small">
+          <button type="button" class="lp-btn" (click)="openCustomer()">
+            <lucide-icon [img]="UserIcon" [size]="13"></lucide-icon>
+            Ver cliente
           </button>
         } @else {
-          <button
-            (click)="openConvert()"
-            pButton
-            label="Convertir a cliente"
-            icon="pi pi-user-plus"
-            class="p-button-rounded p-button-outlined text-sm w-full sm:w-auto"
-            size="small">
+          <button type="button" class="lp-btn" (click)="openConvert()">
+            <lucide-icon [img]="UserPlusIcon" [size]="13"></lucide-icon>
+            Convertir a cliente
           </button>
         }
-        <button
-          (click)="openEdit()"
-          pButton
-          label="Editar lead"
-          icon="pi pi-pencil"
-          class="p-button-rounded p-button-solid text-sm w-full sm:w-auto"
-          size="small">
+        <button type="button" class="lp-btn lp-btn--primary" (click)="openEdit()">
+          <lucide-icon [img]="PencilIcon" [size]="13"></lucide-icon>
+          Editar lead
         </button>
       </div>
-    </div>
-  
-<!-- LEAD INFORMATION -->
-<div class="bg-white shadow-md rounded-xl p-4 sm:p-6 border border-gray-100">
-  <h3 class="text-lg font-semibold text-gray-800 mb-4">
-    Información del Lead
-  </h3>
-
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-10 text-sm text-gray-800">
-
-    <div>
-      <span class="font-semibold text-gray-500">Nombre:</span>
-      {{ lead()?.name }}
-    </div>
-
-    <div>
-      <span class="font-semibold text-gray-500">Apellido:</span>
-      {{ lead()?.lastname }}
-    </div>
-
-    <div>
-      <span class="font-semibold text-gray-500">Email:</span>
-      <a
-      *ngIf="lead()?.email; else noEmail"
-      [href]="'mailto:' + lead()?.email"
-      class="link-pro link-pro-break"
-    >
-      {{ lead()?.email }}
-      <i class="pi pi-envelope link-pro-icon"></i>
-    </a>
-      <ng-template #noEmail>—</ng-template>
-    </div>
-
-    <div>
-      <span class="font-semibold text-gray-500">Teléfono:</span>
-      <app-phone 
-        [phone]="lead()?.phone"
-        [countryCode]="lead()?.phone_country"
-        [countryPhoneCode]="lead()?.phone_code">
-      </app-phone>
-    </div>
-
-    <div>
-      <span class="font-semibold text-gray-500">Fuente:</span>
-      {{ lead()?.source }}
-    </div>
-
-    <div class="sm:col-span-2">
-      <span class="font-semibold text-gray-500">Sitio web:</span>
-
-      <a
-      *ngIf="lead()?.website; else noWebsite"
-      [href]="lead()?.website?.startsWith('http') ? lead()?.website : ('https://' + lead()?.website)"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="link-pro link-pro-break"
-    >
-      {{ lead()?.website }}
-      <i class="pi pi-external-link link-pro-icon"></i>
-    </a>
-      <ng-template #noWebsite>—</ng-template>
-    </div>
-
-    @if (lead()?.customer_id) {
-      <div class="sm:col-span-2">
-        <span class="font-semibold text-gray-500">Cliente:</span>
-        <button type="button" class="link-pro" (click)="openCustomer()">Ver ficha</button>
-      </div>
     }
+  </header>
 
-    <div class="flex items-center gap-2">
-      <span class="font-semibold text-gray-500">Estado:</span>
-      <p-tag
-        [value]="lead()?.status?.name"
-        rounded="true">
-      </p-tag>
+  @if (loading() && !loaded()) {
+    <div class="ld-loading">
+      <app-spinner></app-spinner>
     </div>
+  } @else if (!loaded()) {
+    <p class="cd-empty ld-missing">No se pudo cargar el lead.</p>
+  } @else {
+    <div class="cd-body">
 
-    <div class="sm:col-span-2">
-      <span class="font-semibold text-gray-500">Creado el:</span>
-      <div class="mt-0.5">
-        {{ lead()?.created_at | date:'medium' }}
+      <!-- INFORMACIÓN -->
+      <section class="cd-card">
+        <div class="cd-card__head">
+          <h3>Información</h3>
+        </div>
+        <div class="cd-card__body">
+          <div class="cd-fields">
+            <div>
+              <span>Nombre</span>
+              {{ lead()?.name || '—' }}
+            </div>
+            <div>
+              <span>Apellido</span>
+              {{ lead()?.lastname || '—' }}
+            </div>
+            <div>
+              <span>Correo</span>
+              @if (lead()?.email) {
+                <a class="ld-link" [href]="'mailto:' + lead()?.email">{{ lead()?.email }}</a>
+              } @else { — }
+            </div>
+            <div>
+              <span>Teléfono</span>
+              <app-phone [phone]="lead()?.phone" [countryCode]="lead()?.phone_country" [countryPhoneCode]="lead()?.phone_code"></app-phone>
+            </div>
+            <div>
+              <span>Empresa</span>
+              {{ lead()?.company_name || '—' }}
+            </div>
+            <div>
+              <span>Grupo</span>
+              {{ lead()?.group?.name || '—' }}
+            </div>
+            <div>
+              <span>Fuente</span>
+              {{ lead()?.source || '—' }}
+            </div>
+            <div>
+              <span>Etapa</span>
+              {{ lead()?.status?.name || '—' }}
+            </div>
+            <div>
+              <span>Contacto</span>
+              @if (contactStatus(); as cs) {
+                <span class="lp-status" [attr.data-tone]="cs.tone">{{ cs.label }}</span>
+              }
+            </div>
+            <div>
+              <span>Sitio web</span>
+              @if (lead()?.website) {
+                <a class="ld-link" [href]="websiteUrl(lead()?.website)" target="_blank" rel="noopener noreferrer">
+                  {{ lead()?.website }}
+                  <lucide-icon [img]="ExternalLinkIcon" [size]="11" aria-hidden="true"></lucide-icon>
+                </a>
+              } @else { — }
+            </div>
+            <div>
+              <span>Creado</span>
+              {{ lead()?.created_at ? (lead()?.created_at | date:'d MMM y, h:mm a') : '—' }}
+            </div>
+            <div>
+              <span>Cliente</span>
+              @if (lead()?.customer_id) {
+                <button type="button" class="ld-link ld-link--btn" (click)="openCustomer()">Ver ficha del cliente</button>
+              } @else {
+                <span class="ld-muted">Aún no es cliente</span>
+              }
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CORREOS -->
+      <section class="cd-card ld-mail">
+        <div class="cd-card__head">
+          <h3>Correos</h3>
+          @if (threads()?.state()?.threads?.length) {
+            <span class="cd-card__count">{{ threads()!.state().threads.length }}</span>
+          }
+          <button
+            type="button"
+            class="cd-btn cd-btn--ghost cd-card__action"
+            [disabled]="threads()?.state()?.isSendingEmail"
+            (click)="openCompose()">
+            <lucide-icon [img]="MailIcon" [size]="13"></lucide-icon>
+            Enviar correo
+          </button>
+        </div>
+        <app-email-threads-section
+          [leadId]="lead_id()"
+          [leadEmail]="lead()?.email"
+        ></app-email-threads-section>
+      </section>
+
+      <!-- DIRECCIONES | ACTIVIDADES -->
+      <div class="cd-pair">
+        <section class="cd-card">
+          <div class="cd-card__head">
+            <h3>Direcciones</h3>
+            @if (addresses().length) {
+              <span class="cd-card__count">{{ addresses().length }}</span>
+            }
+            <button type="button" class="cd-btn cd-btn--ghost cd-card__action" (click)="createAddress()">
+              <lucide-icon [img]="PlusIcon" [size]="13"></lucide-icon>
+              Agregar
+            </button>
+          </div>
+
+          @if (addresses().length) {
+            <div class="cd-list">
+              @for (address of addresses(); track address.id ?? $index) {
+                <div class="cd-row">
+                  <lucide-icon [img]="MapPinIcon" [size]="15" class="cd-row__icon" aria-hidden="true"></lucide-icon>
+                  <div class="cd-row__main">
+                    <span class="cd-row__title">
+                      <a class="ld-row-link" [href]="mapsUrl(address)" target="_blank" rel="noopener noreferrer" title="Abrir en Google Maps">
+                        {{ address.street_address || 'Sin calle' }}
+                      </a>
+                      @if (address.type) {
+                        <span class="lp-tag">{{ addressTypeLabel(address.type) }}</span>
+                      }
+                      @if (address.is_primary) {
+                        <span class="ld-pill-primary">Principal</span>
+                      }
+                    </span>
+                    @if (addressLocation(address)) {
+                      <span class="cd-row__meta">{{ addressLocation(address) }}</span>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="cd-empty">No hay direcciones agregadas</p>
+          }
+        </section>
+
+        <section class="cd-card">
+          <div class="cd-card__head">
+            <h3>Actividades</h3>
+            @if (leadActivities().length) {
+              <span class="cd-card__count">{{ leadActivities().length }}</span>
+            }
+            <button type="button" class="cd-btn cd-btn--ghost cd-card__action" (click)="createActivity()">
+              <lucide-icon [img]="PlusIcon" [size]="13"></lucide-icon>
+              Agregar
+            </button>
+          </div>
+
+          @if (leadActivities().length) {
+            <div class="cd-list">
+              @for (activity of leadActivities(); track activity.id ?? $index) {
+                <div class="cd-row ld-activity">
+                  <span class="ld-activity__icon" aria-hidden="true">
+                    <lucide-icon [img]="activityIcon(activity.type)" [size]="14"></lucide-icon>
+                  </span>
+                  <div class="cd-row__main">
+                    <span class="cd-row__title">
+                      <span class="cd-row__name">{{ activity.title || activityTypeLabel(activity.type) }}</span>
+                      <span class="lp-tag">{{ activityTypeLabel(activity.type) }}</span>
+                    </span>
+                    @if (activity.description) {
+                      <span class="ld-activity__desc">{{ activity.description }}</span>
+                    }
+                    <span class="cd-row__meta">
+                      {{ activity.activity_date ? (activity.activity_date | date:'d MMM y, h:mm a') : 'Sin fecha' }}
+                      @if (activity.duration_minutes) {
+                        · {{ activity.duration_minutes }} min
+                      }
+                      @if (activity.outcome) {
+                        · {{ humanize(activity.outcome) }}
+                      }
+                    </span>
+                  </div>
+                  @if (activity.status) {
+                    <span class="lp-status ld-activity__status" [attr.data-tone]="activityStatusTone(activity.status)">
+                      {{ activityStatusLabel(activity.status) }}
+                    </span>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="cd-empty">No hay actividades registradas</p>
+          }
+        </section>
       </div>
-    </div>
 
-  </div>
+    </div>
+  }
 </div>
-
-<!-- EMAIL THREADS -->
-<app-email-threads-section
-  [leadId]="lead_id()"
-  [leadEmail]="lead()?.email"
-></app-email-threads-section>
-
-<!-- ADDRESSES -->
-<div class="bg-white shadow-md rounded-xl p-4 sm:p-6 border border-gray-100">
-
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-      <h3 class="text-lg font-semibold text-gray-800">
-        Direcciones
-      </h3>
-  
-      <button
-        pButton
-        icon="pi pi-plus"
-        label="Agregar dirección"
-        class="p-button-sm p-button-outlined w-full sm:w-auto"
-    >
-      </button>
-    </div>
-  
-    <p-table
-      [value]="lead()?.addresses"
-      responsiveLayout="scroll"
-      styleClass="p-datatable-sm w-full">
-  
-      <ng-template pTemplate="header">
-        <tr>
-          <th>Tipo</th>
-          <th>Dirección</th>
-          <th>Ciudad</th>
-          <th>Estado</th>
-          <th>Código postal</th>
-          <th>País</th>
-          <th>Principal</th>
-        </tr>
-      </ng-template>
-  
-      <ng-template pTemplate="body" let-address>
-        <tr>
-          <td class="capitalize">
-            {{ address.type }}
-          </td>
-  
-          <td>
-            <a
-            [href]="mapsUrl(address)"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="link-pro link-pro-muted"
-          >
-            {{ address.street_address }}
-            <i class="pi pi-map-marker link-pro-icon"></i>
-          </a>
-          </td>
-          
-  
-          <td>
-            {{ address.city }}
-          </td>
-  
-          <td>
-            {{ address.state }}
-          </td>
-  
-          <td>
-            {{ address.postal_code }}
-          </td>
-  
-          <td>
-            {{ address.country }}
-          </td>
-  
-          <td class="text-center">
-            <p-tag
-              *ngIf="address.is_primary"
-              value="Principal"
-              severity="success"
-              rounded="true">
-            </p-tag>
-          </td>
-        </tr>
-      </ng-template>
-  
-    </p-table>
-</div>
-
-
-<!-- ACTIVITIES -->
-<div class="bg-white shadow-md rounded-xl p-4 sm:p-6 border border-gray-100">
-
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-      <h3 class="text-lg font-semibold text-gray-800">
-        Actividades
-      </h3>
-  
-      <button
-        pButton
-        icon="pi pi-plus"
-        label="Agregar actividad"
-        class="p-button-sm p-button-outlined w-full sm:w-auto"
-        (click)="createActivity()"
-        >
-      </button>
-    </div>
-  
-    <p-table
-      [value]="lead()?.activities"
-      responsiveLayout="scroll"
-      styleClass="p-datatable-sm w-full"
-      >
-  
-      <ng-template pTemplate="header">
-        <tr>
-          <th>Tipo</th>
-          <th>Título</th>
-          <th>Estado</th>
-          <th>Fecha de actividad</th>
-          <th>Duración</th>
-          <th>Resultado</th>
-        </tr>
-      </ng-template>
-  
-      <ng-template pTemplate="body" let-activity>
-        <tr>
-  
-          <td class="capitalize">
-            <p-tag
-              [value]="activity.type"
-              severity="info"
-              rounded="true">
-            </p-tag>
-          </td>
-  
-          <td>
-            <div class="font-medium text-gray-800">
-              {{ activity.title }}
-            </div>
-            <div class="text-xs text-gray-500">
-              {{ activity.description }}
-            </div>
-          </td>
-  
-          <td>
-            <p-tag
-              [value]="activity.status"
-              severity="success"
-              rounded="true">
-            </p-tag>
-          </td>
-  
-          <td>
-            {{ activity.activity_date | date:'medium' }}
-          </td>
-  
-          <td>
-            {{ activity.duration_minutes }} min
-          </td>
-  
-          <td class="capitalize">
-            {{ activity.outcome?.replace('_', ' ') }}
-          </td>
-  
-        </tr>
-      </ng-template>
-  
-    </p-table>
-  </div>
-  
-  
-  
-  </div>
-  

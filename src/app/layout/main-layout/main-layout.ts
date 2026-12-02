@@ -2,6 +2,7 @@ import { Component, OnDestroy, OnInit, Signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { LucideAngularModule, Menu } from 'lucide-angular';
 import { Sidebar } from '../../core/components/sidebar/sidebar';
+import { InstallAppHintComponent } from '../../core/components/install-app-hint/install-app-hint.component';
 import { PermissionSyncService } from '../../core/services/permission-sync.service';
 import { SidebarService } from '../../core/services/sidebar.service';
 import { PolluxBrandTextComponent } from '../../core/components/pollux-brand-text/pollux-brand-text.component';
@@ -11,7 +12,7 @@ import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, Sidebar, LucideAngularModule, PolluxBrandTextComponent],
+  imports: [RouterOutlet, Sidebar, InstallAppHintComponent, LucideAngularModule, PolluxBrandTextComponent],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.scss',
 })

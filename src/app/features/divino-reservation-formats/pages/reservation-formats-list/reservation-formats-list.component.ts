@@ -1,4 +1,4 @@
-import { Component, OnDestroy, signal, TemplateRef, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, inject, OnDestroy, signal, TemplateRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
@@ -10,7 +10,9 @@ import {
   LucideAngularModule,
   Mail,
   Pencil,
+  Plus,
   Trash2,
+  X,
 } from 'lucide-angular';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import {
@@ -45,7 +47,7 @@ import { EmptyStageComponent } from '../../../../core/components/empty-stage/emp
   templateUrl: './reservation-formats-list.component.html',
   styleUrls: ['./reservation-formats-list.component.scss'],
 })
-export class ReservationFormatsListComponent implements OnDestroy {
+export class ReservationFormatsListComponent implements AfterViewInit, OnDestroy {
   @ViewChild('tableTemplate') tableTemplate: TemplateRef<any>;
 
   readonly permissions = DIVINO_RESERVATION_FORMAT_PERMISSIONS;
@@ -54,19 +56,69 @@ export class ReservationFormatsListComponent implements OnDestroy {
   readonly Mail = Mail;
   readonly Pencil = Pencil;
   readonly Trash2 = Trash2;
+  readonly Plus = Plus;
+  readonly X = X;
   readonly Math = Math;
+
+  readonly statusOptions: { value: DivinoReservationFormatStatus; label: string }[] = [
+    { value: 'draft', label: 'Borrador' },
+    { value: 'sent', label: 'Enviado' },
+  ];
+  readonly cardSkeletonSlots = [0, 1, 2, 3];
+
+  /** Optional columns, dropped in this order when the table runs out of room. */
+  private static readonly COLLAPSE_ORDER = ['created_by_name', 'created_at'];
+
+  private static readonly ALL_COLUMNS = [
+    { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: true, width: 130 },
+    { name: 'Comprador', prop: 'buyer_name', sortable: false, canAutoResize: true, width: 220 },
+    { name: 'Lote', prop: 'property', sortable: false, canAutoResize: true, width: 95 },
+    { name: 'Estatus', prop: 'status', sortable: false, canAutoResize: true, width: 100 },
+    { name: 'Creado por', prop: 'created_by_name', sortable: false, canAutoResize: true, width: 150 },
+    { name: 'Fecha', prop: 'created_at', sortable: false, canAutoResize: true, width: 90 },
+    { name: '', prop: 'actions', sortable: false, canAutoResize: false, width: 130 },
+  ];
+
+  /** Rendered cells are wider than the declared widths (padding, borders). */
+  private static readonly RENDER_SLACK = 1.14;
+
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private resizeObserver?: ResizeObserver;
+  readonly hiddenColumns = signal<ReadonlySet<string>>(new Set());
+
+  showColumn(prop: string): boolean {
+    return !this.hiddenColumns().has(prop);
+  }
+
+  ngAfterViewInit(): void {
+    const body = this.host.nativeElement.querySelector('.list-body') as HTMLElement | null;
+    if (!body || typeof ResizeObserver === 'undefined') return;
+    this.resizeObserver = new ResizeObserver(() => this.fitColumns(body.clientWidth));
+    this.resizeObserver.observe(body);
+  }
+
+  private fitColumns(available: number): void {
+    if (!available) return;
+    const hidden = new Set<string>();
+    const widthOf = () => ReservationFormatsListComponent.ALL_COLUMNS
+      .filter((column) => !hidden.has(column.prop))
+      .reduce((sum, column) => sum + column.width, 0) * ReservationFormatsListComponent.RENDER_SLACK;
+    for (const prop of ReservationFormatsListComponent.COLLAPSE_ORDER) {
+      if (widthOf() <= available - 24) break;
+      hidden.add(prop);
+    }
+    const current = this.hiddenColumns();
+    if (hidden.size === current.size && [...hidden].every((prop) => current.has(prop))) return;
+    this.hiddenColumns.set(hidden);
+    this.table_config.update((config) => ({
+      ...config,
+      columns: ReservationFormatsListComponent.ALL_COLUMNS.filter((column) => !hidden.has(column.prop)),
+    }));
+  }
 
   table_config = signal<IDatatableConfig>({
     rows: [],
-    columns: [
-      { name: 'Folio', prop: 'folio', sortable: false, width: 150 },
-      { name: 'Comprador', prop: 'buyer_name', sortable: false, width: 200 },
-      { name: 'Lote', prop: 'property', sortable: false, width: 120 },
-      { name: 'Estatus', prop: 'status', sortable: false, width: 110 },
-      { name: 'Creado por', prop: 'created_by_name', sortable: false, width: 160 },
-      { name: 'Fecha', prop: 'created_at', sortable: false, width: 130 },
-      { name: '', prop: 'actions', sortable: false, width: 150 },
-    ],
+    columns: ReservationFormatsListComponent.ALL_COLUMNS,
     externalPaging: true,
     externalSorting: false,
     page: 1,
@@ -115,6 +167,7 @@ export class ReservationFormatsListComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.resizeObserver?.disconnect();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -179,6 +232,23 @@ export class ReservationFormatsListComponent implements OnDestroy {
 
   get hasActiveFilters(): boolean {
     return !!(this.search || this.selectedStatus);
+  }
+
+  get activeChips(): { type: 'search' | 'status'; label: string }[] {
+    const chips: { type: 'search' | 'status'; label: string }[] = [];
+    if (this.search.trim()) chips.push({ type: 'search', label: `Búsqueda: ${this.search.trim()}` });
+    if (this.selectedStatus) chips.push({ type: 'status', label: `Estatus: ${this.getStatusLabel(this.selectedStatus)}` });
+    return chips;
+  }
+
+  onFilterClear(type: 'search' | 'status'): void {
+    if (type === 'search') {
+      this.search = '';
+      this.navigate({ page: 1, search: undefined });
+      return;
+    }
+    this.selectedStatus = null;
+    this.navigate({ page: 1, status: undefined });
   }
 
   clearFilters(): void {
@@ -285,10 +355,6 @@ export class ReservationFormatsListComponent implements OnDestroy {
 
   getStatusLabel(status: string): string {
     return status === 'sent' ? 'Enviado' : 'Borrador';
-  }
-
-  getStatusPillClass(status: string): string {
-    return status === 'sent' ? 'status-pill--sent' : 'status-pill--draft';
   }
 
   getCreatorName(format: DivinoReservationFormat): string {

@@ -1,217 +1,273 @@
-<div class="doc-page">
-      <div class="doc-page__header">
-        <h1 class="doc-page__title">Órdenes de Venta</h1>
-        <div class="doc-page__actions">
-          <button
-            type="button"
-            class="doc-page__export"
-            (click)="openExportModal()"
-            aria-label="Descargar Excel">
-            <i class="fi fi-rr-download" aria-hidden="true"></i>
-            <span>Descargar Excel</span>
-          </button>
-          <button
-            type="button"
-            class="doc-page__create"
-            (click)="navigateToCreate()"
-            aria-label="Crear">
-            <i class="fi fi-rr-plus" aria-hidden="true"></i>
-            <span>Crear</span>
-          </button>
-        </div>
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page">
+  <app-page-header title="Órdenes de venta" subtitle="Ventas, entregas, cobro y facturación">
+    @if (canViewStats()) {
+      <button
+        pageActions
+        type="button"
+        class="lp-btn"
+        [class.so-btn-on]="trendOpen()"
+        [attr.aria-pressed]="trendOpen()"
+        (click)="toggleTrend()">
+        <lucide-icon [img]="TrendIcon" [size]="13"></lucide-icon>
+        Tendencia
+      </button>
+    }
+    <button
+      pageActions
+      type="button"
+      class="lp-btn"
+      [disabled]="loading()"
+      title="Actualizar lista"
+      aria-label="Actualizar lista"
+      (click)="refresh()">
+      <lucide-icon [img]="RefreshIcon" [size]="13" [class.so-spin]="loading()"></lucide-icon>
+    </button>
+    <button pageActions type="button" class="lp-btn" (click)="openExportModal()">
+      <lucide-icon [img]="DownloadIcon" [size]="13"></lucide-icon>
+      Descargar Excel
+    </button>
+    <button pageActions type="button" class="lp-btn lp-btn--primary" (click)="navigateToCreate()">
+      <lucide-icon [img]="PlusIcon" [size]="13"></lucide-icon>
+      Crear
+    </button>
+  </app-page-header>
+
+  @if (canViewStats() && !(statsError() && !statsReady())) {
+    <app-stat-strip
+      [items]="statItems()"
+      [activeKey]="activeStat()"
+      [loading]="loading()"
+      (select)="applyStat($event)">
+    </app-stat-strip>
+  }
+
+  <div class="list-body">
+    @if (canViewStats() && trendOpen()) {
+      <app-sales-order-trend
+        class="so-trend"
+        [trend]="trend()"
+        [loading]="trendLoading()"
+        [error]="trendError()"
+        (retry)="loadTrend()">
+      </app-sales-order-trend>
+    }
+
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        <app-search
+          class="lp-search"
+          [showSearchIcon]="true"
+          placeholder="Buscar folio o cliente…"
+          [default_value]="initialSearch"
+          (searchChange)="onSearchChange($event)">
+        </app-search>
+
+        @if (!isTouch()) {
+          <ng-container *ngTemplateOutlet="mainFields; context: { modal: false }"></ng-container>
+        }
+
+        <button
+          type="button"
+          class="lp-btn so-filters-btn"
+          [class.so-btn-on]="modalFilterCount() > 0"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="filtersOpen()"
+          (click)="openFilters()">
+          <lucide-icon [img]="FiltersIcon" [size]="13"></lucide-icon>
+          Filtros
+          @if (modalFilterCount() > 0) {
+            <span class="so-filters-btn__badge">{{ modalFilterCount() }}</span>
+          }
+        </button>
       </div>
 
-      <app-sales-filter-bar
-        [refreshing]="loading()"
-        [showGlance]="canViewStats()"
-        [initialSearch]="initialSearch"
-        [initialCustomerId]="initialCustomerId"
-        [initialCustomerLabel]="initialCustomerLabel"
-        [initialFiscalConfigurationId]="initialFiscalConfigurationId"
-        [initialBillingBranchId]="initialBillingBranchId"
-        (filtersChange)="applyFilters($event)"
-        (refresh)="loadOrders()">
-        @if (canViewStats()) {
-          <app-glance-switch
-            glanceSwitch
-            [panel]="glancePanel()"
-            firstLabel="Por estado y pago"
-            secondLabel="Ventas de los últimos 12 meses"
-            (panelChange)="selectGlance($event)">
-          </app-glance-switch>
-        }
-      </app-sales-filter-bar>
+      @if (activeChips().length) {
+        <button type="button" class="list-filters__clear" (click)="clearAll()">Limpiar todos</button>
+      }
+    </div>
 
-      @if (canViewStats()) {
-        @if (glancePanel() === 0) {
-          <app-list-stat-strip
-            label="Resumen de ventas"
-            [cards]="statCards()"
-            [columns]="5"
-            [loading]="loading()"
-            [ready]="statsReady()"
-            [error]="statsError()">
-          </app-list-stat-strip>
-        } @else {
-          <app-sales-order-trend
-            [trend]="trend()"
-            [loading]="trendLoading()"
-            [error]="trendError()"
-            (retry)="loadTrend()">
-          </app-sales-order-trend>
+    <app-filter-chips [chips]="activeChips()" (remove)="removeChip($event)"></app-filter-chips>
+
+    <app-datatable-wrapper
+      class="lp-desktop-only so-table"
+      [autoFitRows]="true"
+      [config]="table_config()"
+      [rowTemplate]="tableTemplate"
+      (pageChange)="onPageChange($event)"
+      (sortChange)="onSortChange($event)"
+      (rowClick)="navigateToDetail($event.data)">
+    </app-datatable-wrapper>
+
+    <!-- Tarjetas (< 1280px) -->
+    <div class="so-feed lp-mobile-only">
+      @if (loading() && !table_config().rows?.length) {
+        <div class="so-feed__list" aria-busy="true" aria-label="Cargando órdenes">
+          @for (slot of cardSkeletonSlots; track slot) {
+            <div class="so-card so-card--skeleton" aria-hidden="true"></div>
+          }
+        </div>
+      } @else if (!table_config().rows?.length) {
+        <app-empty-stage
+          message="Sin resultados"
+          sub_message="No se encontraron órdenes de venta">
+        </app-empty-stage>
+      } @else {
+        <div class="so-feed__list">
+          @for (order of table_config().rows; track order.id) {
+            <button type="button" class="so-card" (click)="navigateToDetail(order)">
+              <span class="so-card__top">
+                <span class="lp-cell__main">{{ order.folio || order.id.substring(0, 8) }}</span>
+                <span class="lp-status" [attr.data-tone]="statusTone(getOrderStatus(order))">{{ getOrderStatus(order) }}</span>
+              </span>
+              <span class="so-card__row">
+                <span class="so-card__name" [title]="getOrderCustomerName(order)">{{ getOrderCustomerName(order) }}</span>
+                <span class="so-card__money lp-num">{{ formatCurrency(getOrderTotal(order)) }}</span>
+              </span>
+              <span class="lp-cell__sub">
+                {{ getSaleScopeLabel(order) }}
+                @if (showBranchColumn()) { · {{ getBranchLabel(order) }} }
+                · {{ formatDateHuman(order.created_at) }}
+              </span>
+              <span class="so-card__foot">
+                <span class="lp-status" [attr.data-tone]="paymentTone(order.payment_status)">{{ order.payment_status || '—' }}</span>
+                @if (orderInvoice(order); as invoice) {
+                  <span class="lp-status" [attr.data-tone]="invoiceLpTone(invoice)">{{ invoiceBadgeLabel(invoice) }} · {{ invoiceStatusLabel(invoice) }}</span>
+                } @else {
+                  <span class="lp-cell__sub lp-muted">Sin factura</span>
+                }
+                <lucide-icon class="so-card__go" [img]="ChevronRight" [size]="16"></lucide-icon>
+              </span>
+            </button>
+          }
+        </div>
+
+        @if ((table_config().totalResults || 0) > (table_config().limit || 15)) {
+          <div class="so-feed__pager">
+            <button
+              type="button"
+              class="lp-btn"
+              [disabled]="(table_config().page || 1) <= 1 || loading()"
+              (click)="onPageChange({ page: (table_config().page || 1) - 1, limit: table_config().limit })">
+              Anterior
+            </button>
+            <span>
+              {{ table_config().page }} / {{ Math.ceil((table_config().totalResults || 0) / (table_config().limit || 15)) }}
+            </span>
+            <button
+              type="button"
+              class="lp-btn"
+              [disabled]="!table_config().hasNext || loading()"
+              (click)="onPageChange({ page: (table_config().page || 1) + 1, limit: table_config().limit })">
+              Siguiente
+            </button>
+          </div>
         }
       }
-
-      <!-- Table -->
-      <div class="hidden md:block">
-        <app-datatable-wrapper
-          variant="modern"
-          class="sales-order-list__table"
-          [config]="table_config()"
-          [rowTemplate]="tableTemplate"
-          (pageChange)="onPageChange($event)"
-          (sortChange)="onSortChange($event)"
-          (rowClick)="navigateToDetail($event.data)">
-        </app-datatable-wrapper>
-      </div>
-
-      <div class="doc-feed md:hidden">
-        @if (loading() && !table_config().rows?.length) {
-          <div class="doc-feed__list" aria-busy="true">
-            @for (slot of cardSkeletonSlots; track slot) {
-              <div class="doc-card doc-card--skeleton" aria-hidden="true">
-                <span class="doc-card__avatar"></span>
-                <span class="doc-card__main">
-                  <span class="doc-card__skel doc-card__skel--name"></span>
-                  <span class="doc-card__skel doc-card__skel--meta"></span>
-                </span>
-              </div>
-            }
-          </div>
-        } @else if (!table_config().rows?.length) {
-          <app-empty-stage
-            message="Sin resultados"
-            sub_message="No se encontraron órdenes de venta">
-          </app-empty-stage>
-        } @else {
-          <div class="doc-feed__list">
-            @for (order of table_config().rows; track order.id) {
-              <button type="button" class="doc-card" (click)="navigateToDetail(order)">
-                <span class="doc-card__avatar" aria-hidden="true">{{ partyInitials(getOrderCustomerName(order)) }}</span>
-                <span class="doc-card__main">
-                  <span class="doc-card__top">
-                    <span class="doc-card__name" [title]="getOrderCustomerName(order)">{{ getOrderCustomerName(order) }}</span>
-                    <span class="doc-card__status" [ngClass]="getStatusClass(getOrderStatus(order))">{{ getOrderStatus(order) }}</span>
-                  </span>
-                  <span class="doc-card__meta">{{ order.folio || order.id.substring(0, 8) }} · {{ getSaleScopeLabel(order) }}</span>
-                  @if (getOrderCompanyName(order)) {
-                    <span class="doc-card__meta">{{ getOrderCompanyName(order) }}</span>
-                  }
-                  <span class="doc-card__tags">
-                    <span class="doc-card__tag doc-card__tag--money">{{ formatCurrency(getOrderTotal(order)) }}</span>
-                    <span class="doc-card__tag" [attr.data-pay]="order.payment_status">{{ order.payment_status }}</span>
-                    @if (paymentMetaLabel(order)) {
-                      <span class="doc-card__tag">{{ paymentMetaLabel(order) }}</span>
-                    }
-                    @if (showBranchColumn()) {
-                      <span class="doc-card__tag">{{ getBranchLabel(order) }}</span>
-                    }
-                    @if (orderInvoice(order); as invoice) {
-                      <span class="doc-card__tag" [attr.data-tone]="invoiceTone(invoice)">{{ invoiceBadgeLabel(invoice) }}</span>
-                    } @else {
-                      <span class="doc-card__tag">Sin factura</span>
-                    }
-                  </span>
-                </span>
-                <lucide-icon class="doc-card__go" [img]="ChevronRight" [size]="18"></lucide-icon>
-              </button>
-            }
-          </div>
-
-          @if ((table_config().totalResults || 0) > (table_config().limit || 15)) {
-            <div class="doc-feed__pager">
-              <button
-                type="button"
-                [disabled]="(table_config().page || 1) <= 1 || loading()"
-                (click)="onPageChange({ page: (table_config().page || 1) - 1, limit: table_config().limit })">
-                Anterior
-              </button>
-              <span>
-                {{ table_config().page }} / {{ Math.ceil((table_config().totalResults || 0) / (table_config().limit || 15)) }}
-              </span>
-              <button
-                type="button"
-                [disabled]="!table_config().hasNext || loading()"
-                (click)="onPageChange({ page: (table_config().page || 1) + 1, limit: table_config().limit })">
-                Siguiente
-              </button>
-            </div>
-          }
-        }
-      </div>
+    </div>
+  </div>
 </div>
 
 <ng-template #tableTemplate let-item="$implicit">
-  <td class="sales-orders-col-folio">
-    <span class="dt-folio-badge dt-folio-badge--odv">{{ item.folio || item.id.substring(0, 8) }}</span>
-  </td>
-  <td class="sales-orders-col-scope">
-    <span class="dt-status-pill" [class.dt-status-pill--sky]="item.sale_scope === 'services'" [class.dt-status-pill--info]="item.sale_scope !== 'services'">{{ getSaleScopeLabel(item) }}</span>
-  </td>
-  <td class="sales-orders-col-customer">
-    <span class="sales-orders-col-customer__stack" [title]="getOrderCustomerName(item)">
-      <span class="sales-orders-col-customer__name">{{ getOrderCustomerName(item) }}</span>
-      @if (getOrderCompanyName(item)) {
-        <span class="sales-orders-col-customer__company">{{ getOrderCompanyName(item) }}</span>
+  <td>
+    <div class="lp-cell">
+      <span class="lp-cell__main lp-num">{{ item.folio || item.id.substring(0, 8) }}</span>
+      @if (!showColumn('sale_scope') || !showColumn('created_at')) {
+        <span class="lp-cell__sub">
+          @if (!showColumn('sale_scope')) { {{ getSaleScopeLabel(item) }} }
+          @if (!showColumn('sale_scope') && !showColumn('created_at')) { · }
+          @if (!showColumn('created_at')) { {{ formatDateHuman(item.created_at) }} }
+        </span>
       }
-    </span>
+    </div>
   </td>
-  @if (showBranchColumn()) {
-    <td class="sales-orders-col-billing">
-      <span class="sales-orders-col-billing__stack" [title]="getBranchLabel(item) + ' · ' + getFiscalLabel(item)">
-        <span class="sales-orders-col-billing__branch">{{ getBranchLabel(item) }}</span>
-        <span class="sales-orders-col-billing__fiscal">{{ getFiscalLabel(item) }}</span>
-      </span>
+  @if (showColumn('sale_scope')) {
+    <td>
+      <span class="lp-tag">{{ getSaleScopeLabel(item) }}</span>
     </td>
   }
-  <td class="w-[120px]">
-    <span [ngClass]="getStatusClass(getOrderStatus(item))">{{ getOrderStatus(item) }}</span>
+  <td>
+    <div class="lp-cell" [title]="getOrderCustomerName(item)">
+      <span class="lp-cell__main so-cell-name">{{ getOrderCustomerName(item) }}</span>
+      @if (showBranchColumn() && !showColumn('billing_branch')) {
+        <span class="lp-cell__sub">
+          {{ getBranchLabel(item) }}@if (getOrderCompanyName(item)) { · {{ getOrderCompanyName(item) }} }
+        </span>
+      } @else if (getOrderCompanyName(item)) {
+        <span class="lp-cell__sub">{{ getOrderCompanyName(item) }}</span>
+      }
+    </div>
   </td>
-  <td class="w-[120px]">
-    <p class="dt-cell-amount m-0">{{ formatCurrency(getOrderTotal(item)) }}</p>
+  @if (showBranchColumn() && showColumn('billing_branch')) {
+    <td>
+      <div class="lp-cell" [title]="getBranchLabel(item) + ' · ' + getFiscalLabel(item)">
+        <span class="lp-cell__main so-cell-name">{{ getBranchLabel(item) }}</span>
+        <span class="lp-cell__sub">{{ getFiscalLabel(item) }}</span>
+      </div>
+    </td>
+  }
+  <td>
+    <div class="lp-cell">
+      <span class="lp-status" [attr.data-tone]="statusTone(getOrderStatus(item))">{{ getOrderStatus(item) }}</span>
+      @if (!showColumn('invoice')) {
+        <span class="so-inline-invoice" (click)="$event.stopPropagation()">
+          <ng-container *ngTemplateOutlet="invoiceBadge; context: { $implicit: item, compact: true }"></ng-container>
+        </span>
+      }
+    </div>
   </td>
-  <td class="sales-orders-col-pay">
-    <span class="sales-order-pay-cell" [title]="paymentMetaLabel(item)">
-      <span [ngClass]="getPaymentStatusClass(item.payment_status)">{{ item.payment_status }}</span>
-      <span class="sales-order-pay-cell__meta">{{ paymentMetaLabel(item) }}</span>
-    </span>
+  <td>
+    <span class="lp-num so-money">{{ formatCurrency(getOrderTotal(item)) }}</span>
   </td>
-  <td class="sales-orders-col-invoice" (click)="$event.stopPropagation()">
-    <ng-container *ngTemplateOutlet="invoiceBadge; context: { $implicit: item }"></ng-container>
+  <td>
+    <div class="lp-cell" [title]="paymentMetaLabel(item)">
+      <span class="lp-status" [attr.data-tone]="paymentTone(item.payment_status)">{{ item.payment_status || '—' }}</span>
+      @if (paymentMetaLabel(item)) {
+        <span class="lp-cell__sub">{{ paymentMetaLabel(item) }}</span>
+      }
+    </div>
   </td>
-  <td class="w-[160px]">
-    <p class="dt-cell-subtle m-0">{{ formatDateHuman(item.created_at) }}</p>
+  @if (showColumn('invoice')) {
+    <td (click)="$event.stopPropagation()">
+      <ng-container *ngTemplateOutlet="invoiceBadge; context: { $implicit: item, compact: false }"></ng-container>
+    </td>
+  }
+  @if (showColumn('created_at')) {
+    <td>
+      <span class="lp-cell__sub lp-num">{{ formatDateHuman(item.created_at) }}</span>
+    </td>
+  }
+  <td class="so-go">
+    <lucide-icon class="lp-row-go" [img]="ChevronRight" [size]="16"></lucide-icon>
   </td>
 </ng-template>
 
-<ng-template #invoiceBadge let-order>
+<ng-template #invoiceBadge let-order let-compact="compact">
   @if (orderInvoice(order); as invoice) {
     <span
       class="ov-cfdi"
       role="button"
-      [class.ov-cfdi--ok]="invoiceTone(invoice) === 'ok'"
-      [class.ov-cfdi--warn]="invoiceTone(invoice) === 'warn'"
-      [class.ov-cfdi--bad]="invoiceTone(invoice) === 'bad'"
+      tabindex="0"
       (mouseenter)="showInvoicePop($event, invoice)"
       (mouseleave)="hideInvoicePop()"
       (click)="$event.stopPropagation()">
-      <span class="ov-cfdi__badge">
-        <span class="ov-cfdi__folio">{{ invoiceBadgeLabel(invoice) }}</span>
-        <span class="ov-cfdi__status">{{ invoiceStatusLabel(invoice) }}</span>
-      </span>
+      @if (compact) {
+        <span class="lp-cell__sub">CFDI {{ invoiceBadgeLabel(invoice) }} · {{ invoiceStatusLabel(invoice) }}</span>
+      } @else {
+        <span class="lp-cell">
+          <span class="lp-status" [attr.data-tone]="invoiceLpTone(invoice)">{{ invoiceStatusLabel(invoice) }}</span>
+          <span class="lp-cell__sub">{{ invoiceBadgeLabel(invoice) }}</span>
+        </span>
+      }
       @if (invoicePop(); as pop) {
         @if (pop.invoice.id === invoice.id) {
-          <span class="ov-cfdi__card" [style.top.px]="pop.top" [style.left.px]="pop.left">
+          <span
+            class="ov-cfdi__card"
+            [class.ov-cfdi--ok]="invoiceTone(invoice) === 'ok'"
+            [class.ov-cfdi--warn]="invoiceTone(invoice) === 'warn'"
+            [class.ov-cfdi--bad]="invoiceTone(invoice) === 'bad'"
+            [style.top.px]="pop.top"
+            [style.left.px]="pop.left">
             <span class="ov-cfdi__card-head">
               <span>{{ invoiceBadgeLabel(invoice) }}</span>
               <span class="ov-cfdi__pill">{{ invoiceStatusLabel(invoice) }}</span>
@@ -235,6 +291,143 @@
       }
     </span>
   } @else {
-    <span class="ov-cfdi__none">Sin factura</span>
+    @if (!compact) {
+      <span class="lp-cell__sub lp-muted">Sin factura</span>
+    }
   }
 </ng-template>
+
+<!-- Filtros principales: en la barra (escritorio) o al inicio del modal (táctil). -->
+<ng-template #mainFields let-modal="modal">
+  <label [class]="modal ? 'so-mf__field' : 'lp-field so-field--sm'">
+    @if (modal) { <span class="so-mf__label">Estado</span> }
+    <select aria-label="Filtrar por estado" title="Estado" (change)="onStatusChange($any($event.target).value)">
+      <option value="" [selected]="!filters().status">{{ modal ? 'Todos los estados' : 'Estado' }}</option>
+      @for (option of statusOptions; track option.value) {
+        <option [value]="option.value" [selected]="filters().status === option.value">{{ option.label }}</option>
+      }
+    </select>
+  </label>
+
+  <label [class]="modal ? 'so-mf__field' : 'lp-field so-field--xs'">
+    @if (modal) { <span class="so-mf__label">Pago</span> }
+    <select aria-label="Filtrar por pago" title="Pago" (change)="onPaymentChange($any($event.target).value)">
+      <option value="" [selected]="!filters().payment">{{ modal ? 'Todos los pagos' : 'Pago' }}</option>
+      @for (option of paymentStatusOptions; track option.value) {
+        <option [value]="option.value" [selected]="filters().payment === option.value">{{ option.label }}</option>
+      }
+    </select>
+  </label>
+
+  <label [class]="modal ? 'so-mf__field' : 'lp-field so-field--xs'">
+    @if (modal) { <span class="so-mf__label">Fecha</span> }
+    <select aria-label="Filtrar por fecha" title="Fecha" (change)="onDateRangeChange($any($event.target).value)">
+      <option value="" [selected]="!filters().dateRange">{{ modal ? 'Todas las fechas' : 'Fecha' }}</option>
+      @for (option of dateRangeOptions; track option.value) {
+        <option [value]="option.value" [selected]="filters().dateRange === option.value">{{ option.label }}</option>
+      }
+    </select>
+  </label>
+
+  @if (filters().dateRange === 'range') {
+    <label [class]="modal ? 'so-mf__field' : 'lp-field so-field--date'">
+      @if (modal) { <span class="so-mf__label">Desde</span> }
+      <input
+        type="date"
+        aria-label="Desde"
+        title="Desde"
+        [value]="filters().dateFrom"
+        (change)="onDateFromChange($any($event.target).value)" />
+    </label>
+    <label [class]="modal ? 'so-mf__field' : 'lp-field so-field--date'">
+      @if (modal) { <span class="so-mf__label">Hasta</span> }
+      <input
+        type="date"
+        aria-label="Hasta"
+        title="Hasta"
+        [value]="filters().dateTo"
+        (change)="onDateToChange($any($event.target).value)" />
+    </label>
+  }
+
+  <div [class]="modal ? 'so-mf__field so-mf__field--toggle' : 'so-credit'">
+    <button
+      type="button"
+      class="lp-chip-toggle"
+      [class.is-on]="filters().credit"
+      [attr.aria-pressed]="filters().credit"
+      (click)="toggleCredit()">
+      Solo crédito
+    </button>
+  </div>
+</ng-template>
+
+<!-- Modal "Filtros" (una sola solución para escritorio, tablet y celular). -->
+@if (filtersOpen()) {
+  <div class="so-mf__backdrop" (click)="closeFilters()"></div>
+  <div class="so-mf" role="dialog" aria-modal="true" aria-labelledby="so-mf-title">
+    <header class="so-mf__head">
+      <h3 id="so-mf-title">Filtros</h3>
+      <button type="button" class="so-mf__x" aria-label="Cerrar" (click)="closeFilters()">
+        <lucide-icon [img]="CloseIcon" [size]="16"></lucide-icon>
+      </button>
+    </header>
+
+    <div class="so-mf__body">
+      @if (isTouch()) {
+        <div class="so-mf__grid">
+          <ng-container *ngTemplateOutlet="mainFields; context: { modal: true }"></ng-container>
+        </div>
+      }
+
+      <div class="so-mf__grid">
+        <label class="so-mf__field">
+          <span class="so-mf__label">Razón social</span>
+          <select (change)="onFiscalChange($any($event.target).value)">
+            <option value="" [selected]="!filters().fiscalId">Todas las razones sociales</option>
+            @for (fc of fiscalConfigurations(); track fc.id) {
+              <option [value]="fc.id" [selected]="filters().fiscalId === fc.id">{{ fiscalOptionLabel(fc) }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="so-mf__field">
+          <span class="so-mf__label">Sucursal</span>
+          <select (change)="onBranchChange($any($event.target).value)">
+            <option value="" [selected]="!filters().branchId">Todas las sucursales</option>
+            @for (branch of branches(); track branch.id) {
+              <option [value]="branch.id" [selected]="filters().branchId === branch.id">{{ branchOptionLabel(branch) }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="so-mf__field">
+          <span class="so-mf__label">Tipo</span>
+          <select (change)="onScopeChange($any($event.target).value)">
+            <option value="" [selected]="!filters().scope">Todos los tipos</option>
+            @for (option of saleScopeOptions; track option.value) {
+              <option [value]="option.value" [selected]="filters().scope === option.value">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="so-mf__field">
+          <span class="so-mf__label">Origen del cobro</span>
+          <select (change)="onChannelChange($any($event.target).value)">
+            <option value="" [selected]="!filters().channel">Todos los orígenes</option>
+            @for (option of collectionChannelOptions; track option.value) {
+              <option [value]="option.value" [selected]="filters().channel === option.value">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <footer class="so-mf__foot">
+      @if (activeChips().length) {
+        <button type="button" class="lp-btn" (click)="clearAll()">Limpiar</button>
+      }
+      <button type="button" class="lp-btn lp-btn--primary" (click)="closeFilters()">Listo</button>
+    </footer>
+  </div>
+}

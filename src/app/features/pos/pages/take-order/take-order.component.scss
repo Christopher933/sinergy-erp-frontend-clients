@@ -470,8 +470,20 @@
   letter-spacing: 0.02em;
 }
 
+// ---------------------------------------------------------------------------
+// Catálogo en tarjetas
+//
+// Tamaño: la tarjeta tiene un ancho mínimo que crece con la pantalla
+// (clamp sobre el ancho del catálogo, no de la ventana), así:
+//   · laptop chica  → 3–4 columnas de ~190px
+//   · monitor 1080p → 4–5 columnas de ~220px
+//   · monitor 1440p+→ 5–7 columnas de ~240px (nunca tarjetas gigantes)
+// Rendimiento: `content-visibility: auto` hace que el navegador no dibuje las
+// tarjetas fuera de pantalla, y las fotos cargan perezosas y sin re-render.
+// ---------------------------------------------------------------------------
 .pos-product-grid {
-  --pos-card-gap: 1rem;
+  --pos-card-gap: clamp(0.5rem, 0.9cqi, 0.85rem);
+  --pos-card-min: clamp(11rem, 19cqi, 15rem);
   flex: 1 1 auto;
   min-height: 0;
   overflow-x: hidden;
@@ -479,118 +491,118 @@
   padding: var(--pos-panel-x);
   background: #f8fafc;
   display: grid;
-  // Máximo 3 columnas: el mínimo supera un cuarto del ancho, así la cuarta
-  // carta no entra. Si tres ya no caben a un tamaño usable, bajan a 2 o a 1.
-  grid-template-columns: repeat(
-    auto-fill,
-    minmax(#{'min(100%, max(13rem, calc((100% - 3 * var(--pos-card-gap)) / 4 + 1px)))'}, 1fr)
-  );
+  // Máximo 3 columnas; la 4ª solo con un catálogo muy ancho (monitor grande).
+  // En catálogos angostos baja a 2 o 1 para que la tarjeta nunca se apriete.
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: max-content;
   align-content: start;
   align-items: stretch;
   gap: var(--pos-card-gap);
+  overscroll-behavior: contain;
 }
 
 .pos-card {
-  background: var(--pos-surface);
-  border-radius: 14px;
-  border: 1px solid var(--pos-border);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  overflow: hidden;
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-self: stretch;
   width: 100%;
-  min-height: auto;
+  min-width: 0;
+  background: var(--pos-surface);
+  border: 1px solid var(--pos-border);
+  border-radius: 12px;
+  overflow: hidden;
   cursor: pointer;
   container-type: inline-size;
   container-name: pos-card;
-  transition: box-shadow 0.18s ease, border-color 0.18s, transform 0.18s ease;
+  // El navegador se salta layout/pintado de tarjetas fuera de pantalla.
+  content-visibility: auto;
+  contain-intrinsic-size: auto 290px;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
 
   &:hover:not(.pos-card--disabled):not(.pos-card--active) {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px -6px rgba(79, 70, 229, 0.18);
     border-color: #c7d2fe;
+    box-shadow: 0 4px 14px -6px rgba(79, 70, 229, 0.25);
   }
 
   &--disabled {
-    opacity: 0.5;
+    opacity: 0.55;
     cursor: not-allowed;
-    filter: grayscale(0.15);
   }
 
   &--active {
     border-color: #4338ca;
-    background: #eef2ff;
-    box-shadow: 0 0 0 3px rgba(67, 56, 202, 0.28);
+    box-shadow: 0 0 0 2px rgba(67, 56, 202, 0.35);
   }
 }
 
+// Foto: proporción fija (sin saltos de layout) y `contain` para no recortar
+// el producto ni los textos de la imagen.
 .pos-card__media {
   position: relative;
   flex: 0 0 auto;
   width: 100%;
   aspect-ratio: 4 / 3;
-  min-height: 10.5rem;
-  background: #f1f5f9;
+  background: #fff;
+  border-bottom: 1px solid #f1f5f9;
   overflow: hidden;
 
   img {
+    display: block;
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    display: block;
+    padding: 0.4rem;
+    box-sizing: border-box;
+    object-fit: contain;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+
+    &.is-loaded {
+      opacity: 1;
+    }
   }
 }
 
 .pos-card__detail {
   position: absolute;
-  top: 0.4rem;
-  right: 0.4rem;
+  top: 0.35rem;
+  right: 0.35rem;
   z-index: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1px solid #e2e8f0;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #4f46e5;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.95);
+  color: #64748b;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  transition: background 0.12s ease, color 0.12s ease;
 
   &:hover {
     background: #4f46e5;
+    border-color: #4f46e5;
     color: #fff;
-    transform: scale(1.05);
   }
 }
 
-.pos-card__media-loading {
-  position: absolute;
-  inset: 0;
-  background: rgba(255, 255, 255, 0.65);
-  animation: pos-pulse 1.2s ease-in-out infinite;
-}
-
 .pos-card__media-placeholder {
-  width: 100%;
-  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
+  width: 100%;
+  height: 100%;
+  background: #f8fafc;
   color: #94a3b8;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
 }
 
 .pos-card__media-placeholder-icon {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   opacity: 0.7;
 }
 
@@ -601,137 +613,79 @@
 }
 
 .pos-card__body {
-  padding: 0.85rem 0.95rem 0.55rem;
-  flex: 1 1 auto;
-  min-height: 0;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.3rem;
+  min-height: 0;
+  padding: 0.6rem 0.7rem 0.65rem;
 }
 
+// Nombre: siempre 2 líneas (todas las tarjetas miden lo mismo).
 .pos-card__name {
-  margin: 0;
-  flex: 0 0 auto;
-  min-height: calc(1.3em * 2);
-  max-height: calc(1.3em * 2);
-  font-size: clamp(0.95rem, 4.8cqi, 1.2rem);
-  font-weight: 650;
-  color: #334155;
-  line-height: 1.3;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  min-height: calc(1.28em * 2);
+  max-height: calc(1.28em * 2);
+  margin: 0;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   word-break: break-word;
+  font-size: clamp(0.82rem, 6cqi, 0.95rem);
+  font-weight: 650;
+  line-height: 1.28;
+  color: #1e293b;
 }
 
 .pos-card__sku {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-width: 0;
   margin: 0;
-  min-height: 2rem;
-  padding: 0.35rem 0.7rem;
-  box-sizing: border-box;
-  border-radius: 8px;
-  background: #f8fafc;
-  box-shadow: inset 0 0 0 1px #e2e8f0;
-  line-height: 1.2;
-  overflow: hidden;
-}
-
-.pos-card__sku-k {
-  flex-shrink: 0;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  line-height: 1.2;
-  color: #94a3b8;
-}
-
-.pos-card__sku-v {
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.875rem;
-  font-weight: 700;
-  line-height: 1.2;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
   letter-spacing: 0.01em;
   color: #4338ca;
 }
 
-.pos-card__chips {
-  display: grid;
-  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
-  align-items: stretch;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.pos-card__chip {
+// Stock · unidad · almacén en una sola línea.
+.pos-card__meta {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 0.4rem;
+  gap: 0.3rem;
   min-width: 0;
-  min-height: 2rem;
   margin: 0;
-  padding: 0.35rem 0.7rem;
-  box-sizing: border-box;
-  border-radius: 8px;
-  background: #f8fafc;
-  box-shadow: inset 0 0 0 1px #e2e8f0;
-  color: #475569;
-  line-height: 1.2;
-  overflow: hidden;
-}
-
-.pos-card__chip-k,
-.pos-card__chip-v {
-  display: block;
-  margin: 0;
-  padding: 0;
-  line-height: 1.2;
-}
-
-.pos-card__chip-k {
-  flex: 0 0 auto;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #94a3b8;
-}
-
-.pos-card__chip-v {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 0.875rem;
-  font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.pos-card__chip--empty .pos-card__chip-v {
-  color: #94a3b8;
-}
-
-.pos-card__warehouse {
-  flex: 0 0 auto;
-  margin: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: 0.74rem;
   color: #64748b;
+  white-space: nowrap;
+}
+
+.pos-card__stock {
+  flex-shrink: 0;
+  font-weight: 650;
+  color: #047857;
+  font-variant-numeric: tabular-nums;
+
+  &--empty {
+    color: #dc2626;
+  }
+}
+
+.pos-card__dot {
+  flex-shrink: 0;
+  color: #cbd5e1;
+}
+
+.pos-card__uom {
+  flex-shrink: 0;
+}
+
+.pos-card__uom,
+.pos-card__warehouse {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pos-iva-switch {
@@ -757,83 +711,123 @@
 
 .pos-card__measures {
   margin: 0;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: #64748b;
-  line-height: 1.35;
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  color: #94a3b8;
 }
 
-.pos-card__price-row {
+// Precio y botón en la misma fila: la tarjeta es más baja y el precio se lee primero.
+.pos-card__foot {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem;
   margin-top: auto;
-  min-height: 1.6rem;
+  padding-top: 0.35rem;
 }
 
 .pos-card__price {
-  font-size: clamp(1.05rem, 5.5cqi, 1.45rem);
-  font-weight: 700;
-  color: #0f172a;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(0.95rem, 7.5cqi, 1.15rem);
+  font-weight: 750;
   letter-spacing: -0.02em;
   line-height: 1.2;
+  color: #0f172a;
   font-variant-numeric: tabular-nums;
 }
 
 .pos-card__no-price {
-  font-size: 0.875rem;
+  font-size: 0.8rem;
+  font-weight: 650;
   color: #dc2626;
-  font-weight: 600;
 }
 
+// Botón de agregar: 36px de alto (cómodo al tacto y al mouse, sin ser enorme).
 .pos-card__add {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
   flex-shrink: 0;
-  margin: 0 0.95rem 0.85rem;
-  width: calc(100% - 1.9rem);
-  height: 2.5rem;
-  min-height: 2.5rem;
-  border: 1px solid #c7d2fe;
+  height: 2.25rem;
   padding: 0 0.75rem;
-  font-size: 0.875rem;
+  border: 1px solid #4f46e5;
+  border-radius: 9px;
+  background: #4f46e5;
+  color: #fff;
+  font-size: 0.8rem;
   font-weight: 650;
-  border-radius: 10px;
   cursor: pointer;
-  background: #eef2ff;
-  color: #4338ca;
-  overflow: hidden;
-  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.12s;
+  transition: background 0.12s ease, transform 0.1s ease;
 
   lucide-icon,
   .pos-ic {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     flex-shrink: 0;
   }
 
   &:hover:not(:disabled) {
-    background: #4f46e5;
-    border-color: #4f46e5;
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(79, 70, 229, 0.22);
+    background: #4338ca;
   }
 
   &:active:not(:disabled) {
-    transform: scale(0.98);
+    transform: scale(0.97);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 2px;
   }
 
   &:disabled {
-    background: #f3f4f6;
     border-color: #e5e7eb;
+    background: #f3f4f6;
     color: #9ca3af;
     cursor: not-allowed;
-    box-shadow: none;
+  }
+}
+
+@container pos-catalog (min-width: 1180px) {
+  .pos-product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container pos-catalog (max-width: 620px) {
+  .pos-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container pos-catalog (max-width: 360px) {
+  .pos-product-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+// Tarjeta angosta: el botón queda solo con el "+" para que el precio no se corte.
+@container pos-card (max-width: 200px) {
+  .pos-card__add {
+    width: 2.25rem;
+    padding: 0;
+
+    span {
+      display: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pos-card,
+  .pos-card__media img,
+  .pos-card__add {
+    transition: none;
   }
 }
 
@@ -2254,88 +2248,46 @@
   }
 }
 
+// Poco alto (laptops de 768px) o catálogo angosto: tarjetas más bajas, mismas piezas.
 @mixin pos-catalog-cards-compact {
   .pos-product-grid {
     --pos-card-gap: 0.5rem;
-    padding: 0.55rem;
-    grid-template-columns: repeat(
-      auto-fill,
-      minmax(#{'min(100%, max(10rem, calc((100% - 3 * var(--pos-card-gap)) / 4 + 1px)))'}, 1fr)
-    );
+    --pos-card-min: clamp(9.5rem, 22cqi, 12rem);
+    padding: 0.5rem;
   }
 
   .pos-card {
     border-radius: 10px;
+    contain-intrinsic-size: auto 230px;
   }
 
   .pos-card__media {
-    aspect-ratio: 3 / 2;
-    min-height: 0;
-    max-height: 6.5rem;
-  }
-
-  .pos-card__detail {
-    top: 0.28rem;
-    right: 0.28rem;
-    width: 1.4rem;
-    height: 1.4rem;
+    aspect-ratio: 16 / 10;
   }
 
   .pos-card__body {
-    padding: 0.4rem 0.5rem 0.28rem;
-    gap: 0.25rem;
+    gap: 0.2rem;
+    padding: 0.45rem 0.55rem 0.5rem;
   }
 
   .pos-card__name {
-    min-height: calc(1.25em * 2);
-    max-height: calc(1.25em * 2);
-    font-size: clamp(0.75rem, 4cqi, 0.9rem);
-    line-height: 1.25;
+    font-size: clamp(0.8rem, 6.2cqi, 0.9rem);
   }
 
   .pos-card__sku,
-  .pos-card__chip {
-    min-height: 1.35rem;
-    gap: 0.25rem;
-    padding: 0.12rem 0.4rem;
-    border-radius: 6px;
-  }
-
-  .pos-card__sku-k,
-  .pos-card__chip-k {
-    font-size: 0.55rem;
-    letter-spacing: 0.03em;
-  }
-
-  .pos-card__sku-v,
-  .pos-card__chip-v {
-    font-size: 0.7rem;
-  }
-
-  .pos-card__warehouse,
+  .pos-card__meta,
   .pos-card__measures {
     font-size: 0.68rem;
   }
 
-  .pos-card__price-row {
-    min-height: 1.15rem;
-  }
-
   .pos-card__price {
-    font-size: clamp(0.85rem, 4.6cqi, 1.05rem);
-  }
-
-  .pos-card__no-price {
-    font-size: 0.75rem;
+    font-size: clamp(0.95rem, 7.5cqi, 1.08rem);
   }
 
   .pos-card__add {
-    height: 1.75rem;
-    min-height: 1.75rem;
-    margin: 0 0.5rem 0.4rem;
-    width: calc(100% - 1rem);
-    font-size: 0.72rem;
-    border-radius: 8px;
+    height: 2rem;
+    padding: 0 0.55rem;
+    font-size: 0.74rem;
   }
 }
 

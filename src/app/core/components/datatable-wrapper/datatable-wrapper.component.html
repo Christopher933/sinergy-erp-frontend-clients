@@ -62,7 +62,7 @@
       class="pagination-controls"
       *ngIf="config?.externalPaging && (config?.totalResults ?? 0) > 0">
       <span class="pagination-summary">
-        {{ rangeStart }}-{{ rangeEnd }} de {{ config?.totalResults }} resultados
+        <strong>{{ rangeStart }}–{{ rangeEnd }}</strong> de {{ config?.totalResults }}
       </span>
 
       <div class="pagination-actions">
@@ -71,29 +71,31 @@
           <select
             id="datatable-page-size"
             class="pagination-per-page__select"
-            [value]="config?.limit"
             (change)="onLimitChange($event)">
-            <option *ngFor="let size of pageSizeOptions" [value]="size">{{ size }}</option>
+            <option
+              *ngFor="let size of pageSizeOptions"
+              [value]="size"
+              [selected]="size === +(config?.limit ?? 0)">{{ size }}</option>
           </select>
         </label>
 
-        <div class="pagination-nav">
+        <div class="pagination-nav" role="group" aria-label="Paginación">
           <button
             type="button"
             class="pagination-nav__btn"
             aria-label="Página anterior"
             [disabled]="(config?.page ?? 1) <= 1"
             (click)="onPrevPage()">
-            ‹
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
           </button>
-          <span class="pagination-nav__indicator">{{ config?.page }} / {{ totalPages }}</span>
+          <span class="pagination-nav__indicator">{{ config?.page }} <span>/ {{ totalPages }}</span></span>
           <button
             type="button"
             class="pagination-nav__btn"
             aria-label="Página siguiente"
             [disabled]="!canGoNext"
             (click)="onNextPage()">
-            ›
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
           </button>
         </div>
       </div>

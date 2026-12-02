@@ -1,0 +1,191 @@
+// Tarjeta plana compartida por la ficha de cliente y sus secciones hijas.
+// Se importa en cada componente porque los estilos de Angular están encapsulados.
+:host {
+  --cd-border: #e5e7eb;
+  --cd-soft: #f1f5f9;
+  --cd-ink: #0f172a;
+  --cd-body: #334155;
+  --cd-muted: #64748b;
+  --cd-faint: #94a3b8;
+}
+
+/* ---------- Botones compactos ---------- */
+.cd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 0.65rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  &--primary {
+    border: 1px solid #2563eb;
+    background: #2563eb;
+    color: #fff;
+
+    &:hover {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+    }
+  }
+
+  &--ghost {
+    height: 26px;
+    padding: 0 0.55rem;
+    border: 1px solid var(--cd-border);
+    background: #fff;
+    color: var(--cd-body);
+
+    &:hover {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+    }
+  }
+}
+
+.cd-card {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--cd-border);
+  border-radius: 10px;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.cd-card__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0.35rem 0.85rem;
+  border-bottom: 1px solid var(--cd-soft);
+
+  h3 {
+    margin: 0;
+    font-size: 0.84rem;
+    font-weight: 650;
+    color: var(--cd-ink);
+  }
+
+  &--tabs {
+    min-height: 0;
+    padding: 0 0.85rem;
+  }
+}
+
+.cd-card__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--cd-soft);
+  color: var(--cd-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.cd-card__action {
+  margin-left: auto;
+}
+
+.cd-card__body {
+  padding: 0.75rem 0.85rem 0.85rem;
+}
+
+/* ---------- Listas compactas (contratos, direcciones) ---------- */
+.cd-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cd-row,
+.cd-contract {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.55rem 0.85rem;
+  border: 0;
+  border-top: 1px solid var(--cd-soft);
+  background: transparent;
+  text-align: left;
+
+  &:first-child {
+    border-top: 0;
+  }
+}
+
+.cd-contract {
+  cursor: pointer;
+  transition: background 0.12s ease;
+
+  &:hover {
+    background: #f8fafc;
+  }
+}
+
+.cd-row__icon {
+  flex-shrink: 0;
+  color: var(--cd-faint);
+}
+
+.cd-row__main,
+.cd-contract__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.cd-row__title,
+.cd-contract__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--cd-ink);
+}
+
+.cd-row__meta,
+.cd-contract__meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  color: var(--cd-muted);
+}
+
+.cd-empty {
+  margin: 0;
+  padding: 1.25rem 0.85rem;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--cd-faint);
+}
+
+
+.cd-row__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cd-row__note {
+  font-size: 0.72rem;
+  color: var(--cd-faint);
+  font-style: italic;
+}

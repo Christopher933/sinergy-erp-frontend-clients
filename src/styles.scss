@@ -11,6 +11,8 @@
 @use 'base/form-controls' as fc;
 @use 'base/table-text' as *;
 @use 'base/brand-buttons' as *;
+// Estructura base de vistas de listado (header, stats, filtros, chips, celdas).
+@use 'app/core/styles/list-page';
 
 // Import Inter font
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
@@ -120,7 +122,7 @@ main,
     box-sizing: border-box;
   }
 
-  select:not(.mat-mdc-select-trigger):not([class*='p-']):not(.form-select):not(.pos-line__pricing-select):not(.pos-warehouse-filter):not(.wc-assign-select):not(.wc-qcard__assign):not(.capture-control):not(.cell-input):not(.cobranza-queue-seller) {
+  select:not(.mat-mdc-select-trigger):not([class*='p-']):not(.form-select):not(.pos-line__pricing-select):not(.pos-warehouse-filter):not(.wc-assign-select):not(.wc-qcard__assign):not(.capture-control):not(.cell-input):not(.cobranza-queue-seller):not(.pagination-per-page__select) {
     @include fc.pollux-select-field;
   }
 }

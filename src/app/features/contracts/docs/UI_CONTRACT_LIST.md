@@ -1,5 +1,11 @@
 # UI — Listado de contratos: grupo de cliente y stats filtrados
 
+## 2026-12-01 — Rediseño del listado
+
+- Header con línea, tira de stats, filtros de 28px y chips de filtros activos.
+- Columnas recuperadas: moneda por fila, grupo, saldo pendiente y conteo de vencidos.
+- Columnas que se ocultan si no caben (grupo → inicio → precio) y su dato pasa a otra celda.
+
 ## Historial
 
 - 2026-10-24: Filtros de celular en sheet desde abajo (botón **Filtros**). Cards + scroll infinito. Escritorio sigue con la tabla.

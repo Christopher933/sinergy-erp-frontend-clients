@@ -4,7 +4,6 @@ import { ApiDatePipe } from '../../../../core/pipes/api-date.pipe';
 import { MatDialog } from '@angular/material/dialog';
 import { CustomerDocumentService } from '../../services/customer-document.service';
 import { CustomerDocument, DocumentStatus } from '../../models/customer-document.model';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { DocumentUploadModalComponent } from '../document-upload-modal/document-upload-modal.component';
 import { LucideAngularModule, Plus, Download, Trash2, FileText, Image, FileCheck, FileX } from 'lucide-angular';
@@ -16,7 +15,6 @@ import { SpinnerComponent } from '../../../../core/components/spinner/spinner.co
   imports: [
     CommonModule,
     ApiDatePipe,
-    ButtonComponent,
     LucideAngularModule,
     SpinnerComponent,
   ],

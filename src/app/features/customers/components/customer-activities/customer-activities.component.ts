@@ -4,8 +4,7 @@ import { ApiDatePipe } from '../../../../core/pipes/api-date.pipe';
 import { MatDialog } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { LucideAngularModule, Plus } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
+import { ChevronRight, LucideAngularModule, Plus } from 'lucide-angular';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -32,7 +31,7 @@ import {
 @Component({
   selector: 'app-customer-activities',
   standalone: true,
-  imports: [CommonModule, ApiDatePipe, ButtonComponent, LucideAngularModule, SpinnerComponent],
+  imports: [CommonModule, ApiDatePipe, LucideAngularModule, SpinnerComponent],
   templateUrl: './customer-activities.component.html',
   styleUrl: './customer-activities.component.scss',
 })
@@ -50,6 +49,7 @@ export class CustomerActivitiesComponent implements OnInit, OnChanges, OnDestroy
   readonly pageSize = 10;
 
   readonly PlusIcon = Plus;
+  readonly ChevronRightIcon = ChevronRight;
 
   readonly activityTypes = Object.values(ActivityType);
   readonly activityStatuses = Object.values(ActivityStatus);

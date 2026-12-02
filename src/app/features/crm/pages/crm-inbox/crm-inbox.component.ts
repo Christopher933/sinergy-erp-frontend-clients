@@ -5,7 +5,7 @@ import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
-import { LucideAngularModule, AlertTriangle, CalendarDays, ChevronDown, Clock, Download, ExternalLink, Phone, X } from 'lucide-angular';
+import { LucideAngularModule, ChevronDown, ChevronRight, Download, Search, X } from 'lucide-angular';
 import {
   ReportPeriod,
   ReportPeriodSelectorComponent,
@@ -33,6 +33,15 @@ import {
 } from '../../models/crm-inbox.model';
 import { CrmInboxService } from '../../services/crm-inbox.service';
 
+type CrmFilterChip = 'attention' | 'search' | 'type' | 'status' | 'outcome' | 'author';
+
+const ATTENTION_LABELS: Record<CrmAttentionFilter, string> = {
+  call_pending: 'Llamadas pendientes',
+  follow_up_pending: 'Seguimientos pendientes',
+  follow_up_overdue: 'Seguimientos vencidos',
+  task_pending: 'Tareas pendientes',
+};
+
 const ALL_AUTHORS: CrmActivityAuthor = {
   id: '',
   first_name: null,
@@ -59,16 +68,14 @@ const ALL_AUTHORS: CrmActivityAuthor = {
 })
 export class CrmInboxComponent implements OnInit, OnDestroy {
   readonly ChevronDown = ChevronDown;
-  readonly CalendarDaysIcon = CalendarDays;
-  readonly PhoneIcon = Phone;
-  readonly ClockIcon = Clock;
-  readonly AlertTriangleIcon = AlertTriangle;
-  readonly ExternalLinkIcon = ExternalLink;
+  readonly ChevronRightIcon = ChevronRight;
+  readonly SearchIcon = Search;
   readonly DownloadIcon = Download;
   readonly XIcon = X;
   readonly activityTypes = Object.values(ActivityType);
   readonly activityStatuses = Object.values(ActivityStatus);
   readonly activityOutcomes = Object.values(ActivityOutcome);
+  readonly skeletonSlots = [0, 1, 2, 3];
 
   readonly searchControl = new FormControl('', { nonNullable: true });
   readonly typeControl = new FormControl('', { nonNullable: true });
@@ -235,19 +242,6 @@ export class CrmInboxComponent implements OnInit, OnDestroy {
       });
   }
 
-  kpiShare(value: number): number {
-    const stats = this.stats();
-    const max = Math.max(
-      stats?.totals?.activities ?? 0,
-      stats?.attention?.pending_calls ?? 0,
-      stats?.attention?.pending_follow_ups ?? 0,
-      stats?.attention?.overdue_follow_ups ?? 0,
-      0,
-    );
-    if (!max) return 0;
-    return Math.round((Number(value) / max) * 100);
-  }
-
   setAttention(filter: CrmAttentionFilter | null): void {
     this.attention.set(this.attention() === filter ? null : filter);
     this.reload(1);
@@ -271,6 +265,59 @@ export class CrmInboxComponent implements OnInit, OnDestroy {
         this.selectedAuthor() ||
         this.attention(),
     );
+  }
+
+  get activeChips(): { type: CrmFilterChip; label: string }[] {
+    const chips: { type: CrmFilterChip; label: string }[] = [];
+    const attention = this.attention();
+    if (attention) {
+      chips.push({ type: 'attention', label: ATTENTION_LABELS[attention] ?? attention });
+    }
+    const search = this.searchControl.value.trim();
+    if (search) {
+      chips.push({ type: 'search', label: `"${search}"` });
+    }
+    if (this.typeControl.value) {
+      chips.push({ type: 'type', label: this.getTypeLabel(this.typeControl.value) });
+    }
+    if (this.statusControl.value) {
+      chips.push({ type: 'status', label: this.getStatusLabel(this.statusControl.value) });
+    }
+    if (this.outcomeControl.value) {
+      chips.push({
+        type: 'outcome',
+        label: this.outcomeControl.value === 'none' ? 'Sin resultado' : this.getOutcomeLabel(this.outcomeControl.value),
+      });
+    }
+    const author = this.selectedAuthor();
+    if (author) {
+      chips.push({ type: 'author', label: author.display_name });
+    }
+    return chips;
+  }
+
+  removeChip(type: CrmFilterChip): void {
+    switch (type) {
+      case 'attention':
+        this.attention.set(null);
+        this.reload(1);
+        break;
+      case 'search':
+        this.searchControl.setValue('');
+        break;
+      case 'type':
+        this.typeControl.setValue('');
+        break;
+      case 'status':
+        this.statusControl.setValue('');
+        break;
+      case 'outcome':
+        this.outcomeControl.setValue('');
+        break;
+      case 'author':
+        this.clearAuthor();
+        break;
+    }
   }
 
   get totalPages(): number {

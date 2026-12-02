@@ -1,18 +1,35 @@
 import { Injectable, signal } from '@angular/core';
 
+const PIN_STORAGE_KEY = 'pollux.sidebar.pinned';
+
+function readPinned(): boolean {
+  try {
+    return localStorage.getItem(PIN_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class SidebarService {
-  isCollapsed = signal(false);
+  /** En escritorio el menú vive en iconos; solo se queda abierto si el usuario lo fija. */
+  isCollapsed = signal(!readPinned());
   isMobileOpen = signal(false);
 
   private posWorkbench: 'ventas' | 'caja' | null = null;
   private collapsedBeforePos = false;
   private posReleaseTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** La flecha fija o suelta el menú, y se recuerda entre sesiones. */
   toggleSidebar(): void {
     this.isCollapsed.update(val => !val);
+    try {
+      localStorage.setItem(PIN_STORAGE_KEY, String(!this.isCollapsed()));
+    } catch {
+      // Sin almacenamiento (modo privado): solo dura esta sesión.
+    }
   }
 
   /**

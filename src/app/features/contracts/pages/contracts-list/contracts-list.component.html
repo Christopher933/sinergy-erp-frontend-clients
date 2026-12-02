@@ -28,28 +28,44 @@
   } @else {
     <div class="list-strip">
       <button type="button" class="list-strip__card" [class.is-on]="activeFilter() === 'total'" (click)="applyFilter('total')">
-        <span class="list-strip__label">Todos</span>
-        <span class="list-strip__count">{{ stats().total.count }}</span>
-        <span class="list-strip__meta">{{ formatCardMoney(stats().total.value) }}</span>
+        <span class="list-strip__top">
+          <span class="list-strip__label">Todos</span>
+          <span class="list-strip__count">{{ stats().total.count }}</span>
+        </span>
+        <span class="list-strip__amount">{{ formatCardMoney(stats().total.value) }}</span>
       </button>
       <button type="button" class="list-strip__card" [class.is-on]="activeFilter() === 'completed'" (click)="applyFilter('completed')">
-        <span class="list-strip__label">Completados</span>
-        <span class="list-strip__count">{{ stats().completed.count }}</span>
-        <span class="list-strip__meta">{{ formatCardMoney(stats().completed.value) }}</span>
-      </button>
-      <button type="button" class="list-strip__card" [class.is-on]="activeFilter() === 'pending'" (click)="applyFilter('pending')">
-        <span class="list-strip__label">Activos</span>
-        <span class="list-strip__count">{{ stats().pending.count }}</span>
-        <span class="list-strip__meta">Pagado {{ formatCardMoney(stats().pending.paid) }} · Pendiente {{ formatCardMoney(stats().pending.remaining) }}</span>
-      </button>
-      <button type="button" class="list-strip__card list-strip__card--late" [class.is-on]="activeFilter() === 'overdue'" (click)="applyFilter('overdue')">
-        <span class="list-strip__label">Vencidos</span>
-        <span class="list-strip__count">{{ stats().overdue.contracts_count }}</span>
-        <span class="list-strip__meta">
-          {{ formatCardMoney(stats().overdue.value) }}
-          · Enganche {{ formatCardMoney(stats().overdue.down_payment.value) }} ({{ stats().overdue.down_payment.payments_count }})
-          · Contrato {{ formatCardMoney(stats().overdue.contract.value) }} ({{ stats().overdue.contract.payments_count }})
+        <span class="list-strip__top">
+          <span class="list-strip__label">Completados</span>
+          <span class="list-strip__count">{{ stats().completed.count }}</span>
         </span>
+        <span class="list-strip__amount">{{ formatCardMoney(stats().completed.value) }}</span>
+      </button>
+      <button
+        type="button"
+        class="list-strip__card"
+        [class.is-on]="activeFilter() === 'pending'"
+        [title]="'Pagado ' + formatCardMoney(stats().pending.paid)"
+        (click)="applyFilter('pending')">
+        <span class="list-strip__top">
+          <span class="list-strip__label">Activos</span>
+          <span class="list-strip__count">{{ stats().pending.count }}</span>
+        </span>
+        <span class="list-strip__amount">{{ formatCardMoney(stats().pending.remaining) }}</span>
+        <span class="list-strip__meta">por cobrar</span>
+      </button>
+      <button
+        type="button"
+        class="list-strip__card list-strip__card--late"
+        [class.is-on]="activeFilter() === 'overdue'"
+        [title]="overdueTooltip()"
+        (click)="applyFilter('overdue')">
+        <span class="list-strip__top">
+          <span class="list-strip__label">Vencidos</span>
+          <span class="list-strip__count">{{ stats().overdue.contracts_count }}</span>
+        </span>
+        <span class="list-strip__amount">{{ formatCardMoney(stats().overdue.value) }}</span>
+        <span class="list-strip__meta">{{ overdueSummary() }}</span>
       </button>
     </div>
   }
@@ -87,16 +103,30 @@
       </app-mobile-filter-sheet>
     </div>
 
-    @if (activeFilterCount > 0) {
+    @if (activeChips.length) {
       <div class="list-filters__meta">
-        <span>{{ activeFilterCount }} filtro{{ activeFilterCount === 1 ? '' : 's' }} activo{{ activeFilterCount === 1 ? '' : 's' }}</span>
-        <button type="button" (click)="clearFilters()">Limpiar</button>
+        <button type="button" class="list-filters__clear" (click)="clearFilters()">Limpiar todos</button>
       </div>
     }
   </div>
 
+  @if (activeChips.length) {
+    <div class="filter-chips" aria-label="Filtros activos">
+      <span class="filter-chips__label">Filtros activos:</span>
+      @for (chip of activeChips; track chip.type) {
+        <span class="filter-chip">
+          {{ chip.label }}
+          <button type="button" [attr.aria-label]="'Quitar filtro ' + chip.label" (click)="onFilterClear(chip.type)">
+            <lucide-icon [img]="X" [size]="12"></lucide-icon>
+          </button>
+        </span>
+      }
+    </div>
+  }
+
   <app-datatable-wrapper
-    class="hidden lg:block"
+    [autoFitRows]="true"
+    class="lp-desktop-only"
     [config]="table_config()"
     [rowTemplate]="tableTemplate"
     (pageChange)="onPageChange($event)"
@@ -104,7 +134,7 @@
     (rowClick)="onRowClick($event)">
   </app-datatable-wrapper>
 
-  <div class="contracts-feed lg:hidden">
+  <div class="contracts-feed lp-mobile-only">
     @if (table_config().loading && mobileFeed().length === 0) {
       <div class="contracts-feed__list" aria-busy="true" aria-label="Cargando contratos">
         @for (slot of cardSkeletonSlots; track slot) {
@@ -152,7 +182,7 @@
                 Sin lote
               }
               @if (getCustomerGroupName(item) !== '—') {
-                <span>· {{ getCustomerGroupName(item) }}</span>
+                <span class="contract-card__group">· {{ getCustomerGroupName(item) }}</span>
               }
             </p>
 
@@ -223,46 +253,86 @@
   <td [class.is-late]="item.has_overdue">
     <div class="cell-contract">
       <span class="cell-contract__number">{{ item.contract_number }}</span>
-      <span class="cell-contract__sale">{{ saleLine(item) }}</span>
+      <span class="cell-contract__sale" [title]="saleLine(item)">
+        {{ saleLine(item) }}
+        @if (!showColumn('contract_date')) {
+          · {{ item.contract_date | localDate:'MMM d yy' }}
+        }
+      </span>
     </div>
   </td>
   <td>
     <div class="cell-who">
-      <button
-        *ngIf="item.customer"
-        type="button"
-        class="quiet-link"
-        [title]="getCustomerName(item)"
-        (click)="navigateToCustomer(item.customer.id); $event.stopPropagation()">
-        {{ getCustomerName(item) }}
-      </button>
-      <span *ngIf="!item.customer" class="cell-muted">—</span>
-      <button
-        *ngIf="item.property"
-        type="button"
-        class="cell-who__lot quiet-link"
-        (click)="navigateToProperty(item.property.id); $event.stopPropagation()">
-        {{ lotLine(item) }}
-      </button>
-      <span *ngIf="!item.property" class="cell-who__lot">{{ lotLine(item) }}</span>
+    <button
+      *ngIf="item.customer"
+      type="button"
+      class="quiet-link"
+      [title]="getCustomerName(item)"
+      (click)="navigateToCustomer(item.customer.id); $event.stopPropagation()">
+      {{ getCustomerName(item) }}
+    </button>
+    <span *ngIf="!item.customer" class="cell-muted">—</span>
+    @if (!showColumn('group') && getCustomerGroupName(item) !== '—') {
+      <span class="cell-sub">{{ getCustomerGroupName(item) }}</span>
+    }
     </div>
   </td>
-  <td class="cell-date">{{ item.contract_date | localDate:'MMM d yy' }}</td>
-  <td class="cell-money">{{ formatRowAmount(item.total_price) }}</td>
+  @if (showColumn('group')) {
+  <td>
+    <span class="cell-group" [class.cell-muted]="getCustomerGroupName(item) === '—'" [title]="getCustomerGroupName(item)">
+      {{ getCustomerGroupName(item) }}
+    </span>
+  </td>
+  }
+  <td>
+    <button
+      *ngIf="item.property"
+      type="button"
+      class="lot-tag"
+      (click)="navigateToProperty(item.property.id); $event.stopPropagation()">
+      {{ item.property.code }}
+    </button>
+    <span *ngIf="!item.property" class="cell-muted">—</span>
+  </td>
+  @if (showColumn('contract_date')) {
+    <td class="cell-date">{{ item.contract_date | localDate:'MMM d yy' }}</td>
+  }
+  @if (showColumn('total_price')) {
+  <td>
+    <span class="cell-money">
+      {{ formatRowAmount(item.total_price) }}
+      <span class="currency-badge" [class.currency-badge--usd]="resolveCurrency(item.currency) === 'USD'">{{ resolveCurrency(item.currency) }}</span>
+    </span>
+  </td>
+  }
   <td>
     <div class="pay-progress">
+      <span class="cell-money">
+        {{ formatRowAmount(item.remaining_balance) }}
+        <span class="currency-badge" [class.currency-badge--usd]="resolveCurrency(item.currency) === 'USD'">{{ resolveCurrency(item.currency) }}</span>
+      </span>
       <span class="pay-progress__track" aria-hidden="true">
         <span [style.width.%]="paymentProgress(item)"></span>
       </span>
-      <span class="pay-progress__label">{{ paymentProgress(item) }}% · saldo {{ formatRowAmount(item.remaining_balance) }}</span>
+      <span class="pay-progress__label">
+        @if (showColumn('total_price')) {
+          {{ paymentProgress(item) }}% pagado
+        } @else {
+          {{ paymentProgress(item) }}% de {{ formatRowAmount(item.total_price) }}
+        }
+      </span>
     </div>
   </td>
   <td>
     <div *ngIf="item.next_payment_date" class="next-pay" [class.is-late]="item.has_overdue" [title]="item.has_overdue ? getOverdueTooltip(item) : ''">
       <span *ngIf="item.next_payment_amount != null" class="next-pay__amount">{{ formatRowAmount(item.next_payment_amount) }}</span>
-      <span class="next-pay__when">
-        {{ item.next_payment_date | localDate:'MMM d yy' }}
-        <ng-container *ngIf="nextKindLabel(item)"> · {{ nextKindLabel(item) }}</ng-container>
+      <span class="next-pay__when">{{ item.next_payment_date | localDate:'MMM d yy' }}</span>
+      <span class="next-pay__tags">
+        <span *ngIf="nextKindLabel(item)" class="next-payment-badge" [class.next-payment-badge--contract]="getNextPaymentKind(item) === 'contract'">{{ nextKindLabel(item) }}</span>
+        <span *ngIf="item.has_overdue" class="overdue-pill">
+          <lucide-icon [img]="AlertCircle" [size]="11"></lucide-icon>
+          {{ getOverdueCount(item) }} vencido{{ getOverdueCount(item) === 1 ? '' : 's' }}
+        </span>
       </span>
     </div>
     <span *ngIf="!item.next_payment_date" class="cell-muted">—</span>
@@ -270,7 +340,6 @@
   <td>
     <div class="row-status">
       <span class="row-status__name" [attr.data-status]="item.status">{{ getStatusLabel(item.status) }}</span>
-      <span *ngIf="item.has_overdue" class="row-status__late" [title]="getOverdueTooltip(item)">Pago vencido</span>
     </div>
   </td>
   <td class="row-go" aria-hidden="true">

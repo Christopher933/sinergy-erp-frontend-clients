@@ -20,6 +20,8 @@ export const CUSTOMER_PERMISSIONS = {
   import: 'customers:Import',
   assignGroup: 'customers:AssignGroup',
 
+  /** Documentos de clientes (módulo customer_documents). */
+  viewDocuments: 'CustomerDocument:Read',
   uploadDocument: 'customers:UploadDocument',
   deleteDocument: 'customers:DeleteDocument',
   downloadDocument: 'customers:Read',

@@ -2,6 +2,66 @@
   display: block;
 }
 
+// Riel de escritorio: el layout reserva solo los iconos y el panel flota encima,
+// así abrirlo con hover no empuja ni re-acomoda la pantalla de trabajo.
+@media (min-width: 1024px) {
+  :host {
+    position: relative;
+    width: 15rem;
+    height: 100%;
+    transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  :host(.sidebar-host--rail) {
+    width: 5rem;
+  }
+
+  .sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    overflow-x: hidden;
+    transition:
+      width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+      box-shadow 0.28s ease;
+  }
+
+  .sidebar--peek {
+    box-shadow: 12px 0 32px rgba(15, 23, 42, 0.28);
+  }
+
+  // Los textos entran con un fade corto para que no "brinquen" mientras crece el panel.
+  .sidebar--peek .nav-section-title,
+  .sidebar--peek .nav-item span,
+  .sidebar--peek .user-info,
+  .sidebar--peek .fx-card__content {
+    animation: sidebar-label-in 0.22s ease 0.06s both;
+  }
+}
+
+@keyframes sidebar-label-in {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host,
+  .sidebar {
+    transition: none !important;
+  }
+
+  .sidebar--peek * {
+    animation: none !important;
+  }
+}
+
 .sidebar {
   background: linear-gradient(
     180deg,
@@ -416,5 +476,40 @@
       background: transparent;
       padding-top: 2.5rem;
     }
+  }
+}
+// Botón para fijar el menú: discreto, dentro del panel, arriba a la derecha.
+.pin-btn {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  animation: sidebar-label-in 0.2s ease 0.1s both;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, 0.6);
+    outline-offset: 2px;
+  }
+
+  &--on {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #fff;
   }
 }

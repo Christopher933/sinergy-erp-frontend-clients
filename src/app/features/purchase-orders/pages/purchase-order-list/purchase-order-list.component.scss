@@ -1,230 +1,136 @@
-@use '../../../../../base/doc-list' as doc;
-
-@include doc.doc-list-chrome;
-
+// Vista con la estructura base (src/app/core/docs/UI_LIST_PAGE_STANDARD.md).
+// Header, stats, filtros, chips y celdas usan las clases globales de _list-page.scss;
+// aquí solo va lo propio de Órdenes de compra.
 :host {
   display: block;
-  width: 100%;
-  max-width: 100%;
   min-width: 0;
 }
 
-.purchase-order-list-container,
-.purchase-content {
-  min-width: 0;
-  max-width: 100%;
+// ---------- Tabla ---------------------------------------------------------------
+.po-cell__name {
+  font-weight: 650;
 }
 
-.page-export-btn {
-  display: inline-flex;
+.po-cell__ink {
+  color: #334155;
+}
+
+.po-cell__block {
+  display: block;
+}
+
+.po-amount {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  flex-shrink: 0;
-  height: 32px;
-  padding: 0 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  font-family: inherit;
-  border-radius: 8px;
-  border: 1px solid #c7d2fe;
-  background: #fff;
-  color: #4338ca;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
 
-  &:hover {
-    background: #eef2ff;
-    border-color: #a5b4fc;
-    box-shadow: 0 2px 8px rgba(79, 70, 229, 0.12);
+.po-amount__value {
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: #0f172a;
+}
+
+// Moneda: etiqueta chica, USD en verde para que no se confunda con pesos.
+.po-cur {
+  flex-shrink: 0;
+  padding: 0.05rem 0.3rem;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+
+  &[data-cur='USD'] {
+    background: #ecfdf5;
+    color: #047857;
   }
+}
+
+// ---------- Tarjetas (< 1280px) ---------------------------------------------------
+.po-feed__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.po-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
 
   &:active {
-    background: #e0e7ff;
+    background: #f8fafc;
+  }
+
+  &--skeleton {
+    height: 84px;
+    cursor: default;
+    background: linear-gradient(90deg, #f8fafc 0%, #eef2f7 50%, #f8fafc 100%);
+    background-size: 200% 100%;
+    animation: po-pulse 1.2s ease-in-out infinite;
   }
 }
 
-.purchase-order-list {
-  padding: 2rem;
-
-  .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 2rem;
-
-    h1 {
-      font-size: 1.125rem;
-      font-weight: 600;
-      margin: 0;
-      color: #212529;
-    }
-
-    .btn-create {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      border: none;
-      padding: 0.75rem 1.5rem;
-      border-radius: 12px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.95rem;
-      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-      transition: all 0.3s ease;
-
-      &:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-      }
-
-      &:active {
-        transform: translateY(0);
-      }
-    }
-  }
-
-  .dashboard {
-    background: white;
-    border-radius: 0.5rem;
-    padding: 1.5rem;
-    margin-bottom: 1.5rem;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  }
-
-  .filter-bar {
-    margin-bottom: 1.5rem;
-
-    input {
-      width: 100%;
-      padding: 0.5rem 1rem;
-      border: 1px solid #d1d5db;
-      border-radius: 0.375rem;
-      font-size: 0.875rem;
-
-      &:focus {
-        outline: none;
-        border-color: #6366f1;
-        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
-      }
-    }
-  }
-
-  .loading {
-    text-align: center;
-    padding: 3rem;
-    color: #718096;
-    background: rgba(255, 255, 255, 0.95);
-    border-radius: 16px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  }
-
-  .orders-table {
-    background: white;
-    border-radius: 0.5rem;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    overflow: hidden;
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-
-      thead {
-        background-color: #f9fafb;
-        border-bottom: 1px solid #e5e7eb;
-
-        th {
-          padding: 0.75rem 1rem;
-          text-align: left;
-          font-size: 0.75rem;
-          font-weight: 600;
-          color: #6b7280;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-        }
-      }
-
-      tbody {
-        .order-row {
-          border-bottom: 1px solid #e5e7eb;
-          cursor: pointer;
-          transition: background-color 0.15s;
-
-          &:hover {
-            background-color: #f9fafb;
-          }
-
-          td {
-            padding: 1rem;
-            font-size: 0.875rem;
-            color: var(--dt-text-body, #64748b);
-          }
-        }
-      }
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 0.25rem 0.75rem;
-      border-radius: 9999px;
-      font-size: 0.75rem;
-      font-weight: 500;
-
-      &.badge-En\ Proceso {
-        background-color: #fef3c7;
-        color: #92400e;
-      }
-
-      &.badge-Recibida {
-        background-color: #d1fae5;
-        color: #065f46;
-      }
-
-      &.badge-Cancelada {
-        background-color: #fee2e2;
-        color: #991b1b;
-      }
-
-      &.badge-payment-Pagada {
-        background-color: #d1fae5;
-        color: #065f46;
-      }
-
-      &.badge-payment-Parcial {
-        background-color: #fed7aa;
-        color: #92400e;
-      }
-
-      &.badge-payment-No\ pagado {
-        background-color: #e5e7eb;
-        color: #374151;
-      }
-    }
-
-    .empty-state {
-      padding: 3rem;
-      text-align: center;
-      color: #6b7280;
-    }
-  }
+.po-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
 }
 
-@media (max-width: 768px) {
-  .purchase-order-list {
-    padding: 1rem;
+.po-card__foot {
+  margin-top: 0.15rem;
+}
 
-    .header {
-      flex-direction: column;
-      gap: 1rem;
-      align-items: stretch;
+.po-card__amount {
+  flex-shrink: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #0f172a;
+}
 
-      h1 {
-        font-size: 1.125rem;
-        text-align: center;
-      }
+.po-card__states {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
 
-      .btn-create {
-        width: 100%;
-      }
-    }
+.po-feed__pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+@keyframes po-pulse {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .po-card {
+    transition: none;
+  }
+
+  .po-card--skeleton {
+    animation: none;
   }
 }

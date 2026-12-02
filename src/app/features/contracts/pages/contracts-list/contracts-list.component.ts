@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, signal, TemplateRef, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, inject, OnDestroy, signal, TemplateRef, ViewChild } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
@@ -30,7 +30,7 @@ import {
   formatPolluxMoney,
   resolvePolluxCurrency,
 } from '../../../../core/utils/pollux-money.util';
-import { AlertCircle, ChevronRight, Download, Plus } from 'lucide-angular';
+import { AlertCircle, ChevronRight, Download, Plus, X } from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
 import { CustomerGroupDropdownComponent } from '../../../customers/components/customer-group-dropdown/customer-group-dropdown.component';
 import { CustomerGroupFetchService } from '../../../customers/services/customer-group-fetch.service';
@@ -57,24 +57,68 @@ import { MobileFilterSheetComponent } from '../../../../core/components/mobile-f
   templateUrl: './contracts-list.component.html',
   styleUrl: './contracts-list.component.scss'
 })
-export class ContractsListComponent implements OnDestroy {
+export class ContractsListComponent implements AfterViewInit, OnDestroy {
   @ViewChild('tableTemplate') tableTemplate: TemplateRef<any>;
   @ViewChild('mobileSentinel') set mobileSentinel(ref: ElementRef<HTMLElement> | undefined) {
     this.observeMobileSentinel(ref);
   }
 
+  /** Optional columns, dropped in this order when the table runs out of room. */
+  private static readonly COLLAPSE_ORDER = ['group', 'contract_date', 'total_price'];
+
+  private static readonly ALL_COLUMNS = [
+    { name: 'Contrato', prop: 'contract_number', sortable: true, canAutoResize: true, width: 135 },
+    { name: 'Cliente', prop: 'customer', sortable: false, canAutoResize: true, width: 175 },
+    { name: 'Grupo', prop: 'group', sortable: false, canAutoResize: true, width: 115 },
+    { name: 'Lote', prop: 'property', sortable: false, canAutoResize: true, width: 110 },
+    { name: 'Inicio', prop: 'contract_date', sortable: true, canAutoResize: true, width: 85 },
+    { name: 'Precio', prop: 'total_price', sortable: true, canAutoResize: true, width: 120 },
+    { name: 'Saldo pendiente', prop: 'remaining_balance', sortable: true, canAutoResize: true, width: 160 },
+    { name: 'Siguiente pago', prop: 'next_payment_date', sortable: true, canAutoResize: true, width: 150 },
+    { name: 'Estado', prop: 'status', sortable: true, canAutoResize: true, width: 95 },
+    { name: '', prop: 'actions', sortable: false, canAutoResize: false, width: 36 },
+  ];
+
+  /** Rendered cells come out wider than the configured widths (padding, badges). */
+  private static readonly RENDER_SLACK = 1.14;
+
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private resizeObserver?: ResizeObserver;
+  readonly hiddenColumns = signal<ReadonlySet<string>>(new Set());
+
+  showColumn(prop: string): boolean {
+    return !this.hiddenColumns().has(prop);
+  }
+
+  ngAfterViewInit(): void {
+    const body = this.host.nativeElement.querySelector('.list-body') as HTMLElement | null;
+    if (!body || typeof ResizeObserver === 'undefined') return;
+    this.resizeObserver = new ResizeObserver(() => this.fitColumns(body.clientWidth));
+    this.resizeObserver.observe(body);
+  }
+
+  private fitColumns(available: number): void {
+    if (!available) return;
+    const hidden = new Set<string>();
+    const widthOf = () => ContractsListComponent.ALL_COLUMNS
+      .filter((column) => !hidden.has(column.prop))
+      .reduce((sum, column) => sum + column.width, 0) * ContractsListComponent.RENDER_SLACK;
+    for (const prop of ContractsListComponent.COLLAPSE_ORDER) {
+      if (widthOf() <= available - 24) break;
+      hidden.add(prop);
+    }
+    const current = this.hiddenColumns();
+    if (hidden.size === current.size && [...hidden].every((prop) => current.has(prop))) return;
+    this.hiddenColumns.set(hidden);
+    this.table_config.update((config) => ({
+      ...config,
+      columns: ContractsListComponent.ALL_COLUMNS.filter((column) => !hidden.has(column.prop)),
+    }));
+  }
+
   table_config = signal<IDatatableConfig>({
     rows: [],
-    columns: [
-      { name: 'Contrato', prop: 'contract_number', sortable: true, canAutoResize: true, width: 190 },
-      { name: 'Cliente · lote', prop: 'customer', sortable: false, canAutoResize: true, width: 240 },
-      { name: 'Inicio', prop: 'contract_date', sortable: true, canAutoResize: true, width: 110 },
-      { name: 'Precio', prop: 'total_price', sortable: true, canAutoResize: true, width: 130 },
-      { name: 'Avance de pago', prop: 'remaining_balance', sortable: true, canAutoResize: true, width: 210 },
-      { name: 'Siguiente pago', prop: 'next_payment_date', sortable: true, canAutoResize: true, width: 170 },
-      { name: 'Estado', prop: 'status', sortable: true, canAutoResize: true, width: 130 },
-      { name: '', prop: 'actions', sortable: false, canAutoResize: false, width: 36 },
-    ],
+    columns: ContractsListComponent.ALL_COLUMNS,
     externalPaging: true,
     externalSorting: true,
     page: 1,
@@ -89,6 +133,7 @@ export class ContractsListComponent implements OnDestroy {
   AlertCircle = AlertCircle;
   readonly ChevronRight = ChevronRight;
   readonly Plus = Plus;
+  readonly X = X;
   Download = Download;
   readonly Math = Math;
   readonly formatRowAmount = formatPolluxAmount;
@@ -195,6 +240,7 @@ export class ContractsListComponent implements OnDestroy {
   }
 
   ngOnDestroy() {
+    this.resizeObserver?.disconnect();
     this.mobileObserver?.disconnect();
     this.destroy$.next();
     this.destroy$.complete();
@@ -212,7 +258,6 @@ export class ContractsListComponent implements OnDestroy {
         }
         const normalized = this.normalizeStats(stats);
         this.stats.set(normalized);
-        this.syncPriceColumn(normalized.currency);
         this.statsLoading.set(false);
       },
       error: (error) => {
@@ -463,6 +508,17 @@ export class ContractsListComponent implements OnDestroy {
     });
   }
 
+  get activeChips(): { type: 'search' | 'status' | 'group' | 'financed'; label: string }[] {
+    const chips: { type: 'search' | 'status' | 'group' | 'financed'; label: string }[] = [];
+    const query = this.route.snapshot.queryParams;
+    if (this.search.trim()) chips.push({ type: 'search', label: `Búsqueda: ${this.search.trim()}` });
+    if (query['hasOverdue']) chips.push({ type: 'status', label: 'Estado: Vencidos' });
+    else if (query['status']) chips.push({ type: 'status', label: `Estado: ${this.getStatusLabel(query['status'])}` });
+    if (this.selectedGroupId) chips.push({ type: 'group', label: `Grupo: ${this.selectedGroupName || 'Seleccionado'}` });
+    if (this.downPaymentFinanced) chips.push({ type: 'financed', label: 'Enganche financiado' });
+    return chips;
+  }
+
   getActiveStatusFilter(): string | null {
     return this.route.snapshot.queryParams['status'] || null;
   }
@@ -531,6 +587,23 @@ export class ContractsListComponent implements OnDestroy {
     return labels[status] || status;
   }
 
+  overdueSummary(): string {
+    const overdue = this.stats().overdue;
+    const payments = Number(overdue.payments_count || 0);
+    if (!payments) return 'Sin pagos atrasados';
+    const kinds: string[] = [];
+    if (Number(overdue.down_payment.payments_count || 0) > 0) kinds.push('enganche');
+    if (Number(overdue.contract.payments_count || 0) > 0) kinds.push('contrato');
+    const label = `${payments} pago${payments === 1 ? '' : 's'}`;
+    return kinds.length ? `${label} · ${kinds.join(' y ')}` : label;
+  }
+
+  overdueTooltip(): string {
+    const overdue = this.stats().overdue;
+    return `Enganche ${this.formatCardMoney(overdue.down_payment.value)} (${overdue.down_payment.payments_count})`
+      + ` · Contrato ${this.formatCardMoney(overdue.contract.value)} (${overdue.contract.payments_count})`;
+  }
+
   formatCardMoney(value: number): string {
     return formatPolluxMoney(value, this.stats().currency);
   }
@@ -566,16 +639,6 @@ export class ContractsListComponent implements OnDestroy {
       return this.isLastDownPayment(item) ? 'Último enganche' : 'Enganche';
     }
     return this.getNextPaymentKind(item) === 'contract' ? 'Contrato' : '';
-  }
-
-  private syncPriceColumn(currency: string | null): void {
-    const name = currency ? `Precio (${currency})` : 'Precio';
-    this.table_config.update((config) => ({
-      ...config,
-      columns: config.columns.map((column) =>
-        column.prop === 'total_price' ? { ...column, name } : column
-      ),
-    }));
   }
 
   getCustomerName(contract: Contract): string {

@@ -1,100 +1,41 @@
-@use '../../styles/settings-list-table';
-@use '../../../../../base/form-controls' as fc;
-
-.vendor-list__actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  flex-shrink: 0;
+// Vista con la estructura base (src/app/core/docs/UI_LIST_PAGE_STANDARD.md).
+// Aquí solo va lo propio de Proveedores: ficha, tipo, acciones y tarjetas.
+:host {
+  display: block;
 }
 
-.vendor-list__export-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  flex-shrink: 0;
-  height: 32px;
-  padding: 0 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  font-family: inherit;
-  border-radius: 8px;
-  border: 1px solid #c7d2fe;
-  background: #fff;
-  color: #4338ca;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-
-  &:hover {
-    background: #eef2ff;
-    border-color: #a5b4fc;
-    box-shadow: 0 2px 8px rgba(79, 70, 229, 0.12);
-  }
-
-  &:active {
-    background: #e0e7ff;
-  }
+.vendor-mono {
+  font-variant-numeric: tabular-nums;
 }
 
-.vendor-list__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
+.lp-tag[data-type='INTERNATIONAL'] {
+  background: #ede9fe;
+  color: #6d28d9;
 }
 
-.vendor-list__search {
-  flex: 1 1 220px;
-  min-width: 200px;
-  max-width: 320px;
+.lp-tag[data-type='NATIONAL'] {
+  background: #e0f2fe;
+  color: #0369a1;
 }
 
-.vendor-type-filter {
-  @include fc.pollux-select-field;
-  flex: 0 1 200px;
-  min-width: 180px;
-  width: auto;
+.vendor-similar-note {
+  color: #b45309;
 }
 
-.vendor-similar-filter {
-  height: 40px;
-  padding: 0 0.9rem;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background: #fff;
-  color: #475569;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  white-space: nowrap;
-
-  &:hover {
-    border-color: #c7d2fe;
-    color: #4338ca;
-    background: #eef2ff;
-  }
-
-  &--on {
-    border-color: #f59e0b;
-    background: #fffbeb;
-    color: #b45309;
-  }
-}
-
+// ---------- Ficha (completitud) ----------
 .vendor-completeness {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   min-width: 0;
 }
 
 .vendor-completeness__bar {
+  display: block;
   flex: 1 1 auto;
-  min-width: 48px;
-  height: 6px;
+  min-width: 40px;
+  max-width: 64px;
+  height: 5px;
   border-radius: 999px;
   background: #e5e7eb;
   overflow: hidden;
@@ -118,33 +59,97 @@
 .vendor-completeness__value {
   flex: 0 0 auto;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 650;
   color: #334155;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-@media (max-width: 767px) {
-  .vendor-list__actions,
-  .vendor-list__toolbar {
-    width: 100%;
-    flex-direction: column;
-    align-items: stretch;
+// ---------- Acciones de fila ----------
+.vendor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.vendor-delete {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #dc2626;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    color: #b91c1c;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+// ---------- Tarjetas (< 1280px) ----------
+.vendor-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.vendor-feed__state {
+  padding: 2rem 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.vendor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+
+  &:active {
+    background: #f8fafc;
   }
 
-  .vendor-list__export-btn {
-    width: 100%;
+  &:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
   }
+}
 
-  .vendor-list__search {
-    max-width: none;
-    width: 100%;
-  }
+.vendor-card__top,
+.vendor-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
 
-  .vendor-type-filter {
-    width: 100%;
-  }
+.vendor-card__foot {
+  margin-top: 0.25rem;
 
-  .vendor-similar-filter {
-    width: 100%;
+  .vendor-completeness {
+    flex: 1 1 auto;
   }
+}
+
+.vendor-feed__pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  font-size: 0.78rem;
+  color: #64748b;
 }

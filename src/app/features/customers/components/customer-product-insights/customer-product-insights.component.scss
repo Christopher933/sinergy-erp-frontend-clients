@@ -5,7 +5,7 @@
 .insights__grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1rem;
+  gap: 0.75rem;
 }
 
 @media (min-width: 1024px) {
@@ -16,32 +16,32 @@
 
 .insights__panel {
   background: #fff;
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.08);
-  border-radius: 0.75rem;
-  padding: 1rem;
-  border: 1px solid #f3f4f6;
+  box-shadow: none;
+  border-radius: 10px;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid #e5e7eb;
   min-width: 0;
 }
 
 @media (min-width: 640px) {
   .insights__panel {
-    padding: 1.5rem;
+    padding: 0.75rem 0.85rem;
   }
 }
 
 .insights__title {
   margin: 0 0 1rem;
-  font-size: 1.125rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: #334155;
 }
 
 .insights__empty {
   margin: 0;
-  padding: 2rem 0;
+  padding: 1rem 0;
   text-align: center;
-  font-size: 0.875rem;
-  color: #6b7280;
+  font-size: 0.78rem;
+  color: #94a3b8;
 }
 
 .insights__loading,

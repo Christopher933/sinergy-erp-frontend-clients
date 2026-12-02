@@ -191,109 +191,132 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 12px 14px 16px;
+    gap: 12px;
+    padding: 8px 12px;
     background-color: #fff;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid #eef0f3;
     border-radius: 0 0 8px 8px;
 
     .pagination-summary {
       font-size: 12px;
       line-height: 1.4;
-      color: #9ca3af;
+      color: #94a3b8;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+
+      strong {
+        font-weight: 600;
+        color: #475569;
+      }
     }
 
     .pagination-actions {
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: 14px;
       flex-shrink: 0;
     }
 
     .pagination-per-page {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       margin: 0;
       cursor: pointer;
 
       &__label {
         font-size: 12px;
-        color: #9ca3af;
+        color: #94a3b8;
         white-space: nowrap;
       }
 
       &__select {
-        width: 56px;
-        height: 32px;
-        padding: 0 24px 0 10px;
-        font-size: 13px;
-        font-weight: 500;
-        color: #374151;
-        line-height: 32px;
+        width: auto;
+        min-width: 54px;
+        height: 28px;
+        padding: 0 24px 0 9px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #334155;
+        line-height: 26px;
         background-color: #fff;
-        border: 1px solid #e5e7eb;
+        border: 1px solid #e2e8f0;
         border-radius: 6px;
         cursor: pointer;
         appearance: none;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+        font-variant-numeric: tabular-nums;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
         background-repeat: no-repeat;
         background-position: right 8px center;
         transition: border-color 0.15s ease;
 
         &:hover {
-          border-color: #d1d5db;
+          border-color: #cbd5e1;
         }
 
-        &:focus {
+        &:focus-visible {
           outline: none;
-          border-color: #d1d5db;
+          border-color: #6366f1;
+          box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
         }
       }
     }
 
+    // Anterior · página · siguiente como un solo control segmentado.
     .pagination-nav {
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      display: inline-flex;
+      align-items: stretch;
+      height: 28px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
 
       &__indicator {
-        min-width: 44px;
-        font-size: 13px;
-        font-weight: 500;
-        color: #6b7280;
-        text-align: center;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 52px;
+        padding: 0 8px;
+        border-inline: 1px solid #e2e8f0;
+        font-size: 12px;
+        font-weight: 600;
+        color: #334155;
+        font-variant-numeric: tabular-nums;
         user-select: none;
+        white-space: nowrap;
+
+        span {
+          margin-left: 3px;
+          font-weight: 500;
+          color: #94a3b8;
+        }
       }
 
       &__btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 32px;
-        height: 32px;
+        width: 28px;
         padding: 0;
-        font-size: 18px;
-        line-height: 1;
-        font-weight: 400;
-        color: #6b7280;
-        background-color: #fff;
-        border: 1px solid #e5e7eb;
-        border-radius: 6px;
+        color: #475569;
+        background-color: transparent;
+        border: 0;
         cursor: pointer;
-        transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+        transition: color 0.15s ease, background-color 0.15s ease;
 
         &:hover:not(:disabled) {
-          border-color: #d1d5db;
-          color: #374151;
-          background-color: #f9fafb;
+          color: #4338ca;
+          background-color: #f1f5f9;
+        }
+
+        &:focus-visible {
+          outline: 2px solid #6366f1;
+          outline-offset: -2px;
         }
 
         &:disabled {
-          color: #d1d5db;
-          border-color: #f3f4f6;
-          background-color: #fafafa;
+          color: #cbd5e1;
           cursor: not-allowed;
         }
       }
@@ -452,7 +475,7 @@
 
   .pagination-controls {
     border-top: var(--dt-border);
-    padding: 0.875rem 1rem 1rem;
+    padding: 8px 12px;
   }
 }
 

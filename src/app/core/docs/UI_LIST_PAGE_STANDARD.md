@@ -1,0 +1,79 @@
+# Estructura base de vistas (Pólux)
+
+## 2026-12-02 — Tabla vs. tarjetas y táctil
+
+- Tabla desde 1280px, tarjetas abajo, con `lp-desktop-only` / `lp-mobile-only` (antes `hidden xl:block` dejaba ver las dos).
+- Táctil (<1024px): búsqueda, selects y "Filtros" a 34px; stats en 2 columnas.
+- Stats con color por celda (marcador, degradado, número en su tono).
+- La guía se movió de `docs/ui/` a `src/app/core/docs/` (reglas del repo).
+
+Todas las vistas de listado siguen esta estructura. La referencia visual es **Contratos**
+(`features/contracts/pages/contracts-list`). Las piezas compartidas viven en:
+
+- Estilos globales: `src/app/core/styles/_list-page.scss` (se carga desde `styles.scss`).
+- Componentes: `src/app/core/components/list-page/` → `PageHeaderComponent`,
+  `StatStripComponent`, `FilterChipsComponent`.
+
+## 2026-12-01 — Creación
+
+Estilos globales `core/styles/_list-page.scss` y componentes `core/components/list-page/` (`app-page-header`, `app-stat-strip`, `app-filter-chips`). Primera vista: Leads.
+
+## Esqueleto
+
+```html
+<div class="list-page">
+  <app-page-header title="Leads" subtitle="Prospectos y seguimiento">
+    <nav pageTabs class="list-tabs">…</nav>                         <!-- solo si hay secciones -->
+    <button pageActions class="lp-btn">Exportar</button>
+    <button pageActions class="lp-btn lp-btn--primary">Crear lead</button>
+  </app-page-header>
+
+  <app-stat-strip [items]="stats" [activeKey]="activeFilter" (select)="applyFilter($event)"></app-stat-strip>
+
+  <div class="list-body">
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        <app-search class="lp-search" [showSearchIcon]="true" placeholder="Buscar" …></app-search>
+        <app-select class="lp-field" …></app-select>
+        <button class="lp-chip-toggle" [class.is-on]="…">Enganche financiado</button>
+      </div>
+      @if (chips.length) { <button class="list-filters__clear" (click)="clearAll()">Limpiar todos</button> }
+    </div>
+    <app-filter-chips [chips]="chips" (remove)="clearFilter($event)"></app-filter-chips>
+
+    <app-datatable-wrapper class="lp-desktop-only" [autoFitRows]="true" …></app-datatable-wrapper>
+    <div class="mi-feed lp-mobile-only">…tarjetas…</div>
+  </div>
+</div>
+```
+
+Con `.list-page` el layout quita el padding de `.main-workspace` (no hace falta otra regla).
+
+## Reglas
+
+| Pieza | Regla |
+|---|---|
+| Header | Blanco, 44px, línea inferior. Título 0.95rem/650. Subtítulo gris en la misma línea (se oculta en pantallas chicas). Acciones de 28px a la derecha. |
+| Tabs | Dentro del header (`.list-tabs`), subrayado azul en la activa sobre la línea del header. |
+| Stats | `app-stat-strip`: etiqueta + conteo, **una** línea de monto y **una** nota. Sin iconos, barras ni porcentajes. Las celdas filtran; el detalle extra va en `hint` (tooltip). Solo si los datos ya existen: no agregar llamadas al API para esto. |
+| Filtros | Todo a 28px, sin etiquetas arriba (placeholder + `aria-label`). Búsqueda 220px, selects 160–190px. |
+| Chips | `app-filter-chips` con × por filtro; "Limpiar todos" en la fila de filtros. |
+| Tabla | Filas densas (5px), encabezados en mayúsculas 0.68rem. Texto principal `.lp-cell__main`, secundario `.lp-cell__sub`. Estado con `.lp-status[data-tone]` (punto + texto, no píldoras). Flecha `›` al final si la fila abre algo. `[autoFitRows]="true"` en listados de página completa. |
+| Columnas | Si no cabe, se ocultan las de menor prioridad y su dato pasa debajo de otra celda (patrón `COLLAPSE_ORDER` + `ResizeObserver` de Contratos). Nunca scroll horizontal. |
+| Tabla vs. tarjetas | **Tabla desde 1280px; tarjetas abajo** (iPad vertical/horizontal y celular). Usar `lp-desktop-only` / `lp-mobile-only` (`lp-desktop-only lp-flex` si el elemento es flex). No usar `hidden xl:block` / `lg:hidden` de Tailwind en componentes: su propio `display` les gana y se ven las dos. |
+| Táctil (< 1024px) | Búsqueda, selects y botón "Filtros" a 34px; búsqueda ocupa el espacio libre junto a "Filtros"; stats en 2 columnas; filtros que no quepan bajan de línea; nada de scroll horizontal de la página (tablas internas se desplazan dentro de su tarjeta). |
+| Scroll | Un solo scroll: el de la tabla. La página no debe desbordar `.main-workspace`. |
+| Tarjetas/secciones | Fondo blanco, borde 1px `#e5e7eb`, radio 10px, **sin sombra**. Títulos 0.84rem. |
+| Movimiento | Transiciones ≤150ms; nada de animaciones decorativas; respetar `prefers-reduced-motion`. |
+| Módulos | Cada sección se muestra solo si la organización tiene el módulo/permiso (`*hasEntity`, `*hasPermission`). |
+| Selects nativos | La regla global de `select` en `styles.scss` los hace de 40px; dentro de `.lp-field` ya se corrigen. Para otros casos usar `:not(#id-inexistente)` + `!important`. |
+
+## Estado de migración
+
+| Vista | Estado |
+|---|---|
+| Leads, Proveedores, Cotizaciones, Órdenes de venta, Órdenes de compra | Usan los componentes base |
+| Contratos, Clientes, Lotes, CRM, Reservaciones, Empleados | Diseño nuevo (estilos propios; migrar a los componentes base cuando se toquen) |
+| Fichas: cliente, lead, empleado · Divino Dashboard | Diseño nuevo (no son listados) |
+| POS (tomar pedido) | Catálogo rediseñado (máx. 3 columnas, carga ligera de fotos) |
+| Resto (inventario, logística, mesa de control, reportes, caja…) | Pendiente, una por una |

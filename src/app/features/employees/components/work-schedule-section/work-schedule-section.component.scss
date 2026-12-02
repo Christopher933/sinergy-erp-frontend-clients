@@ -232,3 +232,143 @@
     &__range { grid-column: auto; }
   }
 }
+
+/* ===== Dentro del expediente de empleado (.ed-page): va en la pestaña "Horario"
+   de la tarjeta de información, sin marco propio. El portal y el modal no cambian. */
+:host-context(.ed-page) {
+  margin-bottom: 0;
+
+  .schedule {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+
+    &__head {
+      align-items: center;
+      margin-bottom: 0.6rem;
+
+      h3 {
+        display: none;
+      }
+
+      p {
+        margin: 0;
+        font-size: 0.72rem;
+        color: #64748b;
+      }
+    }
+
+    &__total {
+      padding: 0;
+      background: transparent;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    &__days {
+      border-color: #e5e7eb;
+      border-radius: 8px;
+    }
+
+    &__empty {
+      padding: 1.25rem 0.85rem;
+      border-radius: 8px;
+      border-color: #e5e7eb;
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    &__notes label {
+      font-size: 0.66rem;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+
+    &__notes p {
+      font-size: 0.78rem;
+      color: #334155;
+    }
+
+    &__hint {
+      font-size: 0.72rem;
+      color: #94a3b8;
+    }
+  }
+
+  .day-row {
+    padding: 0.3rem 0.75rem;
+    border-bottom-color: #f1f5f9;
+
+    &--off {
+      background: #f8fafc;
+    }
+
+    &__name {
+      font-size: 0.78rem;
+      color: #0f172a;
+    }
+
+    &__range,
+    &__rest {
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    &__hours {
+      font-size: 0.72rem;
+      color: #334155;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  /* Controles de 28px (34px en táctil). :not(#emp-none) le gana a la regla global
+     de inputs de styles.scss. */
+  input[type='time'].day-row__time:not(#emp-none),
+  .schedule__notes input[type='text']:not(#emp-none) {
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 0.5rem !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 6px !important;
+    font-size: 0.78rem !important;
+    line-height: 26px !important;
+  }
+
+  input[type='time'].day-row__time:not(#emp-none) {
+    width: 104px !important;
+  }
+
+  .btn--primary {
+    height: 28px;
+    padding: 0 0.65rem;
+    border-radius: 6px;
+    background: #2563eb;
+    font-size: 0.75rem;
+    transition: background 0.15s ease;
+
+    &:hover { background: #1d4ed8; }
+  }
+
+  @media (max-width: 1023px) {
+    input[type='time'].day-row__time:not(#emp-none),
+    .schedule__notes input[type='text']:not(#emp-none) {
+      height: 34px !important;
+      min-height: 34px !important;
+      line-height: 32px !important;
+    }
+
+    .btn--primary { height: 34px; }
+  }
+
+  @media (max-width: 640px) {
+    input[type='time'].day-row__time:not(#emp-none) {
+      width: 100% !important;
+    }
+  }
+}

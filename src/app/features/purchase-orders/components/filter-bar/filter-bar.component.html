@@ -1,29 +1,21 @@
-<div class="filter-bar" role="search" aria-label="Filtros de órdenes de compra">
-  <div class="filter-bar__container filter-bar__container--toolbar">
-    <div class="filter-bar__search-line" [class.filter-bar__search-line--with-glance]="showGlance">
-      <div class="filter-bar__field filter-bar__field--search">
-        <input
-          type="text"
-          id="search"
-          [formControl]="searchControl"
-          placeholder="Buscar folio, proveedor…"
-          class="filter-bar__input"
-          aria-label="Buscar órdenes por folio, proveedor, pedimento o factura"
-        />
-      </div>
-      <div class="filter-bar__field filter-bar__field--glance" [class.is-off]="!showGlance">
-        <ng-content select="[glanceSwitch]"></ng-content>
-      </div>
-    </div>
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-filters" role="search" aria-label="Filtros de órdenes de compra">
+  <div class="list-filters__fields">
+    <app-search
+      class="lp-search"
+      [showSearchIcon]="true"
+      placeholder="Buscar folio, proveedor…"
+      [default_value]="searchControl.value"
+      (searchChange)="onSearchInput($event)">
+    </app-search>
 
-    <div class="filter-bar__field filter-bar__field--key">
+    <div class="lp-field po-key">
       <select
         id="fiscalConfiguration"
         [formControl]="fiscalConfigurationControl"
-        class="filter-bar__select"
+        class="po-select"
         title="Razón social"
-        aria-label="Filtrar por razón social"
-      >
+        aria-label="Filtrar por razón social">
         <option value="">Razón social</option>
         @for (fc of fiscalConfigurations; track fc.id) {
           <option [value]="fc.id">{{ fiscalOptionLabel(fc) }}</option>
@@ -31,14 +23,13 @@
       </select>
     </div>
 
-    <div class="filter-bar__field filter-bar__field--key">
+    <div class="lp-field po-key po-key--branch">
       <select
         id="billingBranch"
         [formControl]="billingBranchControl"
-        class="filter-bar__select"
+        class="po-select"
         title="Sucursal"
-        aria-label="Filtrar por sucursal"
-      >
+        aria-label="Filtrar por sucursal">
         <option value="">Sucursal</option>
         @for (branch of branches; track branch.id) {
           <option [value]="branch.id">{{ branchLabel(branch) }}</option>
@@ -46,19 +37,19 @@
       </select>
     </div>
 
-    <div class="filter-bar__field filter-bar__field--key filter-bar__field--vendor">
+    <div class="lp-field po-key po-key--vendor">
       <div class="vendor-picker">
         <input
           type="text"
           id="vendor"
-          class="filter-bar__input vendor-picker__input"
+          class="po-input vendor-picker__input"
           [formControl]="vendorSearchControl"
           placeholder="Proveedor"
           [matAutocomplete]="autoVendor"
           (focus)="onVendorSearchFocus()"
           aria-label="Filtrar por proveedor"
         />
-        <lucide-icon [img]="ChevronDown" [size]="16" class="vendor-picker__chevron"></lucide-icon>
+        <lucide-icon [img]="ChevronDown" [size]="14" class="vendor-picker__chevron"></lucide-icon>
         <mat-autocomplete
           #autoVendor="matAutocomplete"
           [displayWith]="displayVendor"
@@ -76,210 +67,201 @@
       </div>
     </div>
 
-    <div class="filter-bar__field filter-bar__field--actions">
+    <div class="po-filter-actions">
       <app-more-filters-panel
-        [activeCount]="panelFilterCount"
-        [canClear]="hasActiveFilters"
-        title="Filtros de órdenes de compra"
-        (cleared)="clearFilters()">
-        <section class="more-filters__section">
-          <h3 class="more-filters__section-title">General</h3>
-          <div class="more-filters__grid">
-            <div class="more-filters__field more-filters__field--wide more-filters__field--search-copy">
-              <label class="more-filters__label" for="search-modal">Búsqueda</label>
-              <input
-                type="text"
-                id="search-modal"
-                [formControl]="searchControl"
-                placeholder="Folio, proveedor, pedimento o factura"
-                class="filter-bar__input"
-                aria-label="Buscar órdenes por folio, proveedor, pedimento o factura"
-              />
-            </div>
-
-            <div class="more-filters__field">
-              <label class="more-filters__label" for="fiscalConfiguration-modal">Razón social</label>
-              <select
-                id="fiscalConfiguration-modal"
-                class="filter-bar__select"
-                title="Razón social"
-                (change)="fiscalConfigurationControl.setValue($any($event.target).value)">
-                <option value="" [selected]="!fiscalConfigurationControl.value">Todas las razones sociales</option>
-                @for (fc of fiscalConfigurations; track fc.id) {
-                  <option [value]="fc.id" [selected]="fiscalConfigurationControl.value === fc.id">{{ fiscalOptionLabel(fc) }}</option>
-                }
-              </select>
-            </div>
-
-            <div class="more-filters__field">
-              <label class="more-filters__label" for="billingBranch-modal">Sucursal</label>
-              <select
-                id="billingBranch-modal"
-                class="filter-bar__select"
-                title="Sucursal"
-                (change)="billingBranchControl.setValue($any($event.target).value)">
-                <option value="" [selected]="!billingBranchControl.value">Todas las sucursales</option>
-                @for (branch of branches; track branch.id) {
-                  <option [value]="branch.id" [selected]="billingBranchControl.value === branch.id">{{ branchLabel(branch) }}</option>
-                }
-              </select>
-            </div>
-
-            <div class="more-filters__field more-filters__field--wide">
-              <label class="more-filters__label" for="vendor-modal">Proveedor</label>
-              <div class="vendor-picker">
+          [activeCount]="panelFilterCount"
+          [canClear]="hasActiveFilters"
+          title="Filtros de órdenes de compra"
+          (cleared)="clearFilters()">
+          <section class="more-filters__section">
+            <h3 class="more-filters__section-title">General</h3>
+            <div class="more-filters__grid">
+              <div class="more-filters__field more-filters__field--wide more-filters__field--search-copy">
+                <label class="more-filters__label" for="search-modal">Búsqueda</label>
                 <input
                   type="text"
-                  id="vendor-modal"
-                  class="filter-bar__input vendor-picker__input"
-                  [formControl]="vendorSearchControl"
-                  placeholder="Buscar proveedor"
-                  [matAutocomplete]="autoVendorModal"
-                  (focus)="onVendorSearchFocus()"
-                  aria-label="Filtrar por proveedor"
+                  id="search-modal"
+                  [formControl]="searchControl"
+                  placeholder="Folio, proveedor, pedimento o factura"
+                  class="filter-bar__input"
+                  aria-label="Buscar órdenes por folio, proveedor, pedimento o factura"
                 />
-                <lucide-icon [img]="ChevronDown" [size]="16" class="vendor-picker__chevron"></lucide-icon>
-                <mat-autocomplete
-                  #autoVendorModal="matAutocomplete"
-                  [displayWith]="displayVendor"
-                  (optionSelected)="onVendorSelected($event.option.value)">
-                  @if (!currentVendorSearchTerm() || vendorControl.value) {
-                    <mat-option [value]="allVendorsOption">Todos los proveedores</mat-option>
-                  }
-                  @for (vendor of filteredVendors; track vendor.id) {
-                    <mat-option [value]="vendor">{{ vendorLabel(vendor) }}</mat-option>
-                  }
-                  @if (filteredVendors.length === 0 && currentVendorSearchTerm() && !vendorControl.value) {
-                    <mat-option disabled>No se encontraron proveedores</mat-option>
-                  }
-                </mat-autocomplete>
               </div>
-            </div>
-          </div>
-        </section>
 
-        <section class="more-filters__section">
-          <h3 class="more-filters__section-title">Otros filtros</h3>
-          <div class="more-filters__grid">
-            <div class="more-filters__field">
-              <label class="more-filters__label" for="dateRange">Fecha</label>
-              <select
-                id="dateRange"
-                [formControl]="dateRangeControl"
-                class="filter-bar__select"
-                title="Fecha"
-                aria-label="Filtrar por rango de fecha"
-              >
-                <option value="">Todas las fechas</option>
-                @for (option of dateRangeOptions; track option.value) {
-                  <option [value]="option.value">{{ option.label }}</option>
-                }
-              </select>
-            </div>
+              <div class="more-filters__field">
+                <label class="more-filters__label" for="fiscalConfiguration-modal">Razón social</label>
+                <select
+                  id="fiscalConfiguration-modal"
+                  class="filter-bar__select"
+                  title="Razón social"
+                  (change)="fiscalConfigurationControl.setValue($any($event.target).value)">
+                  <option value="" [selected]="!fiscalConfigurationControl.value">Todas las razones sociales</option>
+                  @for (fc of fiscalConfigurations; track fc.id) {
+                    <option [value]="fc.id" [selected]="fiscalConfigurationControl.value === fc.id">{{ fiscalOptionLabel(fc) }}</option>
+                  }
+                </select>
+              </div>
 
-            @if (showCustomDateRange) {
+              <div class="more-filters__field">
+                <label class="more-filters__label" for="billingBranch-modal">Sucursal</label>
+                <select
+                  id="billingBranch-modal"
+                  class="filter-bar__select"
+                  title="Sucursal"
+                  (change)="billingBranchControl.setValue($any($event.target).value)">
+                  <option value="" [selected]="!billingBranchControl.value">Todas las sucursales</option>
+                  @for (branch of branches; track branch.id) {
+                    <option [value]="branch.id" [selected]="billingBranchControl.value === branch.id">{{ branchLabel(branch) }}</option>
+                  }
+                </select>
+              </div>
+
               <div class="more-filters__field more-filters__field--wide">
-                <span class="more-filters__label">Rango</span>
-                <div class="more-filters__dates">
+                <label class="more-filters__label" for="vendor-modal">Proveedor</label>
+                <div class="vendor-picker">
                   <input
-                    type="date"
-                    id="dateFrom"
-                    [formControl]="dateFromControl"
-                    class="filter-bar__input"
-                    aria-label="Filtrar desde fecha"
+                    type="text"
+                    id="vendor-modal"
+                    class="filter-bar__input vendor-picker__input"
+                    [formControl]="vendorSearchControl"
+                    placeholder="Buscar proveedor"
+                    [matAutocomplete]="autoVendorModal"
+                    (focus)="onVendorSearchFocus()"
+                    aria-label="Filtrar por proveedor"
                   />
-                  <input
-                    type="date"
-                    id="dateTo"
-                    [formControl]="dateToControl"
-                    class="filter-bar__input"
-                    aria-label="Filtrar hasta fecha"
-                  />
+                  <lucide-icon [img]="ChevronDown" [size]="16" class="vendor-picker__chevron"></lucide-icon>
+                  <mat-autocomplete
+                    #autoVendorModal="matAutocomplete"
+                    [displayWith]="displayVendor"
+                    (optionSelected)="onVendorSelected($event.option.value)">
+                    @if (!currentVendorSearchTerm() || vendorControl.value) {
+                      <mat-option [value]="allVendorsOption">Todos los proveedores</mat-option>
+                    }
+                    @for (vendor of filteredVendors; track vendor.id) {
+                      <mat-option [value]="vendor">{{ vendorLabel(vendor) }}</mat-option>
+                    }
+                    @if (filteredVendors.length === 0 && currentVendorSearchTerm() && !vendorControl.value) {
+                      <mat-option disabled>No se encontraron proveedores</mat-option>
+                    }
+                  </mat-autocomplete>
                 </div>
               </div>
-            }
-
-            <div class="more-filters__field">
-              <label class="more-filters__label" for="status">Estado</label>
-              <select
-                id="status"
-                [formControl]="statusControl"
-                class="filter-bar__select"
-                title="Estado"
-                aria-label="Filtrar por estado de orden"
-              >
-                <option value="">Todos los estados</option>
-                @for (option of statusOptions; track option.value) {
-                  <option [value]="option.value">{{ option.label }}</option>
-                }
-              </select>
             </div>
+          </section>
 
-            <div class="more-filters__field">
-              <label class="more-filters__label" for="paymentStatus">Pago</label>
-              <select
-                id="paymentStatus"
-                [formControl]="paymentStatusControl"
-                class="filter-bar__select"
-                title="Pago"
-                aria-label="Filtrar por estado de pago"
-              >
-                <option value="">Todos los pagos</option>
-                @for (option of paymentStatusOptions; track option.value) {
-                  <option [value]="option.value">{{ option.label }}</option>
-                }
-              </select>
-            </div>
+          <section class="more-filters__section">
+            <h3 class="more-filters__section-title">Otros filtros</h3>
+            <div class="more-filters__grid">
+              <div class="more-filters__field">
+                <label class="more-filters__label" for="dateRange">Fecha</label>
+                <select
+                  id="dateRange"
+                  [formControl]="dateRangeControl"
+                  class="filter-bar__select"
+                  title="Fecha"
+                  aria-label="Filtrar por rango de fecha"
+                >
+                  <option value="">Todas las fechas</option>
+                  @for (option of dateRangeOptions; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </div>
 
-            <div class="more-filters__field">
-              <label class="more-filters__label" for="warehouse">Almacén</label>
-              <select
-                id="warehouse"
-                [formControl]="warehouseControl"
-                class="filter-bar__select"
-                title="Almacén"
-                aria-label="Filtrar por almacén"
-              >
-                <option value="">Todos los almacenes</option>
-                @for (warehouse of warehouses; track warehouse.id) {
-                  <option [value]="warehouse.id">{{ warehouse.name }}</option>
-                }
-              </select>
+              @if (showCustomDateRange) {
+                <div class="more-filters__field more-filters__field--wide">
+                  <span class="more-filters__label">Rango</span>
+                  <div class="more-filters__dates">
+                    <input
+                      type="date"
+                      id="dateFrom"
+                      [formControl]="dateFromControl"
+                      class="filter-bar__input"
+                      aria-label="Filtrar desde fecha"
+                    />
+                    <input
+                      type="date"
+                      id="dateTo"
+                      [formControl]="dateToControl"
+                      class="filter-bar__input"
+                      aria-label="Filtrar hasta fecha"
+                    />
+                  </div>
+                </div>
+              }
+
+              <div class="more-filters__field">
+                <label class="more-filters__label" for="status">Estado</label>
+                <select
+                  id="status"
+                  [formControl]="statusControl"
+                  class="filter-bar__select"
+                  title="Estado"
+                  aria-label="Filtrar por estado de orden"
+                >
+                  <option value="">Todos los estados</option>
+                  @for (option of statusOptions; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="more-filters__field">
+                <label class="more-filters__label" for="paymentStatus">Pago</label>
+                <select
+                  id="paymentStatus"
+                  [formControl]="paymentStatusControl"
+                  class="filter-bar__select"
+                  title="Pago"
+                  aria-label="Filtrar por estado de pago"
+                >
+                  <option value="">Todos los pagos</option>
+                  @for (option of paymentStatusOptions; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="more-filters__field">
+                <label class="more-filters__label" for="warehouse">Almacén</label>
+                <select
+                  id="warehouse"
+                  [formControl]="warehouseControl"
+                  class="filter-bar__select"
+                  title="Almacén"
+                  aria-label="Filtrar por almacén"
+                >
+                  <option value="">Todos los almacenes</option>
+                  @for (warehouse of warehouses; track warehouse.id) {
+                    <option [value]="warehouse.id">{{ warehouse.name }}</option>
+                  }
+                </select>
+              </div>
             </div>
-          </div>
-        </section>
-      </app-more-filters-panel>
-      <app-filter-clear-button
-        [active]="hasActiveFilters"
-        (clear)="clearFilters()">
-      </app-filter-clear-button>
+          </section>
+        </app-more-filters-panel>
       <button
         type="button"
-        class="filter-bar__refresh-button"
+        class="lp-btn po-refresh"
         [disabled]="refreshing"
         (click)="onRefresh()"
         title="Actualizar lista"
         aria-label="Actualizar lista">
         <svg
-          class="filter-bar__refresh-icon"
-          [class.filter-bar__refresh-icon--spin]="refreshing"
+          class="po-refresh__icon"
+          [class.po-refresh__icon--spin]="refreshing"
           viewBox="0 0 24 24"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true">
-          <path
-            d="M20 12A8 8 0 1 1 12 4"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round" />
-          <path
-            d="M20 4V9H15"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            stroke-linejoin="round" />
+          <path d="M20 12A8 8 0 1 1 12 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          <path d="M20 4V9H15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </button>
     </div>
   </div>
+
+  @if (hasActiveFilters || externalActive) {
+    <button type="button" class="list-filters__clear" (click)="clearFilters()">Limpiar todos</button>
+  }
 </div>

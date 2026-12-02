@@ -1,139 +1,122 @@
-<div class="crm-page">
-  <div class="crm-header">
-    <div>
-      <h2 class="crm-header__title">CRM</h2>
+<div class="list-page">
+  <header class="list-head">
+    <div class="list-head__lead">
+      <h2>CRM</h2>
       @if (!isCrmAdmin()) {
-        <p class="crm-header__subtitle">Tus actividades, llamadas y seguimientos pendientes</p>
+        <span class="list-head__hint">Tus actividades, llamadas y seguimientos pendientes</span>
       }
     </div>
-    <app-report-period-selector
-      [period]="datePreset"
-      [dateFrom]="customDateFrom"
-      [dateTo]="customDateTo"
-      [includeYear]="true"
-      [monthAsServerPreset]="true"
-      dateFromId="crm-date-from"
-      dateToId="crm-date-to"
-      ariaLabel="Periodo de actividades"
-      (periodChange)="onPeriodChange($event)"
-      (rangeChange)="onRangeChange($event)" />
-  </div>
-
-  <div class="crm-kpi-grid">
-    <button
-      type="button"
-      class="crm-kpi"
-      data-tone="indigo"
-      [class.is-on]="!attention()"
-      (click)="setAttention(null)">
-      <span class="crm-kpi__top">
-        <span class="crm-kpi__icon"><lucide-icon [img]="CalendarDaysIcon" [size]="15"></lucide-icon></span>
-        <span class="crm-kpi__label">Actividades</span>
-      </span>
-      <span class="crm-kpi__value">{{ stats()?.totals?.activities ?? 0 }}</span>
-      <span class="crm-kpi__meter" aria-hidden="true"><span [style.width.%]="kpiShare(stats()?.totals?.activities ?? 0)"></span></span>
-      <span class="crm-kpi__share">{{ kpiShare(stats()?.totals?.activities ?? 0) }}%</span>
-      <span class="crm-kpi__hint">{{ stats()?.period?.label || 'Periodo' }}</span>
-    </button>
-    <button
-      type="button"
-      class="crm-kpi"
-      data-tone="sky"
-      [class.is-on]="attention() === 'call_pending'"
-      (click)="setAttention('call_pending')">
-      <span class="crm-kpi__top">
-        <span class="crm-kpi__icon"><lucide-icon [img]="PhoneIcon" [size]="15"></lucide-icon></span>
-        <span class="crm-kpi__label">Llamadas pendientes</span>
-      </span>
-      <span class="crm-kpi__value">{{ stats()?.attention?.pending_calls ?? 0 }}</span>
-      <span class="crm-kpi__meter" aria-hidden="true"><span [style.width.%]="kpiShare(stats()?.attention?.pending_calls ?? 0)"></span></span>
-      <span class="crm-kpi__share">{{ kpiShare(stats()?.attention?.pending_calls ?? 0) }}%</span>
-      <span class="crm-kpi__hint">Programadas o en progreso</span>
-    </button>
-    <button
-      type="button"
-      class="crm-kpi"
-      data-tone="amber"
-      [class.is-on]="attention() === 'follow_up_pending'"
-      (click)="setAttention('follow_up_pending')">
-      <span class="crm-kpi__top">
-        <span class="crm-kpi__icon"><lucide-icon [img]="ClockIcon" [size]="15"></lucide-icon></span>
-        <span class="crm-kpi__label">Seguimientos pendientes</span>
-      </span>
-      <span class="crm-kpi__value">{{ stats()?.attention?.pending_follow_ups ?? 0 }}</span>
-      <span class="crm-kpi__meter" aria-hidden="true"><span [style.width.%]="kpiShare(stats()?.attention?.pending_follow_ups ?? 0)"></span></span>
-      <span class="crm-kpi__share">{{ kpiShare(stats()?.attention?.pending_follow_ups ?? 0) }}%</span>
-      <span class="crm-kpi__hint">{{ stats()?.attention?.upcoming_follow_ups ?? 0 }} próximos</span>
-    </button>
-    <button
-      type="button"
-      class="crm-kpi"
-      data-tone="rose"
-      [class.is-on]="attention() === 'follow_up_overdue'"
-      (click)="setAttention('follow_up_overdue')">
-      <span class="crm-kpi__top">
-        <span class="crm-kpi__icon"><lucide-icon [img]="AlertTriangleIcon" [size]="15"></lucide-icon></span>
-        <span class="crm-kpi__label">Seguimientos vencidos</span>
-      </span>
-      <span class="crm-kpi__value">{{ stats()?.attention?.overdue_follow_ups ?? 0 }}</span>
-      <span class="crm-kpi__meter" aria-hidden="true"><span [style.width.%]="kpiShare(stats()?.attention?.overdue_follow_ups ?? 0)"></span></span>
-      <span class="crm-kpi__share">{{ kpiShare(stats()?.attention?.overdue_follow_ups ?? 0) }}%</span>
-      <span class="crm-kpi__hint">Requieren atención hoy</span>
-    </button>
-  </div>
-
-  <div class="crm-filters">
-    <div class="crm-filters__field crm-filters__field--search">
-      <label class="crm-filters__label" for="crm-search">Buscar nota</label>
-      <input
-        id="crm-search"
-        type="search"
-        class="crm-filters__input"
-        [formControl]="searchControl"
-        placeholder="Nota, título o descripción"
-        autocomplete="off" />
+    <div class="list-head__actions">
+      <app-report-period-selector
+        class="zn-period-drop crm-period"
+        [period]="datePreset"
+        [dateFrom]="customDateFrom"
+        [dateTo]="customDateTo"
+        [includeYear]="true"
+        [monthAsServerPreset]="true"
+        dateFromId="crm-date-from"
+        dateToId="crm-date-to"
+        ariaLabel="Periodo de actividades"
+        (periodChange)="onPeriodChange($event)"
+        (rangeChange)="onRangeChange($event)" />
     </div>
+  </header>
 
-    <div class="crm-filters__field">
-      <label class="crm-filters__label" for="crm-type">Tipo</label>
-      <select id="crm-type" class="crm-filters__select" [formControl]="typeControl">
-        <option value="">Todos los tipos</option>
-        @for (type of activityTypes; track type) {
-          <option [value]="type">{{ getTypeLabel(type) }}</option>
-        }
-      </select>
+  @if (statsLoading() && !stats()) {
+    <div class="list-strip" aria-busy="true">
+      @for (slot of skeletonSlots; track slot) {
+        <div class="list-strip__card list-strip__card--skeleton" aria-hidden="true"></div>
+      }
     </div>
-
-    <div class="crm-filters__field">
-      <label class="crm-filters__label" for="crm-status">Estado</label>
-      <select id="crm-status" class="crm-filters__select" [formControl]="statusControl">
-        <option value="">Todos los estados</option>
-        @for (status of activityStatuses; track status) {
-          <option [value]="status">{{ getStatusLabel(status) }}</option>
-        }
-      </select>
+  } @else {
+    <div class="list-strip">
+      <button type="button" class="list-strip__card" [class.is-on]="!attention()" (click)="setAttention(null)">
+        <span class="list-strip__top">
+          <span class="list-strip__label">Actividades</span>
+          <span class="list-strip__count">{{ stats()?.totals?.activities ?? 0 }}</span>
+        </span>
+        <span class="list-strip__meta">{{ stats()?.period?.label || 'Periodo' }}</span>
+      </button>
+      <button
+        type="button"
+        class="list-strip__card"
+        [class.is-on]="attention() === 'call_pending'"
+        (click)="setAttention('call_pending')">
+        <span class="list-strip__top">
+          <span class="list-strip__label">Llamadas pendientes</span>
+          <span class="list-strip__count">{{ stats()?.attention?.pending_calls ?? 0 }}</span>
+        </span>
+        <span class="list-strip__meta">Programadas o en progreso</span>
+      </button>
+      <button
+        type="button"
+        class="list-strip__card"
+        [class.is-on]="attention() === 'follow_up_pending'"
+        (click)="setAttention('follow_up_pending')">
+        <span class="list-strip__top">
+          <span class="list-strip__label">Seguimientos pendientes</span>
+          <span class="list-strip__count">{{ stats()?.attention?.pending_follow_ups ?? 0 }}</span>
+        </span>
+        <span class="list-strip__meta">{{ stats()?.attention?.upcoming_follow_ups ?? 0 }} próximos</span>
+      </button>
+      <button
+        type="button"
+        class="list-strip__card list-strip__card--late"
+        [class.is-on]="attention() === 'follow_up_overdue'"
+        (click)="setAttention('follow_up_overdue')">
+        <span class="list-strip__top">
+          <span class="list-strip__label">Seguimientos vencidos</span>
+          <span class="list-strip__count">{{ stats()?.attention?.overdue_follow_ups ?? 0 }}</span>
+        </span>
+        <span class="list-strip__meta">Requieren atención hoy</span>
+      </button>
     </div>
+  }
 
-    <div class="crm-filters__field">
-      <label class="crm-filters__label" for="crm-outcome">Resultado</label>
-      <select id="crm-outcome" class="crm-filters__select" [formControl]="outcomeControl">
-        <option value="">Todos los resultados</option>
-        <option value="none">Sin resultado</option>
-        @for (outcome of activityOutcomes; track outcome) {
-          <option [value]="outcome">{{ getOutcomeLabel(outcome) }}</option>
-        }
-      </select>
-    </div>
+  <div class="list-body">
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        <label class="crm-search" for="crm-search">
+          <lucide-icon [img]="SearchIcon" [size]="14" class="crm-search__icon" aria-hidden="true"></lucide-icon>
+          <input
+            id="crm-search"
+            type="search"
+            class="crm-search__input"
+            [formControl]="searchControl"
+            placeholder="Buscar nota, título o descripción"
+            aria-label="Buscar nota"
+            autocomplete="off" />
+        </label>
 
-    <div class="crm-filters__field crm-filters__field--author">
-        <label class="crm-filters__label" for="crm-author">Vendedor</label>
+        <select id="crm-type" class="crm-select" [formControl]="typeControl" aria-label="Tipo">
+          <option value="">Todos los tipos</option>
+          @for (type of activityTypes; track type) {
+            <option [value]="type">{{ getTypeLabel(type) }}</option>
+          }
+        </select>
+
+        <select id="crm-status" class="crm-select" [formControl]="statusControl" aria-label="Estado">
+          <option value="">Todos los estados</option>
+          @for (status of activityStatuses; track status) {
+            <option [value]="status">{{ getStatusLabel(status) }}</option>
+          }
+        </select>
+
+        <select id="crm-outcome" class="crm-select crm-select--wide" [formControl]="outcomeControl" aria-label="Resultado">
+          <option value="">Todos los resultados</option>
+          <option value="none">Sin resultado</option>
+          @for (outcome of activityOutcomes; track outcome) {
+            <option [value]="outcome">{{ getOutcomeLabel(outcome) }}</option>
+          }
+        </select>
+
         <div class="author-picker">
           <input
             id="crm-author"
             type="text"
-            class="crm-filters__input author-picker__input"
+            class="author-picker__input"
             [formControl]="authorSearchControl"
-            placeholder="Buscar vendedor"
+            placeholder="Vendedor"
             [matAutocomplete]="autoAuthor"
             (focus)="onAuthorSearchFocus()"
             autocomplete="off"
@@ -143,11 +126,12 @@
               type="button"
               class="author-picker__clear"
               (click)="clearAuthor(); $event.stopPropagation()"
-              title="Quitar vendedor">
-              <lucide-icon [img]="XIcon" [size]="14"></lucide-icon>
+              title="Quitar vendedor"
+              aria-label="Quitar vendedor">
+              <lucide-icon [img]="XIcon" [size]="12"></lucide-icon>
             </button>
           } @else {
-            <lucide-icon [img]="ChevronDown" [size]="16" class="author-picker__chevron"></lucide-icon>
+            <lucide-icon [img]="ChevronDown" [size]="14" class="author-picker__chevron"></lucide-icon>
           }
           <mat-autocomplete
             #autoAuthor="matAutocomplete"
@@ -169,115 +153,178 @@
         </div>
       </div>
 
-    @if (hasActiveFilters) {
-      <button type="button" class="crm-filters__clear" (click)="clearFilters()">
-        Limpiar filtros
-      </button>
+      @if (hasActiveFilters) {
+        <div class="list-filters__meta">
+          <button type="button" class="list-filters__clear" (click)="clearFilters()">Limpiar todos</button>
+        </div>
+      }
+    </div>
+
+    @if (activeChips.length) {
+      <div class="filter-chips" aria-label="Filtros activos">
+        <span class="filter-chips__label">Filtros activos:</span>
+        @for (chip of activeChips; track chip.type) {
+          <span class="filter-chip">
+            {{ chip.label }}
+            <button type="button" [attr.aria-label]="'Quitar filtro ' + chip.label" (click)="removeChip(chip.type)">
+              <lucide-icon [img]="XIcon" [size]="12"></lucide-icon>
+            </button>
+          </span>
+        }
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="crm-loading">
+        <app-spinner></app-spinner>
+      </div>
+    } @else if (activities().length === 0) {
+      <div class="crm-empty">
+        <p class="crm-empty__title">No hay actividades en este filtro</p>
+        <p class="crm-empty__text">Cambia el periodo, el tipo o quita el pendiente seleccionado.</p>
+      </div>
+    } @else {
+      <div class="crm-table-wrap lp-desktop-only">
+        <table class="crm-table">
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Tipo</th>
+              <th>Actividad</th>
+              <th>Estado</th>
+              <th>Resultado</th>
+              <th>Fecha</th>
+              <th>Seguimiento</th>
+              @if (canUpdate) {
+                <th class="row-go" aria-hidden="true"></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (activity of activities(); track activity.id) {
+              <tr
+                [class.crm-table__row--overdue]="activity.is_overdue_follow_up"
+                [class.crm-table__row--clickable]="canUpdate"
+                (click)="openEdit(activity)">
+                <td>
+                  <div class="cell-who">
+                    <button
+                      type="button"
+                      class="quiet-link"
+                      [title]="activity.customer?.display_name || ('#' + activity.customer_id)"
+                      (click)="openCustomer(activity); $event.stopPropagation()">
+                      {{ activity.customer?.display_name || ('#' + activity.customer_id) }}
+                    </button>
+                    @if (sellerName(activity); as name) {
+                      <span class="cell-sub" [title]="'Vendedor ' + name">Vendedor {{ name }}</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <span class="type-tag" [ngClass]="getTypeClass(activity.type)">{{ getTypeLabel(activity.type) }}</span>
+                </td>
+                <td>
+                  <div class="cell-activity">
+                    <span class="cell-activity__title" [title]="activity.title">{{ activity.title }}</span>
+                    @if (activity.notes) {
+                      <span class="cell-activity__notes" [title]="activity.notes">{{ activity.notes }}</span>
+                    } @else if (activity.description) {
+                      <span class="cell-activity__notes" [title]="activity.description">{{ activity.description }}</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <span class="row-status__name" [attr.data-status]="activity.status">{{ getStatusLabel(activity.status) }}</span>
+                </td>
+                <td class="cell-text">
+                  @if (activity.outcome) {
+                    {{ getOutcomeLabel(activity.outcome) }}
+                  } @else {
+                    <span class="cell-muted">—</span>
+                  }
+                </td>
+                <td class="cell-date">{{ activity.activity_date | apiDate:'date' }}</td>
+                <td class="cell-date">
+                  @if (activity.follow_up_date) {
+                    <div class="cell-follow">
+                      <span [class.is-late]="activity.is_overdue_follow_up">{{ activity.follow_up_date | apiDate:'date' }}</span>
+                      @if (activity.is_overdue_follow_up) {
+                        <span class="overdue-pill">Vencido</span>
+                      }
+                    </div>
+                  } @else {
+                    <span class="cell-muted">—</span>
+                  }
+                </td>
+                @if (canUpdate) {
+                  <td class="row-go" aria-hidden="true">
+                    <lucide-icon [img]="ChevronRightIcon" [size]="14"></lucide-icon>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Tarjetas para iPad y celular (< 1280px) -->
+      <div class="crm-feed lp-mobile-only">
+        @for (activity of activities(); track activity.id) {
+          <article
+            class="crm-card"
+            [class.crm-card--overdue]="activity.is_overdue_follow_up"
+            [class.crm-card--clickable]="canUpdate"
+            (click)="openEdit(activity)">
+            <div class="crm-card__top">
+              <span class="type-tag" [ngClass]="getTypeClass(activity.type)">{{ getTypeLabel(activity.type) }}</span>
+              <span class="row-status__name" [attr.data-status]="activity.status">{{ getStatusLabel(activity.status) }}</span>
+            </div>
+            <p class="crm-card__title">{{ activity.title }}</p>
+            <button
+              type="button"
+              class="quiet-link crm-card__customer"
+              (click)="openCustomer(activity); $event.stopPropagation()">
+              {{ activity.customer?.display_name || ('#' + activity.customer_id) }}
+            </button>
+            @if (activity.notes || activity.description) {
+              <p class="crm-card__notes">{{ activity.notes || activity.description }}</p>
+            }
+            <div class="crm-card__foot">
+              <span>{{ activity.activity_date | apiDate:'date' }}</span>
+              @if (sellerName(activity); as name) {
+                <span>· {{ name }}</span>
+              }
+              @if (activity.outcome) {
+                <span>· {{ getOutcomeLabel(activity.outcome) }}</span>
+              }
+              @if (activity.follow_up_date) {
+                <span class="crm-card__follow" [class.is-late]="activity.is_overdue_follow_up">
+                  Seguimiento {{ activity.follow_up_date | apiDate:'date' }}
+                  @if (activity.is_overdue_follow_up) {
+                    <span class="overdue-pill">Vencido</span>
+                  }
+                </span>
+              }
+            </div>
+          </article>
+        }
+      </div>
+
+      <div class="crm-pager">
+        <span>{{ total() }} actividad(es) · Página {{ page() }} de {{ totalPages }}</span>
+        <div class="crm-pager__btns">
+          <button type="button" class="crm-pager__btn" [disabled]="page() <= 1" (click)="goToPrevPage()">
+            Anterior
+          </button>
+          <button
+            type="button"
+            class="crm-pager__btn"
+            [disabled]="page() >= totalPages"
+            (click)="goToNextPage()">
+            Siguiente
+          </button>
+        </div>
+      </div>
     }
   </div>
-
-  @if (loading()) {
-    <div class="crm-loading">
-      <app-spinner></app-spinner>
-    </div>
-  } @else if (activities().length === 0) {
-    <div class="crm-empty">
-      <p class="crm-empty__title">No hay actividades en este filtro</p>
-      <p class="crm-empty__text">Cambia el periodo, el tipo o quita el pendiente seleccionado.</p>
-    </div>
-  } @else {
-    <div class="crm-table-wrap">
-      <table class="crm-table">
-        <thead>
-          <tr>
-            <th>Cliente</th>
-            <th>Tipo</th>
-            <th>Actividad</th>
-            <th>Estado</th>
-            <th>Resultado</th>
-            <th>Fecha</th>
-            <th>Seguimiento</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (activity of activities(); track activity.id) {
-            <tr
-              [class.crm-table__row--overdue]="activity.is_overdue_follow_up"
-              [class.crm-table__row--clickable]="canUpdate"
-              (click)="openEdit(activity)">
-              <td class="crm-col-customer">
-                <div class="crm-party">
-                  <button
-                    type="button"
-                    class="crm-customer"
-                    [title]="activity.customer?.display_name || ('#' + activity.customer_id)"
-                    (click)="openCustomer(activity); $event.stopPropagation()">
-                    <span>{{ activity.customer?.display_name || ('#' + activity.customer_id) }}</span>
-                    <lucide-icon [img]="ExternalLinkIcon" [size]="12"></lucide-icon>
-                  </button>
-                  @if (sellerName(activity); as name) {
-                    <span class="crm-creator" [title]="'Vendedor ' + name">
-                      Vendedor {{ name }}
-                    </span>
-                  }
-                </div>
-              </td>
-              <td>
-                <span [ngClass]="getTypeClass(activity.type)">{{ getTypeLabel(activity.type) }}</span>
-              </td>
-              <td>
-                <div class="crm-title">{{ activity.title }}</div>
-                @if (activity.notes) {
-                  <div class="crm-notes">{{ activity.notes }}</div>
-                } @else if (activity.description) {
-                  <div class="crm-notes">{{ activity.description }}</div>
-                }
-              </td>
-              <td>
-                <span [ngClass]="getStatusClass(activity.status)">{{ getStatusLabel(activity.status) }}</span>
-              </td>
-              <td>
-                @if (activity.outcome) {
-                  {{ getOutcomeLabel(activity.outcome) }}
-                } @else {
-                  <span class="crm-muted">—</span>
-                }
-              </td>
-              <td class="crm-date">{{ activity.activity_date | apiDate:'date' }}</td>
-              <td class="crm-date">
-                @if (activity.follow_up_date) {
-                  <span
-                    class="crm-follow-up"
-                    [class.crm-follow-up--overdue]="activity.is_overdue_follow_up">
-                    {{ activity.follow_up_date | apiDate:'date' }}
-                  </span>
-                  @if (activity.is_overdue_follow_up) {
-                    <span class="crm-follow-up__tag">Vencido</span>
-                  }
-                } @else {
-                  <span class="crm-muted">—</span>
-                }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-
-    <div class="crm-pager">
-      <span>{{ total() }} actividad(es) · Página {{ page() }} de {{ totalPages }}</span>
-      <div class="crm-pager__btns">
-        <button type="button" class="crm-pager__btn" [disabled]="page() <= 1" (click)="goToPrevPage()">
-          Anterior
-        </button>
-        <button
-          type="button"
-          class="crm-pager__btn"
-          [disabled]="page() >= totalPages"
-          (click)="goToNextPage()">
-          Siguiente
-        </button>
-      </div>
-    </div>
-  }
 </div>

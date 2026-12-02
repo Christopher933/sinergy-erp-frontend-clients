@@ -1,438 +1,611 @@
-<div class="employees-page">
-  <div class="page-header">
-    <div>
-      <h1>Empleados</h1>
-      <p class="page-subtitle">Personal, vacaciones, ausencias y horas extras</p>
+<div class="list-page">
+  <header class="list-head">
+    <div class="list-head__lead">
+      <h2>Empleados</h2>
+      <span class="list-head__hint">Personal, vacaciones, ausencias y horas extras</span>
+      <nav class="list-tabs" aria-label="Secciones de empleados">
+        @for (tab of tabs; track tab.id) {
+          <button
+            type="button"
+            [class.is-on]="activeTab === tab.id"
+            [attr.aria-current]="activeTab === tab.id ? 'page' : null"
+            (click)="onTabChange(tab.id)">
+            {{ tab.title }}
+          </button>
+        }
+      </nav>
     </div>
-  </div>
+  </header>
 
-  <app-tab [tabs]="tabs" [activeTabId]="activeTab" (tabChange)="onTabChange($event)"></app-tab>
+  <div class="list-body">
+    <!-- ── Empleados ─────────────────────────────────────────────── -->
+    @if (activeTab === 'employees') {
+      <section class="tab-section">
+        <div class="list-filters">
+          <div class="list-filters__fields">
+            <label class="emp-search" for="emp-search">
+              <lucide-icon [img]="SearchIcon" [size]="14" class="emp-search__icon" aria-hidden="true"></lucide-icon>
+              <input
+                id="emp-search"
+                type="search"
+                class="emp-search__input"
+                placeholder="Buscar nombre o correo"
+                aria-label="Buscar nombre o correo"
+                autocomplete="off"
+                [ngModel]="search"
+                (ngModelChange)="onSearchChange($event)">
+            </label>
 
-  <!-- ── Empleados ─────────────────────────────────────────────── -->
-  <section *ngIf="activeTab === 'employees'" class="tab-section">
-    <div class="filters">
-      <input
-        type="text"
-        class="filter-input filter-input--search"
-        placeholder="Buscar nombre o correo"
-        [ngModel]="search"
-        (ngModelChange)="onSearchChange($event)">
+            <app-mobile-filter-sheet
+              [activeCount]="employeeFilterCount"
+              (cleared)="departmentFilter = ''; statusFilter = ''; onFilterChange()">
+              <input
+                type="text"
+                class="emp-input emp-input--dept"
+                placeholder="Departamento"
+                aria-label="Departamento"
+                [(ngModel)]="departmentFilter"
+                (change)="onFilterChange()">
 
-      <app-mobile-filter-sheet
-        [activeCount]="employeeFilterCount"
-        (cleared)="departmentFilter = ''; statusFilter = ''; onFilterChange()">
-        <input
-          type="text"
-          class="filter-input"
-          placeholder="Departamento"
-          [(ngModel)]="departmentFilter"
-          (change)="onFilterChange()">
+              <select class="emp-select" aria-label="Estatus" [(ngModel)]="statusFilter" (change)="onFilterChange()">
+                <option value="">Todos los estatus</option>
+                <option value="active">Activos</option>
+                <option value="inactive">Inactivos</option>
+              </select>
+            </app-mobile-filter-sheet>
+          </div>
 
-        <select class="filter-input" [(ngModel)]="statusFilter" (change)="onFilterChange()">
-          <option value="">Todos los estatus</option>
-          <option value="active">Activos</option>
-          <option value="inactive">Inactivos</option>
-        </select>
-      </app-mobile-filter-sheet>
-    </div>
-
-    <div *ngIf="loading() && employees().length === 0" class="state-message hidden lg:block">Cargando empleados...</div>
-
-    <app-empty-stage
-      *ngIf="!loading() && employees().length === 0"
-      message="Sin resultados"
-      sub_message="No hay empleados que coincidan con los filtros.">
-    </app-empty-stage>
-
-    <div class="people-feed lg:hidden">
-      @if (loading() && mobileFeed().length === 0) {
-        <div class="people-feed__list" aria-busy="true">
-          @for (slot of cardSkeletonSlots; track slot) {
-            <div class="person-card person-card--skeleton" aria-hidden="true">
-              <div class="person-skel person-skel--avatar"></div>
-              <div class="person-skel person-skel--name"></div>
-              <div class="person-skel person-skel--meta"></div>
+          @if (employeeChips.length) {
+            <div class="list-filters__meta">
+              <button type="button" class="list-filters__clear" (click)="clearEmployeeFilters()">Limpiar todos</button>
             </div>
           }
         </div>
-      } @else if (mobileFeed().length) {
-        <div class="people-feed__list">
-          @for (emp of mobileFeed(); track emp.id) {
-            <button type="button" class="person-card" (click)="openEmployee(emp)">
-              <div class="person-card__body">
-                <div class="person-card__top">
-                  <p class="person-card__name">{{ fullName(emp) }}</p>
-                  <span class="status-badge" [class.status-badge--active]="(emp.status || 'active') === 'active'"
-                        [class.status-badge--inactive]="emp.status === 'inactive'">
+
+        @if (employeeChips.length) {
+          <div class="filter-chips" aria-label="Filtros activos">
+            <span class="filter-chips__label">Filtros activos:</span>
+            @for (chip of employeeChips; track chip.type) {
+              <span class="filter-chip">
+                {{ chip.label }}
+                <button type="button" [attr.aria-label]="'Quitar filtro ' + chip.label" (click)="removeEmployeeChip(chip.type)">
+                  <lucide-icon [img]="X" [size]="12"></lucide-icon>
+                </button>
+              </span>
+            }
+          </div>
+        }
+
+        <div *ngIf="loading() && employees().length === 0" class="state-message lp-desktop-only">Cargando empleados...</div>
+
+        <app-empty-stage
+          *ngIf="!loading() && employees().length === 0"
+          message="Sin resultados"
+          sub_message="No hay empleados que coincidan con los filtros.">
+        </app-empty-stage>
+
+        <div class="people-feed lp-mobile-only">
+          @if (loading() && mobileFeed().length === 0) {
+            <div class="people-feed__list" aria-busy="true">
+              @for (slot of cardSkeletonSlots; track slot) {
+                <div class="person-card person-card--skeleton" aria-hidden="true">
+                  <div class="person-skel person-skel--avatar"></div>
+                  <div class="person-skel person-skel--name"></div>
+                  <div class="person-skel person-skel--meta"></div>
+                </div>
+              }
+            </div>
+          } @else if (mobileFeed().length) {
+            <div class="people-feed__list">
+              @for (emp of mobileFeed(); track emp.id) {
+                <button type="button" class="person-card" (click)="openEmployee(emp)">
+                  <div class="person-card__body">
+                    <div class="person-card__top">
+                      <p class="person-card__name">{{ fullName(emp) }}</p>
+                      <span class="row-status__name" [attr.data-status]="emp.status || 'active'">
+                        {{ (emp.status || 'active') === 'active' ? 'Activo' : 'Inactivo' }}
+                      </span>
+                    </div>
+                    <p class="person-card__meta">{{ emp.email }}</p>
+                    <div class="person-card__foot">
+                      <span class="vac-days" [class.vac-days--none]="(emp.vacation?.available_days ?? 0) <= 0">
+                        {{ emp.vacation?.available_days ?? 0 }} días
+                      </span>
+                      <span class="req-pill" *ngIf="(emp.request_counts?.pending ?? 0) > 0">
+                        {{ emp.request_counts?.pending }} pendiente{{ emp.request_counts?.pending === 1 ? '' : 's' }}
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              }
+            </div>
+            <div #mobileSentinel class="people-feed__sentinel"></div>
+            @if (loadingMore()) {
+              <div class="people-feed__more">Cargando más…</div>
+            } @else if (page() >= totalPages() && mobileFeed().length) {
+              <p class="people-feed__end">No hay más empleados</p>
+            }
+          }
+        </div>
+
+        <div *ngIf="!loading() && employees().length > 0" class="emp-table-wrap lp-desktop-only">
+          <table class="emp-table">
+            <thead>
+              <tr>
+                <th>Empleado</th>
+                @if (showColumn('seniority')) {
+                  <th>Antigüedad</th>
+                }
+                <th>Vacaciones</th>
+                <th>Solicitudes</th>
+                <th>Estatus</th>
+                <th class="row-go" aria-hidden="true"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let emp of employees()" (click)="openEmployee(emp)" class="emp-table__row--clickable">
+                <td>
+                  <div class="cell-who">
+                    <span class="cell-name" [title]="fullName(emp)">{{ fullName(emp) }}</span>
+                    <span class="cell-email" [title]="emp.email">
+                      {{ emp.email }}
+                      @if (!showColumn('seniority')) {
+                        · {{ emp.vacation?.years_of_service ?? emp.years_of_service ?? 0 }} año(s)
+                      }
+                    </span>
+                  </div>
+                </td>
+                @if (showColumn('seniority')) {
+                  <td class="cell-num">{{ emp.vacation?.years_of_service ?? emp.years_of_service ?? 0 }} año(s)</td>
+                }
+                <td>
+                  <span class="vac-days" [class.vac-days--none]="(emp.vacation?.available_days ?? 0) <= 0">
+                    {{ emp.vacation?.available_days ?? 0 }} días
+                  </span>
+                </td>
+                <td>
+                  <div class="req-cell">
+                    <span class="req-pill" *ngIf="(emp.request_counts?.pending ?? 0) > 0">
+                      {{ emp.request_counts?.pending }} pendiente{{ emp.request_counts?.pending === 1 ? '' : 's' }}
+                    </span>
+                    <span class="req-total">{{ emp.request_counts?.total ?? 0 }} total</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="row-status__name" [attr.data-status]="emp.status || 'active'">
                     {{ (emp.status || 'active') === 'active' ? 'Activo' : 'Inactivo' }}
                   </span>
-                </div>
-                <p class="person-card__meta">{{ emp.email }}</p>
-                <div class="person-card__foot">
-                  <span class="vacation-days">{{ emp.vacation?.available_days ?? 0 }} días</span>
-                  <span class="req-badge" *ngIf="(emp.request_counts?.pending ?? 0) > 0">
-                    {{ emp.request_counts?.pending }} pendiente(s)
-                  </span>
-                </div>
-              </div>
-            </button>
+                </td>
+                <td class="row-go" aria-hidden="true">
+                  <lucide-icon [img]="ChevronRight" [size]="14"></lucide-icon>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="list-pager lp-desktop-only lp-flex" *ngIf="!loading() && employees().length > 0">
+          <span>{{ total() }} empleado(s) · Página {{ page() }} de {{ totalPages() }}</span>
+          <div class="list-pager__btns" *ngIf="totalPages() > 1">
+            <button type="button" class="list-pager__btn" (click)="prevPage()" [disabled]="page() === 1">Anterior</button>
+            <button type="button" class="list-pager__btn" (click)="nextPage()" [disabled]="page() === totalPages()">Siguiente</button>
+          </div>
+        </div>
+      </section>
+    }
+
+    <!-- ── Solicitudes ───────────────────────────────────────────── -->
+    @if (activeTab === 'requests') {
+      <section class="tab-section">
+        <div class="list-filters">
+          <div class="list-filters__fields">
+            <app-mobile-filter-sheet
+              [activeCount]="leaveFilterCount"
+              (cleared)="leaveStatusFilter = ''; leaveTypeFilter = ''; onLeaveFilterChange()">
+              <select class="emp-select" aria-label="Estatus" [(ngModel)]="leaveStatusFilter" (change)="onLeaveFilterChange()">
+                <option value="">Todos los estatus</option>
+                <option value="pending">Pendientes</option>
+                <option value="approved">Aprobadas</option>
+                <option value="rejected">Rechazadas</option>
+                <option value="cancelled">Canceladas</option>
+              </select>
+
+              <select class="emp-select emp-select--wide" aria-label="Tipo" [(ngModel)]="leaveTypeFilter" (change)="onLeaveFilterChange()">
+                <option value="">Todos los tipos</option>
+                <option value="vacation">Vacaciones</option>
+                <option value="absence">Faltas</option>
+                <option value="sick_leave">Incapacidad médica</option>
+                <option value="permit">Permisos</option>
+              </select>
+            </app-mobile-filter-sheet>
+          </div>
+
+          @if (leaveChips.length) {
+            <div class="list-filters__meta">
+              <button type="button" class="list-filters__clear" (click)="clearLeaveFilters()">Limpiar todos</button>
+            </div>
           }
         </div>
-        <div #mobileSentinel class="people-feed__sentinel"></div>
-        @if (loadingMore()) {
-          <div class="people-feed__more">Cargando más…</div>
-        } @else if (page() >= totalPages() && mobileFeed().length) {
-          <p class="people-feed__end">No hay más empleados</p>
-        }
-      }
-    </div>
 
-    <div *ngIf="!loading() && employees().length > 0" class="table-wrapper hidden lg:block">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Empleado</th>
-            <th>Antigüedad</th>
-            <th>Vacaciones</th>
-            <th>Solicitudes</th>
-            <th>Estatus</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let emp of employees()" (click)="openEmployee(emp)" class="clickable-row">
-            <td>
-              <div class="employee-cell">
-                <div class="employee-cell__info">
-                  <span class="employee-cell__name">{{ fullName(emp) }}</span>
-                  <span class="employee-cell__email">{{ emp.email }}</span>
-                </div>
-              </div>
-            </td>
-            <td>{{ emp.vacation?.years_of_service ?? emp.years_of_service ?? 0 }} año(s)</td>
-            <td>
-              <span class="vacation-days">{{ emp.vacation?.available_days ?? 0 }} días</span>
-            </td>
-            <td>
-              <span class="req-badge" *ngIf="(emp.request_counts?.pending ?? 0) > 0">
-                {{ emp.request_counts?.pending }} pendiente(s)
+        @if (leaveChips.length) {
+          <div class="filter-chips" aria-label="Filtros activos">
+            <span class="filter-chips__label">Filtros activos:</span>
+            @for (chip of leaveChips; track chip.type) {
+              <span class="filter-chip">
+                {{ chip.label }}
+                <button type="button" [attr.aria-label]="'Quitar filtro ' + chip.label" (click)="removeLeaveChip(chip.type)">
+                  <lucide-icon [img]="X" [size]="12"></lucide-icon>
+                </button>
               </span>
-              <span class="req-total">{{ emp.request_counts?.total ?? 0 }} total</span>
-            </td>
-            <td>
-              <span class="status-badge" [class.status-badge--active]="(emp.status || 'active') === 'active'"
-                    [class.status-badge--inactive]="emp.status === 'inactive'">
-                {{ (emp.status || 'active') === 'active' ? 'Activo' : 'Inactivo' }}
-              </span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="pagination hidden lg:flex" *ngIf="!loading() && totalPages() > 1">
-      <button (click)="prevPage()" [disabled]="page() === 1">Anterior</button>
-      <span>Página {{ page() }} de {{ totalPages() }} · {{ total() }} empleados</span>
-      <button (click)="nextPage()" [disabled]="page() === totalPages()">Siguiente</button>
-    </div>
-  </section>
-
-  <!-- ── Solicitudes ───────────────────────────────────────────── -->
-  <section *ngIf="activeTab === 'requests'" class="tab-section">
-    <div class="filters">
-      <app-mobile-filter-sheet
-        [activeCount]="leaveFilterCount"
-        (cleared)="leaveStatusFilter = ''; leaveTypeFilter = ''; onLeaveFilterChange()">
-        <select class="filter-input" [(ngModel)]="leaveStatusFilter" (change)="onLeaveFilterChange()">
-          <option value="">Todos los estatus</option>
-          <option value="pending">Pendientes</option>
-          <option value="approved">Aprobadas</option>
-          <option value="rejected">Rechazadas</option>
-          <option value="cancelled">Canceladas</option>
-        </select>
-
-        <select class="filter-input" [(ngModel)]="leaveTypeFilter" (change)="onLeaveFilterChange()">
-          <option value="">Todos los tipos</option>
-          <option value="vacation">Vacaciones</option>
-          <option value="absence">Faltas</option>
-          <option value="sick_leave">Incapacidad médica</option>
-          <option value="permit">Permisos</option>
-        </select>
-      </app-mobile-filter-sheet>
-    </div>
-
-    <div *ngIf="leaveLoading()" class="state-message">Cargando solicitudes...</div>
-
-    <app-empty-stage
-      *ngIf="!leaveLoading() && leaveRequests().length === 0"
-      message="Sin resultados"
-      sub_message="No hay solicitudes que coincidan con los filtros.">
-    </app-empty-stage>
-
-    <div class="people-feed lg:hidden" *ngIf="!leaveLoading() && leaveRequests().length > 0">
-      <div class="people-feed__list">
-        @for (req of leaveRequests(); track req.id) {
-          <div class="person-card person-card--static">
-            <div class="person-card__body">
-              <div class="person-card__top">
-                <p class="person-card__name">{{ fullName(req.employee || {}) }}</p>
-                <span class="status-badge" [ngClass]="'status-badge--' + req.status">
-                  {{ getLeaveStatusLabel(req.status) }}
-                </span>
-              </div>
-              <p class="person-card__meta">{{ getLeaveTypeLabel(req.type) }} · {{ req.days }} días</p>
-              <p class="person-card__meta">{{ req.start_date }} → {{ req.end_date }}</p>
-              <div class="mini-proofs" *ngIf="req.documents?.length">
-                <a *ngFor="let doc of req.documents" [attr.href]="doc.url || null" target="_blank" rel="noopener">{{ doc.file_name }}</a>
-              </div>
-              <div class="row-actions" *ngIf="req.status === 'pending' || (canUpdate && canCorrectLeaveRequest(req.status))">
-                <button *ngIf="canUpdate && canCorrectLeaveRequest(req.status)" class="action-btn" (click)="correct(req)">Corregir</button>
-                <ng-container *ngIf="canManageLeave && req.status === 'pending'">
-                  <button class="action-btn action-btn--approve" (click)="review(req, 'approved')">Aprobar</button>
-                  <button class="action-btn action-btn--reject" (click)="review(req, 'rejected')">Rechazar</button>
-                  <button class="action-btn" (click)="cancel(req)">Cancelar</button>
-                </ng-container>
-              </div>
-            </div>
+            }
           </div>
         }
-      </div>
-    </div>
 
-    <div *ngIf="!leaveLoading() && leaveRequests().length > 0" class="table-wrapper hidden lg:block">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Empleado</th>
-            <th>Tipo</th>
-            <th>Periodo</th>
-            <th>Días</th>
-            <th>Estatus</th>
-            <th *ngIf="canManageLeave || canUpdate">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let req of leaveRequests()">
-            <td>
-              <div class="employee-cell">
-                <div class="employee-cell__info">
-                  <span class="employee-cell__name">{{ fullName(req.employee || {}) }}</span>
-                  <span class="employee-cell__email">{{ req.employee?.email || '' }}</span>
+        <div *ngIf="leaveLoading()" class="state-message">Cargando solicitudes...</div>
+
+        <app-empty-stage
+          *ngIf="!leaveLoading() && leaveRequests().length === 0"
+          message="Sin resultados"
+          sub_message="No hay solicitudes que coincidan con los filtros.">
+        </app-empty-stage>
+
+        <div class="people-feed lp-mobile-only" *ngIf="!leaveLoading() && leaveRequests().length > 0">
+          <div class="people-feed__list">
+            @for (req of leaveRequests(); track req.id) {
+              <div class="person-card person-card--static">
+                <div class="person-card__body">
+                  <div class="person-card__top">
+                    <p class="person-card__name">{{ fullName(req.employee || {}) }}</p>
+                    <span class="row-status__name" [attr.data-status]="req.status">
+                      {{ getLeaveStatusLabel(req.status) }}
+                    </span>
+                  </div>
+                  <p class="person-card__meta">{{ getLeaveTypeLabel(req.type) }} · {{ req.days }} días</p>
+                  <p class="person-card__meta">{{ req.start_date }} → {{ req.end_date }}</p>
+                  <div class="mini-proofs" *ngIf="req.documents?.length">
+                    <a *ngFor="let doc of req.documents" [attr.href]="doc.url || null" target="_blank" rel="noopener">{{ doc.file_name }}</a>
+                  </div>
+                  <div class="row-actions" *ngIf="req.status === 'pending' || (canUpdate && canCorrectLeaveRequest(req.status))">
+                    <button *ngIf="canUpdate && canCorrectLeaveRequest(req.status)" class="action-btn" (click)="correct(req)">Corregir</button>
+                    <ng-container *ngIf="canManageLeave && req.status === 'pending'">
+                      <button class="action-btn action-btn--approve" (click)="review(req, 'approved')">Aprobar</button>
+                      <button class="action-btn action-btn--reject" (click)="review(req, 'rejected')">Rechazar</button>
+                      <button class="action-btn" (click)="cancel(req)">Cancelar</button>
+                    </ng-container>
+                  </div>
                 </div>
               </div>
-            </td>
-            <td>{{ getLeaveTypeLabel(req.type) }}</td>
-            <td>
-              {{ req.start_date }} → {{ req.end_date }}
-              <div class="mini-proofs" *ngIf="req.documents?.length">
-                <a *ngFor="let doc of req.documents" [attr.href]="doc.url || null" target="_blank" rel="noopener">{{ doc.file_name }}</a>
-              </div>
-            </td>
-            <td>{{ req.days }}</td>
-            <td>
-              <span class="status-badge" [ngClass]="'status-badge--' + req.status">
-                {{ getLeaveStatusLabel(req.status) }}
-              </span>
-            </td>
-            <td *ngIf="canManageLeave || canUpdate">
-              <div class="row-actions" *ngIf="req.status === 'pending' || (canUpdate && canCorrectLeaveRequest(req.status))">
-                <button *ngIf="canUpdate && canCorrectLeaveRequest(req.status)" class="action-btn" (click)="correct(req)">Corregir</button>
-                <ng-container *ngIf="canManageLeave && req.status === 'pending'">
-                  <button class="action-btn action-btn--approve" (click)="review(req, 'approved')">Aprobar</button>
-                  <button class="action-btn action-btn--reject" (click)="review(req, 'rejected')">Rechazar</button>
-                  <button class="action-btn" (click)="cancel(req)">Cancelar</button>
-                </ng-container>
-              </div>
-              <span *ngIf="req.status !== 'pending' && !(canUpdate && canCorrectLeaveRequest(req.status))" class="muted">—</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="pagination hidden lg:flex" *ngIf="!leaveLoading() && leaveTotalPages() > 1">
-      <button (click)="prevLeavePage()" [disabled]="leavePage() === 1">Anterior</button>
-      <span>Página {{ leavePage() }} de {{ leaveTotalPages() }}</span>
-      <button (click)="nextLeavePage()" [disabled]="leavePage() === leaveTotalPages()">Siguiente</button>
-    </div>
-  </section>
-
-  <section *ngIf="activeTab === 'overtime'" class="tab-section">
-    <form class="policy-box" (ngSubmit)="saveOvertimePolicy()">
-      <div class="policy-box__head">
-        <div>
-          <h2>Reglas de pago</h2>
-          <p>
-            Tarifa por hora = salario diario / jornada.
-            Las primeras horas del día y de la semana se pagan al doble; el resto, al triple.
-          </p>
+            }
+          </div>
         </div>
-        <button *ngIf="canUpdate" type="submit" class="action-btn action-btn--approve" [disabled]="savingPolicy()">
-          {{ savingPolicy() ? 'Guardando...' : 'Guardar reglas' }}
-        </button>
-      </div>
-      <div class="policy-box__grid">
-        <label>
-          Jornada (h)
-          <input type="number" min="1" max="24" step="0.5" [(ngModel)]="policyDraft.workday_hours" name="workday_hours" [disabled]="!canUpdate">
-        </label>
-        <label>
-          Doble por día
-          <input type="number" min="0" max="24" step="0.5" [(ngModel)]="policyDraft.daily_double_hours" name="daily_double_hours" [disabled]="!canUpdate">
-        </label>
-        <label>
-          Doble por semana
-          <input type="number" min="0" max="168" step="0.5" [(ngModel)]="policyDraft.weekly_double_hours" name="weekly_double_hours" [disabled]="!canUpdate">
-        </label>
-        <label>
-          Multiplicador doble
-          <input type="number" min="1" max="10" step="0.1" [(ngModel)]="policyDraft.double_multiplier" name="double_multiplier" [disabled]="!canUpdate">
-        </label>
-        <label>
-          Multiplicador excedente
-          <input type="number" min="1" max="10" step="0.1" [(ngModel)]="policyDraft.excess_multiplier" name="excess_multiplier" [disabled]="!canUpdate">
-        </label>
-      </div>
-      <p class="policy-box__note" *ngIf="!policyDraft.is_custom">
-        Todavía no hay reglas propias: se usa la Ley Federal del Trabajo (8 h de jornada, 3 h/día y 9 h/semana al doble).
-      </p>
-    </form>
 
-    <div class="filters">
-      <app-mobile-filter-sheet
-        [activeCount]="overtimeFilterCount"
-        (cleared)="overtimeStatusFilter = ''; onOvertimeFilterChange()">
-        <select class="filter-input" [(ngModel)]="overtimeStatusFilter" (change)="onOvertimeFilterChange()">
-          <option value="">Todos los estatus</option>
-          <option value="pending">Pendientes</option>
-          <option value="approved">Aprobadas</option>
-          <option value="rejected">Rechazadas</option>
-          <option value="paid">Pagadas</option>
-        </select>
-      </app-mobile-filter-sheet>
-    </div>
+        <div *ngIf="!leaveLoading() && leaveRequests().length > 0" class="emp-table-wrap lp-desktop-only">
+          <table class="emp-table">
+            <thead>
+              <tr>
+                <th>Empleado</th>
+                @if (showColumn('type')) {
+                  <th>Tipo</th>
+                }
+                <th>Periodo</th>
+                @if (showColumn('days')) {
+                  <th class="th-num">Días</th>
+                }
+                <th>Estatus</th>
+                <th *ngIf="canManageLeave || canUpdate">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let req of leaveRequests()">
+                <td>
+                  <div class="cell-who">
+                    <span class="cell-name" [title]="fullName(req.employee || {})">{{ fullName(req.employee || {}) }}</span>
+                    <span class="cell-email" [title]="req.employee?.email || ''">
+                      @if (!showColumn('type')) {
+                        {{ getLeaveTypeLabel(req.type) }} ·
+                      }
+                      {{ req.employee?.email || '' }}
+                    </span>
+                  </div>
+                </td>
+                @if (showColumn('type')) {
+                  <td class="cell-text">{{ getLeaveTypeLabel(req.type) }}</td>
+                }
+                <td>
+                  <div class="cell-period">
+                    <span class="cell-period__dates">{{ req.start_date }} → {{ req.end_date }}</span>
+                    @if (!showColumn('days')) {
+                      <span class="cell-sub">{{ req.days }} día(s)</span>
+                    }
+                    <div class="mini-proofs" *ngIf="req.documents?.length">
+                      <a *ngFor="let doc of req.documents" [attr.href]="doc.url || null" target="_blank" rel="noopener" [title]="doc.file_name">{{ doc.file_name }}</a>
+                    </div>
+                  </div>
+                </td>
+                @if (showColumn('days')) {
+                  <td class="cell-num td-num">{{ req.days }}</td>
+                }
+                <td>
+                  <span class="row-status__name" [attr.data-status]="req.status">
+                    {{ getLeaveStatusLabel(req.status) }}
+                  </span>
+                </td>
+                <td *ngIf="canManageLeave || canUpdate">
+                  <div class="row-actions" *ngIf="req.status === 'pending' || (canUpdate && canCorrectLeaveRequest(req.status))">
+                    <button *ngIf="canUpdate && canCorrectLeaveRequest(req.status)" class="action-btn" (click)="correct(req)">Corregir</button>
+                    <ng-container *ngIf="canManageLeave && req.status === 'pending'">
+                      <button class="action-btn action-btn--approve" (click)="review(req, 'approved')">Aprobar</button>
+                      <button class="action-btn action-btn--reject" (click)="review(req, 'rejected')">Rechazar</button>
+                      <button class="action-btn" (click)="cancel(req)">Cancelar</button>
+                    </ng-container>
+                  </div>
+                  <span *ngIf="req.status !== 'pending' && !(canUpdate && canCorrectLeaveRequest(req.status))" class="cell-muted">—</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-    <div *ngIf="overtimeLoading()" class="state-message">Cargando horas extras...</div>
+        <div class="list-pager lp-desktop-only lp-flex" *ngIf="!leaveLoading() && leaveRequests().length > 0">
+          <span>{{ leaveTotal() }} solicitud(es) · Página {{ leavePage() }} de {{ leaveTotalPages() }}</span>
+          <div class="list-pager__btns" *ngIf="leaveTotalPages() > 1">
+            <button type="button" class="list-pager__btn" (click)="prevLeavePage()" [disabled]="leavePage() === 1">Anterior</button>
+            <button type="button" class="list-pager__btn" (click)="nextLeavePage()" [disabled]="leavePage() === leaveTotalPages()">Siguiente</button>
+          </div>
+        </div>
+      </section>
+    }
 
-    <app-empty-stage
-      *ngIf="!overtimeLoading() && overtimeRequests().length === 0"
-      message="Sin resultados"
-      sub_message="No hay solicitudes de horas extras con ese filtro.">
-    </app-empty-stage>
-
-    <div class="people-feed lg:hidden" *ngIf="!overtimeLoading() && overtimeRequests().length > 0">
-      <div class="people-feed__list">
-        @for (req of overtimeRequests(); track req.id) {
-          <div class="person-card person-card--static">
-            <div class="person-card__body">
-              <div class="person-card__top">
-                <p class="person-card__name">{{ fullName(req.employee || {}) }}</p>
-                <span class="status-badge" [ngClass]="'status-badge--' + req.status">
-                  {{ getOvertimeStatusLabel(req.status) }}
-                </span>
-              </div>
-              <p class="person-card__meta">
-                {{ formatOvertimeDate(req.work_date) }} · {{ req.start_time }} – {{ req.end_time }}
+    <!-- ── Horas extras ──────────────────────────────────────────── -->
+    @if (activeTab === 'overtime') {
+      <section class="tab-section">
+        <form class="policy-box" (ngSubmit)="saveOvertimePolicy()">
+          <div class="policy-box__head">
+            <div class="policy-box__intro">
+              <h3>Reglas de pago</h3>
+              <p>
+                Tarifa por hora = salario diario / jornada.
+                Las primeras horas del día y de la semana se pagan al doble; el resto, al triple.
               </p>
-              <p class="person-card__meta">
-                {{ formatOvertimeHours(req.requested_hours) }} · {{ req.reason }}
-              </p>
-              <p class="person-card__meta" *ngIf="req.reviewer_name">
-                Autorizó {{ req.reviewer_name }} · {{ formatOvertimeWhen(req.reviewed_at) }}
-              </p>
-              <p class="person-card__meta" *ngIf="req.status === 'paid'">
-                Pagado {{ formatOvertimeMoney(req.paid_amount) }}
-              </p>
-              <div class="row-actions" *ngIf="canManageLeave && req.status !== 'rejected' && req.status !== 'paid'">
-                <button class="action-btn action-btn--approve" (click)="reviewOvertime(req)">Revisar</button>
-                <ng-container *ngIf="req.status === 'approved'">
-                  <button *ngIf="confirmingPayId !== req.id" class="action-btn" (click)="confirmingPayId = req.id">Marcar pagada</button>
-                  <button *ngIf="confirmingPayId === req.id" class="action-btn action-btn--approve" [disabled]="payingId === req.id" (click)="confirmOvertimePay(req)">
-                    {{ payingId === req.id ? 'Pagando...' : 'Confirmar' }}
-                  </button>
-                  <button *ngIf="confirmingPayId === req.id" class="action-btn" (click)="confirmingPayId = null">Cancelar</button>
-                </ng-container>
-              </div>
             </div>
+            <button *ngIf="canUpdate" type="submit" class="btn-primary" [disabled]="savingPolicy()">
+              {{ savingPolicy() ? 'Guardando...' : 'Guardar reglas' }}
+            </button>
+          </div>
+          <div class="policy-box__grid">
+            <label>
+              Jornada (h)
+              <input type="number" class="policy-input" min="1" max="24" step="0.5" [(ngModel)]="policyDraft.workday_hours" name="workday_hours" [disabled]="!canUpdate">
+            </label>
+            <label>
+              Doble por día
+              <input type="number" class="policy-input" min="0" max="24" step="0.5" [(ngModel)]="policyDraft.daily_double_hours" name="daily_double_hours" [disabled]="!canUpdate">
+            </label>
+            <label>
+              Doble por semana
+              <input type="number" class="policy-input" min="0" max="168" step="0.5" [(ngModel)]="policyDraft.weekly_double_hours" name="weekly_double_hours" [disabled]="!canUpdate">
+            </label>
+            <label>
+              Multiplicador doble
+              <input type="number" class="policy-input" min="1" max="10" step="0.1" [(ngModel)]="policyDraft.double_multiplier" name="double_multiplier" [disabled]="!canUpdate">
+            </label>
+            <label>
+              Multiplicador excedente
+              <input type="number" class="policy-input" min="1" max="10" step="0.1" [(ngModel)]="policyDraft.excess_multiplier" name="excess_multiplier" [disabled]="!canUpdate">
+            </label>
+          </div>
+          <p class="policy-box__note" *ngIf="!policyDraft.is_custom">
+            Todavía no hay reglas propias: se usa la Ley Federal del Trabajo (8 h de jornada, 3 h/día y 9 h/semana al doble).
+          </p>
+        </form>
+
+        <div class="list-filters">
+          <div class="list-filters__fields">
+            <app-mobile-filter-sheet
+              [activeCount]="overtimeFilterCount"
+              (cleared)="overtimeStatusFilter = ''; onOvertimeFilterChange()">
+              <select class="emp-select" aria-label="Estatus" [(ngModel)]="overtimeStatusFilter" (change)="onOvertimeFilterChange()">
+                <option value="">Todos los estatus</option>
+                <option value="pending">Pendientes</option>
+                <option value="approved">Aprobadas</option>
+                <option value="rejected">Rechazadas</option>
+                <option value="paid">Pagadas</option>
+              </select>
+            </app-mobile-filter-sheet>
+          </div>
+
+          @if (overtimeChips.length) {
+            <div class="list-filters__meta">
+              <button type="button" class="list-filters__clear" (click)="clearOvertimeFilters()">Limpiar todos</button>
+            </div>
+          }
+        </div>
+
+        @if (overtimeChips.length) {
+          <div class="filter-chips" aria-label="Filtros activos">
+            <span class="filter-chips__label">Filtros activos:</span>
+            @for (chip of overtimeChips; track chip.type) {
+              <span class="filter-chip">
+                {{ chip.label }}
+                <button type="button" [attr.aria-label]="'Quitar filtro ' + chip.label" (click)="clearOvertimeFilters()">
+                  <lucide-icon [img]="X" [size]="12"></lucide-icon>
+                </button>
+              </span>
+            }
           </div>
         }
-      </div>
-    </div>
 
-    <div *ngIf="!overtimeLoading() && overtimeRequests().length > 0" class="table-wrapper hidden lg:block">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Empleado</th>
-            <th>Fecha</th>
-            <th>Horario</th>
-            <th>Horas</th>
-            <th>Motivo</th>
-            <th>Estatus</th>
-            <th>Autorizó</th>
-            <th>Pago</th>
-            <th *ngIf="canManageLeave">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let req of overtimeRequests()">
-            <td>
-              <button type="button" class="linkish" (click)="openEmployeeId(req.employee_id)">
-                {{ fullName(req.employee || {}) }}
-              </button>
-              <div class="muted">{{ req.employee?.email }}</div>
-            </td>
-            <td>{{ formatOvertimeDate(req.work_date) }}</td>
-            <td>{{ req.start_time }} – {{ req.end_time }}</td>
-            <td>
-              {{ formatOvertimeHours(req.requested_hours) }}
-              <div class="muted" *ngIf="req.approved_hours != null && req.approved_hours !== req.requested_hours">
-                Autorizadas {{ formatOvertimeHours(req.approved_hours) }}
-              </div>
-            </td>
-            <td>
-              {{ req.reason }}
-              <div class="muted" *ngIf="req.notes">{{ req.notes }}</div>
-              <div class="muted" *ngIf="req.review_notes">{{ req.review_notes }}</div>
-            </td>
-            <td>
-              <span class="status-badge" [ngClass]="'status-badge--' + req.status">
-                {{ getOvertimeStatusLabel(req.status) }}
-              </span>
-            </td>
-            <td>
-              {{ req.reviewer_name || '—' }}
-              <div class="muted" *ngIf="req.reviewed_at">{{ formatOvertimeWhen(req.reviewed_at) }}</div>
-            </td>
-            <td>
-              <span *ngIf="req.status === 'approved'">{{ formatOvertimeMoney(req.amount) }}</span>
-              <span *ngIf="req.status === 'paid'">
-                {{ formatOvertimeMoney(req.paid_amount) }}
-                <div class="muted" *ngIf="req.paid_at">{{ formatOvertimeWhen(req.paid_at) }}</div>
-              </span>
-              <span *ngIf="req.status === 'pending' || req.status === 'rejected'" class="muted">—</span>
-            </td>
-            <td *ngIf="canManageLeave">
-              <div class="row-actions" *ngIf="req.status === 'pending' || req.status === 'approved'">
-                <button class="action-btn action-btn--approve" (click)="reviewOvertime(req)">Revisar</button>
-                <ng-container *ngIf="req.status === 'approved'">
-                  <button *ngIf="confirmingPayId !== req.id" class="action-btn" (click)="confirmingPayId = req.id">Marcar pagada</button>
-                  <button *ngIf="confirmingPayId === req.id" class="action-btn action-btn--approve" [disabled]="payingId === req.id" (click)="confirmOvertimePay(req)">
-                    {{ payingId === req.id ? 'Pagando...' : 'Confirmar' }}
-                  </button>
-                  <button *ngIf="confirmingPayId === req.id" class="action-btn" (click)="confirmingPayId = null">Cancelar</button>
-                </ng-container>
-              </div>
-              <span *ngIf="req.status === 'rejected' || req.status === 'paid'" class="muted">—</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+        <div *ngIf="overtimeLoading()" class="state-message">Cargando horas extras...</div>
 
-    <div class="pagination hidden lg:flex" *ngIf="!overtimeLoading() && overtimeTotalPages() > 1">
-      <button (click)="prevOvertimePage()" [disabled]="overtimePage() === 1">Anterior</button>
-      <span>Página {{ overtimePage() }} de {{ overtimeTotalPages() }}</span>
-      <button (click)="nextOvertimePage()" [disabled]="overtimePage() === overtimeTotalPages()">Siguiente</button>
-    </div>
-  </section>
+        <app-empty-stage
+          *ngIf="!overtimeLoading() && overtimeRequests().length === 0"
+          message="Sin resultados"
+          sub_message="No hay solicitudes de horas extras con ese filtro.">
+        </app-empty-stage>
+
+        <div class="people-feed lp-mobile-only" *ngIf="!overtimeLoading() && overtimeRequests().length > 0">
+          <div class="people-feed__list">
+            @for (req of overtimeRequests(); track req.id) {
+              <div class="person-card person-card--static">
+                <div class="person-card__body">
+                  <div class="person-card__top">
+                    <p class="person-card__name">{{ fullName(req.employee || {}) }}</p>
+                    <span class="row-status__name" [attr.data-status]="req.status">
+                      {{ getOvertimeStatusLabel(req.status) }}
+                    </span>
+                  </div>
+                  <p class="person-card__meta">
+                    {{ formatOvertimeDate(req.work_date) }} · {{ req.start_time }} – {{ req.end_time }}
+                  </p>
+                  <p class="person-card__meta">
+                    {{ formatOvertimeHours(req.requested_hours) }} · {{ req.reason }}
+                  </p>
+                  <p class="person-card__meta" *ngIf="req.reviewer_name">
+                    Autorizó {{ req.reviewer_name }} · {{ formatOvertimeWhen(req.reviewed_at) }}
+                  </p>
+                  <p class="person-card__meta" *ngIf="req.status === 'paid'">
+                    Pagado {{ formatOvertimeMoney(req.paid_amount) }}
+                  </p>
+                  <div class="row-actions" *ngIf="canManageLeave && req.status !== 'rejected' && req.status !== 'paid'">
+                    <button class="action-btn action-btn--approve" (click)="reviewOvertime(req)">Revisar</button>
+                    <ng-container *ngIf="req.status === 'approved'">
+                      <button *ngIf="confirmingPayId !== req.id" class="action-btn" (click)="confirmingPayId = req.id">Marcar pagada</button>
+                      <button *ngIf="confirmingPayId === req.id" class="action-btn action-btn--approve" [disabled]="payingId === req.id" (click)="confirmOvertimePay(req)">
+                        {{ payingId === req.id ? 'Pagando...' : 'Confirmar' }}
+                      </button>
+                      <button *ngIf="confirmingPayId === req.id" class="action-btn" (click)="confirmingPayId = null">Cancelar</button>
+                    </ng-container>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div *ngIf="!overtimeLoading() && overtimeRequests().length > 0" class="emp-table-wrap lp-desktop-only">
+          <table class="emp-table">
+            <thead>
+              <tr>
+                <th>Empleado</th>
+                <th>Fecha</th>
+                @if (showColumn('schedule')) {
+                  <th>Horario</th>
+                }
+                <th>Horas</th>
+                @if (showColumn('reason')) {
+                  <th>Motivo</th>
+                }
+                <th>Estatus</th>
+                @if (showColumn('reviewer')) {
+                  <th>Autorizó</th>
+                }
+                @if (showColumn('payment')) {
+                  <th>Pago</th>
+                }
+                <th *ngIf="canManageLeave">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let req of overtimeRequests()">
+                <td>
+                  <div class="cell-who">
+                    <button type="button" class="quiet-link" [title]="fullName(req.employee || {})" (click)="openEmployeeId(req.employee_id)">
+                      {{ fullName(req.employee || {}) }}
+                    </button>
+                    <span class="cell-email" [title]="req.employee?.email || ''">{{ req.employee?.email }}</span>
+                    @if (!showColumn('reason') && req.reason) {
+                      <span class="cell-sub" [title]="req.reason">{{ req.reason }}</span>
+                    }
+                  </div>
+                </td>
+                <td class="cell-date">
+                  <div class="cell-stack">
+                    <span>{{ formatOvertimeDate(req.work_date) }}</span>
+                    @if (!showColumn('schedule')) {
+                      <span class="cell-sub">{{ req.start_time }} – {{ req.end_time }}</span>
+                    }
+                  </div>
+                </td>
+                @if (showColumn('schedule')) {
+                  <td class="cell-date">{{ req.start_time }} – {{ req.end_time }}</td>
+                }
+                <td>
+                  <div class="cell-stack">
+                    <span class="cell-strong">{{ formatOvertimeHours(req.requested_hours) }}</span>
+                    <span class="cell-sub" *ngIf="req.approved_hours != null && req.approved_hours !== req.requested_hours">
+                      Autorizadas {{ formatOvertimeHours(req.approved_hours) }}
+                    </span>
+                  </div>
+                </td>
+                @if (showColumn('reason')) {
+                  <td>
+                    <div class="cell-stack cell-reason">
+                      <span class="cell-reason__text" [title]="req.reason">{{ req.reason }}</span>
+                      <span class="cell-sub" *ngIf="req.notes" [title]="req.notes">{{ req.notes }}</span>
+                      <span class="cell-sub" *ngIf="req.review_notes" [title]="req.review_notes">{{ req.review_notes }}</span>
+                    </div>
+                  </td>
+                }
+                <td>
+                  <div class="cell-stack">
+                    <span class="row-status__name" [attr.data-status]="req.status">
+                      {{ getOvertimeStatusLabel(req.status) }}
+                    </span>
+                    @if (!showColumn('reviewer') && req.reviewer_name) {
+                      <span class="cell-sub" [title]="formatOvertimeWhen(req.reviewed_at)">por {{ req.reviewer_name }}</span>
+                    }
+                    @if (!showColumn('payment')) {
+                      <span class="cell-sub cell-money" *ngIf="req.status === 'approved'">{{ formatOvertimeMoney(req.amount) }}</span>
+                      <span class="cell-sub cell-money" *ngIf="req.status === 'paid'">Pagado {{ formatOvertimeMoney(req.paid_amount) }}</span>
+                    }
+                  </div>
+                </td>
+                @if (showColumn('reviewer')) {
+                  <td>
+                    <div class="cell-stack">
+                      <span class="cell-text" [class.cell-muted]="!req.reviewer_name">{{ req.reviewer_name || '—' }}</span>
+                      <span class="cell-sub" *ngIf="req.reviewed_at">{{ formatOvertimeWhen(req.reviewed_at) }}</span>
+                    </div>
+                  </td>
+                }
+                @if (showColumn('payment')) {
+                  <td>
+                    <div class="cell-stack">
+                      <span *ngIf="req.status === 'approved'" class="cell-money">{{ formatOvertimeMoney(req.amount) }}</span>
+                      <ng-container *ngIf="req.status === 'paid'">
+                        <span class="cell-money">{{ formatOvertimeMoney(req.paid_amount) }}</span>
+                        <span class="cell-sub" *ngIf="req.paid_at">{{ formatOvertimeWhen(req.paid_at) }}</span>
+                      </ng-container>
+                      <span *ngIf="req.status === 'pending' || req.status === 'rejected'" class="cell-muted">—</span>
+                    </div>
+                  </td>
+                }
+                <td *ngIf="canManageLeave">
+                  <div class="row-actions" *ngIf="req.status === 'pending' || req.status === 'approved'">
+                    <button class="action-btn action-btn--approve" (click)="reviewOvertime(req)">Revisar</button>
+                    <ng-container *ngIf="req.status === 'approved'">
+                      <button *ngIf="confirmingPayId !== req.id" class="action-btn" (click)="confirmingPayId = req.id">Marcar pagada</button>
+                      <button *ngIf="confirmingPayId === req.id" class="action-btn action-btn--approve" [disabled]="payingId === req.id" (click)="confirmOvertimePay(req)">
+                        {{ payingId === req.id ? 'Pagando...' : 'Confirmar' }}
+                      </button>
+                      <button *ngIf="confirmingPayId === req.id" class="action-btn" (click)="confirmingPayId = null">Cancelar</button>
+                    </ng-container>
+                  </div>
+                  <span *ngIf="req.status === 'rejected' || req.status === 'paid'" class="cell-muted">—</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="list-pager lp-desktop-only lp-flex" *ngIf="!overtimeLoading() && overtimeRequests().length > 0">
+          <span>{{ overtimeTotal() }} solicitud(es) · Página {{ overtimePage() }} de {{ overtimeTotalPages() }}</span>
+          <div class="list-pager__btns" *ngIf="overtimeTotalPages() > 1">
+            <button type="button" class="list-pager__btn" (click)="prevOvertimePage()" [disabled]="overtimePage() === 1">Anterior</button>
+            <button type="button" class="list-pager__btn" (click)="nextOvertimePage()" [disabled]="overtimePage() === overtimeTotalPages()">Siguiente</button>
+          </div>
+        </div>
+      </section>
+    }
+  </div>
 </div>

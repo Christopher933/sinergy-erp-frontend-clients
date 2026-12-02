@@ -1,4 +1,4 @@
-<div class="space-y-6 sm:space-y-10 min-h-screen px-0 sm:px-0">
+<div class="cd-page">
 
     <!-- LOADING STATE -->
     @if (isLoading()) {
@@ -18,64 +18,167 @@
 
     <!-- CUSTOMER DETAILS -->
     @if (customer() && !isLoading() && !error()) {
-      <header class="customer-hero">
-        <div class="customer-hero__lead">
-          <div class="customer-hero__mark" aria-hidden="true">{{ customerInitials(customer()!) }}</div>
-          <div class="customer-hero__body">
-            <h2 class="customer-hero__name">{{ customerDisplayName(customer()!) }}</h2>
-            <dl class="customer-hero__facts">
+      <!-- HEADER: identidad del cliente + acción principal -->
+      <header class="cd-head">
+        <div class="cd-head__lead">
+          <a routerLink="/customers" class="cd-head__back" aria-label="Volver a clientes">Clientes</a>
+          <span class="cd-head__sep" aria-hidden="true">/</span>
+          <div class="cd-head__mark" aria-hidden="true">{{ customerInitials(customer()!) }}</div>
+          <div class="cd-head__body">
+            <div class="cd-head__title">
+              <h2>{{ customerDisplayName(customer()!) }}</h2>
+              <span [ngClass]="getStatusPillClass(customer()!)" class="cd-head__status">{{ getStatusLabel(customer()!) }}</span>
+            </div>
+            <div class="cd-head__facts">
               @if (customerCompany(customer()!); as company) {
                 @if (company !== customerDisplayName(customer()!)) {
-                  <div class="customer-hero__fact">
-                    <dt>Empresa</dt>
-                    <dd>{{ company }}</dd>
-                  </div>
+                  <span>{{ company }}</span>
                 }
               }
               @if (customer()!.email) {
-                <div class="customer-hero__fact">
-                  <dt>Correo</dt>
-                  <dd>
-                    <a [href]="'mailto:' + customer()!.email">{{ customer()!.email }}</a>
-                  </dd>
-                </div>
+                <a [href]="'mailto:' + customer()!.email">{{ customer()!.email }}</a>
               }
               @if (customer()!.fiscal_rfc) {
-                <div class="customer-hero__fact">
-                  <dt>RFC</dt>
-                  <dd class="customer-hero__rfc">{{ customer()!.fiscal_rfc }}</dd>
-                </div>
+                <span class="cd-head__rfc">RFC {{ customer()!.fiscal_rfc }}</span>
               }
-            </dl>
+              @if (customer()!.group?.name) {
+                <span>{{ customer()!.group?.name }}</span>
+              }
+            </div>
           </div>
         </div>
-        <app-button
+        <button
           *hasPermission="permissions.update"
-          text="Editar cliente"
-          variant="primary"
-          size="sm"
-          [fullWidth]="false"
-          [icon]="PencilIcon"
-          (clicked)="editCustomer()">
-        </app-button>
+          type="button"
+          class="cd-btn cd-btn--primary"
+          (click)="editCustomer()">
+          <lucide-icon [img]="PencilIcon" [size]="13"></lucide-icon>
+          Editar cliente
+        </button>
       </header>
 
-      <!-- CUSTOMER INFORMATION -->
-      <div class="bg-white shadow-md rounded-xl p-4 sm:p-6 border border-gray-100">
-        <h3 class="text-lg font-semibold text-[#334155] mb-4">
-          Información del Cliente
-        </h3>
+      <div class="sales-panel" *hasPermission="permissions.viewContracts">
+        @if (contractSummary(); as contracts) {
+          <div class="cd-strip">
+            <div class="cd-strip__cell">
+              <p class="cd-strip__label">Contratos</p>
+              <p class="cd-strip__value">{{ contracts.count }}</p>
+              <p class="cd-strip__meta">
+                {{ formatMoney(contracts.total, contracts.currency) }}
+                @if (contracts.cancelled) {
+                  · {{ contracts.cancelled }} cancelados
+                }
+              </p>
+            </div>
+            <div class="cd-strip__cell">
+              <p class="cd-strip__label">Último contrato</p>
+              <p class="cd-strip__value">
+                @if (contracts.lastDate) {
+                  {{ contracts.lastDate | apiDate:'date' }}
+                } @else {
+                  —
+                }
+              </p>
+              <p class="cd-strip__meta">{{ contracts.lastNumber || 'Sin contratos' }}</p>
+            </div>
+            <div class="cd-strip__cell">
+              <p class="cd-strip__label">Activos</p>
+              <p class="cd-strip__value">{{ contracts.active }}</p>
+              <p class="cd-strip__meta">En curso</p>
+            </div>
+            <div class="cd-strip__cell">
+              <p class="cd-strip__label">Completados</p>
+              <p class="cd-strip__value cd-strip__value--good">{{ contracts.completed }}</p>
+              <p class="cd-strip__meta">Liquidados</p>
+            </div>
+            <div class="cd-strip__cell">
+              <p class="cd-strip__label">Saldo</p>
+              <p class="cd-strip__value cd-strip__value--warn">{{ formatMoney(contracts.balance, contracts.currency) }}</p>
+              <p class="cd-strip__meta">
+                {{ contracts.active }} {{ contracts.active === 1 ? 'activo' : 'activos' }}
+              </p>
+            </div>
+            <div class="cd-strip__cell">
+              <p class="cd-strip__label">Promedio</p>
+              <p class="cd-strip__value">{{ formatMoney(contracts.average, contracts.currency) }}</p>
+              <p class="cd-strip__meta">Por contrato</p>
+            </div>
+          </div>
+        }
+      </div>
 
-        <div class="mb-4">
-          <app-tab
-            [tabs]="visibleInfoTabs()"
-            [activeTabId]="activeInfoTab()"
-            (tabChange)="setActiveInfoTab($event)">
-          </app-tab>
+      <div class="sales-panel" *hasPermission="permissions.viewSales">
+      @if (salesStats(); as stats) {
+        <div class="cd-strip">
+          <div class="cd-strip__cell">
+            <p class="cd-strip__label">Órdenes</p>
+            <p class="cd-strip__value">{{ stats.active_orders_count }}</p>
+            <p class="cd-strip__meta">
+              {{ formatMoney(stats.sales_total) }}
+              @if (stats.cancelled_count) {
+                · {{ stats.cancelled_count }} canceladas
+              }
+            </p>
+          </div>
+          <div class="cd-strip__cell">
+            <p class="cd-strip__label">Última orden</p>
+            <p class="cd-strip__value">
+              @if (stats.last_order_at) {
+                {{ stats.last_order_at | apiDate:'date' }}
+              } @else {
+                —
+              }
+            </p>
+            <p class="cd-strip__meta">{{ stats.last_order_folio || 'Sin órdenes' }}</p>
+          </div>
+          <div class="cd-strip__cell">
+            <p class="cd-strip__label">Facturadas</p>
+            <p class="cd-strip__value">{{ stats.invoiced_count }}</p>
+            <p class="cd-strip__meta">Con CFDI vigente</p>
+          </div>
+          <div class="cd-strip__cell">
+            <p class="cd-strip__label">Pagadas</p>
+            <p class="cd-strip__value cd-strip__value--good">{{ stats.paid_count }}</p>
+            <p class="cd-strip__meta">{{ formatMoney(stats.paid_total) }}</p>
+          </div>
+          <div class="cd-strip__cell">
+            <p class="cd-strip__label">Debe</p>
+            <p class="cd-strip__value cd-strip__value--warn">{{ formatMoney(stats.pending_total) }}</p>
+            <p class="cd-strip__meta">
+              {{ stats.pending_count }} {{ stats.pending_count === 1 ? 'orden' : 'órdenes' }}
+            </p>
+          </div>
+          <div class="cd-strip__cell">
+            <p class="cd-strip__label">Promedio</p>
+            <p class="cd-strip__value">{{ formatMoney(stats.average_order) }}</p>
+            <p class="cd-strip__meta">Por orden activa</p>
+          </div>
         </div>
+      }
 
+      <app-customer-purchase-trend class="cd-child" [customerId]="customer()!.id"></app-customer-purchase-trend>
+      </div>
+
+
+      <div class="cd-body">
+        <!-- INFORMACIÓN -->
+        <section class="cd-card">
+          <div class="cd-card__head cd-card__head--tabs">
+            <nav class="cd-tabs" aria-label="Información del cliente">
+              @for (tab of visibleInfoTabs(); track tab.id) {
+                <button
+                  type="button"
+                  [class.is-on]="activeInfoTab() === tab.id"
+                  [disabled]="tab.disabled"
+                  (click)="setActiveInfoTab(tab.id)">
+                  {{ tab.title }}
+                </button>
+              }
+            </nav>
+          </div>
+          <div class="cd-card__body">
         @if (activeInfoTab() === 'customer') {
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+        <div class="cd-fields">
 
           <div>
             <span class="block text-xs font-semibold text-gray-500 mb-1">Nombre</span>
@@ -122,7 +225,7 @@
             <span class="text-[#334155]">{{ customer()!.legacy_customer_id ?? '—' }}</span>
           </div>
 
-          <div class="col-span-2">
+          <div class="cd-span-2">
             <span class="block text-xs font-semibold text-gray-500 mb-1">Razón social</span>
             <span class="text-[#334155]">{{ customer()!.fiscal_razon_social || '—' }}</span>
           </div>
@@ -149,7 +252,7 @@
             <span class="text-[#334155]">{{ customer()!.created_at | apiDate:'short' }}</span>
           </div>
 
-          <div class="col-span-2">
+          <div class="cd-span-2">
             <span class="block text-xs font-semibold text-gray-500 mb-1">Actualizado</span>
             <span class="text-[#334155]">{{ customer()!.updated_at ? (customer()!.updated_at | apiDate:'short') : '—' }}</span>
           </div>
@@ -174,7 +277,7 @@
 
         @if (activeInfoTab() === 'fiscal') {
           @if (canEditStatus) {
-            <div class="flex items-center justify-end gap-1.5 mb-4">
+            <div class="flex items-center justify-end gap-1.5 mb-3">
               <button
                 type="button"
                 class="sat-constancia-hint"
@@ -196,7 +299,7 @@
               </app-button>
             </div>
           }
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+          <div class="cd-fields">
             <div>
               <span class="block text-xs font-semibold text-gray-500 mb-1">RFC</span>
               <span class="text-[#334155]">{{ customer()!.fiscal_rfc || '—' }}</span>
@@ -205,7 +308,7 @@
               <span class="block text-xs font-semibold text-gray-500 mb-1">Tipo de persona</span>
               <span class="text-[#334155]">{{ getFiscalPersonTypeLabel(customer()!.fiscal_person_type) }}</span>
             </div>
-            <div class="col-span-2">
+            <div class="cd-span-2">
               <span class="block text-xs font-semibold text-gray-500 mb-1">Razón social / Nombre</span>
               <span class="text-[#334155]">{{ customer()!.fiscal_razon_social || '—' }}</span>
               <span class="block text-xs text-gray-400 mt-1">Exacto CSF, MAYÚSCULAS SAT. Debe coincidir letra por letra para timbrar.</span>
@@ -218,7 +321,7 @@
               <span class="block text-xs font-semibold text-gray-500 mb-1">País</span>
               <span class="text-[#334155]">{{ fiscalCountryLabel(customer()!) }}</span>
             </div>
-            <div class="col-span-2">
+            <div class="cd-span-2">
               <span class="block text-xs font-semibold text-gray-500 mb-1">Calle / vialidad</span>
               <span class="text-[#334155]">{{ fiscalStreetLabel(customer()!) }}</span>
             </div>
@@ -230,11 +333,11 @@
               <span class="block text-xs font-semibold text-gray-500 mb-1">No. interior</span>
               <span class="text-[#334155]">{{ customer()!.fiscal_interior_number || '—' }}</span>
             </div>
-            <div class="col-span-2">
+            <div class="cd-span-2">
               <span class="block text-xs font-semibold text-gray-500 mb-1">Colonia</span>
               <span class="text-[#334155]">{{ customer()!.fiscal_colonia || '—' }}</span>
             </div>
-            <div class="col-span-2">
+            <div class="cd-span-2">
               <span class="block text-xs font-semibold text-gray-500 mb-1">Localidad</span>
               <span class="text-[#334155]">{{ customer()!.fiscal_localidad || '—' }}</span>
             </div>
@@ -246,7 +349,7 @@
               <span class="block text-xs font-semibold text-gray-500 mb-1">Entidad federativa</span>
               <span class="text-[#334155]">{{ customer()!.fiscal_state || '—' }}</span>
             </div>
-            <div class="col-span-2 pt-2">
+            <div class="cd-span-full pt-1">
               <app-slim-switch
                 label="Generar factura"
                 [checked]="customer()!.auto_generate_invoice === true"
@@ -286,8 +389,8 @@
         }
 
         @if (activeInfoTab() === 'registration') {
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <div class="col-span-1 sm:col-span-2">
+          <div class="cd-fields">
+            <div class="cd-span-2">
               <span class="block text-xs font-semibold text-gray-500 mb-1">Razón social de registro</span>
               <span class="text-[#334155]">{{ registeredFiscalLabel(customer()!) }}</span>
             </div>
@@ -299,7 +402,7 @@
               <span class="block text-xs font-semibold text-gray-500 mb-1">Registrado por</span>
               <span class="text-[#334155]">{{ registeredByLabel(customer()!) }}</span>
             </div>
-            <div class="col-span-1 sm:col-span-2">
+            <div class="cd-span-2">
               <span class="block text-xs font-semibold text-gray-500 mb-1">Vendedor asignado</span>
               <span class="text-[#334155]">{{ assignedSellerLabel(customer()!) }}</span>
             </div>
@@ -310,7 +413,7 @@
         }
 
         @if (activeInfoTab() === 'customer' && hasAdditionalContact(customer()!)) {
-          <div class="mt-6 pt-6 border-t border-gray-100">
+          <div class="cd-additional">
             <button
               type="button"
               class="customer-detail__expand-additional"
@@ -322,7 +425,7 @@
             </button>
 
             @if (additionalPersonExpanded()) {
-              <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div class="cd-fields mt-2">
                 <div>
                   <span class="block text-xs font-semibold text-gray-500 mb-1">Nombre</span>
                   <span class="text-[#334155]">{{ customer()!.additional_name || '—' }}</span>
@@ -331,7 +434,7 @@
                   <span class="block text-xs font-semibold text-gray-500 mb-1">Apellido</span>
                   <span class="text-[#334155]">{{ customer()!.additional_lastname || '—' }}</span>
                 </div>
-                <div class="col-span-2">
+                <div class="cd-span-2">
                   <span class="block text-xs font-semibold text-gray-500 mb-1">Email</span>
                   @if (customer()!.additional_email) {
                     <a [href]="'mailto:' + customer()!.additional_email" class="text-indigo-600 hover:text-indigo-800 break-all">
@@ -341,7 +444,7 @@
                     <span class="text-[#334155]">—</span>
                   }
                 </div>
-                <div class="col-span-2">
+                <div class="cd-span-2">
                   <span class="block text-xs font-semibold text-gray-500 mb-1">Teléfono</span>
                   <app-phone
                     [phone]="customer()!.additional_phone"
@@ -353,298 +456,136 @@
             }
           </div>
         }
-      </div>
+          </div>
+        </section>
 
-      <app-customer-product-insights
-        *hasPermission="permissions.viewFrequentPurchases"
-        [customerId]="customer()!.id">
-      </app-customer-product-insights>
+        <!-- Compras frecuentes / sugerencias: solo con el módulo de órdenes de venta. -->
+        <ng-container *hasEntity="'sales_orders'">
+          <app-customer-product-insights
+            class="cd-child"
+            *hasPermission="permissions.viewFrequentPurchases"
+            [customerId]="customer()!.id">
+          </app-customer-product-insights>
+        </ng-container>
 
-      <!-- CONTRACTS AND PROPERTIES SECTION -->
-      <ng-container *ngIf="showRealEstateSection">
-      <div *hasPermission="'contracts:read'" class="bg-white shadow-md rounded-xl p-4 sm:p-6 border border-gray-100">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-lg font-semibold text-[#334155]">
-            Propiedades y Contratos
-          </h3>
-        </div>
-
-        @if (customer()!.contracts && customer()!.contracts.length > 0) {
-          <!-- Desktop table -->
-          <div class="hidden md:block overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200">
-              <thead class="bg-gray-50">
-                <tr>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Código</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Área</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Precio</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contrato</th>
-                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
-                </tr>
-              </thead>
-              <tbody class="bg-white divide-y divide-gray-200">
-                @for (contract of customer()!.contracts; track contract.id) {
-                  <tr class="hover:bg-gray-50">
-                    <td class="px-4 py-3 whitespace-nowrap">
-                      <span 
-                        (click)="openPropertyModal(contract.property.id); $event.stopPropagation()"
-                        class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-800 cursor-pointer hover:bg-green-200 transition-colors">
-                        {{ contract.property.code }}
-                      </span>
-                    </td>
-                    <td class="px-4 py-3 text-sm text-[#334155]">{{ contract.property.name }}</td>
-                    <td class="px-4 py-3 text-sm text-gray-600">{{ contract.property.total_area }} m²</td>
-                    <td class="px-4 py-3 text-sm text-[#334155]">{{ contract.total_price | currency:contract.currency }}</td>
-                    <td class="px-4 py-3 whitespace-nowrap">
-                      <span 
-                        (click)="openContractModal(contract); $event.stopPropagation()"
-                        class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-purple-100 text-purple-800 cursor-pointer hover:bg-purple-200 transition-colors">
-                        {{ contract.contract_number }}
-                      </span>
-                    </td>
-                    <td class="px-4 py-3 whitespace-nowrap">
-                      <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium"
-                            [ngClass]="{
-                              'bg-green-100 text-green-800': contract.status === 'activo',
-                              'bg-gray-100 text-[#334155]': contract.status === 'completado',
-                              'bg-red-100 text-red-800': contract.status === 'cancelado'
-                            }">
-                        {{ contract.status | titlecase }}
-                      </span>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+        <!-- PROPIEDADES Y CONTRATOS -->
+        <ng-container *ngIf="showRealEstateSection">
+        <ng-container *hasEntity="'contracts'">
+        <section *hasPermission="'contracts:read'" class="cd-card">
+          <div class="cd-card__head">
+            <h3>Propiedades y contratos</h3>
+            @if (customer()!.contracts?.length) {
+              <span class="cd-card__count">{{ customer()!.contracts.length }}</span>
+            }
           </div>
 
-          <!-- Mobile cards -->
-          <div class="block md:hidden space-y-3">
-            @for (contract of customer()!.contracts; track contract.id) {
-              <div class="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                <div class="flex items-start justify-between gap-2 mb-3">
-                  <span
-                    (click)="openPropertyModal(contract.property.id)"
-                    class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-800 cursor-pointer hover:bg-green-200 transition-colors">
-                    {{ contract.property.code }}
-                  </span>
-                  <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium"
-                        [ngClass]="{
-                          'bg-green-100 text-green-800': contract.status === 'activo',
-                          'bg-gray-100 text-[#334155]': contract.status === 'completado',
-                          'bg-red-100 text-red-800': contract.status === 'cancelado'
-                        }">
-                    {{ contract.status | titlecase }}
-                  </span>
-                </div>
-                <p class="text-sm font-medium text-[#334155] mb-2">{{ contract.property.name }}</p>
-                <div class="grid grid-cols-2 gap-2 text-sm">
-                  <div>
-                    <span class="text-xs text-gray-500 block">Área</span>
-                    <span>{{ contract.property.total_area }} m²</span>
-                  </div>
-                  <div>
-                    <span class="text-xs text-gray-500 block">Precio</span>
-                    <span class="font-medium">{{ contract.total_price | currency:contract.currency }}</span>
-                  </div>
-                  <div class="col-span-2">
-                    <span class="text-xs text-gray-500 block">Contrato</span>
+          @if (customer()!.contracts && customer()!.contracts.length > 0) {
+            <div class="cd-list">
+              @for (contract of customer()!.contracts; track contract.id) {
+                <button type="button" class="cd-contract" (click)="openContractModal(contract)">
+                  <span class="cd-contract__lot">
                     <span
-                      (click)="openContractModal(contract)"
-                      class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-purple-100 text-purple-800 cursor-pointer hover:bg-purple-200 transition-colors mt-0.5">
-                      {{ contract.contract_number }}
+                      class="lot-tag"
+                      role="link"
+                      [title]="'Ver lote ' + contract.property.code"
+                      (click)="openPropertyModal(contract.property.id); $event.stopPropagation()">
+                      {{ contract.property.code }}
                     </span>
-                  </div>
-                </div>
-              </div>
-            }
-          </div>
-        } @else {
-          <div class="text-center py-8 text-gray-500">
-            <p class="text-sm">No hay contratos asociados</p>
-          </div>
-        }
-      </div>
-      </ng-container>
-
-      <div class="sales-panel" *hasPermission="permissions.viewContracts">
-        @if (contractSummary(); as contracts) {
-          <div class="sales-panel__stats grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-            <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
-              <p class="text-xs font-semibold text-gray-500">Contratos</p>
-              <p class="text-xl font-bold text-[#334155]">{{ contracts.count }}</p>
-              <p class="text-xs text-gray-400 mt-1 truncate">
-                {{ formatMoney(contracts.total, contracts.currency) }}
-                @if (contracts.cancelled) {
-                  · {{ contracts.cancelled }} cancelados
-                }
-              </p>
-            </div>
-            <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
-              <p class="text-xs font-semibold text-gray-500">Último contrato</p>
-              <p class="text-xl font-bold text-[#334155]">
-                @if (contracts.lastDate) {
-                  {{ contracts.lastDate | apiDate:'date' }}
-                } @else {
-                  —
-                }
-              </p>
-              <p class="text-xs text-gray-400 mt-1 truncate">{{ contracts.lastNumber || 'Sin contratos' }}</p>
-            </div>
-            <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
-              <p class="text-xs font-semibold text-gray-500">Activos</p>
-              <p class="text-xl font-bold text-[#334155]">{{ contracts.active }}</p>
-              <p class="text-xs text-gray-400 mt-1">En curso</p>
-            </div>
-            <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
-              <p class="text-xs font-semibold text-gray-500">Completados</p>
-              <p class="text-xl font-bold text-[#1d4ed8]">{{ contracts.completed }}</p>
-              <p class="text-xs text-[#1d4ed8] mt-1">Liquidados</p>
-            </div>
-            <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
-              <p class="text-xs font-semibold text-gray-500">Saldo</p>
-              <p class="text-xl font-bold text-[#c2410c]">{{ formatMoney(contracts.balance, contracts.currency) }}</p>
-              <p class="text-xs text-[#c2410c] mt-1">
-                {{ contracts.active }} {{ contracts.active === 1 ? 'activo' : 'activos' }}
-              </p>
-            </div>
-            <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
-              <p class="text-xs font-semibold text-gray-500">Promedio</p>
-              <p class="text-xl font-bold text-[#334155]">{{ formatMoney(contracts.average, contracts.currency) }}</p>
-              <p class="text-xs text-gray-400 mt-1">Por contrato</p>
-            </div>
-          </div>
-        }
-      </div>
-
-      <div class="sales-panel" *hasPermission="permissions.viewSales">
-      @if (salesStats(); as stats) {
-        <div class="sales-panel__stats grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-          <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
-            <p class="text-xs font-semibold text-gray-500">Órdenes</p>
-            <p class="text-xl font-bold text-[#334155]">{{ stats.active_orders_count }}</p>
-            <p class="text-xs text-gray-400 mt-1 truncate">
-              {{ formatMoney(stats.sales_total) }}
-              @if (stats.cancelled_count) {
-                · {{ stats.cancelled_count }} canceladas
+                  </span>
+                  <span class="cd-contract__main">
+                    <span class="cd-contract__name">{{ contract.property.name }}</span>
+                    <span class="cd-contract__meta">
+                      {{ contract.contract_number }}
+                      @if (contract.property.total_area) {
+                        · {{ contract.property.total_area }} m²
+                      }
+                    </span>
+                  </span>
+                  <span class="cd-contract__price">
+                    {{ contract.total_price | currency:contract.currency:'symbol-narrow':'1.2-2' }}
+                    <span class="currency-badge" [class.currency-badge--usd]="contract.currency === 'USD'">{{ contract.currency || 'MXN' }}</span>
+                  </span>
+                  <span class="cd-dot" [attr.data-status]="contract.status">{{ contract.status | titlecase }}</span>
+                  <lucide-icon [img]="ChevronRightIcon" [size]="14" class="cd-contract__go" aria-hidden="true"></lucide-icon>
+                </button>
               }
-            </p>
-          </div>
-          <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
-            <p class="text-xs font-semibold text-gray-500">Última orden</p>
-            <p class="text-xl font-bold text-[#334155]">
-              @if (stats.last_order_at) {
-                {{ stats.last_order_at | apiDate:'date' }}
-              } @else {
-                —
-              }
-            </p>
-            <p class="text-xs text-gray-400 mt-1 truncate">{{ stats.last_order_folio || 'Sin órdenes' }}</p>
-          </div>
-          <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
-            <p class="text-xs font-semibold text-gray-500">Facturadas</p>
-            <p class="text-xl font-bold text-[#334155]">{{ stats.invoiced_count }}</p>
-            <p class="text-xs text-gray-400 mt-1">Con CFDI vigente</p>
-          </div>
-          <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
-            <p class="text-xs font-semibold text-gray-500">Pagadas</p>
-            <p class="text-xl font-bold text-[#1d4ed8]">{{ stats.paid_count }}</p>
-            <p class="text-xs text-[#1d4ed8] mt-1 truncate">{{ formatMoney(stats.paid_total) }}</p>
-          </div>
-          <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
-            <p class="text-xs font-semibold text-gray-500">Debe</p>
-            <p class="text-xl font-bold text-[#c2410c]">{{ formatMoney(stats.pending_total) }}</p>
-            <p class="text-xs text-[#c2410c] mt-1">
-              {{ stats.pending_count }} {{ stats.pending_count === 1 ? 'orden' : 'órdenes' }}
-            </p>
-          </div>
-          <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
-            <p class="text-xs font-semibold text-gray-500">Promedio</p>
-            <p class="text-xl font-bold text-[#334155]">{{ formatMoney(stats.average_order) }}</p>
-            <p class="text-xs text-gray-400 mt-1">Por orden activa</p>
-          </div>
-        </div>
-      }
-
-      <app-customer-purchase-trend [customerId]="customer()!.id"></app-customer-purchase-trend>
-      </div>
-
-      <app-customer-subscriptions
-        *hasEntity="'service_subscriptions'"
-        [customerId]="customer()!.id">
-      </app-customer-subscriptions>
-
-      <app-customer-sales-orders
-        *hasEntity="'sales_orders'"
-        [customerId]="customer()!.id">
-      </app-customer-sales-orders>
-
-      <!-- CUSTOMER DOCUMENTS SECTION -->
-      <app-customer-documents *hasPermission="permissions.viewDetail" [customerId]="customer()!.id"></app-customer-documents>
-
-      <!-- ADDRESSES SECTION -->
-      <div *hasPermission="permissions.viewDetail" class="bg-white shadow-md rounded-xl p-4 sm:p-6 border border-gray-100">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <h3 class="text-lg font-semibold text-[#334155]">
-            Direcciones
-          </h3>
-          @if (canUpdateCustomer) {
-            <app-button
-              text="Agregar dirección"
-              variant="primary"
-              size="sm"
-              [fullWidth]="true"
-              [icon]="MapPinIcon"
-              (clicked)="openAddressDialog()">
-            </app-button>
+            </div>
+          } @else {
+            <p class="cd-empty">No hay contratos asociados</p>
           }
-        </div>
+        </section>
+        </ng-container>
+        </ng-container>
 
-        @if (customer()!.addresses && customer()!.addresses.length > 0) {
-          <div class="space-y-3">
-            @for (address of customer()!.addresses; track address.id) {
-              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
-                <div class="flex-1 min-w-0">
-                  <div class="flex items-center gap-2 mb-1 flex-wrap">
-                    <span class="text-sm font-medium text-gray-900">{{ address.street_address }}</span>
-                    <span class="address-type-pill">{{ getAddressTypeLabel(address.type) }}</span>
-                    @if (address.is_primary) {
-                      <span class="address-primary-pill">Principal</span>
+        <app-customer-subscriptions
+          class="cd-child"
+          *hasEntity="'service_subscriptions'"
+          [customerId]="customer()!.id">
+        </app-customer-subscriptions>
+
+        <app-customer-sales-orders
+          class="cd-child"
+          *hasEntity="'sales_orders'"
+          [customerId]="customer()!.id">
+        </app-customer-sales-orders>
+
+        <!-- DOCUMENTOS | DIRECCIONES lado a lado -->
+        <div class="cd-pair">
+          <app-customer-documents *hasPermission="permissions.viewDocuments" [customerId]="customer()!.id"></app-customer-documents>
+
+          <section *hasPermission="permissions.viewDetail" class="cd-card">
+            <div class="cd-card__head">
+              <h3>Direcciones</h3>
+              @if (customer()!.addresses?.length) {
+                <span class="cd-card__count">{{ customer()!.addresses.length }}</span>
+              }
+              @if (canUpdateCustomer) {
+                <button type="button" class="cd-btn cd-btn--ghost cd-card__action" (click)="openAddressDialog()">
+                  <lucide-icon [img]="PlusIcon" [size]="13"></lucide-icon>
+                  Agregar
+                </button>
+              }
+            </div>
+
+            @if (customer()!.addresses && customer()!.addresses.length > 0) {
+              <div class="cd-list">
+                @for (address of customer()!.addresses; track address.id) {
+                  <div class="cd-row">
+                    <lucide-icon [img]="MapPinIcon" [size]="15" class="cd-row__icon" aria-hidden="true"></lucide-icon>
+                    <div class="cd-row__main">
+                      <span class="cd-row__title">
+                        {{ address.street_address }}
+                        <span class="address-type-pill">{{ getAddressTypeLabel(address.type) }}</span>
+                        @if (address.is_primary) {
+                          <span class="address-primary-pill">Principal</span>
+                        }
+                      </span>
+                      <span class="cd-row__meta">
+                        {{ formatAddressLocation(address) }}
+                        @if (address.latitude != null && address.longitude != null) {
+                          · <span class="cd-ok">GPS</span>
+                        } @else {
+                          · <span class="cd-bad">Sin GPS</span>
+                        }
+                      </span>
+                    </div>
+                    @if (canUpdateCustomer) {
+                      <button type="button" class="cd-btn cd-btn--ghost" (click)="openAddressDialog(address)">Editar</button>
                     }
                   </div>
-                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
-                    <span>{{ formatAddressLocation(address) }}</span>
-                    <span>•</span>
-                    @if (address.latitude != null && address.longitude != null) {
-                      <span class="text-emerald-700 font-medium">GPS OK</span>
-                    } @else {
-                      <span class="text-red-600 font-medium">Sin GPS</span>
-                    }
-                  </div>
-                </div>
-                @if (canUpdateCustomer) {
-                  <button
-                    type="button"
-                    class="address-edit-btn"
-                    (click)="openAddressDialog(address)">
-                    Editar
-                  </button>
                 }
               </div>
+            } @else {
+              <p class="cd-empty">No hay direcciones agregadas</p>
             }
-          </div>
-        } @else {
-          <div class="text-center py-8 text-gray-500">
-            <p class="text-sm">No hay direcciones agregadas</p>
-          </div>
-        }
-      </div>
+          </section>
+        </div>
 
-      <app-customer-activities
-        *hasPermission="permissions.viewDetail"
-        [customerId]="customer()!.id"
-        [fallbackSeller]="customer()!.assigned_seller_user || customer()!.registered_by_user || null">
-      </app-customer-activities>
+        <app-customer-activities
+          *hasPermission="permissions.viewDetail"
+          [customerId]="customer()!.id"
+          [fallbackSeller]="customer()!.assigned_seller_user || customer()!.registered_by_user || null">
+        </app-customer-activities>
+      </div>
     }
 </div>

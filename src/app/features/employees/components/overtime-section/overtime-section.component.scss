@@ -147,3 +147,172 @@
   .overtime { padding: 14px; }
   .ot-card__side { align-items: flex-start; }
 }
+
+/* ===== Dentro del expediente de empleado (.ed-page): tarjeta plana compacta =====
+   Solo aplica ahí; el portal del empleado conserva su estilo. */
+:host-context(.ed-page) {
+  margin-bottom: 0;
+
+  .overtime {
+    padding: 0;
+    border-color: #e5e7eb;
+    border-radius: 10px;
+    box-shadow: none;
+    overflow: hidden;
+
+    &__head {
+      min-height: 40px;
+      margin: 0;
+      padding: 0.35rem 0.85rem;
+      border-bottom: 1px solid #f1f5f9;
+
+      h3 {
+        font-size: 0.84rem;
+        font-weight: 650;
+        color: #0f172a;
+      }
+
+      p {
+        display: none;
+      }
+    }
+
+    &__empty {
+      padding: 1.25rem 0.85rem;
+      text-align: center;
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    &__list {
+      gap: 0;
+    }
+  }
+
+  .btn {
+    height: 26px;
+    padding: 0 0.55rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #fff;
+    color: #334155;
+    font-size: 0.75rem;
+    transition: background 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+    }
+  }
+
+  .ot-card {
+    flex-wrap: nowrap;
+    gap: 0.65rem;
+    padding: 0.55rem 0.85rem;
+    border: 0;
+    border-top: 1px solid #f1f5f9;
+    border-radius: 0;
+
+    &:first-child {
+      border-top: 0;
+    }
+
+    &__main {
+      min-width: 0;
+    }
+
+    &__when {
+      font-size: 0.8rem;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    &__hours,
+    &__reason,
+    &__notes,
+    &__meta,
+    &__money {
+      margin-top: 0.1rem;
+      font-size: 0.72rem;
+      color: #64748b;
+    }
+
+    &__notes {
+      color: #94a3b8;
+      font-style: italic;
+    }
+
+    &__money {
+      color: #047857;
+      font-weight: 650;
+    }
+
+    &__side {
+      flex-shrink: 0;
+      gap: 0.35rem;
+    }
+
+    &__actions {
+      gap: 0.3rem;
+    }
+  }
+
+  /* Estado: punto + texto. */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0;
+    border-radius: 0;
+    background: transparent !important;
+    font-size: 0.72rem;
+    font-weight: 650;
+    white-space: nowrap;
+    color: #475569;
+
+    &::before {
+      content: '';
+      width: 0.45rem;
+      height: 0.45rem;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    &--pending { color: #b45309; }
+    &--approved { color: #047857; }
+    &--rejected { color: #e11d48; }
+    &--paid { color: #2563eb; }
+  }
+
+  .action-btn {
+    height: 26px;
+    padding: 0 0.5rem;
+    border-color: #e5e7eb;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #334155;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease;
+
+    &:hover { background: #f8fafc; border-color: #cbd5e1; }
+    &--approve { color: #047857; border-color: #e5e7eb; }
+  }
+
+  @media (max-width: 1023px) {
+    .btn { height: 34px; }
+    .action-btn { height: 32px; }
+  }
+
+  @media (max-width: 639px) {
+    .ot-card {
+      flex-wrap: wrap;
+    }
+
+    .ot-card__side {
+      width: 100%;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+  }
+}

@@ -1,19 +1,25 @@
 <aside
-  [class]="'sidebar h-screen flex flex-col justify-between text-white text-[13px] shadow-xl transition-[width] duration-300 ' +
+  [class]="'sidebar h-screen flex flex-col justify-between text-white text-[13px] shadow-xl ' +
     (isMobileOpen() ? 'sidebar--mobile-open ' : '') +
-    (isCollapsed() ? 'w-20' : 'w-60')">
-    <!-- Desktop collapse toggle -->
-    <button
-      (click)="toggleSidebar()"
-      data-tip-anchor="self"
-      [attr.aria-label]="isCollapsed() ? 'Expandir menú' : 'Contraer menú'"
-      [attr.title]="isRailCompact() ? null : 'Contraer menú'"
-      (mouseenter)="showRailTip($event, 'Expandir menú')"
-      (mouseleave)="scheduleHideRailTip()"
-      class="toggle-btn hidden lg:flex fixed top-6 z-50 w-7 h-7 bg-white rounded-full shadow-lg items-center justify-center hover:scale-110 transition-transform"
-      [style.left]="isCollapsed() ? '68px' : '228px'">
-        <lucide-icon [img]="isCollapsed() ? icons.ChevronRight : icons.ChevronLeft" class="w-4 h-4 text-purple-600"></lucide-icon>
-    </button>
+    (isPeeking() ? 'sidebar--peek ' : '') +
+    (isVisuallyOpen() ? 'w-60' : 'w-20')"
+  (mouseenter)="onPeekEnter()"
+  (mouseleave)="onPeekLeave()"
+  (focusin)="onPeekEnter()"
+  (focusout)="onPeekFocusOut($event)">
+    <!-- Fijar menú: solo aparece con el panel abierto; en riel basta el hover. -->
+    @if (isDesktopView() && isVisuallyOpen()) {
+      <button
+        type="button"
+        (click)="toggleSidebar()"
+        class="pin-btn"
+        [class.pin-btn--on]="!isCollapsed()"
+        [attr.aria-label]="isCollapsed() ? 'Fijar menú abierto' : 'Soltar menú'"
+        [attr.aria-pressed]="!isCollapsed()"
+        [attr.title]="isCollapsed() ? 'Fijar menú abierto' : 'Soltar menú'">
+        <lucide-icon [img]="isCollapsed() ? icons.Pin : icons.PinOff" [size]="14"></lucide-icon>
+      </button>
+    }
 
     <!-- Mobile close button -->
     <button

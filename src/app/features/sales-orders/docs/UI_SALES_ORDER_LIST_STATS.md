@@ -1,5 +1,18 @@
 # UI — Resumen del listado de órdenes de venta
 
+## 2026-12-02 — Cuatro cards que no se enciman
+
+Antes Entregadas y Pagadas parecían partes del mismo total (244 vs 245) y confundían. Ahora cada card responde una pregunta:
+
+| Card | Conteo / monto | Nota |
+|------|----------------|------|
+| Ventas | `count − cancelled`, `amount − cancelled.amount` | Ticket promedio |
+| Por entregar | `open` | En proceso, sin surtir (no filtra) |
+| Por cobrar | `pending` | `delivered_unpaid` entregadas sin cobrar |
+| Cobrado | `paid` | % cobrado de lo vendido |
+
+Montos en la moneda principal; el desglose MXN/USD va en el tooltip. Por cobrar y Cobrado filtran por pago; Ventas limpia el filtro.
+
 ## 2026-11-24 — Listado móvil como clientes
 
 En celular el título queda junto a dos botones chicos (descargar y crear). La búsqueda se queda afuera y el resto entra en Filtros, como una hoja abajo. Las cards del resumen son cinco, cada una con su conteo y el monto en su renglón (MXN y, si hay, USD). Abiertas y Entregadas ya no comparten celda. Cada orden es una tarjeta: cliente, estado, folio, total, pago y factura.

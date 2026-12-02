@@ -1,0 +1,85 @@
+<div class="qv">
+  <header class="qv-head">
+    <div class="qv-head__lead">
+      <span class="qv-head__mark" aria-hidden="true">{{ (lead()?.name || '?').charAt(0) }}{{ (lead()?.lastname || '').charAt(0) }}</span>
+      <div class="qv-head__body">
+        <h2>{{ fullName(lead()) }}</h2>
+        <p>
+          {{ lead()?.email || 'Sin correo' }}
+          @if (lead()?.status?.name) {
+            <span class="lp-tag">{{ lead()?.status?.name }}</span>
+          }
+        </p>
+      </div>
+    </div>
+    <div class="qv-head__actions">
+      <button type="button" class="lp-btn" (click)="openFullDetail()">
+        <lucide-icon [img]="ExternalLink" [size]="13"></lucide-icon>
+        Detalle completo
+      </button>
+      <button type="button" class="qv-x" aria-label="Cerrar" (click)="close()">
+        <lucide-icon [img]="X" [size]="16"></lucide-icon>
+      </button>
+    </div>
+  </header>
+
+  <nav class="list-tabs qv-tabs" aria-label="Secciones del lead">
+    @for (item of tabs; track item.id) {
+      <button type="button" [class.is-on]="tab() === item.id" (click)="setTab(item.id)">{{ item.label }}</button>
+    }
+  </nav>
+
+  <div class="qv-body">
+    @switch (tab()) {
+      @case ('summary') {
+        @if (loading() && !lead()?.created_at) {
+          <div class="qv-loading"><app-spinner></app-spinner></div>
+        } @else {
+          <dl class="qv-fields">
+            <div><dt>Nombre</dt><dd>{{ lead()?.name || '—' }}</dd></div>
+            <div><dt>Apellido</dt><dd>{{ lead()?.lastname || '—' }}</dd></div>
+            <div>
+              <dt>Correo</dt>
+              <dd>
+                @if (lead()?.email) {
+                  <a [href]="'mailto:' + lead()?.email">{{ lead()?.email }}</a>
+                } @else { — }
+              </dd>
+            </div>
+            <div>
+              <dt>Teléfono</dt>
+              <dd>
+                <app-phone [phone]="lead()?.phone" [countryCode]="lead()?.phone_country" [countryPhoneCode]="lead()?.phone_code"></app-phone>
+              </dd>
+            </div>
+            <div><dt>Empresa</dt><dd>{{ lead()?.company_name || '—' }}</dd></div>
+            <div><dt>Grupo</dt><dd>{{ lead()?.group?.name || '—' }}</dd></div>
+            <div><dt>Fuente</dt><dd>{{ lead()?.source || '—' }}</dd></div>
+            <div>
+              <dt>Sitio web</dt>
+              <dd>
+                @if (lead()?.website) {
+                  <a [href]="websiteUrl(lead()?.website)" target="_blank" rel="noopener noreferrer">{{ lead()?.website }}</a>
+                } @else { — }
+              </dd>
+            </div>
+            <div><dt>Creado</dt><dd>{{ lead()?.created_at ? (lead()?.created_at | date:'d MMM y, h:mm a') : '—' }}</dd></div>
+            @if (lead()?.customer_id) {
+              <div><dt>Cliente</dt><dd>Ya es cliente</dd></div>
+            }
+          </dl>
+        }
+      }
+      @case ('edit') {
+        <div class="qv-edit">
+          <ng-container *ngComponentOutlet="LeadEditDialog; injector: editInjector"></ng-container>
+        </div>
+      }
+      @case ('emails') {
+        <div class="qv-emails">
+          <app-email-threads-section [leadId]="lead()?.id" [leadEmail]="lead()?.email"></app-email-threads-section>
+        </div>
+      }
+    }
+  </div>
+</div>

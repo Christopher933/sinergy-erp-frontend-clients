@@ -1,196 +1,273 @@
-<div class="detail-page">
-  <button
-    *ngIf="canSeeAll && (loading() || !employee())"
-    type="button"
-    class="back-btn"
-    title="Volver a empleados"
-    aria-label="Volver a empleados"
-    (click)="goBack()">
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-    </svg>
-  </button>
-
-  <div *ngIf="loading()" class="state-message">Cargando...</div>
-
-  <ng-container *ngIf="!loading() && employee() as emp">
-    <section class="hero">
-      <div class="hero__identity">
-        <button
-          *ngIf="canSeeAll"
-          type="button"
-          class="back-btn"
-          title="Volver a empleados"
-          aria-label="Volver a empleados"
-          (click)="goBack()">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
-          </svg>
-        </button>
-        <div class="hero__copy">
-          <h1>{{ fullName(emp) }}</h1>
-          <p class="hero__email">{{ emp.email }}</p>
+<div class="ed-page">
+  @if (loading()) {
+    <p class="cd-empty ed-state">Cargando expediente…</p>
+  } @else if (employee(); as emp) {
+    <!-- HEADER: identidad + acciones -->
+    <header class="cd-head">
+      <div class="cd-head__lead">
+        @if (canSeeAll) {
+          <button type="button" class="cd-head__back" aria-label="Volver a empleados" (click)="goBack()">Empleados</button>
+          <span class="cd-head__sep" aria-hidden="true">/</span>
+        }
+        <div class="cd-head__mark" aria-hidden="true">
+          @if (emp.photo_url) {
+            <img [src]="emp.photo_url" alt="">
+          } @else {
+            {{ initials(emp) }}
+          }
+        </div>
+        <div class="cd-head__body">
+          <div class="cd-head__title">
+            <h2>{{ fullName(emp) }}</h2>
+            @if (emp.status) {
+              <span class="lp-status" [attr.data-tone]="emp.status === 'active' ? 'good' : 'neutral'">
+                {{ employeeStatusLabel(emp.status) }}
+              </span>
+            }
+          </div>
+          <div class="cd-head__facts">
+            @if (emp.position) {
+              <span>{{ emp.position }}</span>
+            }
+            @if (emp.department) {
+              <span>{{ emp.department }}</span>
+            }
+            @if (emp.email) {
+              <a [href]="'mailto:' + emp.email">{{ emp.email }}</a>
+            }
+            @if (emp.phone) {
+              <a [href]="'tel:' + emp.phone">{{ emp.phone }}</a>
+            }
+            @if (emp.employee_code) {
+              <span class="cd-head__code">#{{ emp.employee_code }}</span>
+            }
+          </div>
         </div>
       </div>
 
-      <div class="hero__actions">
-        <button *ngIf="canUpdate" type="button" class="btn btn--ghost" (click)="openEdit()">
-          <lucide-icon [img]="PencilIcon" [size]="13"></lucide-icon>
-          Editar
-        </button>
-        <button *ngIf="canRequestLeave" class="btn btn--primary" (click)="openLeaveRequest()">
-          <lucide-icon [img]="VacationIcon" [size]="13"></lucide-icon>
-          Solicitar vacaciones
-        </button>
+      <div class="cd-head__actions">
+        @if (canUpdate) {
+          <button type="button" class="cd-btn cd-btn--ghost" (click)="openEdit()">
+            <lucide-icon [img]="PencilIcon" [size]="13"></lucide-icon>
+            Editar
+          </button>
+        }
+        @if (canRequestLeave) {
+          <button type="button" class="cd-btn cd-btn--primary" (click)="openLeaveRequest()">
+            <lucide-icon [img]="VacationIcon" [size]="13"></lucide-icon>
+            Solicitar vacaciones
+          </button>
+        }
       </div>
-    </section>
+    </header>
 
-    <div class="stat-row">
-      <article class="stat" data-tone="indigo">
-        <div class="stat__top">
-          <span class="stat__icon"><lucide-icon [img]="VacationIcon" [size]="15"></lucide-icon></span>
-          <span class="stat__label">Días disponibles</span>
-        </div>
-        <span class="stat__value">{{ emp.vacation?.available_days ?? 0 }}</span>
-        <div class="stat__meter" aria-hidden="true">
-          <span [style.width.%]="vacationShare(emp.vacation?.available_days ?? 0, (emp.vacation?.entitled_days ?? 0) + (emp.vacation?.carryover_days ?? 0))"></span>
-        </div>
-        <span class="stat__share">{{ vacationShare(emp.vacation?.available_days ?? 0, (emp.vacation?.entitled_days ?? 0) + (emp.vacation?.carryover_days ?? 0)) }}%</span>
-        <span class="stat__hint">
+    <!-- TIRA DE NÚMEROS -->
+    <div class="cd-strip">
+      <div class="cd-strip__cell">
+        <p class="cd-strip__label">Antigüedad</p>
+        <p class="cd-strip__value">{{ yearsLabel(emp.vacation?.years_of_service ?? emp.years_of_service ?? 0) }}</p>
+        <p class="cd-strip__meta">
+          @if (emp.hire_date) {
+            Desde {{ formatDay(emp.hire_date) }}
+          } @else {
+            Sin fecha de ingreso
+          }
+        </p>
+      </div>
+      <div class="cd-strip__cell">
+        <p class="cd-strip__label">Vacaciones disponibles</p>
+        <p class="cd-strip__value cd-strip__value--good">{{ daysLabel(emp.vacation?.available_days ?? 0) }}</p>
+        <p class="cd-strip__meta">
           {{ emp.vacation?.entitled_days ?? 0 }} de ley
-          <ng-container *ngIf="(emp.vacation?.carryover_days ?? 0) > 0"> · {{ emp.vacation?.carryover_days }} arrastre</ng-container>
-        </span>
-      </article>
-      <article class="stat" data-tone="slate">
-        <div class="stat__top">
-          <span class="stat__icon"><lucide-icon [img]="TenureIcon" [size]="15"></lucide-icon></span>
-          <span class="stat__label">Antigüedad</span>
-        </div>
-        <span class="stat__value">{{ emp.vacation?.years_of_service ?? emp.years_of_service ?? 0 }} año(s)</span>
-      </article>
-      <article class="stat" data-tone="emerald">
-        <div class="stat__top">
-          <span class="stat__icon"><lucide-icon [img]="TakenIcon" [size]="15"></lucide-icon></span>
-          <span class="stat__label">Tomados</span>
-        </div>
-        <span class="stat__value">{{ emp.vacation?.taken_days ?? 0 }}</span>
-        <div class="stat__meter" aria-hidden="true">
-          <span [style.width.%]="vacationShare(emp.vacation?.taken_days ?? 0, (emp.vacation?.entitled_days ?? 0) + (emp.vacation?.carryover_days ?? 0))"></span>
-        </div>
-        <span class="stat__share">{{ vacationShare(emp.vacation?.taken_days ?? 0, (emp.vacation?.entitled_days ?? 0) + (emp.vacation?.carryover_days ?? 0)) }}%</span>
-        <span class="stat__hint">días</span>
-      </article>
-      <article class="stat" data-tone="amber">
-        <div class="stat__top">
-          <span class="stat__icon"><lucide-icon [img]="PendingIcon" [size]="15"></lucide-icon></span>
-          <span class="stat__label">En revisión</span>
-        </div>
-        <span class="stat__value">{{ emp.vacation?.pending_days ?? 0 }}</span>
-        <div class="stat__meter" aria-hidden="true">
-          <span [style.width.%]="vacationShare(emp.vacation?.pending_days ?? 0, (emp.vacation?.entitled_days ?? 0) + (emp.vacation?.carryover_days ?? 0))"></span>
-        </div>
-        <span class="stat__share">{{ vacationShare(emp.vacation?.pending_days ?? 0, (emp.vacation?.entitled_days ?? 0) + (emp.vacation?.carryover_days ?? 0)) }}%</span>
-        <span class="stat__hint">días</span>
-      </article>
-      <article class="stat stat--money" data-tone="sky">
-        <div class="stat__top">
-          <span class="stat__icon"><lucide-icon [img]="SalaryIcon" [size]="15"></lucide-icon></span>
-          <span class="stat__label">Salario mensual</span>
-        </div>
-        <span class="stat__value">{{ (emp.payroll?.monthly_salary ?? emp.monthly_salary ?? 0) | currency:'MXN':'symbol-narrow':'1.2-2' }}</span>
-        <span class="stat__hint">{{ getPaymentFrequencyLabel(emp.payment_frequency) }}</span>
-      </article>
-    </div>
-
-    <app-work-schedule-section
-      [source]="'employee'"
-      [employeeId]="emp.id"
-      [schedule]="emp.work_schedule ?? null"
-      [canEdit]="canUpdate"
-      (saved)="load()">
-    </app-work-schedule-section>
-
-    <app-sick-leave-section
-      [source]="'employee'"
-      [employeeId]="emp.id"
-      [employeeName]="fullName(emp)"
-      [requests]="leaveRequests()"
-      [summary]="emp.sick_leave ?? null"
-      [canRequest]="canRequestLeave"
-      [canReview]="canManageLeave"
-      [canCorrect]="canUpdate"
-      [canCancel]="canManageLeave || isOwnRecord"
-      (refreshed)="load()">
-    </app-sick-leave-section>
-
-    <app-overtime-section
-      [source]="'employee'"
-      [employeeId]="emp.id"
-      [employeeName]="fullName(emp)"
-      [canRequest]="canRequestLeave"
-      [canReview]="canManageLeave">
-    </app-overtime-section>
-
-    <div class="detail-columns">
-      <div class="detail-section">
-        <h3>Mis datos</h3>
-        <dl class="info-list">
-          <div><dt>Código</dt><dd>{{ emp.employee_code || '—' }}</dd></div>
-          <div><dt>RFC</dt><dd>{{ emp.rfc || '—' }}</dd></div>
-          <div><dt>CURP</dt><dd>{{ emp.curp || '—' }}</dd></div>
-          <div><dt>NSS</dt><dd>{{ emp.nss || '—' }}</dd></div>
-          <div><dt>Ingreso</dt><dd>{{ emp.hire_date || '—' }}</dd></div>
-          <div><dt>Nacimiento</dt><dd>{{ emp.birth_date || '—' }}</dd></div>
-        </dl>
+          @if ((emp.vacation?.carryover_days ?? 0) > 0) {
+            · {{ emp.vacation?.carryover_days }} arrastre
+          }
+        </p>
       </div>
-
-      <div class="detail-section">
-        <h3>Nómina</h3>
-        <dl class="info-list">
-          <div><dt>Pago quincenal</dt><dd>{{ (emp.payroll?.biweekly_salary ?? 0) | currency:'MXN':'symbol-narrow':'1.2-2' }}</dd></div>
-          <div><dt>Salario diario</dt><dd>{{ (emp.payroll?.daily_salary ?? 0) | currency:'MXN':'symbol-narrow':'1.2-2' }}</dd></div>
-          <div><dt>Salario anual</dt><dd>{{ (emp.payroll?.annual_salary ?? 0) | currency:'MXN':'symbol-narrow':'1.0-0' }}</dd></div>
-          <div *ngIf="emp.payroll?.integrated_daily_salary"><dt>SDI</dt><dd>{{ emp.payroll?.integrated_daily_salary | currency:'MXN':'symbol-narrow':'1.2-2' }}</dd></div>
-          <div><dt>Banco</dt><dd>{{ emp.bank_name || '—' }}</dd></div>
-          <div><dt>CLABE</dt><dd>{{ emp.clabe || '—' }}</dd></div>
-        </dl>
-        <label *ngIf="canUpdate" class="btn btn--ghost photo-btn">
-          <input type="file" accept="image/*" (change)="onPhotoSelected($event)" [disabled]="uploadingPhoto()" hidden>
-          {{ uploadingPhoto() ? 'Subiendo foto...' : 'Cambiar foto' }}
-        </label>
+      <div class="cd-strip__cell">
+        <p class="cd-strip__label">Tomados</p>
+        <p class="cd-strip__value">{{ daysLabel(emp.vacation?.taken_days ?? 0) }}</p>
+        <p class="cd-strip__meta">{{ vacationShare(emp.vacation?.taken_days ?? 0, vacationBase(emp)) }}% del periodo</p>
+      </div>
+      <div class="cd-strip__cell">
+        <p class="cd-strip__label">En revisión</p>
+        <p class="cd-strip__value" [class.cd-strip__value--warn]="(emp.vacation?.pending_days ?? 0) > 0">
+          {{ daysLabel(emp.vacation?.pending_days ?? 0) }}
+        </p>
+        <p class="cd-strip__meta">
+          {{ pendingCount() }} {{ pendingCount() === 1 ? 'solicitud pendiente' : 'solicitudes pendientes' }}
+        </p>
+      </div>
+      <div class="cd-strip__cell">
+        <p class="cd-strip__label">Incapacidad {{ emp.sick_leave?.year ?? '' }}</p>
+        <p class="cd-strip__value">{{ daysLabel(emp.sick_leave?.approved_days ?? 0) }}</p>
+        <p class="cd-strip__meta">
+          @if ((emp.sick_leave?.pending_days ?? 0) > 0) {
+            {{ emp.sick_leave?.pending_days }} en revisión
+          } @else {
+            Aprobados en el año
+          }
+        </p>
+      </div>
+      <div class="cd-strip__cell">
+        <p class="cd-strip__label">Salario mensual</p>
+        <p class="cd-strip__value">{{ (emp.payroll?.monthly_salary ?? emp.monthly_salary ?? 0) | currency:'MXN':'symbol-narrow':'1.2-2' }}</p>
+        <p class="cd-strip__meta">{{ getPaymentFrequencyLabel(emp.payment_frequency) }}</p>
       </div>
     </div>
 
-    <section class="detail-section">
-      <div class="section-head">
-        <h3>Vacaciones y permisos</h3>
-        <button *ngIf="canRequestLeave" class="btn btn--primary" (click)="openLeaveRequest()">Nueva solicitud</button>
-      </div>
+    <div class="cd-body">
+      <!-- INFORMACIÓN -->
+      <section class="cd-card">
+        <div class="cd-card__head cd-card__head--tabs">
+          <nav class="cd-tabs" aria-label="Información del empleado">
+            @for (tab of infoTabs; track tab.id) {
+              <button
+                type="button"
+                [class.is-on]="activeInfoTab() === tab.id"
+                [attr.aria-pressed]="activeInfoTab() === tab.id"
+                (click)="activeInfoTab.set(tab.id)">
+                {{ tab.title }}
+              </button>
+            }
+          </nav>
+          @if (canUpdate && activeInfoTab() === 'personal') {
+            <label class="cd-btn cd-btn--ghost cd-card__action" [class.is-busy]="uploadingPhoto()">
+              <input type="file" accept="image/*" hidden (change)="onPhotoSelected($event)" [disabled]="uploadingPhoto()">
+              <lucide-icon [img]="CameraIcon" [size]="13"></lucide-icon>
+              {{ uploadingPhoto() ? 'Subiendo…' : 'Cambiar foto' }}
+            </label>
+          }
+        </div>
 
-      <div *ngIf="otherLeaveRequests().length === 0" class="empty-requests">
-        <p>Todavía no hay solicitudes de vacaciones o permisos.</p>
-      </div>
-
-      <ul *ngIf="otherLeaveRequests().length > 0" class="request-list">
-        <li *ngFor="let req of otherLeaveRequests()" class="request-card">
-          <div>
-            <p class="request-card__type">{{ getLeaveTypeLabel(req.type) }}</p>
-            <p class="request-card__dates">{{ req.start_date }} → {{ req.end_date }} · {{ req.days }} día(s)</p>
-            <p class="request-card__reason" *ngIf="req.reason">{{ req.reason }}</p>
-          </div>
-          <div class="request-card__side">
-            <span class="status-badge" [ngClass]="'status-badge--' + req.status">{{ getLeaveStatusLabel(req.status) }}</span>
-            <div class="row-actions">
-              <button *ngIf="canUpdate && canCorrectLeaveRequest(req.status)" class="action-btn" (click)="correct(req)">Corregir</button>
-              <ng-container *ngIf="canManageLeave && req.status === 'pending'">
-                <button class="action-btn action-btn--approve" (click)="review(req, 'approved')">Aprobar</button>
-                <button class="action-btn action-btn--reject" (click)="review(req, 'rejected')">Rechazar</button>
-              </ng-container>
-              <button *ngIf="req.status === 'pending' && (canManageLeave || isOwnRecord)" class="action-btn" (click)="cancel(req)">Cancelar</button>
+        @switch (activeInfoTab()) {
+          @case ('personal') {
+            <div class="cd-card__body">
+              <dl class="cd-fields">
+                <div><dt>Nombre</dt><dd>{{ emp.first_name || '—' }}</dd></div>
+                <div><dt>Apellidos</dt><dd>{{ emp.last_name || '—' }}</dd></div>
+                <div><dt>Correo</dt><dd>{{ emp.email || '—' }}</dd></div>
+                <div><dt>Teléfono</dt><dd>{{ emp.phone || '—' }}</dd></div>
+                <div><dt>Código</dt><dd class="ed-mono">{{ emp.employee_code || '—' }}</dd></div>
+                <div><dt>Puesto</dt><dd>{{ emp.position || '—' }}</dd></div>
+                <div><dt>Departamento</dt><dd>{{ emp.department || '—' }}</dd></div>
+                <div><dt>Ingreso</dt><dd>{{ formatDay(emp.hire_date) }}</dd></div>
+                <div><dt>RFC</dt><dd class="ed-mono">{{ emp.rfc || '—' }}</dd></div>
+                <div><dt>CURP</dt><dd class="ed-mono">{{ emp.curp || '—' }}</dd></div>
+                <div><dt>NSS</dt><dd class="ed-mono">{{ emp.nss || '—' }}</dd></div>
+                <div><dt>Nacimiento</dt><dd>{{ formatDay(emp.birth_date) }}</dd></div>
+              </dl>
             </div>
+          }
+          @case ('payroll') {
+            <div class="cd-card__body">
+              <dl class="cd-fields">
+                <div><dt>Salario mensual</dt><dd class="ed-num">{{ (emp.payroll?.monthly_salary ?? emp.monthly_salary ?? 0) | currency:'MXN':'symbol-narrow':'1.2-2' }}</dd></div>
+                <div><dt>Pago quincenal</dt><dd class="ed-num">{{ (emp.payroll?.biweekly_salary ?? 0) | currency:'MXN':'symbol-narrow':'1.2-2' }}</dd></div>
+                <div><dt>Salario diario</dt><dd class="ed-num">{{ (emp.payroll?.daily_salary ?? 0) | currency:'MXN':'symbol-narrow':'1.2-2' }}</dd></div>
+                <div><dt>Salario anual</dt><dd class="ed-num">{{ (emp.payroll?.annual_salary ?? 0) | currency:'MXN':'symbol-narrow':'1.0-0' }}</dd></div>
+                @if (emp.payroll?.integrated_daily_salary) {
+                  <div><dt>SDI</dt><dd class="ed-num">{{ emp.payroll?.integrated_daily_salary | currency:'MXN':'symbol-narrow':'1.2-2' }}</dd></div>
+                }
+                <div><dt>Frecuencia de pago</dt><dd>{{ getPaymentFrequencyLabel(emp.payment_frequency) }}</dd></div>
+                <div><dt>Banco</dt><dd>{{ emp.bank_name || '—' }}</dd></div>
+                <div><dt>CLABE</dt><dd class="ed-mono">{{ emp.clabe || '—' }}</dd></div>
+              </dl>
+            </div>
+          }
+          @case ('schedule') {
+            <div class="cd-card__body ed-schedule">
+              <app-work-schedule-section
+                [source]="'employee'"
+                [employeeId]="emp.id"
+                [schedule]="emp.work_schedule ?? null"
+                [canEdit]="canUpdate"
+                (saved)="load()">
+              </app-work-schedule-section>
+            </div>
+          }
+        }
+      </section>
+
+      <!-- VACACIONES Y PERMISOS | HORAS EXTRA -->
+      <div class="cd-pair">
+        <section class="cd-card">
+          <div class="cd-card__head">
+            <h3>Vacaciones y permisos</h3>
+            <span class="cd-card__count">{{ otherLeaveRequests().length }}</span>
+            @if (canRequestLeave) {
+              <button type="button" class="cd-btn cd-btn--ghost cd-card__action" (click)="openLeaveRequest()">
+                <lucide-icon [img]="PlusIcon" [size]="13"></lucide-icon>
+                Nueva solicitud
+              </button>
+            }
           </div>
-        </li>
-      </ul>
-    </section>
-  </ng-container>
+
+          @if (otherLeaveRequests().length === 0) {
+            <p class="cd-empty">Todavía no hay solicitudes de vacaciones o permisos.</p>
+          } @else {
+            <ul class="cd-list ed-list">
+              @for (req of otherLeaveRequests(); track req.id) {
+                <li class="cd-row ed-req">
+                  <div class="cd-row__main">
+                    <span class="cd-row__title">
+                      {{ getLeaveTypeLabel(req.type) }}
+                      <span class="lp-status ed-req__status" [attr.data-tone]="leaveTone(req.status)">{{ getLeaveStatusLabel(req.status) }}</span>
+                    </span>
+                    <span class="cd-row__meta">
+                      {{ formatDay(req.start_date) }} → {{ formatDay(req.end_date) }} · {{ daysLabel(req.days) }}
+                    </span>
+                    @if (req.reason) {
+                      <span class="cd-row__note">{{ req.reason }}</span>
+                    }
+                  </div>
+                  <div class="ed-req__actions">
+                    @if (canUpdate && canCorrectLeaveRequest(req.status)) {
+                      <button type="button" class="ed-act" (click)="correct(req)">Corregir</button>
+                    }
+                    @if (canManageLeave && req.status === 'pending') {
+                      <button type="button" class="ed-act ed-act--good" (click)="review(req, 'approved')">Aprobar</button>
+                      <button type="button" class="ed-act ed-act--bad" (click)="review(req, 'rejected')">Rechazar</button>
+                    }
+                    @if (req.status === 'pending' && (canManageLeave || isOwnRecord)) {
+                      <button type="button" class="ed-act" (click)="cancel(req)">Cancelar</button>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <app-overtime-section
+          [source]="'employee'"
+          [employeeId]="emp.id"
+          [employeeName]="fullName(emp)"
+          [canRequest]="canRequestLeave"
+          [canReview]="canManageLeave">
+        </app-overtime-section>
+      </div>
+
+      <!-- INCAPACIDAD MÉDICA -->
+      <app-sick-leave-section
+        [source]="'employee'"
+        [employeeId]="emp.id"
+        [employeeName]="fullName(emp)"
+        [requests]="leaveRequests()"
+        [summary]="emp.sick_leave ?? null"
+        [canRequest]="canRequestLeave"
+        [canReview]="canManageLeave"
+        [canCorrect]="canUpdate"
+        [canCancel]="canManageLeave || isOwnRecord"
+        (refreshed)="load()">
+      </app-sick-leave-section>
+    </div>
+  } @else {
+    <div class="ed-state">
+      <p class="cd-empty">No se pudo cargar el empleado.</p>
+      @if (canSeeAll) {
+        <button type="button" class="cd-btn cd-btn--ghost" (click)="goBack()">Volver a empleados</button>
+      }
+    </div>
+  }
 </div>

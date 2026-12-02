@@ -20,7 +20,9 @@ import { SickLeaveSectionComponent } from '../../components/sick-leave-section/s
 import { OvertimeSectionComponent } from '../../components/overtime-section/overtime-section.component';
 import { WorkScheduleSectionComponent } from '../../components/work-schedule-section/work-schedule-section.component';
 import { UserDetailModalComponent } from '../../../rbac-tenant-ui/components/user-detail-modal/user-detail-modal.component';
-import { LucideAngularModule, Pencil, Palmtree, CalendarClock, CircleCheck, Hourglass, Wallet } from 'lucide-angular';
+import { LucideAngularModule, Pencil, Palmtree, Camera, Plus } from 'lucide-angular';
+
+type InfoTab = 'personal' | 'payroll' | 'schedule';
 
 @Component({
   selector: 'app-employee-detail',
@@ -37,15 +39,23 @@ export class EmployeeDetailComponent implements OnInit {
   readonly canCorrectLeaveRequest = canCorrectLeaveRequest;
   readonly PencilIcon = Pencil;
   readonly VacationIcon = Palmtree;
-  readonly TenureIcon = CalendarClock;
-  readonly TakenIcon = CircleCheck;
-  readonly PendingIcon = Hourglass;
-  readonly SalaryIcon = Wallet;
+  readonly CameraIcon = Camera;
+  readonly PlusIcon = Plus;
+
+  readonly infoTabs: ReadonlyArray<{ id: InfoTab; title: string }> = [
+    { id: 'personal', title: 'Datos personales' },
+    { id: 'payroll', title: 'Nómina' },
+    { id: 'schedule', title: 'Horario' },
+  ];
+  activeInfoTab = signal<InfoTab>('personal');
 
   employee = signal<Employee | null>(null);
   leaveRequests = signal<LeaveRequest[]>([]);
   otherLeaveRequests = computed(() =>
     this.leaveRequests().filter((request) => request.type !== 'sick_leave')
+  );
+  pendingCount = computed(
+    () => this.leaveRequests().filter((request) => request.status === 'pending').length
   );
   loading = signal(true);
   uploadingPhoto = signal(false);
@@ -160,6 +170,50 @@ export class EmployeeDetailComponent implements OnInit {
     const base = Number(whole || 0);
     if (!base) return 0;
     return Math.min(100, Math.round((Number(part || 0) / base) * 100));
+  }
+
+  vacationBase(emp: Employee): number {
+    return (emp.vacation?.entitled_days ?? 0) + (emp.vacation?.carryover_days ?? 0);
+  }
+
+  daysLabel(value: number | null | undefined): string {
+    const days = Number(value ?? 0);
+    return `${days} ${days === 1 ? 'día' : 'días'}`;
+  }
+
+  yearsLabel(value: number | null | undefined): string {
+    const years = Number(value ?? 0);
+    return `${years} ${years === 1 ? 'año' : 'años'}`;
+  }
+
+  employeeStatusLabel(status: string | undefined): string {
+    if (status === 'active') return 'Activo';
+    if (status === 'inactive') return 'Inactivo';
+    return status ?? '';
+  }
+
+  /** Tono del punto de estado (.lp-status[data-tone]). */
+  leaveTone(status: string | undefined): string {
+    switch (status) {
+      case 'pending':
+        return 'warn';
+      case 'rejected':
+        return 'bad';
+      case 'cancelled':
+        return 'neutral';
+      default:
+        return 'good';
+    }
+  }
+
+  /** 'YYYY-MM-DD' → '12 mar 2024' sin pasar por UTC (evita el corrimiento de un día). */
+  formatDay(value: string | null | undefined): string {
+    if (!value) return '—';
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+    if (!match) return value;
+    const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const month = months[Number(match[2]) - 1];
+    return month ? `${Number(match[3])} ${month} ${match[1]}` : value;
   }
 
   initials(emp: Employee): string {

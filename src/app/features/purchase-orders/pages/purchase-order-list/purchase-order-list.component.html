@@ -1,163 +1,176 @@
-<div class="doc-page">
-      <div class="doc-page__header">
-        <h1 class="doc-page__title">Órdenes de Compra</h1>
-        <div class="doc-page__actions">
-          <button
-            type="button"
-            class="doc-page__export"
-            (click)="openExportModal()"
-            aria-label="Descargar Excel">
-            <i class="fi fi-rr-download" aria-hidden="true"></i>
-            <span>Descargar Excel</span>
-          </button>
-          <button
-            type="button"
-            class="doc-page__create"
-            (click)="navigateToCreate()"
-            aria-label="Crear">
-            <i class="fi fi-rr-plus" aria-hidden="true"></i>
-            <span>Crear</span>
-          </button>
-        </div>
-      </div>
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page">
+  <app-page-header title="Órdenes de compra" subtitle="Compras a proveedores, recepción y pagos">
+    <button pageActions type="button" class="lp-btn" (click)="openExportModal()" aria-label="Descargar Excel">
+      <lucide-icon [img]="Download" [size]="13"></lucide-icon>
+      Descargar Excel
+    </button>
+    <button pageActions type="button" class="lp-btn lp-btn--primary" (click)="navigateToCreate()" aria-label="Crear orden de compra">
+      <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+      Crear
+    </button>
+  </app-page-header>
 
-      <app-filter-bar
-        [initialSearch]="filters().search ?? null"
-        [initialFiscalConfigurationId]="initialFiscalConfigurationId"
-        [initialBillingBranchId]="initialBillingBranchId"
-        [refreshing]="loading()"
-        (filtersChange)="applyFilters($event)"
-        (refresh)="loadOrders()">
-      </app-filter-bar>
+  @if (canViewStats() && !statsError()) {
+    <app-stat-strip
+      [items]="statsReady() ? statItems() : []"
+      [activeKey]="activeStatKey()"
+      [loading]="!statsReady()"
+      (select)="onStatSelect($event)">
+    </app-stat-strip>
+  }
 
-      @if (canViewStats()) {
-        <app-list-stat-strip
-          label="Resumen de compras"
-          [cards]="statCards()"
-          [loading]="loading()"
-          [ready]="statsReady()"
-          [error]="statsError()">
-        </app-list-stat-strip>
-      }
+  <div class="list-body">
+    <app-filter-bar
+      [initialSearch]="filters().search ?? null"
+      [initialFiscalConfigurationId]="initialFiscalConfigurationId"
+      [initialBillingBranchId]="initialBillingBranchId"
+      [refreshing]="loading()"
+      [externalActive]="hasUrlOnlyFilters()"
+      (filtersChange)="applyFilters($event)"
+      (clearedAll)="onClearedAll()"
+      (refresh)="loadOrders()">
+    </app-filter-bar>
 
-      <!-- Desktop Table -->
-      <div class="hidden md:block">
-        <app-datatable-wrapper
-          variant="modern"
-          [config]="table_config()"
-          [rowTemplate]="tableTemplate"
-          (pageChange)="onPageChange($event)"
-          (sortChange)="onSortChange($event)"
-          (rowClick)="navigateToDetail($event.data)">
-        </app-datatable-wrapper>
-      </div>
+    <app-filter-chips [chips]="activeChips()" (remove)="removeChip($event)"></app-filter-chips>
 
-      <div class="doc-feed md:hidden">
-        @if (loading() && !table_config().rows?.length) {
-          <div class="doc-feed__list" aria-busy="true">
-            @for (slot of cardSkeletonSlots; track slot) {
-              <div class="doc-card doc-card--skeleton" aria-hidden="true">
-                <span class="doc-card__avatar"></span>
-                <span class="doc-card__main">
-                  <span class="doc-card__skel doc-card__skel--name"></span>
-                  <span class="doc-card__skel doc-card__skel--meta"></span>
-                </span>
-              </div>
-            }
-          </div>
-        } @else if (!table_config().rows?.length) {
-          <app-empty-stage
-            message="Sin resultados"
-            sub_message="No se encontraron órdenes de compra">
-          </app-empty-stage>
-        } @else {
-          <div class="doc-feed__list">
-            @for (order of table_config().rows; track order.id) {
-              <button type="button" class="doc-card" (click)="navigateToDetail(order)">
-                <span class="doc-card__avatar" aria-hidden="true">{{ partyInitials(vendorName(order)) }}</span>
-                <span class="doc-card__main">
-                  <span class="doc-card__top">
-                    <span class="doc-card__name" [title]="vendorName(order)">{{ vendorName(order) }}</span>
-                    <span class="doc-card__status" [ngClass]="getStatusClass(order.general_status || order.status)">
-                      {{ order.general_status || order.status }}
-                    </span>
-                  </span>
-                  <span class="doc-card__meta">{{ order.folio }} · {{ getWarehouseLabel(order) }}</span>
-                  <span class="doc-card__tags">
-                    <span class="doc-card__tag doc-card__tag--money">{{ formatCurrency(getOrderTotal(order), getOrderCurrency(order)) }}</span>
-                    <span class="doc-card__tag" [attr.data-pay]="getOrderCurrency(order)">{{ getOrderCurrency(order) }}</span>
-                    <span class="doc-card__tag" [attr.data-pay]="order.payment_status">{{ order.payment_status }}</span>
-                    <span class="doc-card__tag">{{ getBranchLabel(order) }}</span>
-                  </span>
-                </span>
-                <lucide-icon class="doc-card__go" [img]="ChevronRight" [size]="18"></lucide-icon>
-              </button>
-            }
-          </div>
+    <app-datatable-wrapper
+      class="lp-desktop-only"
+      [autoFitRows]="true"
+      [config]="table_config()"
+      [rowTemplate]="tableTemplate"
+      (pageChange)="onPageChange($event)"
+      (sortChange)="onSortChange($event)"
+      (rowClick)="navigateToDetail($event.data)">
+    </app-datatable-wrapper>
 
-          @if ((table_config().totalResults || 0) > (table_config().limit || 15)) {
-            <div class="doc-feed__pager">
-              <button
-                type="button"
-                [disabled]="table_config().page === 1"
-                (click)="onPageChange({page: table_config().page - 1, limit: table_config().limit})">
-                Anterior
-              </button>
-              <span>
-                {{ table_config().page }} / {{ Math.ceil(table_config().totalResults / table_config().limit) }}
-              </span>
-              <button
-                type="button"
-                [disabled]="!table_config().hasNext"
-                (click)="onPageChange({page: table_config().page + 1, limit: table_config().limit})">
-                Siguiente
-              </button>
-            </div>
+    <!-- Tarjetas (< 1280px: iPad y celular) -->
+    <div class="po-feed lp-mobile-only">
+      @if (loading() && !table_config().rows?.length) {
+        <div class="po-feed__list" aria-busy="true">
+          @for (slot of cardSkeletonSlots; track slot) {
+            <div class="po-card po-card--skeleton" aria-hidden="true"></div>
           }
+        </div>
+      } @else if (!table_config().rows?.length) {
+        <app-empty-stage
+          message="Sin resultados"
+          sub_message="No se encontraron órdenes de compra">
+        </app-empty-stage>
+      } @else {
+        <div class="po-feed__list">
+          @for (order of table_config().rows; track order.id) {
+            <button type="button" class="po-card" (click)="navigateToDetail(order)">
+              <span class="po-card__row">
+                <span class="lp-cell__main" [title]="vendorName(order)">{{ vendorName(order) }}</span>
+                <span class="lp-num po-card__amount">{{ formatCurrency(getOrderTotal(order), getOrderCurrency(order)) }}</span>
+              </span>
+              <span class="po-card__row">
+                <span class="lp-cell__sub">{{ order.folio }} · {{ getBranchLabel(order) }} · {{ getWarehouseLabel(order) }}</span>
+                <span class="po-cur" [attr.data-cur]="getOrderCurrency(order)">{{ getOrderCurrency(order) }}</span>
+              </span>
+              <span class="po-card__row po-card__foot">
+                <span class="po-card__states">
+                  <span class="lp-status" [attr.data-tone]="statusTone(order.general_status || order.status)">
+                    {{ order.general_status || order.status }}
+                  </span>
+                  @if (order.payment_status) {
+                    <span class="lp-status" [attr.data-tone]="paymentTone(order.payment_status)">{{ order.payment_status }}</span>
+                  }
+                </span>
+                <span class="lp-cell__sub lp-num">{{ formatDateHuman(order.created_at) }}</span>
+              </span>
+            </button>
+          }
+        </div>
+
+        @if ((table_config().totalResults || 0) > (table_config().limit || 15)) {
+          <div class="po-feed__pager">
+            <button
+              type="button"
+              class="lp-btn"
+              [disabled]="table_config().page === 1"
+              (click)="onPageChange({page: table_config().page - 1, limit: table_config().limit})">
+              Anterior
+            </button>
+            <span>
+              {{ table_config().page }} / {{ Math.ceil(table_config().totalResults / table_config().limit) }}
+            </span>
+            <button
+              type="button"
+              class="lp-btn"
+              [disabled]="!table_config().hasNext"
+              (click)="onPageChange({page: table_config().page + 1, limit: table_config().limit})">
+              Siguiente
+            </button>
+          </div>
         }
-      </div>
+      }
+    </div>
+  </div>
 </div>
 
 <ng-template #tableTemplate let-item="$implicit" let-rowIndex="rowIndex">
-  <td class="w-[120px]">
-    <span class="dt-folio-badge dt-folio-badge--odc">{{ item.folio }}</span>
-  </td>
-  <td class="w-[150px]">
-    <p class="dt-cell-muted truncate m-0">{{ item.vendor?.company_name || item.vendor?.name || 'N/A' }}</p>
-  </td>
-  <td class="w-[150px]">
-    <p class="dt-cell-muted truncate m-0">{{ getFiscalLabel(item) }}</p>
-  </td>
-  <td class="w-[150px]">
-    <p class="dt-cell-muted truncate m-0">{{ getBranchLabel(item) }}</p>
-  </td>
-  <td class="w-[130px]">
-    <p class="dt-cell-muted truncate m-0">{{ getWarehouseLabel(item) }}</p>
-  </td>
-  <td class="w-[120px]">
-    <span [ngClass]="getStatusClass(item.general_status || item.status)">
-      {{ item.general_status || item.status }}
-    </span>
-  </td>
-  <td class="w-[120px]">
-    <div class="flex items-center justify-end gap-1.5">
-      <p class="dt-cell-amount m-0">{{ formatCurrency(getOrderTotal(item), getOrderCurrency(item)) }}</p>
-      <span
-        class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-bold tracking-wide"
-        [class.bg-slate-100]="getOrderCurrency(item) === 'MXN'"
-        [class.text-slate-600]="getOrderCurrency(item) === 'MXN'"
-        [class.bg-emerald-50]="getOrderCurrency(item) === 'USD'"
-        [class.text-emerald-700]="getOrderCurrency(item) === 'USD'">
-        {{ getOrderCurrency(item) }}
-      </span>
+  <td>
+    <div class="lp-cell">
+      <span class="lp-cell__main lp-num">{{ item.folio }}</span>
+      @if (!showColumn('created_at')) {
+        <span class="lp-cell__sub lp-num">{{ formatDateHuman(item.created_at) }}</span>
+      }
     </div>
   </td>
-  <td class="w-[120px]">
-    <span [ngClass]="getPaymentStatusClass(item.payment_status)">
-      {{ item.payment_status }}
-    </span>
+  <td>
+    <div class="lp-cell">
+      <span class="lp-cell__main po-cell__name" [title]="vendorName(item)">{{ vendorName(item) }}</span>
+      @if (!showColumn('razon_social')) {
+        <span class="lp-cell__sub" [title]="getFiscalLabel(item)">{{ getFiscalLabel(item) }}</span>
+      }
+    </div>
   </td>
-  <td class="w-[160px]">
-    <p class="dt-cell-subtle m-0">{{ formatDateHuman(item.created_at) }}</p>
+  @if (showColumn('razon_social')) {
+    <td>
+      <span class="lp-cell__sub po-cell__block" [title]="getFiscalLabel(item)">{{ getFiscalLabel(item) }}</span>
+    </td>
+  }
+  <td>
+    <div class="lp-cell">
+      <span class="lp-cell__sub po-cell__ink" [title]="getBranchLabel(item)">{{ getBranchLabel(item) }}</span>
+      @if (!showColumn('warehouse')) {
+        <span class="lp-cell__sub" [title]="getWarehouseLabel(item)">{{ getWarehouseLabel(item) }}</span>
+      }
+    </div>
   </td>
+  @if (showColumn('warehouse')) {
+    <td>
+      <span class="lp-cell__sub po-cell__block" [title]="getWarehouseLabel(item)">{{ getWarehouseLabel(item) }}</span>
+    </td>
+  }
+  <td>
+    <div class="lp-cell">
+      <span class="lp-status" [attr.data-tone]="statusTone(item.general_status || item.status)">
+        {{ item.general_status || item.status }}
+      </span>
+      @if (!showColumn('payment_status') && item.payment_status) {
+        <span class="lp-cell__sub">Pago: {{ item.payment_status }}</span>
+      }
+    </div>
+  </td>
+  <td>
+    <div class="po-amount">
+      <span class="lp-num po-amount__value">{{ formatCurrency(getOrderTotal(item), getOrderCurrency(item)) }}</span>
+      <span class="po-cur" [attr.data-cur]="getOrderCurrency(item)">{{ getOrderCurrency(item) }}</span>
+    </div>
+  </td>
+  @if (showColumn('payment_status')) {
+    <td>
+      @if (item.payment_status) {
+        <span class="lp-status" [attr.data-tone]="paymentTone(item.payment_status)">{{ item.payment_status }}</span>
+      } @else {
+        <span class="lp-muted">—</span>
+      }
+    </td>
+  }
+  @if (showColumn('created_at')) {
+    <td class="lp-num lp-cell__sub">{{ formatDateHuman(item.created_at) }}</td>
+  }
 </ng-template>

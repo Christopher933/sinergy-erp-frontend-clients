@@ -1,3 +1,7 @@
+// Fila de filtros con la estructura base (src/app/core/docs/UI_LIST_PAGE_STANDARD.md).
+// `.list-filters`, `.lp-search`, `.lp-field`, `.lp-btn` son globales; aquí solo va
+// lo propio de Órdenes de compra. `base/filter-bar` se conserva por el panel "Filtros"
+// (`.more-filters__*`, `.filter-bar__input`, `.filter-bar__select`).
 @use '../../../../../base/filter-bar';
 
 :host {
@@ -5,7 +9,27 @@
   width: 100%;
 }
 
-.filter-bar__field--vendor {
+// Selects e inputs nativos dentro de .lp-field (la altura la fija .lp-field).
+.po-select,
+.po-input {
+  display: block;
+  width: 100%;
+  padding-left: 0.55rem;
+  border: 1px solid #e5e7eb;
+  background-color: #fff;
+  color: #374151;
+}
+
+.po-key {
+  width: 170px;
+}
+
+.po-key--branch {
+  width: 140px;
+}
+
+.po-key--vendor {
+  width: 190px;
   min-width: 0;
 }
 
@@ -16,10 +40,7 @@
 }
 
 .vendor-picker__input {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  padding-right: 2.25rem;
+  padding-right: 1.75rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -27,9 +48,68 @@
 
 .vendor-picker__chevron {
   position: absolute;
-  right: 0.7rem;
+  right: 0.5rem;
   top: 50%;
   transform: translateY(-50%);
   color: #6b7280;
   pointer-events: none;
+}
+
+.po-filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+// Botón "Filtros" del panel compartido a 28px, como el resto de la fila.
+:host ::ng-deep .po-filter-actions .more-filters__trigger {
+  height: 28px;
+  padding: 0 0.6rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+}
+
+.po-refresh {
+  justify-content: center;
+  width: 28px;
+  padding: 0;
+  color: #64748b;
+}
+
+.po-refresh__icon {
+  width: 14px;
+  height: 14px;
+
+  &--spin {
+    animation: po-spin 0.9s linear infinite;
+  }
+}
+
+@keyframes po-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// Táctil: razón social, sucursal y proveedor viven dentro de "Filtros".
+@media (max-width: 1023px) {
+  .po-key {
+    display: none;
+  }
+
+  :host ::ng-deep .po-filter-actions .more-filters__trigger,
+  .po-refresh {
+    height: 34px;
+    border-radius: 8px;
+  }
+
+  .po-refresh {
+    width: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .po-refresh__icon--spin {
+    animation: none;
+  }
 }

@@ -1,14 +1,133 @@
+// Vista con la estructura base (src/app/core/docs/UI_LIST_PAGE_STANDARD.md).
+// Header, stats, filtros y chips salen de _list-page.scss; aquí solo va lo propio.
 :host {
   display: block;
 }
 
-.sales-orders-col-seller__name {
+// ---------- Filtros -------------------------------------------------------------
+.qt-field--narrow {
+  width: 150px;
+}
+
+.qt-field--date {
   display: block;
-  min-width: 0;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #334155;
-  white-space: nowrap;
+  width: 140px;
+
+  input {
+    width: 100%;
+    padding: 0 0.45rem;
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    color: #334155;
+  }
+}
+
+// ---------- Tabla ---------------------------------------------------------------
+.qt-cell__name {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.qt-cell__text {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: #334155;
+}
+
+.qt-cell__total {
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: #0f172a;
+}
+
+.qt-late {
+  color: #b45309 !important;
+}
+
+// ---------- Tarjetas (< 1280px) -------------------------------------------------
+.qt-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.qt-feed__state {
+  padding: 2rem 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.qt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+
+  &:active {
+    background: #f8fafc;
+  }
+}
+
+.qt-card__top,
+.qt-card__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+
+  > :first-child {
+    min-width: 0;
+  }
+}
+
+.qt-card__total {
+  flex-shrink: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.qt-card__date {
+  flex-shrink: 0;
+}
+
+.qt-feed__pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+@media (max-width: 1023px) {
+  .qt-field--narrow,
+  .qt-field--date {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qt-card {
+    transition: none;
+  }
 }

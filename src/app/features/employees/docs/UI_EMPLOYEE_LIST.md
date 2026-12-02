@@ -1,5 +1,9 @@
 # UI — Listado de empleados
 
+## 2026-12-01 — Estructura base
+
+Pestañas en el header, filtros de 28px con chips, tablas densas por pestaña y columnas que se ocultan si no caben.
+
 ## Historial
 
 - 2026-12-01: El listado quita puesto e iniciales. La ficha junta días, antigüedad, tomados, revisión y salario en un panel. El reloj del horario queda más chico.

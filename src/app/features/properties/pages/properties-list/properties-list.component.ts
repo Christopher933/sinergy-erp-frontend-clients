@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, signal, TemplateRef, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, inject, OnDestroy, signal, TemplateRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
@@ -19,10 +19,7 @@ import { PropertyEditModalComponent } from '../../components/property-edit-modal
 import { PROPERTY_FORM_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 import { PropertyStatusDropdownComponent } from '../../components/property-status-dropdown/property-status-dropdown.component';
 import { PropertyBlockDropdownComponent } from '../../components/property-block-dropdown/property-block-dropdown.component';
-import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
-import { PropertyFilterIndicatorComponent } from '../../components/property-filter-indicator/property-filter-indicator.component';
-import { PropertyStatsCardsComponent } from '../../components/property-stats-cards/property-stats-cards.component';
-import { ArrowRight, Upload, LucideAngularModule } from 'lucide-angular';
+import { ChevronRight, Plus, Upload, X, LucideAngularModule } from 'lucide-angular';
 import { PropertyImportModalComponent } from '../../components/property-import-modal/property-import-modal.component';
 import { CustomerGroupDropdownComponent } from '../../../customers/components/customer-group-dropdown/customer-group-dropdown.component';
 import { CustomerGroupFetchService } from '../../../customers/services/customer-group-fetch.service';
@@ -32,6 +29,7 @@ import { MobileFilterSheetComponent } from '../../../../core/components/mobile-f
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import {
   formatPolluxAmount,
+  formatPolluxMoney,
   resolvePolluxCurrency,
 } from '../../../../core/utils/pollux-money.util';
 
@@ -45,9 +43,6 @@ import {
     SearchComponent,
     PropertyStatusDropdownComponent,
     PropertyBlockDropdownComponent,
-    FilterClearButtonComponent,
-    PropertyFilterIndicatorComponent,
-    PropertyStatsCardsComponent,
     LucideAngularModule,
     CustomerGroupDropdownComponent,
     MobileFilterSheetComponent,
@@ -55,26 +50,68 @@ import {
   templateUrl: './properties-list.component.html',
   styleUrl: './properties-list.component.scss'
 })
-export class PropertiesListComponent implements OnDestroy {
+export class PropertiesListComponent implements AfterViewInit, OnDestroy {
   @ViewChild('tableTemplate') tableTemplate: TemplateRef<any>;
   @ViewChild('mobileSentinel') set mobileSentinel(ref: ElementRef<HTMLElement> | undefined) {
     this.observeMobileSentinel(ref);
   }
 
+  /** Optional columns, dropped in this order when the table runs out of room. */
+  private static readonly COLLAPSE_ORDER = ['cadastral_key', 'group', 'block', 'total_area'];
+
+  private static readonly ALL_COLUMNS = [
+    { name: 'Código', prop: 'code', sortable: true, canAutoResize: true, width: 105 },
+    { name: 'Manzana', prop: 'block', sortable: true, canAutoResize: true, width: 85 },
+    { name: 'Clave catastral', prop: 'cadastral_key', sortable: false, canAutoResize: true, width: 140 },
+    { name: 'Nombre', prop: 'name', sortable: true, canAutoResize: true, width: 175 },
+    { name: 'Grupo', prop: 'group', sortable: false, canAutoResize: true, width: 120 },
+    { name: 'Cliente', prop: 'contracts', sortable: false, canAutoResize: true, width: 165 },
+    { name: 'Área', prop: 'total_area', sortable: true, canAutoResize: true, width: 95 },
+    { name: 'Precio', prop: 'total_price', sortable: true, canAutoResize: true, width: 135 },
+    { name: 'Estado', prop: 'status', sortable: true, canAutoResize: true, width: 105 },
+    { name: '', prop: 'actions', sortable: false, canAutoResize: false, width: 36 },
+  ];
+
+  /** Rendered cells come out wider than the configured widths (padding, badges). */
+  private static readonly RENDER_SLACK = 1.14;
+
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private resizeObserver?: ResizeObserver;
+  readonly hiddenColumns = signal<ReadonlySet<string>>(new Set());
+
+  showColumn(prop: string): boolean {
+    return !this.hiddenColumns().has(prop);
+  }
+
+  ngAfterViewInit(): void {
+    const body = this.host.nativeElement.querySelector('.list-body') as HTMLElement | null;
+    if (!body || typeof ResizeObserver === 'undefined') return;
+    this.resizeObserver = new ResizeObserver(() => this.fitColumns(body.clientWidth));
+    this.resizeObserver.observe(body);
+  }
+
+  private fitColumns(available: number): void {
+    if (!available) return;
+    const hidden = new Set<string>();
+    const widthOf = () => PropertiesListComponent.ALL_COLUMNS
+      .filter((column) => !hidden.has(column.prop))
+      .reduce((sum, column) => sum + column.width, 0) * PropertiesListComponent.RENDER_SLACK;
+    for (const prop of PropertiesListComponent.COLLAPSE_ORDER) {
+      if (widthOf() <= available - 24) break;
+      hidden.add(prop);
+    }
+    const current = this.hiddenColumns();
+    if (hidden.size === current.size && [...hidden].every((prop) => current.has(prop))) return;
+    this.hiddenColumns.set(hidden);
+    this.table_config.update((config) => ({
+      ...config,
+      columns: PropertiesListComponent.ALL_COLUMNS.filter((column) => !hidden.has(column.prop)),
+    }));
+  }
+
   table_config = signal<IDatatableConfig>({
     rows: [],
-    columns: [
-      { name: 'Código', prop: 'code', sortable: true, canAutoResize: true, width: 110 },
-      { name: 'Manzana', prop: 'block', sortable: true, canAutoResize: true, width: 90 },
-      { name: 'Clave catastral', prop: 'cadastral_key', sortable: false, canAutoResize: true, width: 160 },
-      { name: 'Nombre', prop: 'name', sortable: true, canAutoResize: false, width: 180 },
-      { name: 'Grupo', prop: 'group', sortable: false, canAutoResize: true, width: 140 },
-      { name: 'Cliente', prop: 'contracts', sortable: false, canAutoResize: true, width: 150 },
-      { name: 'Área', prop: 'total_area', sortable: true, canAutoResize: true, width: 100 },
-      { name: 'Precio', prop: 'total_price', sortable: true, canAutoResize: true, width: 120 },
-      { name: 'Estado', prop: 'status', sortable: true, canAutoResize: true, width: 120 },
-      { name: '', prop: 'actions', sortable: false, canAutoResize: false, width: 64 },
-    ],
+    columns: PropertiesListComponent.ALL_COLUMNS,
     externalPaging: true,
     externalSorting: true,
     page: 1,
@@ -86,8 +123,11 @@ export class PropertiesListComponent implements OnDestroy {
     reorderable: false,
   });
 
-  ArrowRight = ArrowRight;
+  readonly ChevronRight = ChevronRight;
+  readonly Plus = Plus;
+  readonly X = X;
   Upload = Upload;
+  readonly skeletonSlots = [0, 1, 2, 3];
   readonly Math = Math;
   readonly displayCadastralKey = displayCadastralKey;
   readonly cardSkeletonSlots = [0, 1, 2, 3, 4];
@@ -173,6 +213,7 @@ export class PropertiesListComponent implements OnDestroy {
   }
 
   ngOnDestroy() {
+    this.resizeObserver?.disconnect();
     this.mobileObserver?.disconnect();
     this.destroy$.next();
     this.destroy$.complete();
@@ -346,6 +387,19 @@ export class PropertiesListComponent implements OnDestroy {
     return !!(this.search || this.selectedGroupId || this.selectedStatus || this.selectedBlock);
   }
 
+  get activeChips(): { type: 'search' | 'status' | 'group' | 'block'; label: string }[] {
+    const chips: { type: 'search' | 'status' | 'group' | 'block'; label: string }[] = [];
+    if (this.search.trim()) chips.push({ type: 'search', label: `Búsqueda: ${this.search.trim()}` });
+    if (this.selectedStatus) chips.push({ type: 'status', label: `Estado: ${this.getStatusLabel(this.selectedStatus)}` });
+    if (this.selectedGroupId) chips.push({ type: 'group', label: `Grupo: ${this.selectedGroupName || 'Seleccionado'}` });
+    if (this.selectedBlock) chips.push({ type: 'block', label: `Manzana: ${this.selectedBlock}` });
+    return chips;
+  }
+
+  applyStatusFilter(status: PropertyStatus | null): void {
+    this.onStatusSelect({ status });
+  }
+
   get sheetFilterCount(): number {
     return Number(!!this.selectedGroupId) + Number(!!this.selectedStatus) + Number(!!this.selectedBlock);
   }
@@ -436,6 +490,34 @@ export class PropertiesListComponent implements OnDestroy {
 
   resolveCurrency(property: Property): string {
     return resolvePolluxCurrency(property.currency);
+  }
+
+  /** Muted second line under the lot name: folds in the block / cadastral key when their columns are hidden. */
+  nameSubLine(property: Property): string {
+    const parts: string[] = [];
+    if (!this.showColumn('block') && property.block) parts.push(`Manzana ${property.block}`);
+    const key = displayCadastralKey(property.cadastral_key);
+    if (!this.showColumn('cadastral_key') && key !== '—') parts.push(key);
+    return parts.join(' · ');
+  }
+
+  formatCount(value: number | undefined): string {
+    return new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 }).format(Number(value) || 0);
+  }
+
+  formatCardMoney(value: number | undefined): string {
+    return formatPolluxMoney(Number.isFinite(value) ? Number(value) : 0, this.stats().currency);
+  }
+
+  formatCardArea(value: number | undefined): string {
+    const area = Number.isFinite(value) ? Number(value) : 0;
+    return `${new Intl.NumberFormat('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(area)} m²`;
+  }
+
+  soldReservedSummary(): string {
+    const sold = this.stats().sold?.count ?? 0;
+    const reserved = this.stats().reserved?.count ?? 0;
+    return `${this.formatCount(sold)} vendidos · ${this.formatCount(reserved)} reservados`;
   }
 
   getStatusPillClass(status: string): string {

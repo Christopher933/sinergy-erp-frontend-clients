@@ -1,19 +1,7 @@
-<div class="stats-container">
-  <div class="stats-grid">
-    <div
-      *ngFor="let stat of stats"
-      class="stat-card"
-      [ngClass]="{ active: isActive(stat.filter) }"
-      (click)="onCardClick(stat.filter)"
-    >
-      <div class="card-content">
-        <div class="icon">{{ stat.icon }}</div>
-        <div class="info">
-          <p class="title">{{ stat.title }}</p>
-          <p class="value">{{ stat.value }}</p>
-        </div>
-      </div>
-      <div [ngClass]="'gradient-' + stat.gradient"></div>
-    </div>
-  </div>
-</div>
+<!-- Tira de stats base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<app-stat-strip
+  [items]="items"
+  [activeKey]="activeFilter"
+  [loading]="loading"
+  (select)="onCardClick($event)">
+</app-stat-strip>

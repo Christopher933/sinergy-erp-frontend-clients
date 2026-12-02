@@ -1,19 +1,38 @@
-import { Component, OnDestroy, signal, TemplateRef, ViewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  OnDestroy,
+  signal,
+  TemplateRef,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Download, LucideAngularModule, Plus } from 'lucide-angular';
 import { VendorService } from '../../services/vendor.service';
 import { Vendor, VendorQueryParams, VendorType } from '../../models/vendor.model';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
-import { IDatatableConfig, IPaginationEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
+import {
+  IColumn,
+  IDatatableConfig,
+  IPaginationEvent,
+} from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { SearchComponent } from '../../../../core/components/search/search.component';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { VendorDetailModalComponent } from '../vendor-detail-modal/vendor-detail-modal.component';
 import { AlertDialogComponent } from '../../../../core/components/alert-dialog/alert-dialog.component';
 import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
-import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
+import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
+import {
+  FilterChip,
+  FilterChipsComponent,
+  PageHeaderComponent,
+} from '../../../../core/components/list-page';
 import {
   VendorExportDialogComponent,
   VendorExportDialogResult,
@@ -30,30 +49,48 @@ import { vendorCompanyName, VENDOR_MATCH_REASON_LABELS } from '../../utils/vendo
     CommonModule,
     DatatableWrapperComponent,
     SearchComponent,
-    ButtonComponent,
-    FilterClearButtonComponent,
     HasPermissionDirective,
+    PageHeaderComponent,
+    FilterChipsComponent,
+    EmptyStageComponent,
+    LucideAngularModule,
   ],
   templateUrl: './vendor-list.component.html',
   styleUrl: './vendor-list.component.scss',
 })
-export class VendorListComponent implements OnDestroy {
+export class VendorListComponent implements AfterViewInit, OnDestroy {
   @ViewChild('tableTemplate') tableTemplate: TemplateRef<any>;
+
+  readonly Plus = Plus;
+  readonly Download = Download;
+  readonly Math = Math;
 
   readonly vendorDeletePermission = SETTINGS_PERMISSIONS.vendors.delete;
   readonly vendorCompanyName = vendorCompanyName;
 
+  /** Columnas opcionales: se ocultan en este orden cuando la tabla no cabe; su dato pasa a otra celda. */
+  private static readonly COLLAPSE_ORDER = ['location', 'looks_similar', 'profile_completeness', 'vendor_type'];
+
+  private static readonly ALL_COLUMNS: IColumn[] = [
+    { name: 'Proveedor', prop: 'company_name', sortable: true, canAutoResize: true, width: 240 },
+    { name: 'Tipo', prop: 'vendor_type', sortable: true, canAutoResize: true, width: 105 },
+    { name: 'Ubicación', prop: 'location', sortable: false, canAutoResize: true, width: 160 },
+    { name: 'Ficha', prop: 'profile_completeness', sortable: false, canAutoResize: true, width: 115 },
+    { name: 'Similar', prop: 'looks_similar', sortable: false, canAutoResize: true, width: 100 },
+    { name: 'Estado', prop: 'status', sortable: true, canAutoResize: true, width: 100 },
+    { name: '', prop: 'actions', sortable: false, canAutoResize: false, width: 80 },
+  ];
+
+  /** Las celdas renderizadas salen más anchas que el ancho configurado (padding, etiquetas). */
+  private static readonly RENDER_SLACK = 1.14;
+
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private resizeObserver?: ResizeObserver;
+  readonly hiddenColumns = signal<ReadonlySet<string>>(new Set());
+
   table_config = signal<IDatatableConfig>({
     rows: [],
-    columns: [
-      { name: 'Empresa', prop: 'company_name', sortable: true, canAutoResize: true, width: 220 },
-      { name: 'Tipo', prop: 'vendor_type', sortable: true, canAutoResize: true, width: 100 },
-      { name: 'ID Fiscal', prop: 'rfc', sortable: false, canAutoResize: true, width: 120 },
-      { name: 'Ficha', prop: 'profile_completeness', sortable: false, canAutoResize: true, width: 110 },
-      { name: 'Similar', prop: 'looks_similar', sortable: false, canAutoResize: true, width: 110 },
-      { name: 'Status', prop: 'status', sortable: true, canAutoResize: true, width: 90 },
-      { name: '', prop: 'actions', sortable: false, canAutoResize: false, width: 90 },
-    ],
+    columns: VendorListComponent.ALL_COLUMNS,
     externalPaging: true,
     externalSorting: false,
     page: 1,
@@ -65,14 +102,31 @@ export class VendorListComponent implements OnDestroy {
     reorderable: false,
   });
 
-  search = '';
-  vendorTypeFilter: VendorType | '' = '';
-  similarOnly = false;
+  readonly search = signal('');
+  readonly vendorTypeFilter = signal<VendorType | ''>('');
+  readonly similarOnly = signal(false);
+
   readonly vendorTypeFilterOptions: { value: VendorType | ''; label: string }[] = [
     { value: '', label: 'Todos los tipos' },
     { value: 'NATIONAL', label: 'Nacional (México)' },
     { value: 'INTERNATIONAL', label: 'Internacional' },
   ];
+
+  readonly activeChips = computed<FilterChip[]>(() => {
+    const chips: FilterChip[] = [];
+    const term = this.search().trim();
+    if (term) chips.push({ key: 'search', label: `Búsqueda: ${term}` });
+    const type = this.vendorTypeFilter();
+    if (type) chips.push({ key: 'vendor_type', label: this.getVendorTypeLabel(type) });
+    if (this.similarOnly()) chips.push({ key: 'similar_only', label: 'Solo parecidos' });
+    return chips;
+  });
+
+  readonly totalPages = computed(() => {
+    const config = this.table_config();
+    return Math.max(1, Math.ceil((config.totalResults ?? 0) / (config.limit || 20)));
+  });
+
   private destroy$ = new Subject<void>();
   private lastQueryParams = '';
 
@@ -91,10 +145,10 @@ export class VendorListComponent implements OnDestroy {
       }
       this.lastQueryParams = queryString;
 
-      this.search = query?.['search'] ?? '';
+      this.search.set(query?.['search'] ?? '');
       const type = query?.['vendor_type'];
-      this.vendorTypeFilter = type === 'NATIONAL' || type === 'INTERNATIONAL' ? type : '';
-      this.similarOnly = query?.['similar_only'] === 'true' || query?.['similar_only'] === true;
+      this.vendorTypeFilter.set(type === 'NATIONAL' || type === 'INTERNATIONAL' ? type : '');
+      this.similarOnly.set(query?.['similar_only'] === 'true' || query?.['similar_only'] === true);
 
       const page = query?.['page'] ? Number(query['page']) : 1;
       const limit = query?.['limit'] ? Number(query['limit']) : 20;
@@ -109,9 +163,41 @@ export class VendorListComponent implements OnDestroy {
     });
   }
 
+  ngAfterViewInit(): void {
+    const body = this.host.nativeElement.querySelector('.list-body') as HTMLElement | null;
+    if (!body || typeof ResizeObserver === 'undefined') return;
+    this.resizeObserver = new ResizeObserver(() => this.fitColumns(body.clientWidth));
+    this.resizeObserver.observe(body);
+  }
+
   ngOnDestroy() {
+    this.resizeObserver?.disconnect();
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  showColumn(prop: string): boolean {
+    return !this.hiddenColumns().has(prop);
+  }
+
+  private fitColumns(available: number): void {
+    if (!available) return;
+    const hidden = new Set<string>();
+    const widthOf = () =>
+      VendorListComponent.ALL_COLUMNS
+        .filter((column) => !hidden.has(column.prop))
+        .reduce((sum, column) => sum + (column.width ?? 0), 0) * VendorListComponent.RENDER_SLACK;
+    for (const prop of VendorListComponent.COLLAPSE_ORDER) {
+      if (widthOf() <= available - 24) break;
+      hidden.add(prop);
+    }
+    const current = this.hiddenColumns();
+    if (hidden.size === current.size && [...hidden].every((prop) => current.has(prop))) return;
+    this.hiddenColumns.set(hidden);
+    this.table_config.update((config) => ({
+      ...config,
+      columns: VendorListComponent.ALL_COLUMNS.filter((column) => !hidden.has(column.prop)),
+    }));
   }
 
   loadVendors() {
@@ -121,13 +207,14 @@ export class VendorListComponent implements OnDestroy {
     const limit = Number.isNaN(config.limit) ? 20 : config.limit;
 
     const params: VendorQueryParams = { page, limit };
-    if (this.search?.trim()) {
-      params.search = this.search.trim();
+    const term = this.search().trim();
+    if (term) {
+      params.search = term;
     }
-    if (this.vendorTypeFilter) {
-      params.vendor_type = this.vendorTypeFilter;
+    if (this.vendorTypeFilter()) {
+      params.vendor_type = this.vendorTypeFilter() as VendorType;
     }
-    if (this.similarOnly) {
+    if (this.similarOnly()) {
       params.similar_only = true;
     }
 
@@ -152,19 +239,20 @@ export class VendorListComponent implements OnDestroy {
     this.navigateFilters({ page: event.page, limit: event.limit });
   }
 
+  goToPage(page: number): void {
+    const config = this.table_config();
+    this.onPageChange({ page, limit: config.limit ?? 20 });
+  }
+
   onSearchChange(searchTerm: string) {
-    this.search = searchTerm;
+    this.search.set(searchTerm);
     this.navigateFilters({ page: 1, search: searchTerm || undefined });
   }
 
-  get hasActiveFilters(): boolean {
-    return !!(this.search?.trim() || this.vendorTypeFilter || this.similarOnly);
-  }
-
   clearFilters(): void {
-    this.vendorTypeFilter = '';
-    this.similarOnly = false;
-    this.search = '';
+    this.vendorTypeFilter.set('');
+    this.similarOnly.set(false);
+    this.search.set('');
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
@@ -173,6 +261,14 @@ export class VendorListComponent implements OnDestroy {
         vendor_type: null,
         similar_only: null,
       },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  removeChip(key: string): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { page: 1, [key]: null },
       queryParamsHandling: 'merge',
     });
   }
@@ -187,7 +283,7 @@ export class VendorListComponent implements OnDestroy {
       relativeTo: this.route,
       queryParams: {
         page: 1,
-        similar_only: this.similarOnly ? null : 'true',
+        similar_only: this.similarOnly() ? null : 'true',
       },
       queryParamsHandling: 'merge',
     });
@@ -197,19 +293,13 @@ export class VendorListComponent implements OnDestroy {
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
-        search: this.search || undefined,
-        vendor_type: this.vendorTypeFilter || undefined,
-        similar_only: this.similarOnly ? 'true' : undefined,
+        search: this.search() || undefined,
+        vendor_type: this.vendorTypeFilter() || undefined,
+        similar_only: this.similarOnly() ? 'true' : undefined,
         ...extra,
       },
       queryParamsHandling: 'merge',
     });
-  }
-
-  getVendorTypeBadgeClass(type?: VendorType): string {
-    return type === 'INTERNATIONAL'
-      ? 'settings-badge--type-international'
-      : 'settings-badge--type-national';
   }
 
   openCreateVendorModal() {
@@ -241,8 +331,8 @@ export class VendorListComponent implements OnDestroy {
     });
   }
 
-  getStatusClass(status: string): string {
-    return status === 'active' ? 'settings-badge--status-active' : 'settings-badge--status-inactive';
+  statusTone(status: string): 'good' | 'neutral' {
+    return status === 'active' ? 'good' : 'neutral';
   }
 
   getStatusLabel(status: string): string {
@@ -258,6 +348,30 @@ export class VendorListComponent implements OnDestroy {
     if (percent >= 80) return 'high';
     if (percent >= 50) return 'mid';
     return 'low';
+  }
+
+  /** Ciudad, estado (y país si es internacional). Vacío si no hay datos. */
+  getLocation(vendor: Vendor): string {
+    const parts = [vendor.city, vendor.state];
+    if (vendor.vendor_type === 'INTERNATIONAL') {
+      parts.push(vendor.country);
+    }
+    return parts.map((part) => part?.trim()).filter(Boolean).join(', ');
+  }
+
+  /** Línea secundaria del proveedor: ID fiscal + lo que haya colapsado de otras columnas. */
+  nameSubline(vendor: Vendor): string {
+    const parts: string[] = [];
+    if (!this.showColumn('vendor_type')) {
+      parts.push(this.getVendorTypeLabel(vendor.vendor_type));
+    }
+    const fiscal = this.getFiscalId(vendor);
+    parts.push(fiscal === '—' ? 'Sin ID fiscal' : fiscal);
+    if (!this.showColumn('location')) {
+      const location = this.getLocation(vendor);
+      if (location) parts.push(location);
+    }
+    return parts.join(' · ');
   }
 
   similarLabel(vendor: Vendor): string {
@@ -278,17 +392,16 @@ export class VendorListComponent implements OnDestroy {
   }
 
   openExportModal(): void {
+    const vendorType = this.vendorTypeFilter();
     this.dialog
       .open(VendorExportDialogComponent, {
         width: '440px',
         maxWidth: '95vw',
         autoFocus: false,
         data: {
-          search: this.search?.trim() || undefined,
-          vendor_type: this.vendorTypeFilter || undefined,
-          vendor_type_label: this.vendorTypeFilter
-            ? this.getVendorTypeLabel(this.vendorTypeFilter)
-            : undefined,
+          search: this.search().trim() || undefined,
+          vendor_type: vendorType || undefined,
+          vendor_type_label: vendorType ? this.getVendorTypeLabel(vendorType) : undefined,
         },
       })
       .afterClosed()

@@ -452,6 +452,10 @@ export interface SalesOrderCurrencyStats {
   delivered: SalesOrderStatBucket;
   paid: SalesOrderStatBucket;
   pending: SalesOrderStatBucket;
+  /** Canceladas (no cuentan como venta). */
+  cancelled: SalesOrderStatBucket;
+  /** Surtidas con pago pendiente. */
+  delivered_unpaid: SalesOrderStatBucket;
 }
 
 /** `stats` del GET /sales-orders: todas las órdenes del filtro, no la página. */
@@ -475,6 +479,8 @@ function emptySalesOrderCurrencyStats(): SalesOrderCurrencyStats {
     delivered: emptySalesOrderStatBucket(),
     paid: emptySalesOrderStatBucket(),
     pending: emptySalesOrderStatBucket(),
+    cancelled: emptySalesOrderStatBucket(),
+    delivered_unpaid: emptySalesOrderStatBucket(),
   };
 }
 
@@ -506,6 +512,8 @@ function mergeSalesOrderCurrencyStats(
     delivered: mergeSalesOrderStatBucket(raw.delivered),
     paid: mergeSalesOrderStatBucket(raw.paid),
     pending: mergeSalesOrderStatBucket(raw.pending),
+    cancelled: mergeSalesOrderStatBucket(raw.cancelled),
+    delivered_unpaid: mergeSalesOrderStatBucket(raw.delivered_unpaid),
   };
 }
 

@@ -1,100 +1,61 @@
-<div class="bg-white shadow-md rounded-xl p-6 border border-gray-100 mb-6">
-  <div class="flex items-center justify-between mb-4">
-    <h3 class="text-lg font-semibold text-gray-800">Documentos</h3>
-    <app-button
-      text="Subir Documento"
-      variant="primary"
-      size="sm"
-      [fullWidth]="false"
-      [icon]="Plus"
-      (clicked)="openUploadModal()">
-    </app-button>
+<section class="cd-card">
+  <div class="cd-card__head">
+    <h3>Documentos</h3>
+    @if (!loading() && documents().length) {
+      <span class="cd-card__count">{{ documents().length }}</span>
+    }
+    <button type="button" class="cd-btn cd-card__action" (click)="openUploadModal()">
+      <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+      Subir
+    </button>
   </div>
 
-  <!-- Loading State -->
-  <div *ngIf="loading()" class="text-center py-8">
-    <app-spinner></app-spinner>
-  </div>
+  @if (loading()) {
+    <div class="cd-empty"><app-spinner></app-spinner></div>
+  } @else if (documents().length === 0) {
+    <p class="cd-empty">No hay documentos subidos</p>
+  } @else {
+    <div class="cd-list">
+      @for (doc of documents(); track doc.id) {
+        <div class="cd-row">
+          <lucide-icon [img]="getFileIcon(doc.mime_type)" [size]="16" class="cd-row__icon" aria-hidden="true"></lucide-icon>
 
-  <!-- Empty State -->
-  <div *ngIf="!loading() && documents().length === 0" class="text-center py-8 text-gray-500">
-    <p class="text-sm">No hay documentos subidos</p>
-  </div>
-
-  <!-- Documents List -->
-  <div *ngIf="!loading() && documents().length > 0" class="space-y-3">
-    <div *ngFor="let doc of documents()" 
-         class="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
-      
-      <div class="flex items-center gap-3 flex-1">
-        <lucide-icon 
-          [img]="getFileIcon(doc.mime_type)"
-          class="text-gray-400"
-          [size]="24">
-        </lucide-icon>
-
-        <div class="flex-1 min-w-0">
-          <div class="flex items-center gap-2 mb-1">
-            <span class="text-sm font-medium text-gray-900 truncate">{{ doc.file_name }}</span>
-            <span [class]="getStatusClass(doc.status)">
-              {{ getStatusLabel(doc.status) }}
+          <div class="cd-row__main">
+            <span class="cd-row__title">
+              <span class="cd-row__name" [title]="doc.file_name">{{ doc.file_name }}</span>
+              <span class="doc-status" [attr.data-status]="doc.status">{{ getStatusLabel(doc.status) }}</span>
             </span>
-          </div>
-          
-          <div class="flex items-center gap-3 text-xs text-gray-500">
-            <span>{{ doc.document_type.name }}</span>
-            <span>•</span>
-            <span>{{ formatFileSize(doc.file_size) }}</span>
-            <span>•</span>
-            <span>{{ doc.created_at | apiDate:'medium' }}</span>
-            <span *ngIf="doc.expiration_date">
-              <span>•</span>
-              <span class="text-orange-600">Vence: {{ doc.expiration_date | apiDate:'medium' }}</span>
+            <span class="cd-row__meta">
+              {{ doc.document_type.name }} · {{ formatFileSize(doc.file_size) }} · {{ doc.created_at | apiDate:'medium' }}
+              @if (doc.expiration_date) {
+                · <span class="doc-expires">Vence {{ doc.expiration_date | apiDate:'medium' }}</span>
+              }
             </span>
+            @if (doc.notes) {
+              <span class="cd-row__note">{{ doc.notes }}</span>
+            }
           </div>
 
-          <p *ngIf="doc.notes" class="text-xs text-gray-600 mt-1">{{ doc.notes }}</p>
+          <div class="doc-actions">
+            @if (doc.status === 'pending') {
+              <button type="button" class="doc-icon-btn doc-icon-btn--approve" title="Aprobar" aria-label="Aprobar documento" (click)="updateStatus(doc, 'approved')">
+                <lucide-icon [img]="FileCheck" [size]="14"></lucide-icon>
+              </button>
+              <button type="button" class="doc-icon-btn doc-icon-btn--reject" title="Rechazar" aria-label="Rechazar documento" (click)="updateStatus(doc, 'rejected')">
+                <lucide-icon [img]="FileX" [size]="14"></lucide-icon>
+              </button>
+            }
+            @if (doc.download_url) {
+              <a class="doc-icon-btn" [href]="doc.download_url" target="_blank" rel="noopener" title="Descargar" aria-label="Descargar documento">
+                <lucide-icon [img]="Download" [size]="14"></lucide-icon>
+              </a>
+            }
+            <button type="button" class="doc-icon-btn doc-icon-btn--delete" title="Eliminar" aria-label="Eliminar documento" (click)="deleteDocument(doc)">
+              <lucide-icon [img]="Trash2" [size]="14"></lucide-icon>
+            </button>
+          </div>
         </div>
-      </div>
-
-      <div class="doc-actions">
-        <!-- Status Actions -->
-        <ng-container *ngIf="doc.status === 'pending'">
-          <button
-            type="button"
-            (click)="updateStatus(doc, 'approved')"
-            class="doc-action-btn doc-action-btn--approve">
-            <lucide-icon [img]="FileCheck" [size]="14"></lucide-icon>
-            <span>Aprobar</span>
-          </button>
-          <button
-            type="button"
-            (click)="updateStatus(doc, 'rejected')"
-            class="doc-action-btn doc-action-btn--reject">
-            <lucide-icon [img]="FileX" [size]="14"></lucide-icon>
-            <span>Rechazar</span>
-          </button>
-        </ng-container>
-
-        <!-- Download -->
-        <a 
-          *ngIf="doc.download_url"
-          [href]="doc.download_url"
-          target="_blank"
-          class="doc-action-btn doc-action-btn--download">
-          <lucide-icon [img]="Download" [size]="14"></lucide-icon>
-          <span>Descargar</span>
-        </a>
-
-        <!-- Delete -->
-        <button
-          type="button"
-          (click)="deleteDocument(doc)"
-          class="doc-action-btn doc-action-btn--delete">
-          <lucide-icon [img]="Trash2" [size]="14"></lucide-icon>
-          <span>Eliminar</span>
-        </button>
-      </div>
+      }
     </div>
-  </div>
-</div>
+  }
+</section>

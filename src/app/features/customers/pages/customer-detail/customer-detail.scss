@@ -1,125 +1,492 @@
-.sales-panel {
+@use '../../styles/cd-card';
+
+/* ===== Ficha de cliente: misma estructura que Contratos =====
+   header blanco con línea · tira de números · tarjetas planas iguales */
+
+:host {
+  display: block;
+  --cd-border: #e5e7eb;
+  --cd-soft: #f1f5f9;
+  --cd-ink: #0f172a;
+  --cd-body: #334155;
+  --cd-muted: #64748b;
+  --cd-faint: #94a3b8;
+}
+
+.cd-page {
+  min-height: 100%;
+  background: #f3f4f6;
+}
+
+/* ---------- Header ---------- */
+.cd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 56px;
+  padding: 0.5rem 0.9rem;
+  background: #fff;
+  border-bottom: 1px solid var(--cd-border);
+}
+
+.cd-head__lead {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.cd-head__back {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--cd-muted);
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    color: #4338ca;
+  }
+}
+
+.cd-head__sep {
+  color: #cbd5e1;
+  font-size: 0.8rem;
+}
+
+.cd-head__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.cd-head__body {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-}
-
-@media (min-width: 768px) {
-  .sales-panel {
-    gap: 0;
-    background:
-      radial-gradient(90% 55% at 100% 100%, rgba(99, 102, 241, 0.07), transparent 52%),
-      #fff;
-    border: 1px solid #f3f4f6;
-    border-radius: 0.75rem;
-    padding: 0.35rem 0.5rem 0.85rem;
-  }
-
-  .sales-panel__stats {
-    padding: 0.5rem 0.35rem 0.15rem;
-  }
-
-  .sales-panel .sales-stat {
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-  }
-}
-
-.customer-hero {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem 1.5rem;
-  padding: 1.15rem 1.25rem;
-  background: #fff;
-  border: 1px solid #f3f4f6;
-  border-radius: 0.75rem;
-}
-
-.customer-hero__lead {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.9rem;
+  gap: 0.1rem;
   min-width: 0;
 }
 
-.customer-hero__mark {
+.cd-head__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+
+  h2 {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--cd-ink);
+  }
+}
+
+.cd-head__status {
   flex-shrink: 0;
-  width: 2.75rem;
-  height: 2.75rem;
-  display: grid;
-  place-items: center;
-  border-radius: 0.8rem;
-  background: #eef2ff;
-  color: #3730a3;
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  transform: scale(0.92);
+  transform-origin: left center;
 }
 
-.customer-hero__body {
-  min-width: 0;
-}
-
-.customer-hero__name {
-  margin: 0.15rem 0 0;
-  font-size: 1.45rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  color: #1e293b;
-}
-
-.customer-hero__facts {
+.cd-head__facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.7rem 1.5rem;
-  margin: 0.7rem 0 0;
-}
-
-.customer-hero__fact {
+  align-items: center;
+  gap: 0 0.5rem;
   min-width: 0;
+  font-size: 0.75rem;
+  color: var(--cd-muted);
 
-  dt {
-    margin: 0;
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: #94a3b8;
-  }
-
-  dd {
-    margin: 0.12rem 0 0;
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: #334155;
-    overflow-wrap: anywhere;
+  > * + *::before {
+    content: '·';
+    margin-right: 0.5rem;
+    color: #cbd5e1;
   }
 
   a {
-    color: #4f46e5;
+    color: var(--cd-muted);
     text-decoration: none;
 
     &:hover {
-      text-decoration: underline;
+      color: #4338ca;
     }
   }
 }
 
-.customer-hero__rfc {
+.cd-head__rfc {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
 }
 
-@media (max-width: 639px) {
-  .customer-hero {
-    flex-direction: column;
+/* ---------- Tira de números (contratos / ventas) ---------- */
+.cd-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  background: #fff;
+  border-bottom: 1px solid var(--cd-border);
+}
+
+.cd-strip__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+  padding: 0.45rem 0.9rem 0.5rem;
+
+  & + & {
+    border-left: 1px solid var(--cd-soft);
+  }
+}
+
+.cd-strip__label {
+  margin: 0;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cd-faint);
+}
+
+.cd-strip__value {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--cd-ink);
+  font-variant-numeric: tabular-nums;
+
+  &--good {
+    color: #1d4ed8;
   }
 
-  .customer-hero__name {
-    font-size: 1.25rem;
+  &--warn {
+    color: #c2410c;
+  }
+}
+
+.cd-strip__meta {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  color: var(--cd-faint);
+}
+
+/* La tendencia de compras va pegada a la tira de ventas, sin caja propia. */
+.sales-panel {
+  display: block;
+}
+
+/* ---------- Cuerpo y tarjetas ---------- */
+.cd-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.cd-tabs {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  button {
+    flex-shrink: 0;
+    margin-bottom: -1px;
+    padding: 0.65rem 0 0.55rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--cd-muted);
+    font-size: 0.78rem;
+    font-weight: 550;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      color: var(--cd-ink);
+    }
+
+    &.is-on {
+      border-bottom-color: #2563eb;
+      color: #2563eb;
+      font-weight: 650;
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+}
+
+/* Datos en rejilla densa: 4 columnas en escritorio, 2 en tablet, 1 en celular. */
+.cd-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem 1.25rem;
+  font-size: 0.8rem;
+  color: var(--cd-body);
+
+  > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  > div > span:first-child,
+  > div > label:first-child {
+    display: block;
+    margin-bottom: 0.15rem !important;
+    font-size: 0.66rem !important;
+    font-weight: 650 !important;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--cd-faint) !important;
+  }
+
+  .text-\[\#334155\] {
+    color: var(--cd-body);
+  }
+}
+
+.cd-span-2 {
+  grid-column: span 2;
+}
+
+.cd-span-full {
+  grid-column: 1 / -1;
+}
+
+.cd-additional {
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--cd-soft);
+}
+
+.cd-contract__lot {
+  flex-shrink: 0;
+  width: 118px;
+}
+
+.cd-contract__price {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--cd-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cd-contract__go {
+  flex-shrink: 0;
+  color: #cbd5e1;
+}
+
+.cd-ok {
+  color: #047857;
+  font-weight: 600;
+}
+
+.cd-bad {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.cd-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  width: 96px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: #047857;
+
+  &::before {
+    content: '';
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  &[data-status='completado'] {
+    color: #475569;
+  }
+
+  &[data-status='cancelado'] {
+    color: #dc2626;
+  }
+}
+
+.lot-tag {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.12rem 0.45rem;
+  border-radius: 5px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 0.72rem;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+
+  &:hover {
+    background: #d1fae5;
+  }
+}
+
+.currency-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+
+  &--usd {
+    background: #ecfdf5;
+    color: #047857;
+  }
+}
+
+/* Documentos | Direcciones lado a lado; se apilan cuando no caben. */
+.cd-pair {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+
+  // Si falta una de las dos (permisos/módulos), la otra ocupa todo el ancho.
+  > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+/* Secciones hijas (insights, suscripciones, órdenes, tendencia):
+   mismo marco plano que las tarjetas, sin sombras distintas. */
+:host ::ng-deep .cd-child > div:first-child,
+:host ::ng-deep app-customer-documents > div:first-child,
+:host ::ng-deep app-customer-activities > div:first-child {
+  margin-bottom: 0 !important;
+  border: 1px solid var(--cd-border) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+:host ::ng-deep .cd-page .shadow-md,
+:host ::ng-deep .cd-page .shadow-sm,
+:host ::ng-deep .cd-page .shadow {
+  box-shadow: none !important;
+}
+
+@media (max-width: 1279px) {
+  .cd-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cd-strip__cell:nth-child(4) {
+    border-left: 0;
+  }
+
+  .cd-strip__cell:nth-child(n + 4) {
+    border-top: 1px solid var(--cd-soft);
+  }
+
+  .cd-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1023px) {
+  .cd-pair {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cd-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cd-contract__lot {
+    width: auto;
+  }
+}
+
+@media (max-width: 639px) {
+  .cd-head {
+    flex-wrap: wrap;
+  }
+
+  .cd-head__back,
+  .cd-head__sep {
+    display: none;
+  }
+
+  .cd-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cd-strip__cell:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .cd-strip__cell:nth-child(n + 3) {
+    border-top: 1px solid var(--cd-soft);
+  }
+
+  .cd-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .cd-span-2 {
+    grid-column: auto;
+  }
+
+  .cd-body {
+    padding: 0.5rem;
+    gap: 0.5rem;
+  }
+
+  .cd-contract {
+    flex-wrap: wrap;
+  }
+
+  .cd-contract__main {
+    flex-basis: calc(100% - 140px);
+  }
+
+  .cd-dot {
+    width: auto;
   }
 }
 
@@ -256,3 +623,25 @@
 }
 
 
+
+/* Selects dentro de la ficha: 28px como el resto de los filtros. */
+.cd-fields select.customer-detail__status-select,
+.cd-card select {
+  width: auto !important;
+  min-width: 160px;
+  max-width: 100%;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 1.75rem 0 0.55rem !important;
+  border-radius: 6px !important;
+  font-size: 0.78rem !important;
+  line-height: 26px !important;
+}
+
+/* Secciones hijas con su propio marco: mismo ritmo que las tarjetas. */
+:host ::ng-deep .cd-child h3,
+:host ::ng-deep .cd-child h2 {
+  font-size: 0.84rem !important;
+  font-weight: 650 !important;
+  color: #0f172a !important;
+}

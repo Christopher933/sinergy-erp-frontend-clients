@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, HostBinding, HostListener, OnDestroy, OnInit, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import {
   LucideAngularModule,
@@ -21,6 +21,8 @@ import {
   Monitor,
   ChevronLeft,
   ChevronRight,
+  Pin,
+  PinOff,
   LayoutDashboard,
   X,
   Landmark,
@@ -137,6 +139,8 @@ const MENU_SECTIONS: MenuSection[] = [
 export class Sidebar implements OnInit, OnDestroy {
   isCollapsed = signal(false);
   isMobileOpen = signal(false);
+  /** Abierto temporalmente por hover/foco, flotando sobre el contenido. */
+  isPeeking = signal(false);
   todayUsdMxnRate = signal<number | null>(null);
   visibleMenuSections = signal<VisibleMenuSection[]>([]);
 
@@ -145,6 +149,13 @@ export class Sidebar implements OnInit, OnDestroy {
   private railTipEl: HTMLDivElement | null = null;
   private railTipShowTimer?: ReturnType<typeof setTimeout>;
   private railTipHideTimer?: ReturnType<typeof setTimeout>;
+  private peekOpenTimer?: ReturnType<typeof setTimeout>;
+  private peekCloseTimer?: ReturnType<typeof setTimeout>;
+
+  /** Espera antes de abrir: cruzar el menú con el mouse no lo despliega. */
+  private static readonly PEEK_OPEN_DELAY = 140;
+  /** Gracia al salir: si el mouse se pasa tantito, no se cierra de golpe. */
+  private static readonly PEEK_CLOSE_DELAY = 450;
 
   menu: MenuItem[] = [
     {
@@ -380,7 +391,7 @@ export class Sidebar implements OnInit, OnDestroy {
     },
   ];
 
-  icons = { Home, Users, CreditCard, Bell, Settings, LogOut, FileText, MapPin, FileCheck, DollarSign, Megaphone, LandPlot, ShoppingCart, Package, ShoppingBag, Monitor, ChevronLeft, ChevronRight, X, Landmark, Banknote, UserCog, ClipboardCheck, Phone };
+  icons = { Home, Users, CreditCard, Bell, Settings, LogOut, FileText, MapPin, FileCheck, DollarSign, Megaphone, LandPlot, ShoppingCart, Package, ShoppingBag, Monitor, ChevronLeft, ChevronRight, Pin, PinOff, X, Landmark, Banknote, UserCog, ClipboardCheck, Phone };
 
   constructor(
     public auth_service: AuthService,
@@ -404,6 +415,7 @@ export class Sidebar implements OnInit, OnDestroy {
     this.routerSubscription = this.router.events.subscribe(event => {
       if (event instanceof NavigationEnd) {
         this.hideRailTip();
+        this.closePeekNow();
         this.sidebarService.closeMobile();
       }
     });
@@ -425,7 +437,55 @@ export class Sidebar implements OnInit, OnDestroy {
     });
   }
 
+  /** En escritorio sin fijar, el hueco del layout es solo el riel; el panel flota encima. */
+  @HostBinding('class.sidebar-host--rail')
+  get hostIsRail(): boolean {
+    return this.isDesktopNav() && this.isCollapsed();
+  }
+
+  isDesktopView(): boolean {
+    return this.isDesktopNav();
+  }
+
+  /** Panel visualmente abierto (fijado o asomado por hover). */
+  isVisuallyOpen(): boolean {
+    return !this.isCollapsed() || this.isPeeking();
+  }
+
+  onPeekEnter(): void {
+    if (!this.isDesktopNav() || !this.isCollapsed()) return;
+    window.clearTimeout(this.peekCloseTimer);
+    if (this.isPeeking()) return;
+    window.clearTimeout(this.peekOpenTimer);
+    this.peekOpenTimer = window.setTimeout(() => {
+      this.hideRailTip();
+      this.isPeeking.set(true);
+    }, Sidebar.PEEK_OPEN_DELAY);
+  }
+
+  onPeekLeave(): void {
+    window.clearTimeout(this.peekOpenTimer);
+    if (!this.isPeeking()) return;
+    window.clearTimeout(this.peekCloseTimer);
+    this.peekCloseTimer = window.setTimeout(() => this.isPeeking.set(false), Sidebar.PEEK_CLOSE_DELAY);
+  }
+
+  onPeekFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    const aside = event.currentTarget as HTMLElement | null;
+    if (next && aside?.contains(next)) return;
+    this.onPeekLeave();
+  }
+
+  private closePeekNow(): void {
+    window.clearTimeout(this.peekOpenTimer);
+    window.clearTimeout(this.peekCloseTimer);
+    this.isPeeking.set(false);
+  }
+
   ngOnDestroy(): void {
+    window.clearTimeout(this.peekOpenTimer);
+    window.clearTimeout(this.peekCloseTimer);
     this.hideRailTip();
     this.railTipEl?.remove();
     this.railTipEl = null;
@@ -475,6 +535,7 @@ export class Sidebar implements OnInit, OnDestroy {
 
   toggleSidebar() {
     this.hideRailTip();
+    this.closePeekNow();
     this.sidebarService.toggleSidebar();
   }
 
@@ -529,7 +590,7 @@ export class Sidebar implements OnInit, OnDestroy {
   /** Iconos solos. El drawer móvil no debe angostar ni recortar el menú de escritorio. */
   isRailCompact(): boolean {
     if (this.isDesktopNav()) {
-      return this.isCollapsed();
+      return this.isCollapsed() && !this.isPeeking();
     }
     return this.isCollapsed() && !this.isMobileOpen();
   }

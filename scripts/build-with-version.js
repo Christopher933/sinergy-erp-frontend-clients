@@ -138,10 +138,23 @@ if (!status) {
 }
 
 const versionTitle = `Deploying version ${published.version} (${published.buildId})`;
+const commitLib = path.resolve(backendDir, 'scripts', 'lib', 'deploy-commit.js');
 if (fs.existsSync(changelogLib)) {
   const changelog = require(changelogLib);
   const notes = changelog.pendingEntries(backendDir);
-  changelog.commitWithMessage(rootDir, changelog.deployCommitMessage(versionTitle, notes));
+  let message;
+  try {
+    message = require(commitLib).buildDeployCommitMessage(rootDir, {
+      title: `Deploying version ${published.version}`,
+      notes,
+      scope: 'frontend',
+      buildId: published.buildId,
+    });
+  } catch (error) {
+    console.warn(`No se pudo armar el mensaje detallado: ${error.message}`);
+    message = changelog.deployCommitMessage(versionTitle, notes);
+  }
+  changelog.commitWithMessage(rootDir, message);
 } else {
   run(`git commit -m "${versionTitle}"`);
 }

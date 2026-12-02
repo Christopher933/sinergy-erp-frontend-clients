@@ -1,5 +1,9 @@
 # UI — Listado de cotizaciones
 
+## 2026-12-01 — Estructura base de vistas
+
+Usa `app-page-header`, `app-stat-strip` y `app-filter-chips` (src/app/core/docs/UI_LIST_PAGE_STANDARD.md). Stats: Cotizaciones (total del filtro), Vigentes, Vencidas, Convertidas y Canceladas (de la página visible); las de estado filtran, Vencidas solo informa. Filtros en la fila (búsqueda, razón social, sucursal, estado, tipo, vendedor, fecha) y en hoja "Filtros" en táctil; ya no usa la barra de órdenes de venta. Tabla desde 1280px; si no cabe se ocultan Tipo → Vence → Sucursal → Vendedor y su dato pasa debajo de otra celda. Abajo de 1280px, tarjetas planas.
+
 ## 2026-11-27 — Vendedor sin código
 
 La columna Vendedor, la tarjeta móvil y el filtro de vendedor muestran el nombre, sin el código entre paréntesis.

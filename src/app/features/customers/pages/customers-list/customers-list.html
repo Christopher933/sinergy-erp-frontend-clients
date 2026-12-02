@@ -1,90 +1,27 @@
-<div class="customers-page">
-  <div class="customers-page__header">
-    <h1 class="customers-page__title">Clientes</h1>
-    <div class="customers-page__header-actions">
-      <button type="button" class="customers-page__export-btn" (click)="openExportModal()" aria-label="Descargar Excel">
-        <i class="fi fi-rr-download" aria-hidden="true"></i>
-        <span>Descargar Excel</span>
+<div class="list-page customers-page">
+  <header class="list-head">
+    <div class="list-head__lead">
+      <h2>Clientes</h2>
+    </div>
+    <div class="list-head__actions">
+      <button type="button" class="btn-export" (click)="openExportModal()" aria-label="Descargar Excel">
+        <lucide-icon [img]="Download" [size]="15"></lucide-icon>
+        <span>Exportar</span>
       </button>
       <button
         *hasPermission="permissions.create"
         type="button"
-        class="customers-page__create-btn"
+        class="btn-create"
         (click)="createCustomer()"
         aria-label="Crear cliente">
-        <i class="fi fi-rr-plus" aria-hidden="true"></i>
-        <span>Crear Cliente</span>
+        <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+        <span>Crear cliente</span>
       </button>
     </div>
-  </div>
-
-  <div class="customers-page__toolbar">
-    <app-search
-      class="customers-page__search"
-      [showSearchIcon]="true"
-      placeholder="Buscar clientes..."
-      [param_activate]="true"
-      param_name="search"
-      (searchChange)="onSearchChange($event)">
-    </app-search>
-
-    <app-mobile-filter-sheet
-      [activeCount]="sheetFilterCount"
-      (cleared)="clearSheetFilters()">
-      <app-customer-group-dropdown
-        class="customers-page__filter"
-        [selectedGroupId]="selectedGroupId"
-        (groupSelect)="onGroupSelect($event)">
-      </app-customer-group-dropdown>
-
-      <app-select
-        class="customers-page__filter customers-page__filter--fiscal"
-        [config]="fiscalSelectConfig"
-        (changeOption)="onFiscalSelect($event)">
-      </app-select>
-
-      @if (selectedFiscalId) {
-        <app-select
-          class="customers-page__filter"
-          [config]="branchSelectConfig"
-          (changeOption)="onBranchSelect($event)">
-        </app-select>
-      }
-
-      <app-select
-        class="customers-page__filter"
-        [config]="statusSelectConfig"
-        (changeOption)="onStatusSelect($event)">
-      </app-select>
-
-      <app-filter-clear-button
-        class="customers-page__clear"
-        [active]="hasActiveFilters"
-        (clear)="onFilterClear('all')">
-      </app-filter-clear-button>
-    </app-mobile-filter-sheet>
-  </div>
-
-  @if (search || selectedGroupId || selectedStatusId || selectedFiscalId || selectedBranchId || selectedInsight) {
-    <app-customer-filter-indicator
-      class="customers-page__filter-indicator"
-      [activeGroupId]="selectedGroupId"
-      [activeGroupName]="selectedGroupName"
-      [activeFiscalId]="selectedFiscalId"
-      [activeFiscalName]="selectedFiscalName"
-      [activeBranchId]="selectedBranchId"
-      [activeBranchName]="selectedBranchName"
-      [activeStatusFilter]="selectedStatusId"
-      [activeStatusName]="selectedStatusName"
-      [activeSearchTerm]="search"
-      [activeInsightLabel]="insightLabel"
-      (filterClear)="onFilterClear($event)">
-    </app-customer-filter-indicator>
-  }
+  </header>
 
   @if (canViewStats) {
     <app-customer-list-stats
-      class="customers-page__stats"
       [stats]="customerStats"
       [loading]="statsLoading"
       [error]="statsError"
@@ -94,19 +31,83 @@
     </app-customer-list-stats>
   }
 
-  <div class="customers-page__table-slot hidden lg:block">
+  <div class="list-body">
+  <div class="list-filters">
+    <div class="list-filters__fields">
+      <app-search
+        class="list-search"
+        [showSearchIcon]="true"
+        placeholder="Buscar"
+        [param_activate]="true"
+        param_name="search"
+        (searchChange)="onSearchChange($event)">
+      </app-search>
+
+      <app-mobile-filter-sheet
+        [activeCount]="sheetFilterCount"
+        (cleared)="clearSheetFilters()">
+        <app-customer-group-dropdown
+          class="list-select"
+          [selectedGroupId]="selectedGroupId"
+          placeholder="Grupo de cliente"
+          allMessage="Todos los grupos"
+          (groupSelect)="onGroupSelect($event)">
+        </app-customer-group-dropdown>
+
+        <app-select
+          class="list-select list-select--wide"
+          [config]="fiscalSelectConfig"
+          (changeOption)="onFiscalSelect($event)">
+        </app-select>
+
+        @if (selectedFiscalId) {
+          <app-select
+            class="list-select"
+            [config]="branchSelectConfig"
+            (changeOption)="onBranchSelect($event)">
+          </app-select>
+        }
+
+        <app-select
+          class="list-select"
+          [config]="statusSelectConfig"
+          (changeOption)="onStatusSelect($event)">
+        </app-select>
+      </app-mobile-filter-sheet>
+    </div>
+
+    @if (hasActiveFilters) {
+      <div class="list-filters__meta">
+        <button type="button" class="list-filters__clear" (click)="onFilterClear('all')">Limpiar todos</button>
+      </div>
+    }
+  </div>
+
+  @if (activeChips.length) {
+    <div class="filter-chips" aria-label="Filtros activos">
+      <span class="filter-chips__label">Filtros activos:</span>
+      @for (chip of activeChips; track chip.type) {
+        <span class="filter-chip" [title]="chip.label">
+          <span class="filter-chip__text">{{ chip.label }}</span>
+          <button type="button" [attr.aria-label]="'Quitar filtro ' + chip.label" (click)="onFilterClear(chip.type)">
+            <lucide-icon [img]="X" [size]="12"></lucide-icon>
+          </button>
+        </span>
+      }
+    </div>
+  }
+
   <app-datatable-wrapper
-    class="customers-page__table"
-    variant="modern"
+    [autoFitRows]="true"
+    class="lp-desktop-only"
     [config]="table_config()"
     [rowTemplate]="tableTemplate"
     (pageChange)="onPageChange($event)"
     (sortChange)="onSortChange($event)"
     (rowClick)="onRowClick($event)">
   </app-datatable-wrapper>
-  </div>
 
-  <div class="customers-feed lg:hidden">
+  <div class="customers-feed lp-mobile-only">
     @if (table_config().loading) {
       <div class="customers-feed__list" aria-busy="true">
         @for (slot of cardSkeletonSlots; track slot) {
@@ -177,35 +178,72 @@
     }
   </div>
 </div>
+</div>
 
 <ng-template #tableTemplate let-item="$implicit" let-rowIndex="rowIndex">
   <td class="customers-col-name">
-    <div class="customer-cell">
-      <span class="customer-cell__name dt-cell-primary" [title]="getFullCustomerName(item)">
-        {{ formatCustomerName(item) }}
-      </span>
-      <span class="customer-cell__meta">{{ item.company_name?.trim() || '—' }}</span>
-    </div>
-  </td>
-  <td class="customers-col-fiscal">
-    <div class="customer-cell" [title]="fiscalTitle(item)">
-      <span class="customer-cell__name">{{ fiscalName(item) }}</span>
-      @if (fiscalRfc(item)) {
-        <span class="customer-cell__meta">{{ fiscalRfc(item) }}</span>
+    <div class="cell-stack">
+      <span class="cell-primary" [title]="getFullCustomerName(item)">{{ formatCustomerName(item) }}</span>
+      @if (!showColumn('fiscal_razon_social') && fiscalName(item) !== '—') {
+        <span class="cell-sub" [title]="fiscalTitle(item)">{{ fiscalTitle(item) }}</span>
+      } @else if (item.company_name?.trim()) {
+        <span class="cell-secondary" [title]="item.company_name.trim()">{{ item.company_name.trim() }}</span>
       }
     </div>
   </td>
+  @if (showColumn('fiscal_razon_social')) {
+    <td class="customers-col-fiscal">
+      <div class="cell-stack" [title]="fiscalTitle(item)">
+        @if (fiscalName(item) !== '—') {
+          <span class="cell-text">{{ fiscalName(item) }}</span>
+        } @else {
+          <span class="cell-muted">—</span>
+        }
+        @if (fiscalRfc(item)) {
+          <span class="cell-secondary">{{ fiscalRfc(item) }}</span>
+        }
+      </div>
+    </td>
+  }
   <td class="customers-col-email">
-    <span class="customer-email" [title]="item.email?.trim() || ''">{{ item.email?.trim() || '—' }}</span>
+    <div class="cell-stack">
+      @if (item.email?.trim()) {
+        <span class="cell-secondary cell-email" [title]="item.email.trim()">{{ item.email.trim() }}</span>
+      } @else {
+        <span class="cell-muted">—</span>
+      }
+      @if (!showColumn('group_id') && item.group?.name) {
+        <span class="cell-sub">{{ item.group.name }}</span>
+      }
+    </div>
   </td>
-  <td class="text-[#64748b] text-sm">{{ item.group?.name ?? '—' }}</td>
+  @if (showColumn('group_id')) {
+    <td>
+      @if (item.group?.name) {
+        <span class="cell-group" [title]="item.group.name">{{ item.group.name }}</span>
+      } @else {
+        <span class="cell-muted">—</span>
+      }
+    </td>
+  }
   <td>
-    <span [ngClass]="getStatusPillClass(item)">{{ getStatusLabel(item) }}</span>
+    <div class="cell-stack">
+      <span class="row-status__name" [attr.data-tone]="statusTone(item)">{{ getStatusLabel(item) }}</span>
+      @if (!showColumn('created_at') && item.created_at) {
+        <span class="cell-sub">{{ item.created_at | apiDate:'medium' }}</span>
+      }
+    </div>
   </td>
-  <td class="text-[#94a3b8] text-sm">{{ item.created_at | apiDate:'medium' }}</td>
-  <td (click)="$event.stopPropagation()">
-    <button type="button" class="customers-action-btn" (click)="viewDetail(item)" aria-label="Ver detalle">
-      <lucide-icon [img]="ArrowRight" [size]="18"></lucide-icon>
-    </button>
+  @if (showColumn('created_at')) {
+    <td class="cell-date">
+      @if (item.created_at) {
+        {{ item.created_at | apiDate:'medium' }}
+      } @else {
+        <span class="cell-muted">—</span>
+      }
+    </td>
+  }
+  <td class="row-go" aria-hidden="true">
+    <lucide-icon [img]="ChevronRight" [size]="14"></lucide-icon>
   </td>
 </ng-template>

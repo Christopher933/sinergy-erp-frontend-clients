@@ -1,13 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import {
-  ClipboardCheck,
-  FileCheck,
-  LucideAngularModule,
-  Mail,
-  ShoppingBag,
-  Users,
-} from 'lucide-angular';
 import { CustomerListStats } from '../../../../core/services/customer.service';
 import { CustomerListInsight } from '../../utils/customer-list-insight';
 
@@ -18,7 +10,6 @@ interface StatCardView {
   label: string;
   hint: string;
   tone: StatTone;
-  icon: typeof Users;
   value: number;
   share: number;
   positive: CustomerListInsight | null;
@@ -30,7 +21,7 @@ interface StatCardView {
 @Component({
   selector: 'app-customer-list-stats',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [CommonModule],
   templateUrl: './customer-list-stats.component.html',
   styleUrl: './customer-list-stats.component.scss',
 })
@@ -43,11 +34,6 @@ export class CustomerListStatsComponent {
   @Output() insightChange = new EventEmitter<CustomerListInsight | null>();
 
   readonly skeletons = [1, 2, 3, 4, 5];
-  readonly Users = Users;
-  readonly ShoppingBag = ShoppingBag;
-  readonly FileCheck = FileCheck;
-  readonly ClipboardCheck = ClipboardCheck;
-  readonly Mail = Mail;
 
   get cards(): StatCardView[] {
     const stats = this.stats;
@@ -59,7 +45,6 @@ export class CustomerListStatsComponent {
         label: 'Clientes',
         hint: 'Quitar el filtro del resumen',
         tone: 'slate',
-        icon: Users,
         value: total,
         share: total > 0 ? 100 : 0,
         positive: null,
@@ -72,7 +57,6 @@ export class CustomerListStatsComponent {
         label: 'Con órdenes',
         hint: 'Órdenes de venta y POS que no están canceladas',
         tone: 'indigo',
-        icon: ShoppingBag,
         value: stats?.with_orders ?? 0,
         share: share(stats?.with_orders ?? 0),
         positive: 'with_orders',
@@ -85,7 +69,6 @@ export class CustomerListStatsComponent {
         label: 'Listos para facturar',
         hint: 'RFC real, razón social y código postal de 5 dígitos',
         tone: 'emerald',
-        icon: FileCheck,
         value: stats?.fiscal_ready ?? 0,
         share: share(stats?.fiscal_ready ?? 0),
         positive: 'fiscal_ready',
@@ -98,7 +81,6 @@ export class CustomerListStatsComponent {
         label: 'Activos',
         hint: 'Estatus activo',
         tone: 'sky',
-        icon: ClipboardCheck,
         value: stats?.active ?? 0,
         share: share(stats?.active ?? 0),
         positive: 'active',
@@ -111,7 +93,6 @@ export class CustomerListStatsComponent {
         label: 'Con correo',
         hint: 'Tienen correo para contacto o factura',
         tone: 'amber',
-        icon: Mail,
         value: stats?.with_email ?? 0,
         share: share(stats?.with_email ?? 0),
         positive: 'with_email',

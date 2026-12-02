@@ -1,231 +1,323 @@
-<div class="properties-page">
-  <div class="properties-page__header">
-    <h1 class="properties-page__title">Lotes</h1>
-    <div class="properties-page__actions">
-      <button type="button" class="properties-page__import-btn" (click)="importProperties()">
-        <lucide-icon [img]="Upload" [size]="16"></lucide-icon>
-        <span>Importar lotes</span>
+<div class="list-page">
+  <header class="list-head">
+    <div class="list-head__lead">
+      <h2>Lotes</h2>
+    </div>
+    <div class="list-head__actions">
+      <button type="button" class="btn-export" (click)="importProperties()">
+        <lucide-icon [img]="Upload" [size]="14"></lucide-icon>
+        Importar lotes
       </button>
-      <button type="button" class="properties-page__create-btn" (click)="createProperty()">
-        <i class="fi fi-rr-plus" aria-hidden="true"></i>
-        <span>Crear Lote</span>
+      <button type="button" class="btn-create" (click)="createProperty()">
+        <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+        Crear lote
       </button>
     </div>
-  </div>
+  </header>
 
-  <div class="properties-page__toolbar">
-    <app-search
-      class="properties-page__search"
-      [showSearchIcon]="true"
-      placeholder="Buscar código, manzana o clave catastral..."
-      [param_activate]="true"
-      param_name="search"
-      (searchChange)="onSearchChange($event)">
-    </app-search>
-
-    <app-mobile-filter-sheet
-      [activeCount]="sheetFilterCount"
-      (cleared)="clearAllFilters()">
-      <app-customer-group-dropdown
-        class="properties-page__filter"
-        [selectedGroupId]="selectedGroupId"
-        placeholder="Grupo de cliente"
-        allMessage="Todos los grupos"
-        (groupSelect)="onGroupSelect($event)">
-      </app-customer-group-dropdown>
-
-      <app-property-block-dropdown
-        class="properties-page__filter"
-        [blocks]="blocks()"
-        [selectedBlock]="selectedBlock"
-        (blockSelect)="onBlockSelect($event)">
-      </app-property-block-dropdown>
-
-      <app-property-status-dropdown
-        class="properties-page__filter"
-        [selectedStatus]="selectedStatus"
-        (statusSelect)="onStatusSelect($event)">
-      </app-property-status-dropdown>
-
-      <app-filter-clear-button
-        class="properties-page__clear"
-        [active]="hasActiveFilters"
-        (clear)="clearAllFilters()">
-      </app-filter-clear-button>
-    </app-mobile-filter-sheet>
-  </div>
-
-  <app-property-filter-indicator
-    [activeSearchTerm]="search"
-    [activeGroupId]="selectedGroupId"
-    [activeGroupName]="selectedGroupName"
-    [activeBlock]="selectedBlock"
-    [activeStatus]="selectedStatus"
-    [activeStatusLabel]="selectedStatus ? getStatusLabel(selectedStatus) : null"
-    (filterClear)="onFilterClear($event)">
-  </app-property-filter-indicator>
-
-  <app-property-stats-cards
-    [stats]="stats()"
-    [loading]="statsLoading()">
-  </app-property-stats-cards>
-
-  <app-datatable-wrapper
-    class="properties-page__table hidden lg:block"
-    variant="modern"
-    [config]="table_config()"
-    [rowTemplate]="tableTemplate"
-    (pageChange)="onPageChange($event)"
-    (sortChange)="onSortChange($event)"
-    (rowClick)="onRowClick($event)">
-  </app-datatable-wrapper>
-
-  <div class="lots-feed lg:hidden">
-    @if (table_config().loading && mobileFeed().length === 0) {
-      <div class="lots-feed__list" aria-busy="true" aria-label="Cargando lotes">
-        @for (slot of cardSkeletonSlots; track slot) {
-          <div class="lot-card lot-card--skeleton" aria-hidden="true">
-            <div class="lot-skel lot-skel--chip"></div>
-            <div class="lot-skel lot-skel--name"></div>
-            <div class="lot-skel lot-skel--meta"></div>
-            <div class="lot-card__money">
-              <div class="lot-skel lot-skel--money"></div>
-              <div class="lot-skel lot-skel--money"></div>
-            </div>
-          </div>
-        }
-      </div>
-    } @else if (!mobileFeed().length) {
-      <app-empty-stage
-        message="Sin resultados"
-        sub_message="No se encontraron lotes">
-      </app-empty-stage>
-    } @else {
-      <div class="lots-feed__list">
-        @for (item of mobileFeed(); track item.id) {
-          <button
-            type="button"
-            class="lot-card"
-            [class.lot-card--available]="item.status === 'disponible'"
-            [class.lot-card--sold]="item.status === 'vendido'"
-            [class.lot-card--reserved]="item.status === 'reservado'"
-            [class.lot-card--canceled]="item.status === 'cancelado'"
-            [attr.aria-label]="'Abrir lote ' + item.code"
-            (click)="editProperty(item)">
-            <div class="lot-card__top">
-              <div class="lot-card__chips">
-                <span class="code-badge">{{ item.code }}</span>
-              </div>
-              <span class="status-pill" [ngClass]="getStatusPillClass(item.status)">
-                <span class="status-pill__dot"></span>
-                {{ getStatusLabel(item.status) }}
-              </span>
-            </div>
-
-            <p class="lot-card__name">{{ item.name }}</p>
-            <p class="lot-card__meta">
-              @if (item.block) {
-                Manzana {{ item.block }}
-              }
-              @if (item.block && getGroupName(item) !== '—') {
-                ·
-              }
-              @if (getGroupName(item) !== '—') {
-                {{ getGroupName(item) }}
-              }
-              @if (!item.block && getGroupName(item) === '—') {
-                Sin manzana
-              }
-            </p>
-
-            <div class="lot-card__money">
-              <div>
-                <span class="lot-card__label">Precio</span>
-                <span class="price-cell">
-                  {{ formatPrice(item) }}
-                  <span class="currency-badge" [class.currency-badge--usd]="resolveCurrency(item) === 'USD'">
-                    {{ resolveCurrency(item) }}
-                  </span>
-                </span>
-              </div>
-              <div>
-                <span class="lot-card__label">Área</span>
-                <span class="lot-card__area">{{ formatArea(item) }}</span>
-              </div>
-            </div>
-
-            <div class="lot-card__foot">
-              @if (hasOwner(item)) {
-                <span
-                  class="lot-card__owner"
-                  (click)="navigateToCustomer(item); $event.stopPropagation()">
-                  {{ getOwnerName(item) }}
-                </span>
-              } @else {
-                <span class="lot-card__muted">Sin cliente</span>
-              }
-              <span class="lot-card__key">{{ displayCadastralKey(item.cadastral_key) }}</span>
-            </div>
-          </button>
-        }
-      </div>
-
-      <div #mobileSentinel class="lots-feed__sentinel" aria-hidden="true"></div>
-
-      @if (loadingMore()) {
-        <div class="lots-feed__more" aria-live="polite">
-          <span class="lots-feed__spinner"></span>
-          Cargando más…
-        </div>
-      } @else if (!table_config().hasNext && mobileFeed().length) {
-        <p class="lots-feed__end">No hay más lotes</p>
+  @if (statsLoading()) {
+    <div class="list-strip" aria-busy="true">
+      @for (slot of skeletonSlots; track slot) {
+        <div class="list-strip__card list-strip__card--skeleton" aria-hidden="true"></div>
       }
+    </div>
+  } @else {
+    <div class="list-strip" aria-label="Estadísticas de lotes">
+      <button
+        type="button"
+        class="list-strip__card"
+        [class.is-on]="!selectedStatus"
+        [title]="soldReservedSummary()"
+        (click)="applyStatusFilter(null)">
+        <span class="list-strip__top">
+          <span class="list-strip__label">Todos</span>
+          <span class="list-strip__count">{{ formatCount(stats().total.count) }}</span>
+        </span>
+        <span class="list-strip__amount">{{ formatCardMoney(stats().total.value) }}</span>
+        <span class="list-strip__meta">{{ formatCardArea(stats().total.area) }}</span>
+      </button>
+      <button
+        type="button"
+        class="list-strip__card"
+        [class.is-on]="selectedStatus === 'disponible'"
+        (click)="applyStatusFilter('disponible')">
+        <span class="list-strip__top">
+          <span class="list-strip__label">Disponibles</span>
+          <span class="list-strip__count">{{ formatCount(stats().available.count) }}</span>
+        </span>
+        <span class="list-strip__amount">{{ formatCardMoney(stats().available.value) }}</span>
+        <span class="list-strip__meta">{{ formatCardArea(stats().available.area) }}</span>
+      </button>
+      <div class="list-strip__card list-strip__card--static">
+        <span class="list-strip__top">
+          <span class="list-strip__label">Activos en pago</span>
+          <span class="list-strip__count">{{ formatCount(stats().active_in_payment.count) }}</span>
+        </span>
+        <span class="list-strip__amount">{{ formatCardMoney(stats().active_in_payment.remaining_balance) }}</span>
+        <span class="list-strip__meta">por cobrar</span>
+      </div>
+      <div class="list-strip__card list-strip__card--static">
+        <span class="list-strip__top">
+          <span class="list-strip__label">Precio prom. m²</span>
+        </span>
+        <span class="list-strip__amount">{{ formatCardMoney(stats().avg_price_per_m2) }}</span>
+        <span class="list-strip__meta">sobre el filtro actual</span>
+      </div>
+    </div>
+  }
+
+  <div class="list-body">
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        <app-search
+          class="list-search"
+          [showSearchIcon]="true"
+          placeholder="Buscar código, manzana o clave"
+          [param_activate]="true"
+          param_name="search"
+          (searchChange)="onSearchChange($event)">
+        </app-search>
+
+        <app-mobile-filter-sheet
+          [activeCount]="sheetFilterCount"
+          (cleared)="clearAllFilters()">
+          <app-customer-group-dropdown
+            class="list-select"
+            [selectedGroupId]="selectedGroupId"
+            placeholder="Grupo de cliente"
+            allMessage="Todos los grupos"
+            (groupSelect)="onGroupSelect($event)">
+          </app-customer-group-dropdown>
+
+          <app-property-block-dropdown
+            class="list-select list-select--narrow"
+            [blocks]="blocks()"
+            [selectedBlock]="selectedBlock"
+            (blockSelect)="onBlockSelect($event)">
+          </app-property-block-dropdown>
+
+          <app-property-status-dropdown
+            class="list-select list-select--narrow"
+            [selectedStatus]="selectedStatus"
+            (statusSelect)="onStatusSelect($event)">
+          </app-property-status-dropdown>
+        </app-mobile-filter-sheet>
+      </div>
+
+      @if (activeChips.length) {
+        <div class="list-filters__meta">
+          <button type="button" class="list-filters__clear" (click)="clearAllFilters()">Limpiar todos</button>
+        </div>
+      }
+    </div>
+
+    @if (activeChips.length) {
+      <div class="filter-chips" aria-label="Filtros activos">
+        <span class="filter-chips__label">Filtros activos:</span>
+        @for (chip of activeChips; track chip.type) {
+          <span class="filter-chip">
+            {{ chip.label }}
+            <button type="button" [attr.aria-label]="'Quitar filtro ' + chip.label" (click)="onFilterClear(chip.type)">
+              <lucide-icon [img]="X" [size]="12"></lucide-icon>
+            </button>
+          </span>
+        }
+      </div>
     }
+
+    <app-datatable-wrapper
+    [autoFitRows]="true"
+      class="lp-desktop-only"
+      [config]="table_config()"
+      [rowTemplate]="tableTemplate"
+      (pageChange)="onPageChange($event)"
+      (sortChange)="onSortChange($event)"
+      (rowClick)="onRowClick($event)">
+    </app-datatable-wrapper>
+
+    <div class="lots-feed lp-mobile-only">
+      @if (table_config().loading && mobileFeed().length === 0) {
+        <div class="lots-feed__list" aria-busy="true" aria-label="Cargando lotes">
+          @for (slot of cardSkeletonSlots; track slot) {
+            <div class="lot-card lot-card--skeleton" aria-hidden="true">
+              <div class="lot-skel lot-skel--chip"></div>
+              <div class="lot-skel lot-skel--name"></div>
+              <div class="lot-skel lot-skel--meta"></div>
+              <div class="lot-card__money">
+                <div class="lot-skel lot-skel--money"></div>
+                <div class="lot-skel lot-skel--money"></div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (!mobileFeed().length) {
+        <app-empty-stage
+          message="Sin resultados"
+          sub_message="No se encontraron lotes">
+        </app-empty-stage>
+      } @else {
+        <div class="lots-feed__list">
+          @for (item of mobileFeed(); track item.id) {
+            <button
+              type="button"
+              class="lot-card"
+              [class.lot-card--available]="item.status === 'disponible'"
+              [class.lot-card--sold]="item.status === 'vendido'"
+              [class.lot-card--reserved]="item.status === 'reservado'"
+              [class.lot-card--canceled]="item.status === 'cancelado'"
+              [attr.aria-label]="'Abrir lote ' + item.code"
+              (click)="editProperty(item)">
+              <div class="lot-card__top">
+                <div class="lot-card__chips">
+                  <span class="code-badge">{{ item.code }}</span>
+                </div>
+                <span class="status-pill" [ngClass]="getStatusPillClass(item.status)">
+                  <span class="status-pill__dot"></span>
+                  {{ getStatusLabel(item.status) }}
+                </span>
+              </div>
+
+              <p class="lot-card__name">{{ item.name }}</p>
+              <p class="lot-card__meta">
+                @if (item.block) {
+                  Manzana {{ item.block }}
+                }
+                @if (item.block && getGroupName(item) !== '—') {
+                  ·
+                }
+                @if (getGroupName(item) !== '—') {
+                  {{ getGroupName(item) }}
+                }
+                @if (!item.block && getGroupName(item) === '—') {
+                  Sin manzana
+                }
+              </p>
+
+              <div class="lot-card__money">
+                <div>
+                  <span class="lot-card__label">Precio</span>
+                  <span class="price-cell">
+                    {{ formatPrice(item) }}
+                    <span class="currency-badge" [class.currency-badge--usd]="resolveCurrency(item) === 'USD'">
+                      {{ resolveCurrency(item) }}
+                    </span>
+                  </span>
+                </div>
+                <div>
+                  <span class="lot-card__label">Área</span>
+                  <span class="lot-card__area">{{ formatArea(item) }}</span>
+                </div>
+              </div>
+
+              <div class="lot-card__foot">
+                @if (hasOwner(item)) {
+                  <span
+                    class="lot-card__owner"
+                    (click)="navigateToCustomer(item); $event.stopPropagation()">
+                    {{ getOwnerName(item) }}
+                  </span>
+                } @else {
+                  <span class="lot-card__muted">Sin cliente</span>
+                }
+                <span class="lot-card__key">{{ displayCadastralKey(item.cadastral_key) }}</span>
+              </div>
+            </button>
+          }
+        </div>
+
+        <div #mobileSentinel class="lots-feed__sentinel" aria-hidden="true"></div>
+
+        @if (loadingMore()) {
+          <div class="lots-feed__more" aria-live="polite">
+            <span class="lots-feed__spinner"></span>
+            Cargando más…
+          </div>
+        } @else if (!table_config().hasNext && mobileFeed().length) {
+          <p class="lots-feed__end">No hay más lotes</p>
+        }
+      }
+    </div>
   </div>
 </div>
 
 <ng-template #tableTemplate let-item="$implicit">
   <td>
-    <span class="code-badge">{{ item.code }}</span>
+    <span class="lot-tag">{{ item.code }}</span>
   </td>
-  <td class="text-[#64748b] text-sm">{{ item.block || '—' }}</td>
-  <td class="text-[#64748b] text-sm">{{ displayCadastralKey(item.cadastral_key) }}</td>
-  <td class="properties-col-name">
-    <div class="property-cell">
-      <span class="property-cell__name dt-cell-primary">{{ item.name }}</span>
-      @if (item.block) {
-        <span class="property-cell__meta">Manzana {{ item.block }}</span>
+  @if (showColumn('block')) {
+    <td>
+      <span class="cell-text" [class.cell-muted]="!item.block">{{ item.block || '—' }}</span>
+    </td>
+  }
+  @if (showColumn('cadastral_key')) {
+    <td>
+      <span
+        class="cell-text"
+        [class.cell-muted]="displayCadastralKey(item.cadastral_key) === '—'"
+        [title]="displayCadastralKey(item.cadastral_key)">
+        {{ displayCadastralKey(item.cadastral_key) }}
+      </span>
+    </td>
+  }
+  <td>
+    <div class="cell-stack">
+      <span class="cell-primary" [title]="item.name">{{ item.name || '—' }}</span>
+      @if (nameSubLine(item)) {
+        <span class="cell-sub" [title]="nameSubLine(item)">{{ nameSubLine(item) }}</span>
       }
     </div>
   </td>
-  <td class="text-[#64748b] text-sm">{{ getGroupName(item) }}</td>
-  <td (click)="$event.stopPropagation()">
-    @if (hasOwner(item)) {
-      <button type="button" class="customer-link" (click)="navigateToCustomer(item)">
-        {{ getOwnerName(item) }}
-      </button>
-    } @else {
-      <span class="text-gray-400">—</span>
-    }
-  </td>
-  <td class="text-[#64748b] text-sm">{{ formatArea(item) }}</td>
-  <td>
-    <span class="price-cell">
-      {{ formatPrice(item) }}
-      <span class="currency-badge" [class.currency-badge--usd]="resolveCurrency(item) === 'USD'">
-        {{ resolveCurrency(item) }}
+  @if (showColumn('group')) {
+    <td>
+      <span class="cell-group" [class.cell-muted]="getGroupName(item) === '—'" [title]="getGroupName(item)">
+        {{ getGroupName(item) }}
       </span>
-    </span>
+    </td>
+  }
+  <td>
+    <div class="cell-stack">
+      @if (hasOwner(item)) {
+        <button
+          type="button"
+          class="quiet-link"
+          [title]="getOwnerName(item)"
+          (click)="navigateToCustomer(item); $event.stopPropagation()">
+          {{ getOwnerName(item) }}
+        </button>
+      } @else {
+        <span class="cell-muted">—</span>
+      }
+      @if (!showColumn('group') && getGroupName(item) !== '—') {
+        <span class="cell-sub">{{ getGroupName(item) }}</span>
+      }
+    </div>
+  </td>
+  @if (showColumn('total_area')) {
+    <td>
+      <span class="cell-text" [class.cell-muted]="item.total_area == null">{{ formatArea(item) }}</span>
+    </td>
+  }
+  <td>
+    <div class="cell-stack">
+      @if (item.total_price != null) {
+        <span class="cell-money">
+          {{ formatPrice(item) }}
+          @if (item.currency) {
+            <span class="currency-badge" [class.currency-badge--usd]="resolveCurrency(item) === 'USD'">{{ resolveCurrency(item) }}</span>
+          }
+        </span>
+      } @else {
+        <span class="cell-muted">—</span>
+      }
+      @if (!showColumn('total_area') && item.total_area != null) {
+        <span class="cell-sub">{{ formatArea(item) }}</span>
+      }
+    </div>
   </td>
   <td>
-    <span class="status-pill" [ngClass]="getStatusPillClass(item.status)">
-      <span class="status-pill__dot"></span>
-      {{ getStatusLabel(item.status) }}
-    </span>
+    <span class="row-status__name" [attr.data-status]="item.status">{{ getStatusLabel(item.status) }}</span>
   </td>
-  <td (click)="$event.stopPropagation()">
-    <button type="button" class="properties-action-btn" (click)="editProperty(item)" aria-label="Ver detalle">
-      <lucide-icon [img]="ArrowRight" [size]="18"></lucide-icon>
-    </button>
+  <td class="row-go" aria-hidden="true">
+    <lucide-icon [img]="ChevronRight" [size]="14"></lucide-icon>
   </td>
 </ng-template>

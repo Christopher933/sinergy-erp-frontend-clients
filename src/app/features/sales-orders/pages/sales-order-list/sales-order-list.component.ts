@@ -1,22 +1,37 @@
-import { Component, DestroyRef, OnDestroy, OnInit, inject, signal, computed, ViewChild, TemplateRef } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  OnDestroy,
+  OnInit,
+  TemplateRef,
+  ViewChild,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { SalesOrderService } from '../../services/sales-order.service';
 import {
   emptySalesOrderListStats,
   normalizeSalesOrderListStats,
   SalesOrder,
+  SalesOrderCollectionChannel,
   SalesOrderFilters,
   SalesOrderInvoiceShortcut,
   SalesOrderListStats,
+  SalesOrderSaleScope,
+  SalesOrderStatus,
   SalesOrderTrend,
+  SalesPaymentStatus,
   PaginationParams,
 } from '../../models/sales-order.model';
 import { SalesOrderTrendComponent } from '../../components/sales-order-trend/sales-order-trend.component';
-import { SalesFilterBarComponent } from '../../components/sales-filter-bar/sales-filter-bar.component';
 import { CreateSalesOrderModalComponent } from '../../components/create-sales-order-modal/create-sales-order-modal.component';
 import { SalesOrderDetailDialogComponent } from '../../components/sales-order-detail-dialog/sales-order-detail-dialog.component';
 import {
@@ -26,9 +41,21 @@ import {
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
-import { IDatatableConfig, IPaginationEvent, ISortEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
+import { IColumn, IDatatableConfig, IPaginationEvent, ISortEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
+import { SearchComponent } from '../../../../core/components/search/search.component';
+import {
+  FilterChip,
+  FilterChipsComponent,
+  PageHeaderComponent,
+  StatStripComponent,
+  StatStripItem,
+} from '../../../../core/components/list-page';
 import { TaxCalculatorService } from '../../../purchase-orders/services/tax-calculator.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { FiscalConfigurationService } from '../../../settings/services/fiscal-configuration.service';
+import { BranchService } from '../../../settings/services/branch.service';
+import { FiscalConfiguration } from '../../../settings/models/fiscal-configuration.model';
+import { Branch } from '../../../settings/models/branch.model';
 import { formatApiDate } from '../../../../core/utils/api-datetime.util';
 import {
   getSalesOrderListBranchLabel,
@@ -42,27 +69,147 @@ import { salesOrderListPaymentMetaLabel } from '../../utils/sales-order-collecti
 import { getInvoiceStatusLabel } from '../../utils/cfdi-xml-builder.util';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SALES_ORDER_PERMISSIONS } from '../../config/permissions.config';
-import { GlanceSwitchComponent } from '../../../../core/components/glance-switch/glance-switch.component';
-import { ListStatCard, ListStatStripComponent } from '../../../../core/components/list-stat-strip/list-stat-strip.component';
-import { ChevronRight, CircleAlert, CircleDollarSign, ClipboardList, LucideAngularModule, Package, ShoppingBag } from 'lucide-angular';
+import { ChartLine, ChevronRight, Download, LucideAngularModule, Plus, RefreshCw, SlidersHorizontal, X } from 'lucide-angular';
+
+type LpTone = 'good' | 'warn' | 'bad' | 'info' | 'neutral';
+type StatKey = 'open' | 'delivered' | 'paid' | 'pending' | 'cancelled' | 'delivered_unpaid';
+type DateRange = '' | 'today' | 'week' | 'month' | 'range';
+
+/** Cliente que llega por URL (`customer_id` + `customer`); ya no hay campo, solo su chip. */
+interface CustomerFilterOption {
+  id: string;
+  label: string;
+}
+
+/** Filtros que viven en la barra (en pantallas táctiles también van al modal). */
+const OUTER_FILTER_KEYS = ['status', 'payment', 'date', 'credit'];
+
+/** Filtros que viven en la página (la URL solo guarda búsqueda, cliente, razón social y sucursal). */
+interface ListFilterState {
+  search: string;
+  customer: CustomerFilterOption | null;
+  fiscalId: string;
+  branchId: string;
+  status: string;
+  payment: string;
+  scope: string;
+  channel: string;
+  credit: boolean;
+  dateRange: DateRange;
+  dateFrom: string;
+  dateTo: string;
+}
+
+const EMPTY_FILTERS: ListFilterState = {
+  search: '',
+  customer: null,
+  fiscalId: '',
+  branchId: '',
+  status: '',
+  payment: '',
+  scope: '',
+  channel: '',
+  credit: false,
+  dateRange: '',
+  dateFrom: '',
+  dateTo: '',
+};
 
 @Component({
   selector: 'app-sales-order-list',
   standalone: true,
-  imports: [CommonModule, SalesFilterBarComponent, DatatableWrapperComponent, EmptyStageComponent, SalesOrderTrendComponent, ListStatStripComponent, GlanceSwitchComponent, LucideAngularModule],
+  imports: [
+    CommonModule,
+    DatatableWrapperComponent,
+    EmptyStageComponent,
+    SalesOrderTrendComponent,
+    SearchComponent,
+    PageHeaderComponent,
+    StatStripComponent,
+    FilterChipsComponent,
+    LucideAngularModule,
+  ],
   templateUrl: './sales-order-list.component.html',
-  styleUrls: ['./sales-order-list.component.scss']
+  styleUrls: ['./sales-order-list.component.scss'],
 })
-export class SalesOrderListComponent implements OnInit, OnDestroy {
+export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('tableTemplate') tableTemplate: TemplateRef<any>;
+  @ViewChild(SearchComponent) private searchBox?: SearchComponent;
+
+  /** Columnas opcionales; se ocultan en este orden cuando la tabla no cabe. */
+  private static readonly COLLAPSE_ORDER = ['sale_scope', 'created_at', 'billing_branch', 'invoice'];
+
+  private static readonly ALL_COLUMNS: IColumn[] = [
+    { name: 'Folio', prop: 'folio', sortable: true, canAutoResize: true, width: 120 },
+    { name: 'Tipo', prop: 'sale_scope', sortable: false, canAutoResize: true, width: 100 },
+    { name: 'Cliente', prop: 'customer', sortable: true, canAutoResize: true, width: 200 },
+    { name: 'Sucursal', prop: 'billing_branch', sortable: false, canAutoResize: true, width: 160 },
+    { name: 'Estado', prop: 'status', sortable: true, canAutoResize: true, width: 125 },
+    { name: 'Total', prop: 'requested_total', sortable: true, canAutoResize: true, width: 115 },
+    { name: 'Pago', prop: 'payment_status', sortable: false, canAutoResize: true, width: 160 },
+    { name: 'Factura', prop: 'invoice', sortable: false, canAutoResize: true, width: 130 },
+    { name: 'Fecha', prop: 'created_at', sortable: true, canAutoResize: true, width: 100 },
+    { name: '', prop: 'go', sortable: false, canAutoResize: false, width: 32 },
+  ];
+
+  /** Las celdas renderizadas salen más anchas que el ancho configurado (padding, textos). */
+  private static readonly RENDER_SLACK = 1.14;
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(AuthService);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly fiscalConfigurationService = inject(FiscalConfigurationService);
+  private readonly branchService = inject(BranchService);
+  private resizeObserver?: ResizeObserver;
+  private bodyWidth = 0;
+
   readonly canViewStats = signal(this.authService.hasPermission(SALES_ORDER_PERMISSIONS.viewStats));
 
   readonly Math = Math;
   readonly ChevronRight = ChevronRight;
+  readonly DownloadIcon = Download;
+  readonly PlusIcon = Plus;
+  readonly RefreshIcon = RefreshCw;
+  readonly TrendIcon = ChartLine;
+  readonly FiltersIcon = SlidersHorizontal;
+  readonly CloseIcon = X;
   readonly cardSkeletonSlots = [1, 2, 3, 4];
+
+  readonly statusOptions: { label: string; value: string }[] = [
+    { label: 'Creada', value: 'Creada' },
+    { label: 'Creada PEPS', value: 'Creada PEPS' },
+    { label: 'En selección', value: 'En Selección' },
+    { label: 'Lista para envío', value: 'Lista para envío' },
+    { label: 'Lista para entrega', value: 'Lista para entrega' },
+    { label: 'Surtida', value: 'Surtida' },
+    { label: 'En camión', value: 'En camión' },
+    { label: 'En Camino', value: 'En Camino' },
+    { label: 'Cancelada', value: 'Cancelada' },
+  ];
+
+  readonly saleScopeOptions: { label: string; value: SalesOrderSaleScope }[] = [
+    { label: 'Inventario', value: 'inventory' },
+    { label: 'Servicios', value: 'services' },
+    { label: 'Productos y servicios', value: 'combined' },
+  ];
+
+  readonly paymentStatusOptions: { label: string; value: SalesPaymentStatus }[] = [
+    { label: 'Pendiente', value: 'Pendiente' },
+    { label: 'Pagado', value: 'Pagado' },
+  ];
+
+  readonly collectionChannelOptions: { label: string; value: SalesOrderCollectionChannel }[] = [
+    { label: 'POS Caja', value: 'pos_cobranza' },
+    { label: 'Cobrada manual', value: 'manual' },
+    { label: 'POS Caja + Manual', value: 'mixed' },
+  ];
+
+  readonly dateRangeOptions: { label: string; value: DateRange }[] = [
+    { label: 'Hoy', value: 'today' },
+    { label: 'Esta semana', value: 'week' },
+    { label: 'Este mes', value: 'month' },
+    { label: 'Rango', value: 'range' },
+  ];
 
   private ordersData = signal<SalesOrder[]>([]);
   private filtersState = signal<SalesOrderFilters>({});
@@ -72,18 +219,32 @@ export class SalesOrderListComponent implements OnInit, OnDestroy {
   private hasMoreState = signal<boolean>(true);
   private loadSeq = 0;
   private trendSeq = 0;
-  private glanceTimer: ReturnType<typeof setInterval> | null = null;
 
-  /** 0 = tarjetas de estado y pago. 1 = ventas de 12 meses. */
-  glancePanel = signal<0 | 1>(0);
+  /** Filtros visibles en la barra. */
+  readonly filters = signal<ListFilterState>({ ...EMPTY_FILTERS });
+  readonly fiscalConfigurations = signal<FiscalConfiguration[]>([]);
+  readonly branches = signal<Branch[]>([]);
+
+  /** Modal "Filtros" (escritorio y táctil). */
+  readonly filtersOpen = signal(false);
+  /** < 1024px: Estado, Pago, Fecha y crédito también se mueven al modal. */
+  readonly isTouch = signal(typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches);
+  private touchQuery?: MediaQueryList;
+  private readonly onTouchChange = (event: MediaQueryListEvent) => this.isTouch.set(event.matches);
+
+  /** Gráfica de 12 meses: se abre desde el header y solo entonces se carga. */
+  readonly trendOpen = signal(false);
   trend = signal<SalesOrderTrend | null>(null);
   trendLoading = signal(false);
   trendError = signal(false);
   invoicePop = signal<{ top: number; left: number; invoice: SalesOrderInvoiceShortcut } | null>(null);
 
+  /** Columnas que no caben y cuyo dato pasa debajo de otra celda. */
+  readonly hiddenColumns = signal<ReadonlySet<string>>(new Set());
+
   table_config = signal<IDatatableConfig>({
     rows: [],
-    columns: this.listColumns(true),
+    columns: SalesOrderListComponent.ALL_COLUMNS,
     externalPaging: true,
     externalSorting: true,
     page: 1,
@@ -104,98 +265,131 @@ export class SalesOrderListComponent implements OnInit, OnDestroy {
   statsReady = signal(false);
   statsError = signal(false);
 
-  /** Cards leen stats del GET (todo el filtro), no la página. */
+  /** Stats del GET (todo el filtro), no de la página. */
   totalOrders = computed(() => this.statsState().count);
   hasUsd = computed(() => this.statNumber(this.statsState().by_currency.USD.count) > 0);
-  openCount = computed(() => this.bucketCount('open'));
-  deliveredCount = computed(() => this.bucketCount('delivered'));
-  pagadasCount = computed(() => this.bucketCount('paid'));
-  pendientesCount = computed(() => this.bucketCount('pending'));
 
-  readonly statCards = computed((): ListStatCard[] => {
-    const total = this.totalOrders();
-    const share = (count: number) => (total > 0 ? Math.min(100, Math.round((count / total) * 100)) : 0);
-    const pending = this.pendientesCount() > 0 || this.bucketAmount('pending', 'MXN') > 0 || this.bucketAmount('pending', 'USD') > 0;
-    const lines = (mxn: number, usd: number) => this.moneyLines(mxn, usd);
-    const totalLines = lines(this.currencyAmount('MXN'), this.currencyAmount('USD'));
-    const openLines = lines(this.bucketAmount('open', 'MXN'), this.bucketAmount('open', 'USD'));
-    const deliveredLines = lines(this.bucketAmount('delivered', 'MXN'), this.bucketAmount('delivered', 'USD'));
-    const paidLines = lines(this.bucketAmount('paid', 'MXN'), this.bucketAmount('paid', 'USD'));
-    const pendingLines = lines(this.bucketAmount('pending', 'MXN'), this.bucketAmount('pending', 'USD'));
+  /** Celda activa de la tira según los filtros de estado/pago. */
+  readonly activeStat = computed<string | null>(() => {
+    const f = this.filters();
+    if (f.payment === 'Pagado' && !f.status) return 'paid';
+    if (f.payment === 'Pendiente' && !f.status) return 'pending';
+    if (!f.status && !f.payment) return null;
+    return '__custom__';
+  });
+
+  /**
+   * Tira de stats: 4 preguntas que no se enciman.
+   * Ventas (sin canceladas) · Por entregar · Por cobrar · Cobrado.
+   * Montos en la moneda principal; el desglose MXN/USD va en el tooltip.
+   */
+  readonly statItems = computed((): StatStripItem[] => {
+    if (!this.statsReady()) return [];
+    const salesCount = Math.max(0, this.totalOrders() - this.bucketCount('cancelled'));
+    const salesMxn = Math.max(0, this.currencyAmount('MXN') - this.bucketAmount('cancelled', 'MXN'));
+    const salesUsd = Math.max(0, this.currencyAmount('USD') - this.bucketAmount('cancelled', 'USD'));
+    const cancelled = this.bucketCount('cancelled');
+
+    const openCount = this.bucketCount('open');
+    const pendingCount = this.bucketCount('pending');
+    const pendingMxn = this.bucketAmount('pending', 'MXN');
+    const pendingUsd = this.bucketAmount('pending', 'USD');
+    const unpaidDelivered = this.bucketCount('delivered_unpaid');
+
+    const paidMxn = this.bucketAmount('paid', 'MXN');
+    const paidUsd = this.bucketAmount('paid', 'USD');
+    const onlyUsd = salesMxn <= 0 && salesUsd > 0;
+    const paidPct = this.percent(onlyUsd ? paidUsd : paidMxn, onlyUsd ? salesUsd : salesMxn);
+    const avgTicket = salesCount > 0 ? (onlyUsd ? salesUsd : salesMxn) / salesCount : 0;
+
     return [
       {
-        key: 'total',
-        label: 'Órdenes',
-        hint: 'Todas las órdenes del filtro. El monto es el total, MXN y USD por separado.',
-        tone: 'slate',
-        icon: ShoppingBag,
-        value: total,
-        share: total > 0 ? 100 : 0,
-        footer: totalLines[0] || '',
-        footerLines: totalLines,
-        footerKind: 'pill',
+        key: null,
+        label: 'Ventas',
+        count: salesCount,
+        amount: this.mainAmount(salesMxn, salesUsd),
+        meta: salesCount > 0 ? `Ticket prom. ${this.formatCurrency(avgTicket)}` : 'Sin ventas',
+        hint: this.hintFor(
+          `Órdenes del filtro sin canceladas${cancelled ? ` (${cancelled} canceladas no cuentan)` : ''}.`,
+          salesMxn,
+          salesUsd,
+        ),
       },
       {
         key: 'open',
-        label: 'Abiertas',
-        hint: 'Aún no surtidas. Las canceladas no entran.',
-        tone: 'indigo',
-        icon: ClipboardList,
-        value: this.openCount(),
-        share: share(this.openCount()),
-        footer: openLines[0] || '',
-        footerLines: openLines,
-        footerKind: 'pill',
-      },
-      {
-        key: 'delivered',
-        label: 'Entregadas',
-        hint: 'Órdenes surtidas de todo el filtro.',
-        tone: 'emerald',
-        icon: Package,
-        value: this.deliveredCount(),
-        share: share(this.deliveredCount()),
-        footer: deliveredLines[0] || '',
-        footerLines: deliveredLines,
-        footerKind: 'pill',
-      },
-      {
-        key: 'paid',
-        label: 'Pagadas',
-        hint: 'Órdenes pagadas de todo el filtro',
-        tone: 'sky',
-        icon: CircleDollarSign,
-        value: this.pagadasCount(),
-        share: share(this.pagadasCount()),
-        footer: paidLines[0] || '',
-        footerLines: paidLines,
-        footerKind: 'pill',
+        label: 'Por entregar',
+        count: openCount,
+        amount: openCount ? this.mainAmount(this.bucketAmount('open', 'MXN'), this.bucketAmount('open', 'USD')) : null,
+        meta: openCount ? 'En proceso, sin surtir' : 'Todo entregado',
+        hint: this.hintFor('Órdenes aún no surtidas.', this.bucketAmount('open', 'MXN'), this.bucketAmount('open', 'USD')),
+        tone: openCount ? 'default' : 'good',
+        clickable: false,
       },
       {
         key: 'pending',
-        label: 'Pendientes',
-        hint: 'Órdenes sin pagar de todo el filtro',
-        tone: pending ? 'rose' : 'emerald',
-        icon: CircleAlert,
-        value: this.pendientesCount(),
-        share: share(this.pendientesCount()),
-        footer: pending ? (pendingLines[0] || '') : 'Sin pendiente',
-        footerLines: pending ? pendingLines : undefined,
-        footerKind: pending ? 'debt' : 'ok',
+        label: 'Por cobrar',
+        count: pendingCount,
+        amount: pendingCount ? this.mainAmount(pendingMxn, pendingUsd) : null,
+        meta: unpaidDelivered
+          ? `${unpaidDelivered} entregada${unpaidDelivered === 1 ? '' : 's'} sin cobrar`
+          : (pendingCount ? 'Sin entregas pendientes de cobro' : 'Nada por cobrar'),
+        hint: this.hintFor('Órdenes con pago pendiente.', pendingMxn, pendingUsd),
+        tone: pendingCount ? 'late' : 'good',
+      },
+      {
+        key: 'paid',
+        label: 'Cobrado',
+        count: this.bucketCount('paid'),
+        amount: this.mainAmount(paidMxn, paidUsd),
+        meta: salesCount > 0 ? `${paidPct}% de lo vendido` : null,
+        hint: this.hintFor('Órdenes pagadas.', paidMxn, paidUsd),
+        tone: 'good',
       },
     ];
   });
 
+  private percent(part: number, whole: number): number {
+    if (!(whole > 0)) return 0;
+    return Math.min(100, Math.round((part / whole) * 100));
+  }
+
+  readonly activeChips = computed((): FilterChip[] => {
+    const f = this.filters();
+    const chips: FilterChip[] = [];
+    if (f.search.trim()) chips.push({ key: 'search', label: `Búsqueda: ${f.search.trim()}` });
+    if (f.customer) chips.push({ key: 'customer', label: `Cliente: ${f.customer.label}` });
+    if (f.fiscalId) {
+      const fc = this.fiscalConfigurations().find((item) => item.id === f.fiscalId);
+      chips.push({ key: 'fiscal', label: `Razón social: ${fc ? this.fiscalShortLabel(fc) : '…'}` });
+    }
+    if (f.branchId) {
+      const branch = this.branches().find((item) => item.id === f.branchId);
+      chips.push({ key: 'branch', label: `Sucursal: ${branch ? this.branchOptionLabel(branch) : '…'}` });
+    }
+    if (f.status) chips.push({ key: 'status', label: `Estado: ${this.optionLabel(this.statusOptions, f.status)}` });
+    if (f.payment) chips.push({ key: 'payment', label: `Pago: ${f.payment}` });
+    if (f.scope) chips.push({ key: 'scope', label: `Tipo: ${this.optionLabel(this.saleScopeOptions, f.scope)}` });
+    if (f.channel) chips.push({ key: 'channel', label: `Cobro: ${this.optionLabel(this.collectionChannelOptions, f.channel)}` });
+    if (f.credit) chips.push({ key: 'credit', label: 'Solo crédito' });
+    if (f.dateRange || f.dateFrom || f.dateTo) chips.push({ key: 'date', label: `Fecha: ${this.dateChipLabel(f)}` });
+    return chips;
+  });
+
+  /** Badge del botón "Filtros": filtros activos que están dentro del modal. */
+  readonly modalFilterCount = computed(() => {
+    const touch = this.isTouch();
+    return this.activeChips().filter(
+      (chip) => chip.key !== 'search' && chip.key !== 'customer' && (touch || !OUTER_FILTER_KEYS.includes(chip.key)),
+    ).length;
+  });
+
+  readonly showBranchColumn = computed(() => !this.filtersState().billing_branch_id?.trim());
+
   readonly initialSearch: string;
-  readonly initialCustomerId: string;
-  readonly initialCustomerLabel: string;
-  readonly initialFiscalConfigurationId: string;
-  readonly initialBillingBranchId: string;
 
   constructor(
     private salesOrderService: SalesOrderService,
     private dialog: MatDialog,
-    private snackBar: MatSnackBar,
     private taxCalculator: TaxCalculatorService,
     private toast: ToastService,
     private route: ActivatedRoute,
@@ -203,72 +397,104 @@ export class SalesOrderListComponent implements OnInit, OnDestroy {
   ) {
     const params = this.route.snapshot.queryParamMap;
     this.initialSearch = params.get('search')?.trim() || '';
-    this.initialCustomerId = params.get('customer_id')?.trim() || '';
-    this.initialCustomerLabel = params.get('customer')?.trim() || '';
+    const customerId = params.get('customer_id')?.trim() || '';
+    const customerLabel = params.get('customer')?.trim() || '';
     const queryFiscal = params.get('fiscal_configuration_id')?.trim() || '';
     const queryBranch = params.get('billing_branch_id')?.trim() || '';
     const defaultFiscal = this.authService.getDefaultListFiscalConfigurationId() || '';
     const defaultBranch = this.authService.getDefaultListBillingBranchId() || '';
-    this.initialFiscalConfigurationId = queryFiscal || defaultFiscal;
+    const fiscalId = queryFiscal || defaultFiscal;
     const fiscalIsDefault = !queryFiscal || queryFiscal === defaultFiscal;
-    this.initialBillingBranchId = queryBranch || (fiscalIsDefault ? defaultBranch : '');
-    this.filtersState.set({
-      ...(this.initialSearch ? { search: this.initialSearch } : {}),
-      ...(this.initialCustomerId ? { customer_id: this.initialCustomerId } : {}),
-      ...(this.initialFiscalConfigurationId
-        ? { fiscal_configuration_id: this.initialFiscalConfigurationId }
-        : {}),
-      ...(this.initialBillingBranchId ? { billing_branch_id: this.initialBillingBranchId } : {}),
-    });
-    this.syncBranchColumn();
+    const branchId = queryBranch || (fiscalIsDefault ? defaultBranch : '');
+    const customer = customerId ? { id: customerId, label: customerLabel || customerId } : null;
+
+    this.filters.set({ ...EMPTY_FILTERS, search: this.initialSearch, customer, fiscalId, branchId });
+    this.filtersState.set(this.toApiFilters(this.filters()));
   }
 
   ngOnInit(): void {
+    this.fitColumns();
     this.loadOrders();
+    this.loadFiscalConfigurations();
+    this.loadBranchOptions(this.filters().fiscalId);
+
+    if (typeof window !== 'undefined') {
+      this.touchQuery = window.matchMedia('(max-width: 1023px)');
+      this.touchQuery.addEventListener('change', this.onTouchChange);
+    }
+
     let known = false;
     this.authService.permissions$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       const allowed = this.authService.hasPermission(SALES_ORDER_PERMISSIONS.viewStats);
       const changed = known && allowed !== this.canViewStats();
-      const first = !known;
       known = true;
       this.canViewStats.set(allowed);
       if (!allowed) {
-        this.stopGlance();
+        this.trendOpen.set(false);
         this.trend.set(null);
         this.trendLoading.set(false);
         this.trendError.set(false);
         return;
       }
-      if (first || changed) {
-        this.loadTrend();
-        if (changed && allowed) this.loadOrders();
-        if (this.glanceTimer == null) this.startGlance();
-      }
+      if (changed) this.loadOrders();
     });
   }
 
+  ngAfterViewInit(): void {
+    const body = this.host.nativeElement.querySelector('.list-body') as HTMLElement | null;
+    if (!body || typeof ResizeObserver === 'undefined') return;
+    this.resizeObserver = new ResizeObserver(() => {
+      this.bodyWidth = body.clientWidth;
+      this.fitColumns();
+    });
+    this.resizeObserver.observe(body);
+  }
+
   ngOnDestroy(): void {
-    this.stopGlance();
+    this.resizeObserver?.disconnect();
+    this.touchQuery?.removeEventListener('change', this.onTouchChange);
   }
 
-  /** Un clic fija la vista y detiene el cambio automático. */
-  selectGlance(panel: 0 | 1): void {
-    this.glancePanel.set(panel);
-    this.stopGlance();
+  openFilters(): void {
+    this.filtersOpen.set(true);
   }
 
-  private startGlance(): void {
-    this.stopGlance();
-    this.glanceTimer = setInterval(() => {
-      this.glancePanel.update((panel) => (panel === 0 ? 1 : 0));
-    }, 10_000);
+  @HostListener('document:keydown.escape')
+  closeFilters(): void {
+    this.filtersOpen.set(false);
   }
 
-  private stopGlance(): void {
-    if (this.glanceTimer == null) return;
-    clearInterval(this.glanceTimer);
-    this.glanceTimer = null;
+  showColumn(prop: string): boolean {
+    return !this.hiddenColumns().has(prop);
   }
+
+  /** Oculta columnas opcionales (COLLAPSE_ORDER) hasta que la tabla quepa: nunca scroll horizontal. */
+  private fitColumns(): void {
+    const available = this.bodyWidth;
+    const base = SalesOrderListComponent.ALL_COLUMNS.filter(
+      (column) => column.prop !== 'billing_branch' || this.showBranchColumn(),
+    );
+    const hidden = new Set<string>();
+    if (available) {
+      const widthOf = () =>
+        base
+          .filter((column) => !hidden.has(String(column.prop)))
+          .reduce((sum, column) => sum + (column.width || 0), 0) * SalesOrderListComponent.RENDER_SLACK;
+      for (const prop of SalesOrderListComponent.COLLAPSE_ORDER) {
+        if (widthOf() <= available - 24) break;
+        hidden.add(prop);
+      }
+    }
+    const columns = base.filter((column) => !hidden.has(String(column.prop)));
+    const current = this.hiddenColumns();
+    const sameHidden = hidden.size === current.size && [...hidden].every((prop) => current.has(prop));
+    const sameColumns = columns.length === (this.table_config().columns?.length ?? 0);
+    if (sameHidden && sameColumns) return;
+    this.hiddenColumns.set(hidden);
+    this.table_config.update((config) => ({ ...config, columns }));
+  }
+
+  // ---------- Datos ----------------------------------------------------------
 
   loadOrders(): void {
     const seq = ++this.loadSeq;
@@ -324,50 +550,16 @@ export class SalesOrderListComponent implements OnInit, OnDestroy {
     });
   }
 
-  showBranchColumn(): boolean {
-    return !this.filtersState().billing_branch_id?.trim();
-  }
-
-  private listColumns(showBranch: boolean): IDatatableConfig['columns'] {
-    return [
-      { name: 'Folio', prop: 'folio', sortable: true, canAutoResize: false, width: 140 },
-      { name: 'Tipo', prop: 'sale_scope', sortable: false, canAutoResize: false, width: 120 },
-      { name: 'Cliente', prop: 'customer', sortable: true, canAutoResize: false, width: 140 },
-      ...(showBranch
-        ? [{ name: 'Sucursal', prop: 'billing_branch', sortable: false, canAutoResize: false, width: 190 }]
-        : []),
-      { name: 'Estado', prop: 'status', sortable: true, canAutoResize: false, width: 120 },
-      { name: 'Total', prop: 'requested_total', sortable: true, canAutoResize: false, width: 120 },
-      { name: 'Pago', prop: 'payment_status', sortable: false, canAutoResize: false, width: 186 },
-      { name: 'Factura', prop: 'invoice', sortable: false, canAutoResize: false, width: 148 },
-      { name: 'Fecha', prop: 'created_at', sortable: true, canAutoResize: false, width: 160 },
-    ];
-  }
-
-  private syncBranchColumn(): void {
-    const columns = this.listColumns(this.showBranchColumn());
-    this.table_config.update((config) => ({ ...config, columns }));
-  }
-
-  applyFilters(filters: SalesOrderFilters): void {
-    const { customer_label: customerLabel, ...apiFilters } = filters;
-    this.filtersState.set(apiFilters);
-    this.syncBranchColumn();
-    this.paginationState.set({ page: 1, limit: this.paginationState().limit || 15 });
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: {
-        search: apiFilters.search?.trim() || null,
-        customer_id: apiFilters.customer_id ?? null,
-        customer: customerLabel ?? null,
-        fiscal_configuration_id: apiFilters.fiscal_configuration_id ?? null,
-        billing_branch_id: apiFilters.billing_branch_id ?? null,
-      },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+  refresh(): void {
+    if (this.loading()) return;
     this.loadOrders();
-    if (this.canViewStats()) this.loadTrend();
+    if (this.trendOpen()) this.loadTrend();
+  }
+
+  toggleTrend(): void {
+    const next = !this.trendOpen();
+    this.trendOpen.set(next);
+    if (next && !this.trend() && !this.trendLoading()) this.loadTrend();
   }
 
   loadTrend(): void {
@@ -395,6 +587,246 @@ export class SalesOrderListComponent implements OnInit, OnDestroy {
     });
   }
 
+  private loadFiscalConfigurations(): void {
+    this.fiscalConfigurationService.listFiscalConfigurations({ status: 'active', limit: 100 }).subscribe({
+      next: (res) => this.fiscalConfigurations.set(Array.isArray(res) ? res : (res?.data ?? [])),
+      error: () => this.fiscalConfigurations.set([]),
+    });
+  }
+
+  private loadBranchOptions(fiscalId: string): void {
+    const request = fiscalId ? this.branchService.getBranches(fiscalId) : this.branchService.getAllBranches();
+    request.subscribe({
+      next: (branches) => this.setBranches(Array.isArray(branches) ? branches : []),
+      error: () => this.setBranches([]),
+    });
+  }
+
+  private setBranches(branches: Branch[]): void {
+    this.branches.set(branches);
+  }
+
+  // ---------- Filtros --------------------------------------------------------
+
+  onSearchChange(value: string): void {
+    const search = (value || '').trim();
+    if (search === this.filters().search.trim()) return;
+    this.patchFilters({ search });
+  }
+
+  onFiscalChange(value: string): void {
+    this.branches.set([]);
+    this.loadBranchOptions(value);
+    this.patchFilters({ fiscalId: value, branchId: '' });
+  }
+
+  onBranchChange(value: string): void {
+    this.patchFilters({ branchId: value });
+  }
+
+  onStatusChange(value: string): void {
+    this.patchFilters({ status: value });
+  }
+
+  onPaymentChange(value: string): void {
+    this.patchFilters({ payment: value });
+  }
+
+  onScopeChange(value: string): void {
+    this.patchFilters({ scope: value });
+  }
+
+  onChannelChange(value: string): void {
+    this.patchFilters({ channel: value });
+  }
+
+  toggleCredit(): void {
+    this.patchFilters({ credit: !this.filters().credit });
+  }
+
+  onDateRangeChange(value: string): void {
+    const range = (value || '') as DateRange;
+    if (range === 'range') {
+      // Espera a que elijan fechas; no recarga todavía.
+      this.filters.update((f) => ({ ...f, dateRange: 'range' }));
+      return;
+    }
+    const today = new Date();
+    let dateFrom = '';
+    let dateTo = '';
+    if (range === 'today') {
+      dateFrom = this.fmt(today);
+      dateTo = this.fmt(today);
+    } else if (range === 'week') {
+      const weekStart = new Date(today);
+      weekStart.setDate(today.getDate() - today.getDay());
+      dateFrom = this.fmt(weekStart);
+      dateTo = this.fmt(today);
+    } else if (range === 'month') {
+      dateFrom = this.fmt(new Date(today.getFullYear(), today.getMonth(), 1));
+      dateTo = this.fmt(today);
+    }
+    this.patchFilters({ dateRange: range, dateFrom, dateTo });
+  }
+
+  onDateFromChange(value: string): void {
+    this.patchFilters({ dateFrom: value || '' });
+  }
+
+  onDateToChange(value: string): void {
+    this.patchFilters({ dateTo: value || '' });
+  }
+
+  /** Clic en la tira: Por cobrar / Cobrado filtran por pago; Ventas limpia. */
+  applyStat(key: string | null): void {
+    const active = this.activeStat();
+    const target = key === active ? null : key;
+    switch (target as StatKey | null) {
+      case 'paid':
+        this.patchFilters({ status: '', payment: 'Pagado' });
+        break;
+      case 'pending':
+        this.patchFilters({ status: '', payment: 'Pendiente' });
+        break;
+      default:
+        this.patchFilters({ status: '', payment: '' });
+    }
+  }
+
+  removeChip(key: string): void {
+    switch (key) {
+      case 'search':
+        this.patchFilters({ search: '' });
+        this.searchBox?.clear();
+        break;
+      case 'customer':
+        this.patchFilters({ customer: null });
+        break;
+      case 'fiscal':
+        this.onFiscalChange('');
+        break;
+      case 'branch':
+        this.patchFilters({ branchId: '' });
+        break;
+      case 'status':
+        this.patchFilters({ status: '' });
+        break;
+      case 'payment':
+        this.patchFilters({ payment: '' });
+        break;
+      case 'scope':
+        this.patchFilters({ scope: '' });
+        break;
+      case 'channel':
+        this.patchFilters({ channel: '' });
+        break;
+      case 'credit':
+        this.patchFilters({ credit: false });
+        break;
+      case 'date':
+        this.patchFilters({ dateRange: '', dateFrom: '', dateTo: '' });
+        break;
+    }
+  }
+
+  clearAll(): void {
+    const hadFiscal = !!this.filters().fiscalId;
+    if (hadFiscal) {
+      this.branches.set([]);
+      this.loadBranchOptions('');
+    }
+    this.filters.set({ ...EMPTY_FILTERS });
+    this.searchBox?.clear();
+    this.commitFilters();
+  }
+
+  private patchFilters(patch: Partial<ListFilterState>): void {
+    this.filters.update((f) => ({ ...f, ...patch }));
+    this.commitFilters();
+  }
+
+  private commitFilters(): void {
+    const state = this.filters();
+    const apiFilters = this.toApiFilters(state);
+    this.filtersState.set(apiFilters);
+    this.fitColumns();
+    this.paginationState.set({ page: 1, limit: this.paginationState().limit || 15 });
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        search: apiFilters.search?.trim() || null,
+        customer_id: state.customer?.id ?? null,
+        customer: state.customer?.label ?? null,
+        fiscal_configuration_id: apiFilters.fiscal_configuration_id ?? null,
+        billing_branch_id: apiFilters.billing_branch_id ?? null,
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+    this.loadOrders();
+    if (this.trendOpen() && this.canViewStats()) this.loadTrend();
+    else this.trend.set(null);
+  }
+
+  private toApiFilters(state: ListFilterState): SalesOrderFilters {
+    const filters: SalesOrderFilters = {};
+    const search = state.search.trim();
+    if (search) filters.search = search;
+    if (state.customer) filters.customer_id = state.customer.id;
+    if (state.dateFrom) filters.dateFrom = new Date(state.dateFrom).toISOString();
+    if (state.dateTo) filters.dateTo = new Date(state.dateTo).toISOString();
+    if (state.status) filters.status = state.status as SalesOrderStatus;
+    if (state.payment === 'Pendiente' || state.payment === 'Pagado') filters.payment_status = state.payment;
+    if (state.channel === 'pos_cobranza' || state.channel === 'manual' || state.channel === 'mixed') {
+      filters.collection_channel = state.channel;
+    }
+    if (state.fiscalId) filters.fiscal_configuration_id = state.fiscalId;
+    if (state.branchId) filters.billing_branch_id = state.branchId;
+    if (state.credit) filters.is_credit = true;
+    if (state.scope === 'inventory' || state.scope === 'services' || state.scope === 'combined') {
+      filters.sale_scope = state.scope;
+    }
+    return filters;
+  }
+
+  fiscalOptionLabel(fc: FiscalConfiguration): string {
+    const name = fc.razon_social?.trim() || 'Sin razón social';
+    const rfc = fc.rfc?.trim();
+    return rfc ? `${name} (${rfc})` : name;
+  }
+
+  private fiscalShortLabel(fc: FiscalConfiguration): string {
+    return fc.razon_social?.trim() || fc.rfc?.trim() || 'Sin razón social';
+  }
+
+  branchOptionLabel(branch: Branch): string {
+    return branch.code?.trim() || branch.display_name?.trim() || '—';
+  }
+
+  private optionLabel(options: { label: string; value: string }[], value: string): string {
+    return options.find((option) => option.value === value)?.label ?? value;
+  }
+
+  private dateChipLabel(f: ListFilterState): string {
+    if (f.dateRange && f.dateRange !== 'range') {
+      return this.optionLabel(this.dateRangeOptions, f.dateRange);
+    }
+    const from = f.dateFrom ? this.shortDate(f.dateFrom) : '…';
+    const to = f.dateTo ? this.shortDate(f.dateTo) : '…';
+    return `${from} – ${to}`;
+  }
+
+  private shortDate(value: string): string {
+    const [y, m, d] = value.split('-');
+    return y && m && d ? `${d}/${m}/${y.slice(2)}` : value;
+  }
+
+  private fmt(date: Date): string {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+
+  // ---------- Tabla / acciones ------------------------------------------------
+
   onPageChange(event: IPaginationEvent): void {
     const page = Number(event.page) || 1;
     const limit = Number(event.limit) || this.paginationState().limit || 15;
@@ -416,7 +848,7 @@ export class SalesOrderListComponent implements OnInit, OnDestroy {
     }).afterClosed().subscribe(result => {
       if (result) {
         this.loadOrders();
-        this.loadTrend();
+        if (this.trendOpen()) this.loadTrend();
       }
     });
   }
@@ -438,6 +870,7 @@ export class SalesOrderListComponent implements OnInit, OnDestroy {
   }
 
   navigateToDetail(order: SalesOrder): void {
+    this.hideInvoicePop();
     this.dialog
       .open(SalesOrderDetailDialogComponent, {
         ...ORDER_DETAIL_DIALOG_OPTIONS,
@@ -446,33 +879,32 @@ export class SalesOrderListComponent implements OnInit, OnDestroy {
       .afterClosed()
       .subscribe(() => {
         this.loadOrders();
-        this.loadTrend();
+        if (this.trendOpen()) this.loadTrend();
       });
   }
 
-  getStatusClass(status: string): string {
-    const base = 'dt-status-pill';
+  statusTone(status: string): LpTone {
     switch (status) {
-      case 'Creada': return `${base} dt-status-pill--info`;
-      case 'Creada PEPS': return `${base} dt-status-pill--info`;
-      case 'En Selección': return `${base} dt-status-pill--warning`;
+      case 'Creada':
+      case 'Creada PEPS':
       case 'Lista para entrega':
-      case 'Lista para envío': return `${base} dt-status-pill--sky`;
-      case 'Surtida': return `${base} dt-status-pill--success`;
+      case 'Lista para envío':
       case 'En Camino':
-      case 'En camión': return `${base} dt-status-pill--sky`;
-      case 'Cancelada': return `${base} dt-status-pill--danger`;
-      default: return `${base} dt-status-pill--neutral`;
+      case 'En camión':
+        return 'info';
+      case 'En Selección': return 'warn';
+      case 'Surtida': return 'good';
+      case 'Cancelada': return 'bad';
+      default: return 'neutral';
     }
   }
 
-  getPaymentStatusClass(status: string): string {
-    const base = 'dt-status-pill';
+  paymentTone(status: string | null | undefined): LpTone {
     switch (status) {
-      case 'Pagado': return `${base} dt-status-pill--success`;
-      case 'Parcial': return `${base} dt-status-pill--warning`;
-      case 'Pendiente': return `${base} dt-status-pill--danger`;
-      default: return `${base} dt-status-pill--neutral`;
+      case 'Pagado': return 'good';
+      case 'Parcial': return 'warn';
+      case 'Pendiente': return 'bad';
+      default: return 'neutral';
     }
   }
 
@@ -489,7 +921,7 @@ export class SalesOrderListComponent implements OnInit, OnDestroy {
     return Number.isFinite(parsed) ? parsed : 0;
   }
 
-  private bucketCount(key: 'open' | 'delivered' | 'paid' | 'pending'): number {
+  private bucketCount(key: StatKey): number {
     const stats = this.statsState().by_currency;
     return this.statNumber(stats.MXN[key].count) + this.statNumber(stats.USD[key].count);
   }
@@ -498,16 +930,25 @@ export class SalesOrderListComponent implements OnInit, OnDestroy {
     return this.statNumber(this.statsState().by_currency[currency].amount);
   }
 
-  private bucketAmount(key: 'open' | 'delivered' | 'paid' | 'pending', currency: 'MXN' | 'USD'): number {
+  private bucketAmount(key: StatKey, currency: 'MXN' | 'USD'): number {
     return this.statNumber(this.statsState().by_currency[currency][key].amount);
   }
 
-  /** Una línea por moneda, para que el monto no se recorte. */
-  private moneyLines(mxn: number, usd: number): string[] {
-    if (!this.hasUsd() && usd <= 0) return [this.formatCurrency(mxn)];
-    const lines = [`MXN ${this.formatCurrency(mxn)}`];
-    if (usd > 0) lines.push(`USD ${this.formatCurrency(usd)}`);
-    return lines;
+  /** Monto principal: MXN (o USD si solo hay dólares). */
+  private mainAmount(mxn: number, usd: number): string {
+    if (mxn <= 0 && usd > 0) return `USD ${this.formatCurrency(usd)}`;
+    return this.hasUsd() ? `MXN ${this.formatCurrency(mxn)}` : this.formatCurrency(mxn);
+  }
+
+  /** Nota corta con los dólares cuando hay MXN y USD juntos. */
+  private usdMeta(usd: number): string | null {
+    return usd > 0 && this.hasUsd() ? `+ USD ${this.formatCurrency(usd)}` : null;
+  }
+
+  private hintFor(text: string, mxn: number, usd: number): string {
+    const parts = [text, `MXN ${this.formatCurrency(mxn)}`];
+    if (usd > 0) parts.push(`USD ${this.formatCurrency(usd)}`);
+    return parts.join(' · ');
   }
 
   formatDateHuman(date: string | Date): string {
@@ -562,6 +1003,15 @@ export class SalesOrderListComponent implements OnInit, OnDestroy {
     return 'muted';
   }
 
+  invoiceLpTone(invoice: SalesOrderInvoiceShortcut): LpTone {
+    switch (this.invoiceTone(invoice)) {
+      case 'ok': return 'good';
+      case 'warn': return 'warn';
+      case 'bad': return 'bad';
+      default: return 'neutral';
+    }
+  }
+
   showInvoicePop(event: MouseEvent, invoice: SalesOrderInvoiceShortcut): void {
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     const width = 280;
@@ -595,14 +1045,5 @@ export class SalesOrderListComponent implements OnInit, OnDestroy {
     if (order.sale_scope === 'services') return 'Servicios';
     if (order.sale_scope === 'combined') return 'Prod. y serv.';
     return 'Inventario';
-  }
-
-  partyInitials(name: string | null | undefined): string {
-    const raw = String(name || '').trim();
-    if (!raw || /^sin\s/i.test(raw) || raw === '—') return '•';
-    const parts = raw.split(/\s+/).filter((part) => part && part !== '—');
-    const first = parts[0]?.charAt(0) || '';
-    const second = parts.length > 1 ? parts[1].charAt(0) : parts[0]?.charAt(1) || '';
-    return `${first}${second}`.toLocaleUpperCase('es-MX') || '•';
   }
 }

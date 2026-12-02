@@ -1,5 +1,12 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-02 — Catálogo: tamaño y rendimiento
+
+- Máximo 3 columnas; 4 solo con catálogo ≥1180px; 2 o 1 en catálogos angostos.
+- Tarjeta: foto completa (`contain`), nombre en 2 líneas, Nº de pieza, "N en stock · unidad · almacén", precio y botón en la misma fila.
+- Rendimiento: las fotos ya no re-pintan el catálogo al cargar; `content-visibility: auto`; `loading="lazy"`, `decoding="async"`.
+- Se restauraron los estilos del selector IVA 8%/16%.
+
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
 ## Cliente

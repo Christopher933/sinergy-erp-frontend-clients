@@ -1,20 +1,25 @@
 <div class="dd-page">
   <!-- Header -->
-  <header class="dd-header">
-    <div class="dd-header__brand">
-      <div class="dd-header__icon-wrap">
-        <lucide-icon [img]="icons.TrendingUp" [size]="22"></lucide-icon>
-      </div>
-      <div>
-        <h1 class="dd-header__title">Divino Dashboard</h1>
-        <p class="dd-header__subtitle">Analítica de ventas · Campestre Divino · {{ periodLabel() }}</p>
-      </div>
+  <header class="dd-head">
+    <div class="dd-head__lead">
+      <h1 class="dd-head__title">Divino Dashboard</h1>
+      <span class="dd-head__subtitle">Analítica de ventas · Campestre Divino · {{ periodLabel() }}</span>
     </div>
+    @if (loading()) {
+      <span class="dd-head__status" aria-live="polite">
+        <lucide-icon [img]="icons.Loader2" [size]="13" class="dd-spin"></lucide-icon>
+        Cargando datos…
+      </span>
+    }
+  </header>
 
-    <div class="dd-filter" role="search" aria-label="Filtros del dashboard">
+  <!-- Filtros -->
+  <div class="dd-toolbar" role="search" aria-label="Filtros del dashboard">
+    <div class="dd-toolbar__group">
+      <span class="dd-toolbar__label">Proyecto</span>
       <select
         id="dd-project"
-        class="dd-filter__select dd-filter__select--project"
+        class="dd-select dd-select--project"
         aria-label="Proyecto"
         [(ngModel)]="selectedProjectId"
         (ngModelChange)="onProjectChange()">
@@ -23,204 +28,212 @@
           <option [value]="group.id">{{ group.name }}</option>
         }
       </select>
+    </div>
 
-      <span class="dd-filter__divider" aria-hidden="true"></span>
+    <span class="dd-toolbar__divider" aria-hidden="true"></span>
 
-      <div class="dd-filter__toggle" role="group" aria-label="Modo de periodo">
+    <div class="dd-toolbar__group">
+      <span class="dd-toolbar__label">Periodo</span>
+      <div class="dd-seg" role="group" aria-label="Modo de periodo">
         <button
           type="button"
-          class="dd-filter__toggle-btn"
-          [class.dd-filter__toggle-btn--active]="filterMode() === 'all_time'"
+          class="dd-seg__btn"
+          [class.is-on]="filterMode() === 'all_time'"
           [attr.aria-pressed]="filterMode() === 'all_time'"
           (click)="setFilterMode('all_time')">
           Histórico
         </button>
         <button
           type="button"
-          class="dd-filter__toggle-btn"
-          [class.dd-filter__toggle-btn--active]="filterMode() === 'month'"
+          class="dd-seg__btn"
+          [class.is-on]="filterMode() === 'month'"
           [attr.aria-pressed]="filterMode() === 'month'"
           (click)="setFilterMode('month')">
           Mes
         </button>
         <button
           type="button"
-          class="dd-filter__toggle-btn"
-          [class.dd-filter__toggle-btn--active]="filterMode() === 'year'"
+          class="dd-seg__btn"
+          [class.is-on]="filterMode() === 'year'"
           [attr.aria-pressed]="filterMode() === 'year'"
           (click)="setFilterMode('year')">
           Año
         </button>
       </div>
 
-      @if (filterMode() !== 'all_time') {
-        <span class="dd-filter__divider" aria-hidden="true"></span>
-
-        <div class="dd-filter__fields">
-          @if (filterMode() === 'month') {
-            <select
-              id="dd-month"
-              class="dd-filter__select dd-filter__select--month"
-              aria-label="Mes"
-              [(ngModel)]="selectedMonth"
-              (ngModelChange)="onMonthChange()">
-              @for (m of monthOptions; track m.value) {
-                <option [ngValue]="m.value">{{ m.label }}</option>
-              }
-            </select>
+      @if (filterMode() === 'month') {
+        <select
+          id="dd-month"
+          class="dd-select dd-select--month"
+          aria-label="Mes"
+          [(ngModel)]="selectedMonth"
+          (ngModelChange)="onMonthChange()">
+          @for (m of monthOptions; track m.value) {
+            <option [ngValue]="m.value">{{ m.label }}</option>
           }
-          <select
-            id="dd-year"
-            class="dd-filter__select dd-filter__select--year"
-            aria-label="Año"
-            [(ngModel)]="selectedYear"
-            (ngModelChange)="onYearChange()">
-            @for (y of yearOptions; track y) {
-              <option [ngValue]="y">{{ y }}</option>
-            }
-          </select>
-        </div>
+        </select>
+      }
+      @if (filterMode() !== 'all_time') {
+        <select
+          id="dd-year"
+          class="dd-select dd-select--year"
+          aria-label="Año"
+          [(ngModel)]="selectedYear"
+          (ngModelChange)="onYearChange()">
+          @for (y of yearOptions; track y) {
+            <option [ngValue]="y">{{ y }}</option>
+          }
+        </select>
       }
     </div>
-  </header>
 
-  @if (error()) {
-    <app-pollux-error-state
-      [compact]="true"
-      title="No se pudo cargar el dashboard"
-      [message]="error()!"
-      fallback="No pudimos cargar los datos. Inténtalo de nuevo."
-      (retry)="loadDashboard()" />
-  }
-
-  @if (loading()) {
-    <div class="dd-loading" aria-live="polite">
-      <lucide-icon [img]="icons.Loader2" [size]="28" class="dd-loading__spinner"></lucide-icon>
-      <span>Cargando datos...</span>
-    </div>
-  }
-
-  <!-- KPI Grid -->
-  <section class="dd-kpi-grid" [class.dd-kpi-grid--dimmed]="loading()">
-    @for (card of kpiCards; track card.key) {
-      <article
-        class="dd-kpi-card"
-        [class]="'dd-kpi-card--' + card.accent"
-        [class.dd-kpi-card--positive]="isDiffPositive(card) === true"
-        [class.dd-kpi-card--negative]="isDiffPositive(card) === false"
-        [class.dd-kpi-card--clickable]="card.key === 'cash_fin'"
-        [attr.role]="card.key === 'cash_fin' ? 'button' : null"
-        [attr.tabindex]="card.key === 'cash_fin' ? 0 : null"
-        (click)="openSaleMix(card)"
-        (keydown.enter)="openSaleMix(card)">
-        <div class="dd-kpi-card__top">
-          <span class="dd-kpi-card__icon">
-            <lucide-icon [img]="card.icon" [size]="18"></lucide-icon>
-          </span>
-        </div>
-        <p
-          class="dd-kpi-card__value"
-          [class.dd-kpi-card__value--positive]="isDiffPositive(card) === true"
-          [class.dd-kpi-card__value--negative]="isDiffPositive(card) === false">
-          {{ getKpiValue(card) }}
-        </p>
-        <p class="dd-kpi-card__label">{{ card.label }}</p>
-        @if (getKpiSubtext(card); as sub) {
-          <p class="dd-kpi-card__sub">{{ sub }}</p>
-        }
-        @if (card.key === 'cash_fin') {
-          <p class="dd-kpi-card__hint">Ver contratos</p>
-        }
-      </article>
+    @if (periodNote(); as note) {
+      <div class="dd-note" role="status">
+        <lucide-icon [img]="icons.Info" [size]="13" class="dd-note__icon"></lucide-icon>
+        <span>
+          Mostrando {{ note.shownLabel }} ·
+          @if (note.reason === 'early') {
+            {{ note.currentMonthName }} apenas comienza
+          } @else {
+            {{ note.currentMonthName }} aún no tiene ventas
+          }
+        </span>
+        <button type="button" class="dd-note__link" (click)="showCurrentMonth()">
+          Ver {{ note.currentMonthName }}
+        </button>
+      </div>
     }
-  </section>
+  </div>
 
-  @if (isAllTime()) {
-    <section class="dd-trend-section" [class.dd-trend-section--dimmed]="loading()">
-      <div class="dd-trend-section__header">
-        <lucide-icon [img]="icons.TrendingUp" [size]="20"></lucide-icon>
-        <div>
-          <h2 class="dd-trend-section__title">Tendencia por año</h2>
-          <p class="dd-trend-section__desc">Evolución histórica de ventas, lotes y precios</p>
-        </div>
-      </div>
-      <div class="dd-trend-section__body">
-        @if (trendChartData()) {
-          <p-chart type="bar" [data]="trendChartData()" [options]="trendChartOptions()" height="300px"></p-chart>
-        } @else {
-          <div class="dd-chart-empty">Sin datos de tendencia anual</div>
-        }
-      </div>
-    </section>
-  }
+  <div class="dd-body">
+    @if (error()) {
+      <app-pollux-error-state
+        [compact]="true"
+        title="No se pudo cargar el dashboard"
+        [message]="error()!"
+        fallback="No pudimos cargar los datos. Inténtalo de nuevo."
+        (retry)="loadDashboard()" />
+    }
 
-  <!-- Charts -->
-  <section class="dd-charts" [class.dd-charts--dimmed]="loading()">
-    <article class="dd-chart-card dd-chart-card--wide">
-      <div class="dd-chart-card__header">
-        <div>
-          <h2 class="dd-chart-card__title">Revenue</h2>
-          <p class="dd-chart-card__desc">{{ revenueChartSubtitle() }}</p>
-        </div>
-        @if (!isAllTime()) {
-          <div class="dd-period-tabs" role="group" aria-label="Granularidad del gráfico">
-            @for (tab of periodTabs; track tab.value) {
-              <button
-                type="button"
-                class="dd-period-tabs__btn"
-                [class.dd-period-tabs__btn--active]="revenuePeriod() === tab.value"
-                [attr.aria-pressed]="revenuePeriod() === tab.value"
-                (click)="setRevenuePeriod(tab.value)">
-                {{ tab.label }}
-              </button>
+    <!-- KPIs agrupados -->
+    <div class="dd-bands" [class.is-dimmed]="loading()">
+      @for (band of kpiBands; track band.key) {
+        <section class="dd-band" [class]="'dd-band--' + band.key" [attr.aria-label]="band.label">
+          <header class="dd-band__head">
+            <h2 class="dd-band__title">{{ band.label }}</h2>
+          </header>
+          <div class="dd-band__grid">
+            @for (card of band.cards; track card.key) {
+              <div
+                class="dd-kpi"
+                [class.dd-kpi--clickable]="card.key === 'cash_fin'"
+                [attr.role]="card.key === 'cash_fin' ? 'button' : null"
+                [attr.tabindex]="card.key === 'cash_fin' ? 0 : null"
+                (click)="openSaleMix(card)"
+                (keydown.enter)="openSaleMix(card)">
+                <span class="dd-kpi__label">{{ card.label }}</span>
+                <span
+                  class="dd-kpi__value"
+                  [class.is-positive]="isDiffPositive(card) === true"
+                  [class.is-negative]="isDiffPositive(card) === false">
+                  {{ getKpiValue(card) }}
+                </span>
+                @if (getKpiSubtext(card); as sub) {
+                  <span class="dd-kpi__meta">{{ sub }}</span>
+                }
+                @if (card.key === 'cash_fin') {
+                  <span class="dd-kpi__link">Ver contratos</span>
+                }
+              </div>
             }
           </div>
-        }
-      </div>
-      <div class="dd-chart-card__body">
-        @if (revenueChartData()) {
-          <p-chart type="bar" [data]="revenueChartData()" [options]="chartOptions()" height="280px"></p-chart>
-        } @else {
-          <div class="dd-chart-empty">Sin datos de revenue para este periodo</div>
-        }
-      </div>
-    </article>
-
-    <article class="dd-chart-card">
-      <div class="dd-chart-card__header">
-        <div>
-          <h2 class="dd-chart-card__title">Origen de leads</h2>
-          <p class="dd-chart-card__desc">Distribución de ventas por origen</p>
-        </div>
-      </div>
-      <div class="dd-chart-card__body dd-chart-card__body--donut">
-        @if (originChartData()) {
-          <p-chart type="doughnut" [data]="originChartData()" [options]="originChartOptions()" height="280px"></p-chart>
-        } @else {
-          <div class="dd-chart-empty">Sin datos de origen para este periodo</div>
-        }
-      </div>
-    </article>
-  </section>
-
-  <!-- Sellers Table -->
-  <section class="dd-table-section" [class.dd-table-section--dimmed]="loading()">
-    <div class="dd-table-section__header">
-      <div class="dd-table-section__title-wrap">
-        <lucide-icon [img]="icons.Users" [size]="20"></lucide-icon>
-        <div>
-          <h2 class="dd-table-section__title">Ventas por vendedor</h2>
-          <p class="dd-table-section__desc">Ordenado por revenue descendente</p>
-        </div>
-      </div>
+        </section>
+      }
     </div>
-    <div class="dd-table-wrap">
-      <app-datatable-wrapper
-        [config]="tableConfig()"
-        [rowTemplate]="sellersTemplate">
-      </app-datatable-wrapper>
+
+    @if (isAllTime()) {
+      <section class="dd-card" [class.is-dimmed]="loading()">
+        <header class="dd-card__head">
+          <div>
+            <h2 class="dd-card__title">Tendencia por año</h2>
+            <p class="dd-card__desc">Evolución histórica de ventas, lotes y precios</p>
+          </div>
+        </header>
+        <div class="dd-card__body dd-card__body--chart">
+          @if (trendChartData()) {
+            <p-chart type="bar" [data]="trendChartData()" [options]="trendChartOptions()" height="300px"></p-chart>
+          } @else {
+            <div class="dd-empty">Sin datos de tendencia anual</div>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- Gráficas -->
+    <div class="dd-charts" [class.is-dimmed]="loading()">
+      <section class="dd-card">
+        <header class="dd-card__head">
+          <div>
+            <h2 class="dd-card__title">Revenue</h2>
+            <p class="dd-card__desc">{{ revenueChartSubtitle() }}</p>
+          </div>
+          @if (!isAllTime()) {
+            <div class="dd-seg dd-seg--sm" role="group" aria-label="Granularidad del gráfico">
+              @for (tab of periodTabs; track tab.value) {
+                <button
+                  type="button"
+                  class="dd-seg__btn"
+                  [class.is-on]="revenuePeriod() === tab.value"
+                  [attr.aria-pressed]="revenuePeriod() === tab.value"
+                  (click)="setRevenuePeriod(tab.value)">
+                  {{ tab.label }}
+                </button>
+              }
+            </div>
+          }
+        </header>
+        <div class="dd-card__body dd-card__body--chart">
+          @if (revenueChartData()) {
+            <p-chart type="bar" [data]="revenueChartData()" [options]="chartOptions()" height="320px"></p-chart>
+          } @else {
+            <div class="dd-empty">Sin datos de revenue para este periodo</div>
+          }
+        </div>
+      </section>
+
+      <section class="dd-card">
+        <header class="dd-card__head">
+          <div>
+            <h2 class="dd-card__title">Origen de leads</h2>
+            <p class="dd-card__desc">Distribución de ventas por origen</p>
+          </div>
+        </header>
+        <div class="dd-card__body dd-card__body--chart">
+          @if (originChartData()) {
+            <p-chart type="doughnut" [data]="originChartData()" [options]="originChartOptions()" height="320px"></p-chart>
+          } @else {
+            <div class="dd-empty">Sin datos de origen para este periodo</div>
+          }
+        </div>
+      </section>
     </div>
-  </section>
+
+    <!-- Vendedores -->
+    <section class="dd-card" [class.is-dimmed]="loading()">
+      <header class="dd-card__head">
+        <div>
+          <h2 class="dd-card__title">Ventas por vendedor</h2>
+          <p class="dd-card__desc">Ordenado por revenue descendente</p>
+        </div>
+      </header>
+      <div class="dd-table-wrap">
+        <app-datatable-wrapper
+          [config]="tableConfig()"
+          [rowTemplate]="sellersTemplate">
+        </app-datatable-wrapper>
+      </div>
+    </section>
+  </div>
 </div>
 
 <ng-template #sellersTemplate let-item="$implicit">
@@ -228,15 +241,15 @@
     <span class="dd-seller-name">{{ item.seller_name }}</span>
   </td>
   <td class="dd-td dd-td--center">
-    <span class="dd-badge dd-badge--lots">{{ item.lots_sold }}</span>
+    <span class="dd-num">{{ item.lots_sold }}</span>
   </td>
   <td class="dd-td">
     <span class="dd-revenue">{{ formatCurrency(item.revenue) }}</span>
   </td>
   <td class="dd-td dd-td--center">
-    <span class="dd-m2">{{ formatNumber(item.m2_sold) }}</span>
+    <span class="dd-num">{{ formatNumber(item.m2_sold) }}</span>
   </td>
   <td class="dd-td dd-td--center">
-    <span class="dd-badge dd-badge--tours">{{ item.tours_count }}</span>
+    <span class="dd-num">{{ item.tours_count }}</span>
   </td>
 </ng-template>

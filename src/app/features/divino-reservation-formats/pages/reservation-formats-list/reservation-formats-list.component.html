@@ -1,174 +1,219 @@
-<div class="formats-page">
-  <div class="formats-page__header">
-    <div>
-      <h1 class="formats-page__title">Formatos de Reservación</h1>
-      <p class="formats-page__subtitle">Cotizaciones / apartados de lotes Divino</p>
+<div class="list-page">
+  <header class="list-head">
+    <div class="list-head__lead">
+      <h2>Reservaciones</h2>
+      <span class="list-head__sub">Cotizaciones / apartados de lotes Divino</span>
     </div>
-    <button
-      *hasPermission="permissions.create"
-      type="button"
-      class="formats-page__create-btn"
-      (click)="createFormat()">
-      <i class="fi fi-rr-plus" aria-hidden="true"></i>
-      <span>Nuevo formato</span>
-    </button>
-  </div>
+    <div class="list-head__actions">
+      <button
+        *hasPermission="permissions.create"
+        type="button"
+        class="btn-create"
+        (click)="createFormat()">
+        <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+        Nuevo formato
+      </button>
+    </div>
+  </header>
 
-  <div class="formats-page__filters filter-bar">
-    <div class="filter-bar__container">
-      <div class="filter-bar__field filter-bar__field--search">
+  <div class="list-body">
+    <div class="list-filters">
+      <div class="list-filters__fields">
         <app-search
+          class="list-search"
           [showSearchIcon]="true"
           placeholder="Buscar por folio, comprador, lote..."
           [param_activate]="true"
           param_name="search"
           (searchChange)="onSearchChange($event)">
         </app-search>
-      </div>
 
-      <div class="filter-bar__field">
         <select
-          class="formats-page__status-select"
+          class="list-status"
+          aria-label="Filtrar por estatus"
           [value]="selectedStatus ?? ''"
           (change)="onStatusChange($any($event.target).value || null)">
           <option value="">Todos los estatus</option>
-          <option value="draft">Borrador</option>
-          <option value="sent">Enviado</option>
+          @for (option of statusOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
         </select>
       </div>
 
-      @if (hasActiveFilters) {
-        <div class="filter-bar__field">
-          <button type="button" class="formats-page__clear-btn" (click)="clearFilters()">
-            Limpiar filtros
-          </button>
+      @if (activeChips.length) {
+        <div class="list-filters__meta">
+          <button type="button" class="list-filters__clear" (click)="clearFilters()">Limpiar todos</button>
         </div>
       }
     </div>
-  </div>
 
-  <app-datatable-wrapper
-    class="formats-page__table hidden md:block"
-    variant="modern"
-    [config]="table_config()"
-    [rowTemplate]="tableTemplate"
-    (pageChange)="onPageChange($event)"
-    (rowClick)="onRowClick($event)">
-  </app-datatable-wrapper>
-
-  <!-- Mobile -->
-  <div class="block md:hidden">
-    @if (table_config().loading) {
-      <div class="py-10 text-center text-gray-500 text-sm">Cargando formatos...</div>
-    } @else if (!table_config().rows?.length) {
-      <app-empty-stage
-        message="Sin resultados"
-        sub_message="No se encontraron formatos">
-      </app-empty-stage>
-    } @else {
-      <div class="space-y-3">
-        @for (item of table_config().rows; track item.id) {
-          <div class="formats-mobile-card">
-            <div class="flex justify-between items-start gap-3 mb-3">
-              <div class="min-w-0 flex-1">
-                <span class="dt-folio-badge dt-folio-badge--res">{{ item.folio }}</span>
-                <h3 class="formats-cell__name mt-1.5">{{ item.buyer_name || 'Sin comprador' }}</h3>
-                <p class="formats-cell__meta">Lote {{ item.property?.code || '—' }}</p>
-              </div>
-              <span class="status-pill" [ngClass]="getStatusPillClass(item.status)">
-                {{ getStatusLabel(item.status) }}
-              </span>
-            </div>
-
-            <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm mb-3">
-              <div>
-                <span class="text-xs text-gray-500 block">Creado por</span>
-                <span class="text-[#334155]">{{ getCreatorName(item) }}</span>
-              </div>
-              <div>
-                <span class="text-xs text-gray-500 block">Fecha</span>
-                <span class="text-[#334155]">{{ item.created_at | date: 'dd/MM/yyyy' }}</span>
-              </div>
-            </div>
-
-            <div class="mt-3 pt-3 border-t border-gray-100 flex justify-end gap-1">
-              <button type="button" class="formats-action-btn" (click)="downloadPdf(item)" title="Ver PDF">
-                <lucide-icon [img]="FileText" [size]="18"></lucide-icon>
-              </button>
-              <button *hasPermission="permissions.send" type="button" class="formats-action-btn" (click)="sendFormat(item)" title="Enviar por correo">
-                <lucide-icon [img]="Mail" [size]="18"></lucide-icon>
-              </button>
-              <button *hasPermission="permissions.update" type="button" class="formats-action-btn" (click)="editFormat(item)" title="Editar">
-                <lucide-icon [img]="Pencil" [size]="18"></lucide-icon>
-              </button>
-              <button *hasPermission="permissions.delete" type="button" class="formats-action-btn formats-action-btn--danger" (click)="deleteFormat(item)" title="Eliminar">
-                <lucide-icon [img]="Trash2" [size]="18"></lucide-icon>
-              </button>
-            </div>
-          </div>
+    @if (activeChips.length) {
+      <div class="filter-chips" aria-label="Filtros activos">
+        <span class="filter-chips__label">Filtros activos:</span>
+        @for (chip of activeChips; track chip.type) {
+          <span class="filter-chip">
+            {{ chip.label }}
+            <button type="button" [attr.aria-label]="'Quitar filtro ' + chip.label" (click)="onFilterClear(chip.type)">
+              <lucide-icon [img]="X" [size]="12"></lucide-icon>
+            </button>
+          </span>
         }
       </div>
+    }
 
-      @if ((table_config().totalResults ?? 0) > (table_config().limit ?? 20)) {
-        <div class="mt-4 flex justify-center">
-          <div class="flex items-center gap-2">
+    <app-datatable-wrapper
+      [autoFitRows]="true"
+      class="lp-desktop-only"
+      [config]="table_config()"
+      [rowTemplate]="tableTemplate"
+      (pageChange)="onPageChange($event)"
+      (rowClick)="onRowClick($event)">
+    </app-datatable-wrapper>
+
+    <!-- Mobile / tablet -->
+    <div class="formats-feed lp-mobile-only">
+      @if (table_config().loading) {
+        <div class="formats-feed__list" aria-busy="true" aria-label="Cargando formatos">
+          @for (slot of cardSkeletonSlots; track slot) {
+            <div class="format-card format-card--skeleton" aria-hidden="true">
+              <div class="format-skel format-skel--chip"></div>
+              <div class="format-skel format-skel--name"></div>
+              <div class="format-skel format-skel--meta"></div>
+            </div>
+          }
+        </div>
+      } @else if (!table_config().rows?.length) {
+        <app-empty-stage
+          message="Sin resultados"
+          sub_message="No se encontraron formatos">
+        </app-empty-stage>
+      } @else {
+        <div class="formats-feed__list">
+          @for (item of table_config().rows; track item.id) {
+            <div class="format-card">
+              <div class="format-card__top">
+                <div class="format-card__chips">
+                  <span class="format-card__folio">{{ item.folio }}</span>
+                  <span class="format-card__date">{{ item.created_at | date: 'dd MMM yy' }}</span>
+                </div>
+                <span class="row-status__name" [attr.data-status]="item.status">{{ getStatusLabel(item.status) }}</span>
+              </div>
+
+              <p class="format-card__name">{{ item.buyer_name || 'Sin comprador' }}</p>
+              @if (item.buyer_email) {
+                <p class="format-card__email">{{ item.buyer_email }}</p>
+              }
+
+              <div class="format-card__foot">
+                <div class="format-card__meta">
+                  @if (item.property?.code) {
+                    <span class="lot-tag">{{ item.property.code }}</span>
+                  } @else {
+                    <span class="cell-muted">Sin lote</span>
+                  }
+                  <span class="format-card__creator">{{ getCreatorName(item) }}</span>
+                </div>
+                <div class="row-actions">
+                  <button type="button" class="row-action" (click)="downloadPdf(item)" title="Ver PDF" aria-label="Ver PDF">
+                    <lucide-icon [img]="FileText" [size]="15"></lucide-icon>
+                  </button>
+                  <button *hasPermission="permissions.send" type="button" class="row-action" (click)="sendFormat(item)" title="Enviar por correo" aria-label="Enviar por correo">
+                    <lucide-icon [img]="Mail" [size]="15"></lucide-icon>
+                  </button>
+                  <button *hasPermission="permissions.update" type="button" class="row-action" (click)="editFormat(item)" title="Editar" aria-label="Editar">
+                    <lucide-icon [img]="Pencil" [size]="15"></lucide-icon>
+                  </button>
+                  <button *hasPermission="permissions.delete" type="button" class="row-action row-action--danger" (click)="deleteFormat(item)" title="Eliminar" aria-label="Eliminar">
+                    <lucide-icon [img]="Trash2" [size]="15"></lucide-icon>
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        @if ((table_config().totalResults ?? 0) > (table_config().limit ?? 20)) {
+          <div class="formats-feed__pager">
             <button
               type="button"
               [disabled]="table_config().page === 1"
-              (click)="onPageChange({ page: (table_config().page ?? 1) - 1, limit: table_config().limit ?? 20 })"
-              class="px-3 py-1.5 text-sm border border-gray-200 rounded-lg disabled:opacity-50 bg-white text-gray-600">
+              (click)="onPageChange({ page: (table_config().page ?? 1) - 1, limit: table_config().limit ?? 20 })">
               Anterior
             </button>
-            <span class="text-sm text-gray-600">
+            <span>
               {{ table_config().page }} / {{ Math.ceil((table_config().totalResults ?? 0) / (table_config().limit ?? 20)) }}
             </span>
             <button
               type="button"
               [disabled]="!table_config().hasNext"
-              (click)="onPageChange({ page: (table_config().page ?? 1) + 1, limit: table_config().limit ?? 20 })"
-              class="px-3 py-1.5 text-sm border border-gray-200 rounded-lg disabled:opacity-50 bg-white text-gray-600">
+              (click)="onPageChange({ page: (table_config().page ?? 1) + 1, limit: table_config().limit ?? 20 })">
               Siguiente
             </button>
           </div>
-        </div>
+        }
       }
-    }
+    </div>
   </div>
 </div>
 
 <ng-template #tableTemplate let-item="$implicit">
   <td>
-    <span class="dt-folio-badge dt-folio-badge--res">{{ item.folio }}</span>
-  </td>
-  <td class="formats-col-name">
-    <div class="formats-cell">
-      <span class="formats-cell__name dt-cell-primary">{{ item.buyer_name || 'Sin comprador' }}</span>
-      @if (item.buyer_email) {
-        <span class="formats-cell__meta">{{ item.buyer_email }}</span>
+    <div class="cell-folio">
+      <span class="cell-folio__number">{{ item.folio }}</span>
+      @if (!showColumn('created_at') || !showColumn('created_by_name')) {
+        <span class="cell-sub">
+          @if (!showColumn('created_at')) {
+            {{ item.created_at | date: 'dd MMM yy' }}
+          }
+          @if (!showColumn('created_at') && !showColumn('created_by_name')) {
+            ·
+          }
+          @if (!showColumn('created_by_name')) {
+            {{ getCreatorName(item) }}
+          }
+        </span>
       }
     </div>
   </td>
-  <td class="text-[#64748b] text-sm">{{ item.property?.code || '—' }}</td>
   <td>
-    <span class="status-pill" [ngClass]="getStatusPillClass(item.status)">
-      {{ getStatusLabel(item.status) }}
-    </span>
+    <div class="cell-who">
+      <span class="cell-who__name" [title]="item.buyer_name || 'Sin comprador'">{{ item.buyer_name || 'Sin comprador' }}</span>
+      @if (item.buyer_email) {
+        <span class="cell-who__email" [title]="item.buyer_email">{{ item.buyer_email }}</span>
+      }
+    </div>
   </td>
-  <td class="text-[#64748b] text-sm">{{ getCreatorName(item) }}</td>
-  <td class="text-[#64748b] text-sm">{{ item.created_at | date: 'dd/MM/yyyy' }}</td>
+  <td>
+    @if (item.property?.code) {
+      <span class="lot-tag">{{ item.property.code }}</span>
+    } @else {
+      <span class="cell-muted">—</span>
+    }
+  </td>
+  <td>
+    <span class="row-status__name" [attr.data-status]="item.status">{{ getStatusLabel(item.status) }}</span>
+  </td>
+  @if (showColumn('created_by_name')) {
+    <td>
+      <span class="cell-creator" [title]="getCreatorName(item)">{{ getCreatorName(item) }}</span>
+    </td>
+  }
+  @if (showColumn('created_at')) {
+    <td class="cell-date">{{ item.created_at | date: 'dd MMM yy' }}</td>
+  }
   <td (click)="$event.stopPropagation()">
-    <div class="flex items-center gap-1">
-      <button type="button" class="formats-action-btn" (click)="downloadPdf(item)" title="Ver PDF">
-        <lucide-icon [img]="FileText" [size]="16"></lucide-icon>
+    <div class="row-actions">
+      <button type="button" class="row-action" (click)="downloadPdf(item)" title="Ver PDF" aria-label="Ver PDF">
+        <lucide-icon [img]="FileText" [size]="15"></lucide-icon>
       </button>
-      <button *hasPermission="permissions.send" type="button" class="formats-action-btn" (click)="sendFormat(item)" title="Enviar por correo">
-        <lucide-icon [img]="Mail" [size]="16"></lucide-icon>
+      <button *hasPermission="permissions.send" type="button" class="row-action" (click)="sendFormat(item)" title="Enviar por correo" aria-label="Enviar por correo">
+        <lucide-icon [img]="Mail" [size]="15"></lucide-icon>
       </button>
-      <button *hasPermission="permissions.update" type="button" class="formats-action-btn" (click)="editFormat(item)" title="Editar">
-        <lucide-icon [img]="Pencil" [size]="16"></lucide-icon>
+      <button *hasPermission="permissions.update" type="button" class="row-action" (click)="editFormat(item)" title="Editar" aria-label="Editar">
+        <lucide-icon [img]="Pencil" [size]="15"></lucide-icon>
       </button>
-      <button *hasPermission="permissions.delete" type="button" class="formats-action-btn formats-action-btn--danger" (click)="deleteFormat(item)" title="Eliminar">
-        <lucide-icon [img]="Trash2" [size]="16"></lucide-icon>
+      <button *hasPermission="permissions.delete" type="button" class="row-action row-action--danger" (click)="deleteFormat(item)" title="Eliminar" aria-label="Eliminar">
+        <lucide-icon [img]="Trash2" [size]="15"></lucide-icon>
       </button>
     </div>
   </td>

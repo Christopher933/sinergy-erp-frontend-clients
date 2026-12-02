@@ -332,3 +332,245 @@
     justify-content: flex-start;
   }
 }
+
+/* ===== Dentro del expediente de empleado (.ed-page): tarjeta plana compacta =====
+   Solo aplica ahí; el portal del empleado conserva su estilo. */
+:host-context(.ed-page) {
+  margin-bottom: 0;
+
+  .sick {
+    border-radius: 10px;
+    box-shadow: none;
+
+    &__band {
+      min-height: 40px;
+      padding: 0.35rem 0.85rem;
+      background: #fff;
+      border-bottom: 1px solid #f1f5f9;
+      color: #0f172a;
+    }
+
+    h3 {
+      font-size: 0.84rem;
+      color: #0f172a;
+    }
+
+    &__meter {
+      gap: 0.5rem;
+
+      .sick__count {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #64748b;
+      }
+
+      em {
+        padding: 0;
+        background: transparent;
+        font-size: 0.72rem;
+        color: #94a3b8;
+
+        &::before {
+          content: '·';
+          margin-right: 0.5rem;
+          color: #cbd5e1;
+        }
+      }
+    }
+
+    &__cta {
+      height: 26px;
+      padding: 0 0.55rem;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      background: #fff;
+      color: #334155;
+      font-size: 0.75rem;
+      transition: background 0.15s ease, border-color 0.15s ease;
+
+      &:hover {
+        border-color: #cbd5e1;
+        background: #f8fafc;
+      }
+    }
+
+    &__empty {
+      padding: 1.25rem 0.85rem;
+      text-align: center;
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+  }
+
+  .sick-row {
+    grid-template-columns: 150px minmax(0, 1fr) auto;
+    gap: 0.85rem;
+    padding: 0.55rem 0.85rem;
+    border-top-color: #f1f5f9;
+
+    &__when {
+      p {
+        font-size: 0.8rem;
+        font-weight: 650;
+        color: #0f172a;
+        font-variant-numeric: tabular-nums;
+      }
+
+      span {
+        margin-top: 0.1rem;
+        padding: 0;
+        background: transparent;
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #64748b;
+      }
+    }
+
+    &__note {
+      font-size: 0.78rem;
+      line-height: 1.4;
+      color: #334155;
+
+      &--empty { color: #94a3b8; }
+    }
+
+    &__review,
+    &__unpaid {
+      margin-top: 0.15rem;
+      font-size: 0.72rem;
+      color: #64748b;
+    }
+
+    &__unpaid { color: #b45309; }
+
+    &__side { gap: 0.35rem; }
+
+    &__actions {
+      gap: 0.3rem;
+
+      button {
+        display: inline-flex;
+        align-items: center;
+        height: 26px;
+        padding: 0 0.5rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+        background: #fff;
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #334155;
+        white-space: nowrap;
+        transition: background 0.15s ease, border-color 0.15s ease;
+
+        &:hover { background: #f8fafc; border-color: #cbd5e1; color: #0f172a; }
+        &.is-approve { color: #047857; }
+        &.is-reject { color: #b91c1c; }
+      }
+    }
+  }
+
+  /* Estado: punto + texto. */
+  .pill {
+    gap: 0.35rem;
+    padding: 0;
+    border-radius: 0;
+    background: transparent !important;
+    font-size: 0.72rem;
+    font-weight: 650;
+    white-space: nowrap;
+
+    &::before {
+      content: '';
+      width: 0.45rem;
+      height: 0.45rem;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    &--pending { color: #b45309; }
+    &--approved { color: #047857; }
+    &--rejected { color: #e11d48; }
+    &--cancelled { color: #475569; }
+  }
+
+  .proofs {
+    gap: 0.35rem;
+    margin-top: 0.4rem;
+  }
+
+  .proof {
+    gap: 0.35rem;
+    padding: 2px 4px 2px 2px;
+    border-color: #e5e7eb;
+    border-radius: 6px;
+    background: #f8fafc;
+
+    a { gap: 0.4rem; }
+
+    img,
+    &__ext {
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+    }
+
+    &__ext {
+      background: #475569;
+      font-size: 8px;
+    }
+
+    &__name {
+      max-width: 160px;
+      font-size: 0.72rem;
+      color: #334155;
+    }
+
+    &__x {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+    }
+
+    &--confirm {
+      padding: 2px 6px 2px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+    }
+  }
+
+  .proof-add {
+    height: 26px;
+    padding: 0 0.55rem;
+    border-color: #cbd5e1;
+    border-radius: 6px;
+    color: #2563eb;
+    font-size: 0.72rem;
+    font-weight: 600;
+    transition: background 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .sick__band { padding: 0.35rem 0.85rem; }
+    .sick__cta { height: 34px; }
+    .sick-row__actions button { height: 32px; }
+    .proof-add { height: 32px; }
+
+    .sick-row {
+      grid-template-columns: 1fr;
+      gap: 0.4rem;
+      padding: 0.6rem 0.85rem;
+    }
+
+    .sick-row__side {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+  }
+}

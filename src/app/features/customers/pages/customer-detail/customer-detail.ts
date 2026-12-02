@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, signal, NO_ERRORS_SCHEMA } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ApiDatePipe } from '../../../../core/pipes/api-date.pipe';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TagModule } from 'primeng/tag';
 import { MatCardModule } from '@angular/material/card';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -26,8 +26,8 @@ import { PhoneComponent } from '../../../../core/components/phone/phone.componen
 import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { HasEntityDirective } from '../../../../core/directives/has-entity.directive';
-import { Pencil, MapPin, FileUp, Info, LucideAngularModule } from 'lucide-angular';
-import { TabComponent, TabItem } from '../../../../core/components/tab/tab.component';
+import { Pencil, MapPin, FileUp, Info, ChevronRight, Plus, LucideAngularModule } from 'lucide-angular';
+import { TabItem } from '../../../../core/components/tab/tab.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
 import { LogisticsRouteOption } from '../../../sales-orders/models/sales-order-creation-settings.model';
@@ -63,6 +63,7 @@ import { CustomerSubscriptionsComponent } from '../../components/customer-subscr
   schemas: [NO_ERRORS_SCHEMA],
   imports: [
     CommonModule,
+    RouterLink,
     ApiDatePipe,
     FormsModule,
     TagModule,
@@ -78,7 +79,6 @@ import { CustomerSubscriptionsComponent } from '../../components/customer-subscr
     MatTooltipModule,
     HasPermissionDirective,
     HasEntityDirective,
-    TabComponent,
     SlimSwitchComponent,
     CustomerFiscalCreditsComponent,
     CustomerPriceListsComponent,
@@ -120,6 +120,8 @@ export class CustomerDetail implements OnInit, OnDestroy {
   readonly MapPinIcon = MapPin;
   readonly FileUpIcon = FileUp;
   readonly InfoIcon = Info;
+  readonly ChevronRightIcon = ChevronRight;
+  readonly PlusIcon = Plus;
   readonly permissions = CUSTOMER_PERMISSIONS;
 
   routeLabel(): string {
@@ -204,6 +206,10 @@ export class CustomerDetail implements OnInit, OnDestroy {
     return this.infoTabs.filter((tab) => {
       if (tab.id === 'credit') return this.authService.hasPermission(this.permissions.viewCredit);
       if (tab.id === 'route') return this.authService.hasPermission(this.permissions.viewRoute);
+      // Listas de precio solo aplican si la organización vende productos.
+      if (tab.id === 'price-lists') {
+        return ['products', 'sales_orders', 'pos'].some((entity) => this.authService.hasEntityAccess(entity));
+      }
       return true;
     });
   }

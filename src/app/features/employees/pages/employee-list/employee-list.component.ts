@@ -1,10 +1,11 @@
-import { Component, ElementRef, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
-import { TabComponent, TabItem } from '../../../../core/components/tab/tab.component';
+import { LucideAngularModule, ChevronRight, Search, X } from 'lucide-angular';
+import { TabItem } from '../../../../core/components/tab/tab.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { EmployeeService } from '../../services/employee.service';
@@ -35,14 +36,39 @@ import {
 } from '../../utils/overtime.util';
 import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
 
+type EmployeeTabId = 'employees' | 'requests' | 'overtime';
+type TableColumn = { prop: string; width: number; when?: () => boolean };
+type FilterChip = { type: string; label: string };
+
+const LEAVE_STATUS_CHIP: Record<string, string> = {
+  pending: 'Pendientes',
+  approved: 'Aprobadas',
+  rejected: 'Rechazadas',
+  cancelled: 'Canceladas',
+};
+
+const LEAVE_TYPE_CHIP: Record<string, string> = {
+  vacation: 'Vacaciones',
+  absence: 'Faltas',
+  sick_leave: 'Incapacidad médica',
+  permit: 'Permisos',
+};
+
+const OVERTIME_STATUS_CHIP: Record<string, string> = {
+  pending: 'Pendientes',
+  approved: 'Aprobadas',
+  rejected: 'Rechazadas',
+  paid: 'Pagadas',
+};
+
 @Component({
   selector: 'app-employee-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, TabComponent, EmptyStageComponent, MobileFilterSheetComponent],
+  imports: [CommonModule, FormsModule, LucideAngularModule, EmptyStageComponent, MobileFilterSheetComponent],
   templateUrl: './employee-list.component.html',
   styleUrls: ['./employee-list.component.scss'],
 })
-export class EmployeeListComponent implements OnInit, OnDestroy {
+export class EmployeeListComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('mobileSentinel') set mobileSentinel(ref: ElementRef<HTMLElement> | undefined) {
     this.observeMobileSentinel(ref);
   }
@@ -55,13 +81,61 @@ export class EmployeeListComponent implements OnInit, OnDestroy {
   readonly formatOvertimeHours = formatOvertimeHours;
   readonly formatOvertimeMoney = formatOvertimeMoney;
   readonly formatOvertimeWhen = formatOvertimeWhen;
+  readonly X = X;
+  readonly SearchIcon = Search;
+  readonly ChevronRight = ChevronRight;
+
+  /** Optional columns per tab, dropped in this order when the table runs out of room. */
+  private static readonly COLLAPSE_ORDER: Record<EmployeeTabId, string[]> = {
+    employees: ['seniority'],
+    requests: ['days', 'type'],
+    overtime: ['reviewer', 'schedule', 'payment', 'reason'],
+  };
+
+  /** Rendered cells come out wider than the configured widths (padding, badges). */
+  private static readonly RENDER_SLACK = 1.14;
+
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private resizeObserver?: ResizeObserver;
+  private bodyWidth = 0;
+  readonly hiddenColumns = signal<ReadonlySet<string>>(new Set());
+
+  private readonly tableColumns: Record<EmployeeTabId, TableColumn[]> = {
+    employees: [
+      { prop: 'name', width: 240 },
+      { prop: 'seniority', width: 100 },
+      { prop: 'vacation', width: 100 },
+      { prop: 'requests', width: 190 },
+      { prop: 'status', width: 100 },
+      { prop: 'go', width: 36 },
+    ],
+    requests: [
+      { prop: 'name', width: 230 },
+      { prop: 'type', width: 140 },
+      { prop: 'period', width: 200 },
+      { prop: 'days', width: 70 },
+      { prop: 'status', width: 110 },
+      { prop: 'actions', width: 250, when: () => this.canManageLeave || this.canUpdate },
+    ],
+    overtime: [
+      { prop: 'name', width: 210 },
+      { prop: 'date', width: 100 },
+      { prop: 'schedule', width: 110 },
+      { prop: 'hours', width: 90 },
+      { prop: 'reason', width: 200 },
+      { prop: 'status', width: 110 },
+      { prop: 'reviewer', width: 150 },
+      { prop: 'payment', width: 120 },
+      { prop: 'actions', width: 230, when: () => this.canManageLeave },
+    ],
+  };
 
   readonly tabs: TabItem[] = [
     { id: 'employees', title: 'Empleados' },
     { id: 'requests', title: 'Solicitudes' },
     { id: 'overtime', title: 'Horas extras' },
   ];
-  activeTab = 'employees';
+  activeTab: EmployeeTabId = 'employees';
 
   // Employees list state
   employees = signal<Employee[]>([]);
@@ -71,6 +145,8 @@ export class EmployeeListComponent implements OnInit, OnDestroy {
   page = signal(1);
   totalPages = signal(1);
   total = signal(0);
+  leaveTotal = signal(0);
+  overtimeTotal = signal(0);
   readonly limit = 20;
   readonly cardSkeletonSlots = [0, 1, 2, 3, 4];
   private mobileObserver?: IntersectionObserver;
@@ -137,8 +213,40 @@ export class EmployeeListComponent implements OnInit, OnDestroy {
     return this.auth.hasPermission(this.permissions.update) || this.auth.hasAdminRole();
   }
 
+  ngAfterViewInit(): void {
+    const body = this.host.nativeElement.querySelector('.list-body') as HTMLElement | null;
+    if (!body || typeof ResizeObserver === 'undefined') return;
+    this.resizeObserver = new ResizeObserver(() => {
+      this.bodyWidth = body.clientWidth;
+      this.fitColumns();
+    });
+    this.resizeObserver.observe(body);
+  }
+
+  showColumn(prop: string): boolean {
+    return !this.hiddenColumns().has(prop);
+  }
+
+  private fitColumns(): void {
+    const available = this.bodyWidth;
+    if (!available) return;
+    const columns = this.tableColumns[this.activeTab].filter((column) => !column.when || column.when());
+    const hidden = new Set<string>();
+    const widthOf = () => columns
+      .filter((column) => !hidden.has(column.prop))
+      .reduce((sum, column) => sum + column.width, 0) * EmployeeListComponent.RENDER_SLACK;
+    for (const prop of EmployeeListComponent.COLLAPSE_ORDER[this.activeTab]) {
+      if (widthOf() <= available - 24) break;
+      hidden.add(prop);
+    }
+    const current = this.hiddenColumns();
+    if (hidden.size === current.size && [...hidden].every((prop) => current.has(prop))) return;
+    this.hiddenColumns.set(hidden);
+  }
+
   onTabChange(tabId: string): void {
-    this.activeTab = tabId;
+    this.activeTab = tabId as EmployeeTabId;
+    this.fitColumns();
     if (tabId === 'requests' && this.leaveRequests().length === 0) {
       this.loadLeaveRequests();
     }
@@ -154,6 +262,66 @@ export class EmployeeListComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.mobileObserver?.disconnect();
+    this.resizeObserver?.disconnect();
+  }
+
+  get employeeChips(): FilterChip[] {
+    const chips: FilterChip[] = [];
+    if (this.search.trim()) chips.push({ type: 'search', label: `Búsqueda: ${this.search.trim()}` });
+    if (this.departmentFilter.trim()) chips.push({ type: 'department', label: `Departamento: ${this.departmentFilter.trim()}` });
+    if (this.statusFilter) chips.push({ type: 'status', label: this.statusFilter === 'active' ? 'Activos' : 'Inactivos' });
+    return chips;
+  }
+
+  removeEmployeeChip(type: string): void {
+    if (type === 'search') {
+      this.onSearchChange('');
+      return;
+    }
+    if (type === 'department') this.departmentFilter = '';
+    if (type === 'status') this.statusFilter = '';
+    this.onFilterChange();
+  }
+
+  clearEmployeeFilters(): void {
+    const hadSearch = !!this.search;
+    this.departmentFilter = '';
+    this.statusFilter = '';
+    if (hadSearch) {
+      this.onSearchChange('');
+    } else {
+      this.onFilterChange();
+    }
+  }
+
+  get leaveChips(): FilterChip[] {
+    const chips: FilterChip[] = [];
+    if (this.leaveStatusFilter) chips.push({ type: 'status', label: LEAVE_STATUS_CHIP[this.leaveStatusFilter] ?? this.leaveStatusFilter });
+    if (this.leaveTypeFilter) chips.push({ type: 'type', label: LEAVE_TYPE_CHIP[this.leaveTypeFilter] ?? this.leaveTypeFilter });
+    return chips;
+  }
+
+  removeLeaveChip(type: string): void {
+    if (type === 'status') this.leaveStatusFilter = '';
+    if (type === 'type') this.leaveTypeFilter = '';
+    this.onLeaveFilterChange();
+  }
+
+  clearLeaveFilters(): void {
+    this.leaveStatusFilter = '';
+    this.leaveTypeFilter = '';
+    this.onLeaveFilterChange();
+  }
+
+  get overtimeChips(): FilterChip[] {
+    return this.overtimeStatusFilter
+      ? [{ type: 'status', label: OVERTIME_STATUS_CHIP[this.overtimeStatusFilter] ?? this.overtimeStatusFilter }]
+      : [];
+  }
+
+  clearOvertimeFilters(): void {
+    this.overtimeStatusFilter = '';
+    this.onOvertimeFilterChange();
   }
 
   get employeeFilterCount(): number {
@@ -269,6 +437,7 @@ export class EmployeeListComponent implements OnInit, OnDestroy {
         next: (res) => {
           this.leaveRequests.set(res.data ?? []);
           this.leaveTotalPages.set(res.totalPages ?? 1);
+          this.leaveTotal.set(res.total ?? 0);
           this.leaveLoading.set(false);
         },
         error: (error) => {
@@ -420,6 +589,7 @@ export class EmployeeListComponent implements OnInit, OnDestroy {
         next: (res) => {
           this.overtimeRequests.set(res.data ?? []);
           this.overtimeTotalPages.set(res.totalPages ?? 1);
+          this.overtimeTotal.set(res.total ?? 0);
           this.overtimeLoading.set(false);
         },
         error: (error) => {

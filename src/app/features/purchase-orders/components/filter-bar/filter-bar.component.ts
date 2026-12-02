@@ -1,10 +1,10 @@
-import { ChangeDetectorRef, Component, EventEmitter, HostListener, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, HostListener, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
 import { LucideAngularModule, ChevronDown } from 'lucide-angular';
-import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
+import { SearchComponent } from '../../../../core/components/search/search.component';
 import { MoreFiltersPanelComponent } from '../../../../core/components/more-filters-panel/more-filters-panel.component';
 import { OrderFilters } from '../../models/filters.model';
 import { OrderStatus, PaymentStatus } from '../../models/purchase-order.model';
@@ -30,7 +30,7 @@ import {
     ReactiveFormsModule,
     MatAutocompleteModule,
     LucideAngularModule,
-    FilterClearButtonComponent,
+    SearchComponent,
     MoreFiltersPanelComponent
   ],
   templateUrl: './filter-bar.component.html',
@@ -46,6 +46,10 @@ export class FilterBarComponent implements OnInit, OnChanges, OnDestroy {
   @Input() showGlance = false;
   @Output() filtersChange = new EventEmitter<OrderFilters>();
   @Output() refresh = new EventEmitter<void>();
+  /** Hay filtros que vienen solo de la URL (proveedor, por pagar): también cuentan para "Limpiar todos". */
+  @Input() externalActive = false;
+  /** "Limpiar todos": la página quita además los filtros de la URL. */
+  @Output() clearedAll = new EventEmitter<void>();
 
   searchControl = new FormControl<string>('', { nonNullable: true });
   dateRangeControl = new FormControl<string>('', { nonNullable: true });
@@ -89,6 +93,12 @@ export class FilterBarComponent implements OnInit, OnChanges, OnDestroy {
     { label: 'Pendiente', value: 'Pendiente' },
     { label: 'Pagado', value: 'Pagado' }
   ];
+
+  /**
+   * Sube cada vez que cambian los catálogos (razones sociales, sucursales, almacenes,
+   * proveedores). La página (zoneless) lo lee para recalcular las etiquetas de los chips.
+   */
+  readonly catalogVersion = signal(0);
 
   private destroy$ = new Subject<void>();
 
@@ -323,6 +333,88 @@ export class FilterBarComponent implements OnInit, OnChanges, OnDestroy {
     this.showCustomDateRange = false;
     this.moreFilters?.close();
     this.emitFilters();
+    this.clearedAll.emit();
+  }
+
+  /** Búsqueda del `app-search` (ya trae su propio debounce). */
+  onSearchInput(value: string): void {
+    const next = (value ?? '').trim();
+    if (next === this.searchControl.value.trim()) return;
+    this.searchControl.setValue(next, { emitEvent: false });
+    this.emitFilters();
+  }
+
+  /** Atajo de la tira de stats: fija estado y/o pago y limpia el otro. */
+  setQuickFilter(status: OrderStatus | '', paymentStatus: string): void {
+    this.statusControl.setValue(status, { emitEvent: false });
+    this.paymentStatusControl.setValue(paymentStatus, { emitEvent: false });
+    this.emitFilters();
+  }
+
+  /** Quita un filtro (chip). La llave es la de `OrderFilters`; las fechas usan `date`. */
+  clearKey(key: string): void {
+    switch (key) {
+      case 'search':
+        this.searchControl.setValue('', { emitEvent: false });
+        this.emitFilters();
+        return;
+      case 'fiscal_configuration_id':
+        this.fiscalConfigurationControl.setValue('');
+        return;
+      case 'billing_branch_id':
+        this.billingBranchControl.setValue('');
+        return;
+      case 'vendorId':
+        this.onVendorSelected(null);
+        return;
+      case 'warehouseId':
+        this.warehouseControl.setValue('');
+        return;
+      case 'status':
+        this.statusControl.setValue('');
+        return;
+      case 'paymentStatus':
+      case 'unpaid':
+        this.paymentStatusControl.setValue('');
+        return;
+      case 'date':
+        this.dateRangeControl.setValue('', { emitEvent: false });
+        this.dateFromControl.setValue('', { emitEvent: false });
+        this.dateToControl.setValue('', { emitEvent: false });
+        this.showCustomDateRange = false;
+        this.emitFilters();
+        return;
+    }
+  }
+
+  fiscalLabelById(id: string): string {
+    const fc = this.fiscalConfigurations.find((item) => item.id === id);
+    return fc ? fc.razon_social?.trim() || 'Razón social' : 'Razón social';
+  }
+
+  branchLabelById(id: string): string {
+    const branch = this.locationTree
+      .flatMap((fiscal) => activePurchaseOrderBranches(fiscal))
+      .find((item) => item.id === id);
+    return branch?.name?.trim() || 'Sucursal';
+  }
+
+  warehouseLabelById(id: string): string {
+    const warehouse = this.locationTree
+      .flatMap((fiscal) => activePurchaseOrderBranches(fiscal))
+      .flatMap((branch) => activePurchaseOrderWarehouses(branch))
+      .find((item) => item.id === id);
+    return warehouse?.name?.trim() || 'Almacén';
+  }
+
+  vendorLabelById(id: string): string {
+    const vendor = this.vendors.find((item) => item.id === id);
+    return vendor ? this.vendorLabel(vendor) : 'Proveedor';
+  }
+
+  dateRangeLabel(): string {
+    const option = this.dateRangeOptions.find((item) => item.value === this.dateRangeControl.value);
+    return option && option.value !== 'range' ? option.label : '';
   }
 
   onRefresh(): void {
@@ -364,6 +456,7 @@ export class FilterBarComponent implements OnInit, OnChanges, OnDestroy {
           this.toQueryValue(this.fiscalConfigurationControl.value),
           this.toQueryValue(this.billingBranchControl.value),
         );
+        this.catalogVersion.update((v) => v + 1);
         this.cdr.detectChanges();
       },
       error: () => {
@@ -404,6 +497,7 @@ export class FilterBarComponent implements OnInit, OnChanges, OnDestroy {
         this.vendors = sortVendorsByLabel(vendors, (vendor) => formatVendorPickerLabel(vendor));
         this.filteredVendors = this.filterVendorsLocally(this.currentVendorSearchTerm());
         this.syncVendorSearchFromSelection();
+        this.catalogVersion.update((v) => v + 1);
         this.cdr.detectChanges();
       },
       error: () => {
@@ -415,6 +509,11 @@ export class FilterBarComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private emitFilters(): void {
+    this.filtersChange.emit(this.currentFilters());
+  }
+
+  /** Filtros que tienen hoy los controles (sin emitir). */
+  currentFilters(): OrderFilters {
     const filters: OrderFilters = {};
 
     const search = this.toQueryValue(this.searchControl.value);
@@ -462,7 +561,7 @@ export class FilterBarComponent implements OnInit, OnChanges, OnDestroy {
       filters.warehouseId = warehouseId;
     }
 
-    this.filtersChange.emit(filters);
+    return filters;
   }
 
   private onVendorSearchChange(value: string): void {

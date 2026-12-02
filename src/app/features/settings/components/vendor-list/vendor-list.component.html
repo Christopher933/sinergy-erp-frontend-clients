@@ -1,110 +1,195 @@
-<div class="settings-list-page px-4 pb-6">
-  <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between mb-4">
-    <h2 class="text-lg font-semibold text-gray-800">Proveedores</h2>
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page">
+  <app-page-header title="Proveedores" subtitle="Datos fiscales, bancarios y de crédito">
+    <button pageActions type="button" class="lp-btn" (click)="openExportModal()">
+      <lucide-icon [img]="Download" [size]="13"></lucide-icon>
+      Descargar Excel
+    </button>
+    <button pageActions type="button" class="lp-btn lp-btn--primary" (click)="openCreateVendorModal()">
+      <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+      Nuevo proveedor
+    </button>
+  </app-page-header>
 
-    <div class="vendor-list__actions">
-      <button
-        type="button"
-        class="vendor-list__export-btn"
-        (click)="openExportModal()">
-        <i class="fi fi-rr-download" aria-hidden="true"></i>
-        Descargar Excel
-      </button>
+  <div class="list-body">
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        <app-search
+          class="lp-search"
+          [showSearchIcon]="true"
+          placeholder="Buscar proveedor, RFC…"
+          [param_activate]="false"
+          [default_value]="search()"
+          (searchChange)="onSearchChange($event)">
+        </app-search>
 
-      <app-button
-        text="Nuevo Proveedor"
-        customClass="btn_primary"
-        [fullWidth]="false"
-        (clicked)="openCreateVendorModal()">
-      </app-button>
+        <div class="lp-field">
+          <select
+            aria-label="Tipo de proveedor"
+            [value]="vendorTypeFilter()"
+            (change)="onVendorTypeFilterChange($any($event.target).value)">
+            @for (opt of vendorTypeFilterOptions; track opt.value) {
+              <option [value]="opt.value" [selected]="opt.value === vendorTypeFilter()">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+
+        <button
+          type="button"
+          class="lp-chip-toggle"
+          [class.is-on]="similarOnly()"
+          [attr.aria-pressed]="similarOnly()"
+          (click)="toggleSimilarOnly()">
+          Solo parecidos
+        </button>
+      </div>
+
+      @if (activeChips().length) {
+        <button type="button" class="list-filters__clear" (click)="clearFilters()">Limpiar todos</button>
+      }
+    </div>
+
+    <app-filter-chips [chips]="activeChips()" (remove)="removeChip($event)"></app-filter-chips>
+
+    <app-datatable-wrapper
+      class="lp-desktop-only"
+      [autoFitRows]="true"
+      [config]="table_config()"
+      [rowTemplate]="tableTemplate"
+      (pageChange)="onPageChange($event)"
+      (rowClick)="viewDetail($event)">
+    </app-datatable-wrapper>
+
+    <!-- Tarjetas (< 1280px) -->
+    <div class="vendor-feed lp-mobile-only">
+      @if (table_config().loading && !table_config().rows.length) {
+        <p class="vendor-feed__state">Cargando proveedores…</p>
+      } @else if (!table_config().rows.length) {
+        <app-empty-stage message="Sin resultados" sub_message="No se encontraron proveedores"></app-empty-stage>
+      } @else {
+        @for (item of table_config().rows; track item.id) {
+          <div
+            class="vendor-card"
+            role="button"
+            tabindex="0"
+            (click)="viewDetail({ data: item })"
+            (keydown.enter)="viewDetail({ data: item })">
+            <div class="vendor-card__top">
+              <span class="lp-cell__main" [title]="vendorCompanyName(item) || ''">{{ vendorCompanyName(item) || '—' }}</span>
+              <span class="lp-status" [attr.data-tone]="statusTone(item.status)">{{ getStatusLabel(item.status) }}</span>
+            </div>
+            <span class="lp-cell__sub vendor-mono">
+              {{ getVendorTypeLabel(item.vendor_type) }} · {{ getFiscalId(item) === '—' ? 'Sin ID fiscal' : getFiscalId(item) }}
+            </span>
+            @if (getLocation(item); as location) {
+              <span class="lp-cell__sub">{{ location }}</span>
+            }
+            <div class="vendor-card__foot">
+              <span class="vendor-completeness" [attr.data-level]="completenessLevel(item.profile_completeness)">
+                <span class="vendor-completeness__bar" aria-hidden="true">
+                  <span [style.width.%]="item.profile_completeness || 0"></span>
+                </span>
+                <span class="vendor-completeness__value">Ficha {{ item.profile_completeness || 0 }}%</span>
+              </span>
+              @if (item.looks_similar) {
+                <span class="lp-status" data-tone="warn" [title]="similarLabel(item)">Parecido</span>
+              }
+              <button
+                *hasPermission="vendorDeletePermission"
+                type="button"
+                class="vendor-delete"
+                (click)="deleteVendor(item, $event)">
+                Eliminar
+              </button>
+            </div>
+          </div>
+        }
+
+        @if ((table_config().totalResults ?? 0) > (table_config().limit ?? 20)) {
+          <div class="vendor-feed__pager">
+            <button
+              type="button"
+              class="lp-btn"
+              [disabled]="table_config().page <= 1"
+              (click)="goToPage(table_config().page - 1)">
+              Anterior
+            </button>
+            <span>{{ table_config().page }} / {{ totalPages() }}</span>
+            <button
+              type="button"
+              class="lp-btn"
+              [disabled]="!table_config().hasNext"
+              (click)="goToPage(table_config().page + 1)">
+              Siguiente
+            </button>
+          </div>
+        }
+      }
     </div>
   </div>
-
-  <div class="vendor-list__toolbar mb-4">
-    <select
-      class="vendor-type-filter"
-      [value]="vendorTypeFilter"
-      (change)="onVendorTypeFilterChange($any($event.target).value)">
-      <option *ngFor="let opt of vendorTypeFilterOptions" [value]="opt.value">{{ opt.label }}</option>
-    </select>
-
-    <app-search
-      class="vendor-list__search"
-      [showSearchIcon]="true"
-      placeholder="Buscar proveedores..."
-      [param_activate]="false"
-      [default_value]="search"
-      (searchChange)="onSearchChange($event)">
-    </app-search>
-
-    <button
-      type="button"
-      class="vendor-similar-filter"
-      [class.vendor-similar-filter--on]="similarOnly"
-      (click)="toggleSimilarOnly()">
-      Solo parecidos
-    </button>
-
-    <app-filter-clear-button
-      [active]="hasActiveFilters"
-      (clear)="clearFilters()">
-    </app-filter-clear-button>
-  </div>
-
-  <app-datatable-wrapper
-    variant="settings"
-    [config]="table_config()"
-    [rowTemplate]="tableTemplate"
-    (pageChange)="onPageChange($event)"
-    (rowClick)="viewDetail($event)">
-  </app-datatable-wrapper>
 </div>
 
 <ng-template #tableTemplate let-item="$implicit">
   <td>
-    <p class="settings-cell-primary truncate">{{ vendorCompanyName(item) || '—' }}</p>
+    <div class="lp-cell">
+      <span class="lp-cell__main" [title]="vendorCompanyName(item) || ''">{{ vendorCompanyName(item) || '—' }}</span>
+      <span class="lp-cell__sub vendor-mono" [title]="nameSubline(item)">{{ nameSubline(item) }}</span>
+    </div>
   </td>
-  <td>
-    <span class="settings-badge" [ngClass]="getVendorTypeBadgeClass(item.vendor_type)">
-      {{ getVendorTypeLabel(item.vendor_type) }}
-    </span>
-  </td>
-  <td>
-    <span [class]="getFiscalId(item) !== '—' ? 'settings-cell-mono' : 'settings-cell-empty'">
-      {{ getFiscalId(item) }}
-    </span>
-  </td>
-  <td>
-    <div class="vendor-completeness" [attr.data-level]="completenessLevel(item.profile_completeness)">
-      <div class="vendor-completeness__bar" aria-hidden="true">
-        <span [style.width.%]="item.profile_completeness || 0"></span>
+  @if (showColumn('vendor_type')) {
+    <td>
+      <span class="lp-tag" [attr.data-type]="item.vendor_type">{{ getVendorTypeLabel(item.vendor_type) }}</span>
+    </td>
+  }
+  @if (showColumn('location')) {
+    <td>
+      @if (getLocation(item); as location) {
+        <span class="lp-cell__sub" [title]="location">{{ location }}</span>
+      } @else {
+        <span class="lp-cell__sub lp-muted">—</span>
+      }
+    </td>
+  }
+  @if (showColumn('profile_completeness')) {
+    <td>
+      <div class="vendor-completeness" [attr.data-level]="completenessLevel(item.profile_completeness)">
+        <div class="vendor-completeness__bar" aria-hidden="true">
+          <span [style.width.%]="item.profile_completeness || 0"></span>
+        </div>
+        <span class="vendor-completeness__value">{{ item.profile_completeness || 0 }}%</span>
       </div>
-      <span class="vendor-completeness__value">{{ item.profile_completeness || 0 }}%</span>
+    </td>
+  }
+  @if (showColumn('looks_similar')) {
+    <td>
+      @if (item.looks_similar) {
+        <span class="lp-status" data-tone="warn" [title]="similarLabel(item)">Parecido</span>
+      } @else {
+        <span class="lp-cell__sub lp-muted">—</span>
+      }
+    </td>
+  }
+  <td>
+    <div class="lp-cell">
+      <span class="lp-status" [attr.data-tone]="statusTone(item.status)">{{ getStatusLabel(item.status) }}</span>
+      @if (!showColumn('looks_similar') && item.looks_similar) {
+        <span class="lp-cell__sub vendor-similar-note" [title]="similarLabel(item)">Parecido</span>
+      }
+      @if (!showColumn('profile_completeness')) {
+        <span class="lp-cell__sub">Ficha {{ item.profile_completeness || 0 }}%</span>
+      }
     </div>
   </td>
   <td>
-    @if (item.looks_similar) {
-      <span class="settings-badge settings-badge--similar" [title]="similarLabel(item)">
-        Parecido
-      </span>
-    } @else {
-      <span class="settings-cell-empty">—</span>
-    }
-  </td>
-  <td>
-    <span class="settings-badge" [ngClass]="getStatusClass(item.status)">
-      {{ getStatusLabel(item.status) }}
-    </span>
-  </td>
-  <td>
-    <div class="settings-table-actions">
+    <div class="vendor-actions">
       <button
         *hasPermission="vendorDeletePermission"
         type="button"
-        class="settings-table-action settings-table-action--danger"
+        class="vendor-delete"
         (click)="deleteVendor(item, $event)">
         Eliminar
       </button>
+      <span class="lp-row-go" aria-hidden="true">›</span>
     </div>
   </td>
 </ng-template>

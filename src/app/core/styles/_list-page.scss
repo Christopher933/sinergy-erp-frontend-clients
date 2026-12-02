@@ -1,0 +1,680 @@
+// =============================================================================
+// Estructura base de vistas de listado (Pólux)
+// Guía: src/app/core/docs/UI_LIST_PAGE_STANDARD.md
+//
+//   .list-page                → página plana (el layout le quita el padding)
+//     app-page-header         → .list-head: título, subtítulo, tabs, acciones
+//     app-stat-strip          → .list-strip: conteos que filtran
+//     .list-body              → filtros (.list-filters), chips, tabla / tarjetas
+//
+// Estas clases son globales a propósito: cualquier página o componente las usa
+// sin copiar estilos. Las páginas solo agregan lo propio de su tabla.
+// =============================================================================
+
+$lp-border: #e5e7eb;
+$lp-soft: #f1f5f9;
+$lp-ink: #0f172a;
+$lp-body: #334155;
+$lp-muted: #64748b;
+$lp-faint: #94a3b8;
+$lp-accent: #2563eb;
+$lp-control-h: 28px;
+
+.list-page {
+  min-height: 100%;
+  background: #f3f4f6;
+}
+
+// ---------- Header ----------------------------------------------------------
+.list-head {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  background: #fff;
+  border-bottom: 1px solid $lp-border;
+}
+
+.list-head__lead {
+  display: flex;
+  align-items: stretch;
+  gap: 1.1rem;
+  min-width: 0;
+
+  h2 {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    white-space: nowrap;
+    font-size: 0.95rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    color: $lp-ink;
+  }
+}
+
+.list-head__sub {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: $lp-muted;
+}
+
+.list-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 0.9rem;
+  font-size: 0.78rem;
+
+  > a,
+  > span,
+  > button {
+    display: flex;
+    align-items: center;
+    margin-bottom: -1px;
+    padding: 0 0.05rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: $lp-muted;
+    font-size: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      color: $lp-ink;
+    }
+  }
+
+  .is-on {
+    color: $lp-accent;
+    font-weight: 650;
+    border-bottom-color: $lp-accent;
+  }
+}
+
+.list-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+// ---------- Botones compactos -------------------------------------------------
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: $lp-control-h;
+  padding: 0 0.65rem;
+  border: 1px solid $lp-border;
+  border-radius: 6px;
+  background: #fff;
+  color: #374151;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: #f9fafb;
+  }
+
+  &--primary {
+    border-color: $lp-accent;
+    background: $lp-accent;
+    color: #fff;
+
+    &:hover {
+      border-color: #1d4ed8;
+      background: #1d4ed8;
+    }
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+// ---------- Tira de stats -----------------------------------------------------
+.list-strip {
+  display: grid;
+  grid-template-columns: repeat(var(--lp-strip-cols, 4), minmax(0, 1fr));
+  background: #fff;
+  border-bottom: 1px solid $lp-border;
+}
+
+.list-strip__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.45rem 0.9rem 0.5rem;
+  border: 0;
+  background: #fff;
+  text-align: left;
+
+  & + & {
+    border-left: 1px solid $lp-soft;
+  }
+
+  &--clickable {
+    cursor: pointer;
+
+    &:hover {
+      background: #f8fafc;
+    }
+  }
+
+  &.is-on {
+    box-shadow: inset 0 -2px 0 $lp-accent;
+    background: #eff6ff;
+  }
+
+  &--skeleton {
+    height: 56px;
+    pointer-events: none;
+    background: linear-gradient(90deg, #f8fafc 0%, #eef2f7 50%, #f8fafc 100%);
+    background-size: 200% 100%;
+    animation: lp-pulse 1.2s ease-in-out infinite;
+  }
+}
+
+.list-strip__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.list-strip__label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: $lp-faint;
+}
+
+.list-strip__count {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: $lp-ink;
+  font-variant-numeric: tabular-nums;
+}
+
+.list-strip__amount {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: $lp-ink;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.list-strip__meta {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  color: $lp-faint;
+}
+
+.list-strip__card--late {
+  .list-strip__count,
+  .list-strip__amount {
+    color: #e11d48;
+  }
+
+  .list-strip__meta {
+    color: #f43f5e;
+  }
+}
+
+.list-strip__card--good {
+  .list-strip__count,
+  .list-strip__amount {
+    color: #047857;
+  }
+}
+
+@keyframes lp-pulse {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+// ---------- Cuerpo y filtros --------------------------------------------------
+.list-body {
+  padding: 0.45rem 0.75rem 0.6rem;
+}
+
+.list-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.list-filters__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.list-filters__clear {
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  color: #4f46e5;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+// Controles de filtro de 28px. `:not(#lp-none)` sube la especificidad para ganarle
+// a la regla global de `select` de styles.scss (formularios de 40px).
+.lp-search {
+  width: 220px;
+  max-width: 100%;
+
+  .search-input-wrap {
+    height: $lp-control-h !important;
+    padding: 0 1.6rem 0 0.45rem !important;
+    gap: 0.3rem !important;
+    border-radius: 6px !important;
+  }
+
+  .search-input {
+    font-size: 0.78rem !important;
+  }
+
+  .search-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .clear-icon {
+    top: 50% !important;
+    transform: translateY(-50%);
+  }
+}
+
+.lp-field {
+  width: 180px;
+  max-width: 100%;
+
+  .container {
+    padding: 0 !important;
+  }
+
+  label {
+    display: none !important;
+  }
+
+  input:not(#lp-none),
+  select:not(#lp-none) {
+    height: $lp-control-h !important;
+    min-height: $lp-control-h !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    border-radius: 6px !important;
+    font-size: 0.75rem !important;
+    line-height: 26px !important;
+  }
+}
+
+.lp-chip-toggle {
+  height: $lp-control-h;
+  padding: 0 0.6rem;
+  border: 1px solid $lp-border;
+  border-radius: 6px;
+  background: #fff;
+  color: #374151;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &.is-on {
+    border-color: #4f46e5;
+    background: #eef2ff;
+    color: #4338ca;
+  }
+}
+
+// ---------- Chips de filtros activos -----------------------------------------
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.45rem;
+}
+
+.filter-chips__label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: $lp-muted;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 24px;
+  padding: 0 0.3rem 0 0.55rem;
+  border: 1px solid #c7d2fe;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 0.72rem;
+  font-weight: 600;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: #c7d2fe;
+    }
+  }
+}
+
+// ---------- Celdas de tabla ---------------------------------------------------
+.lp-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.lp-cell__main {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: $lp-ink;
+}
+
+.lp-cell__sub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: $lp-muted;
+}
+
+.lp-muted {
+  color: $lp-faint;
+}
+
+.lp-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+// Estado: punto + texto. Color por [data-tone]: good | warn | bad | info | neutral.
+.lp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+  color: #047857;
+
+  &::before {
+    content: '';
+    flex-shrink: 0;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  &[data-tone='warn'] { color: #b45309; }
+  &[data-tone='bad'] { color: #e11d48; }
+  &[data-tone='info'] { color: #2563eb; }
+  &[data-tone='neutral'] { color: #475569; }
+}
+
+// Etiqueta pequeña (grupo, tipo…).
+.lp-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.08rem 0.45rem;
+  border-radius: 5px;
+  background: $lp-soft;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lp-row-go {
+  color: #d1d5db;
+}
+
+// Densidad de tabla para el datatable-wrapper dentro de una .list-page.
+.list-page {
+  .datatable-row td,
+  thead th {
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+  }
+
+  .datatable-table thead th {
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+
+// ---------- Responsive --------------------------------------------------------
+@media (max-width: 1100px) {
+  .list-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .list-strip__card {
+    border-bottom: 1px solid $lp-soft;
+  }
+
+  .list-head__sub {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .list-head {
+    flex-wrap: wrap;
+    padding-block: 0.4rem;
+  }
+
+  .list-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .list-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .lp-search,
+  .lp-field {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list-strip__card--skeleton {
+    animation: none;
+  }
+}
+
+// ---------- Tabla vs. tarjetas (un solo punto de corte para todo el sistema) ----
+// Tabla desde 1280px (laptops y monitores). Abajo de eso —iPad vertical u
+// horizontal y celulares— van tarjetas. Con !important porque los componentes
+// (datatable-wrapper, feeds) fijan su propio `display` y le ganaban a `hidden`.
+$lp-table-min: 1280px;
+
+.lp-desktop-only {
+  display: none !important;
+}
+
+@media (min-width: $lp-table-min) {
+  .lp-desktop-only {
+    display: block !important;
+
+    &.lp-flex {
+      display: flex !important;
+    }
+  }
+
+  .lp-mobile-only {
+    display: none !important;
+  }
+}
+
+// ---------- Pantallas táctiles (iPad / celular) --------------------------------
+// Controles de 34px (más cómodos al dedo) y búsqueda que ocupa el ancho libre junto
+// al botón "Filtros". Selector largo a propósito: le gana a los ::ng-deep de cada página.
+@media (max-width: 1023px) {
+  .list-page .list-body .list-filters {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .list-page .list-body .list-filters .list-filters__fields {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+  }
+
+  // La búsqueda toma el espacio libre; si hay muchos filtros en línea, bajan a otra fila.
+  .list-page .list-body .list-filters app-search {
+    flex: 1 1 160px;
+    min-width: 0;
+    width: auto !important;
+    max-width: none !important;
+  }
+
+  // Stats en 2 columnas en tablet y celular (en 1 columna ocupaban media pantalla).
+  body .list-page .list-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .list-page .list-body .list-filters .search-input-wrap {
+    height: 34px !important;
+    border-radius: 8px !important;
+  }
+
+  .list-page .list-body .list-filters .lp-field input:not(#lp-none),
+  .list-page .list-body .list-filters select:not(#lp-none),
+  .list-page .list-body .list-filters .lp-field select:not(#lp-none) {
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: 8px !important;
+  }
+
+  .list-page .list-body .list-filters .search-input {
+    font-size: 0.85rem !important; // ≥ 13.6px; iOS no hace zoom al enfocar con 16px+, ver abajo
+  }
+
+  .list-head__actions .lp-btn,
+  .list-head__actions button {
+    height: 32px;
+  }
+}
+
+// iOS hace zoom al enfocar inputs con texto < 16px: en celular la búsqueda va a 16px.
+@media (max-width: 640px) {
+  .list-page .list-body .list-filters .search-input {
+    font-size: 16px !important;
+  }
+}
+
+// ---------- Stats con un poco más de vida ------------------------------------
+// Cada celda tiene su color: barra a la izquierda, degradado suave, número en su
+// tono y estado activo más marcado. Selectores con `body .list-page` para ganarle
+// a los estilos propios de cada página.
+body .list-page .list-strip__card {
+  --lp-tone: #6366f1;
+  position: relative;
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--lp-tone) 8%, #fff) 0%, #fff 62%);
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--lp-tone) 70%, #fff);
+  transition: background-color 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+
+  &:nth-child(2) { --lp-tone: #0ea5e9; }
+  &:nth-child(3) { --lp-tone: #10b981; }
+  &:nth-child(4) { --lp-tone: #f59e0b; }
+  &:nth-child(5) { --lp-tone: #8b5cf6; }
+  &:nth-child(6) { --lp-tone: #14b8a6; }
+
+  &.list-strip__card--late { --lp-tone: #e11d48; }
+  &.list-strip__card--good { --lp-tone: #059669; }
+
+  .list-strip__label {
+    color: color-mix(in srgb, var(--lp-tone) 45%, #64748b);
+  }
+
+  .list-strip__count {
+    font-size: 1.15rem;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    color: color-mix(in srgb, var(--lp-tone) 78%, #0f172a);
+  }
+
+  &:not(.list-strip__card--skeleton):hover {
+    filter: saturate(1.15);
+    background:
+      linear-gradient(120deg, color-mix(in srgb, var(--lp-tone) 13%, #fff) 0%, #fff 70%);
+  }
+
+  &.is-on {
+    background:
+      linear-gradient(120deg, color-mix(in srgb, var(--lp-tone) 16%, #fff) 0%, color-mix(in srgb, var(--lp-tone) 4%, #fff) 100%);
+    box-shadow:
+      inset 3px 0 0 var(--lp-tone),
+      inset 0 -2px 0 var(--lp-tone);
+  }
+
+  &.list-strip__card--skeleton {
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .list-page .list-strip__card {
+    transition: none;
+  }
+}

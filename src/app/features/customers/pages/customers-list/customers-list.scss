@@ -1,250 +1,383 @@
-@use '../../../../../base/brand-buttons' as brand;
-
 :host {
   display: block;
 }
 
-.customers-page {
-  padding: 0 0 1.5rem;
+.list-page {
+  min-height: 100%;
+  padding: 0;
+  background: #f3f4f6;
+}
 
-  &__header {
+/* Header */
+.list-head {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 0.9rem;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.list-head__lead {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+
+  h2 {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    color: #0f172a;
   }
+}
 
-  &__header-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    flex-shrink: 0;
+.list-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.btn-export,
+.btn-create {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 28px;
+  padding: 0 0.65rem;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn-export {
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  color: #374151;
+
+  &:hover {
+    background: #f9fafb;
   }
+}
 
-  &__export-btn {
+.btn-create {
+  border: 1px solid #2563eb;
+  background: #2563eb;
+  color: #fff;
+
+  &:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+  }
+}
+
+/* Body + filters */
+.list-body {
+  padding: 0.45rem 0.75rem 0.6rem;
+}
+
+.list-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.list-filters__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.list-filters__meta {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.list-filters__clear {
+  border: 0;
+  background: transparent;
+  color: #4f46e5;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.45rem;
+}
+
+.filter-chips__label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 320px;
+  height: 24px;
+  padding: 0 0.3rem 0 0.55rem;
+  border: 1px solid #c7d2fe;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 0.72rem;
+  font-weight: 600;
+
+  button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.4rem;
-    height: 32px;
-    padding: 0 0.75rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    font-family: inherit;
-    border-radius: 8px;
-    border: 1px solid #c7d2fe;
-    background: #fff;
-    color: #4338ca;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 
     &:hover {
-      background: #eef2ff;
-      border-color: #a5b4fc;
-      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.12);
-    }
-
-    &:active {
-      background: #e0e7ff;
-    }
-  }
-
-  &__title {
-    margin: 0;
-    font-size: 1.125rem;
-    font-weight: 700;
-    color: #334155;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-  }
-
-  &__create-btn {
-    @include brand.brand-btn-primary;
-    flex-shrink: 0;
-    height: 32px;
-    padding: 0 0.75rem;
-    font-size: 0.75rem;
-    border-radius: 8px;
-  }
-
-  &__toolbar {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
-    flex-wrap: wrap;
-  }
-
-  &__search {
-    flex: 1 1 220px;
-    min-width: 200px;
-  }
-
-  &__filter {
-    flex: 0 1 180px;
-    min-width: 160px;
-  }
-
-  &__filter--fiscal {
-    flex-basis: 240px;
-    min-width: 200px;
-  }
-
-  &__clear {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-  }
-
-  &__table {
-    margin-top: 0.25rem;
-
-    ::ng-deep {
-      .datatable-table {
-        table-layout: fixed;
-      }
-
-      th:first-child,
-      td.customers-col-name,
-      td.customers-col-fiscal,
-      td.customers-col-email {
-        max-width: 0;
-      }
-
-      td.customers-col-name {
-        width: 22%;
-      }
-
-      td.customers-col-fiscal {
-        width: 20%;
-      }
-
-      td.customers-col-email {
-        width: 18%;
-        overflow: hidden;
-      }
-
-      .datatable-table tbody tr td {
-        color: var(--dt-text-body);
-      }
+      background: #c7d2fe;
     }
   }
 }
 
-.customers-page__filter-indicator {
-  display: block;
-  margin-bottom: 1rem;
-
-  ::ng-deep .filter-indicator {
-    background-color: #f9fafb;
-    border: 1px solid #e5e7eb;
-    border-radius: 10px;
-    padding: 0.75rem 1rem;
-    margin-bottom: 0;
-  }
-
-  ::ng-deep .filters-label {
-    color: #6b7280 !important;
-    font-weight: 500 !important;
-  }
-
-  ::ng-deep .filter-chip {
-    border-color: #e5e7eb !important;
-    color: #374151 !important;
-    border-radius: 9999px !important;
-    background-color: #fff !important;
-    font-size: 0.8125rem !important;
-  }
-
-  ::ng-deep .filter-chip .remove-btn {
-    color: #9ca3af !important;
-  }
-
-  ::ng-deep .clear-all-btn {
-    color: #6366f1 !important;
-  }
-}
-
-.customers-page__filter {
-  ::ng-deep {
-    .select_container select {
-      height: 40px;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
-      font-size: 0.875rem;
-      color: #374151;
-      background-color: #fff;
-      box-shadow: none;
-
-      &:hover {
-        border-color: #d1d5db;
-      }
-
-      &:focus {
-        border-color: #6366f1;
-        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
-      }
-    }
-  }
-}
-
-.customer-email {
-  display: block;
+.filter-chip__text {
   min-width: 0;
-  max-width: 100%;
-  color: #64748b;
-  font-size: 0.875rem;
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.customer-cell {
+/* Compact search and selects on desktop; the mobile sheet keeps its own sizing. */
+@media (min-width: 1024px) {
+  .list-search {
+    width: 220px;
+    max-width: 100%;
+  }
+
+  .list-select {
+    width: 175px;
+    max-width: 100%;
+  }
+
+  .list-select--wide {
+    width: 190px;
+  }
+
+  :host ::ng-deep .list-search .search-input-wrap {
+    height: 28px !important;
+    border-radius: 6px !important;
+    padding: 0 1.6rem 0 0.45rem !important;
+    gap: 0.3rem !important;
+  }
+
+  :host ::ng-deep .list-search .search-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  :host ::ng-deep .list-search .clear-icon {
+    top: 50% !important;
+    transform: translateY(-50%);
+  }
+
+  :host ::ng-deep .list-search .search-input {
+    font-size: 0.78rem;
+  }
+
+  :host ::ng-deep .list-select .container {
+    padding: 0 !important;
+  }
+
+  :host ::ng-deep .list-select label {
+    display: none;
+  }
+
+  :host ::ng-deep .list-select select {
+    height: 28px !important;
+    min-height: 28px !important;
+    border-radius: 6px !important;
+    font-size: 0.75rem !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 1023px) {
+  .list-filters__fields {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+
+  .list-search {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+/* Table */
+:host ::ng-deep .datatable-row td,
+:host ::ng-deep thead th {
+  padding-top: 5px !important;
+  padding-bottom: 5px !important;
+}
+
+:host ::ng-deep .datatable-table thead th {
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:host ::ng-deep td.customers-col-name,
+:host ::ng-deep td.customers-col-fiscal,
+:host ::ng-deep td.customers-col-email {
+  max-width: 0;
+}
+
+.cell-stack {
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
+  align-items: flex-start;
+  gap: 0.12rem;
   min-width: 0;
-
-  &__name {
-    display: block;
-    font-weight: 600;
-    color: var(--dt-text-primary, #334155);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__meta {
-    font-size: 0.8125rem;
-    color: #94a3b8;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  max-width: 100%;
 }
 
-.customers-action-btn {
+.cell-primary,
+.cell-text,
+.cell-secondary,
+.cell-sub,
+.cell-group {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-primary {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.cell-text {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #334155;
+}
+
+.cell-secondary,
+.cell-date {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.cell-date {
+  white-space: nowrap;
+}
+
+.cell-sub {
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.cell-group {
+  font-size: 0.78rem;
+  color: #475569;
+}
+
+.cell-muted {
+  color: #94a3b8;
+}
+
+.row-status__name {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  color: #9ca3af;
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  white-space: nowrap;
+  color: #2563eb;
 
-  &:hover {
-    color: #6366f1;
-    background-color: #f5f3ff;
+  &::before {
+    content: '';
+    flex-shrink: 0;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  &[data-tone='sky'] {
+    color: #047857;
+  }
+
+  &[data-tone='neutral'] {
+    color: #64748b;
+  }
+
+  &[data-tone='warning'] {
+    color: #b45309;
+  }
+
+  &[data-tone='danger'] {
+    color: #e11d48;
   }
 }
 
+.row-go {
+  color: #d1d5db;
+}
+
+:host ::ng-deep tr.datatable-row:hover .row-go {
+  color: #64748b;
+}
+
+/* Header responsive */
+@media (max-width: 720px) {
+  .list-head {
+    padding: 0 0.75rem;
+  }
+
+  .btn-export span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
+/* Mobile feed (below xl) */
 .customers-feed__list {
   display: flex;
   flex-direction: column;
@@ -421,65 +554,8 @@
   100% { background-position: -100% 0; }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1280px) {
   .customers-feed {
     display: none;
-  }
-}
-
-@media (max-width: 1023px) {
-  .customers-page {
-    &__header {
-      margin-bottom: 1rem;
-    }
-
-    &__title {
-      font-size: 1.125rem;
-    }
-
-    &__header-actions {
-      flex-wrap: nowrap;
-    }
-
-    &__export-btn,
-    &__create-btn {
-      position: relative;
-      width: 32px;
-      padding: 0;
-
-      span {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-        border: 0;
-      }
-    }
-
-    &__toolbar {
-      flex-wrap: nowrap;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    &__search {
-      flex: 1 1 auto;
-      width: auto;
-      min-width: 0;
-    }
-
-    &__filter {
-      flex: 1 1 auto;
-      width: 100%;
-      min-width: 0;
-    }
-
-    &__clear {
-      display: none;
-    }
   }
 }
