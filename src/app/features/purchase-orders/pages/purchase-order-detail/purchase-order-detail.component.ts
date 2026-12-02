@@ -14,6 +14,7 @@ import { PaymentsListComponent } from '../../components/payments-list/payments-l
 import { PaymentDialogComponent, PaymentFormData } from '../../components/payment-dialog/payment-dialog.component';
 import { CancelDialogComponent } from '../../components/cancel-dialog/cancel-dialog.component';
 import { isFiscalFlagOn } from '../../../settings/utils/fiscal-tax-flags.util';
+import { purchaseOrderDialogConfig } from '../../utils/purchase-order-dialog-config.util';
 
 @Component({
   selector: 'app-purchase-order-detail',
@@ -169,10 +170,10 @@ export class PurchaseOrderDetailComponent implements OnInit {
       return;
     }
     
-    const dialogRef = this.dialog.open(CancelDialogComponent, {
+    const dialogRef = this.dialog.open(CancelDialogComponent, purchaseOrderDialogConfig({
       width: '500px',
       disableClose: false
-    });
+    }));
 
     dialogRef.afterClosed().subscribe((cancellationReason: string | null) => {
       if (cancellationReason && order) {
@@ -251,7 +252,7 @@ export class PurchaseOrderDetailComponent implements OnInit {
         ) / 100
       : Number(order.grand_total ?? 0);
 
-    const dialogRef = this.dialog.open(PaymentDialogComponent, {
+    const dialogRef = this.dialog.open(PaymentDialogComponent, purchaseOrderDialogConfig({
       width: '660px',
       data: {
         totalAmount,
@@ -259,7 +260,7 @@ export class PurchaseOrderDetailComponent implements OnInit {
         currency: order.payments_summary?.currency ?? order.payment_currency ?? 'MXN'
       },
       disableClose: false
-    });
+    }));
 
     dialogRef.afterClosed().subscribe((paymentData: PaymentFormData | null) => {
       if (paymentData && order) {

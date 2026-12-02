@@ -1,5 +1,11 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-02 — Carrito: cliente y totales
+
+- Cliente: una fila de 52px con ícono (o iniciales si hay cliente registrado), nombre arriba y nota corta abajo ("Agregar nombre o RFC al ticket" / "Cliente registrado"); botón "Buscar cliente" (Ctrl+I) con estilo de botón plano. Sin degradados.
+- IVA: el 8% / 16% va como control segmentado dentro de la misma fila "IVA" (antes eran pastillas sueltas debajo).
+- Totales: filas de 26px con montos tabulares; Total en tinta oscura de 1.35rem con el número de productos. Validaciones (RFC 12–13, sin inventario solo cotizar, anticipo) sin cambios.
+
 ## 2026-12-02 — Código de vendedor en un solo paso
 
 - Antes: tarjeta "Identifica al vendedor" con botón **Ingresar código** que abría un modal aparte.

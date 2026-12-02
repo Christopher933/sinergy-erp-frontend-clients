@@ -10,6 +10,42 @@
   max-width: 100%;
 }
 
+// ---------- Escritorio: la tabla trae su propio scroll ----------
+// Ocupa el alto libre bajo los filtros (nunca más que su contenido): el encabezado
+// queda fijo, la barra horizontal siempre visible abajo y la paginación debajo.
+@media (min-width: 1280px) {
+  :host {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .summary-shell {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .summary-scroll {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .summary-pager {
+    flex: none;
+  }
+
+  .summary-table:not(.summary-table--nested) > thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    box-shadow: inset 0 -1px 0 #e5e7eb;
+  }
+}
+
 .summary-table {
   width: 100%;
   border-collapse: collapse;

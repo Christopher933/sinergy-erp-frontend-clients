@@ -611,9 +611,13 @@ $pu-table-min: 1280px;
   }
 }
 
-// ---------- Tabla → tarjetas bajo 1280px ---------------------------------------
-// iPad (vertical/horizontal) y celular. Cada fila es una tarjeta con etiqueta
-// (data-label) a la izquierda y valor a la derecha; en tablet van 2 por fila.
+// ---------- Tabla → tarjetas compactas bajo 1280px -----------------------------
+// iPad y celular. Misma marca que la tabla (sin duplicar acciones ni la edición del
+// interés): cada fila se acomoda con flex en 2–3 renglones de ~64–90px:
+//   1) "#n · vencimiento" ............................ ● estado
+//   2) monto (tabular) ................................ íconos de acción
+//   3) pagado · pendiente · fecha de pago · método · referencia · interés (solo si hay dato)
+// Los saltos de renglón son los pseudo-elementos ::before / ::after del <tr>.
 @media (max-width: 1279px) {
   .pay-sheet {
     border: 0;
@@ -622,8 +626,8 @@ $pu-table-min: 1280px;
   }
 
   .pay-sheet__head {
-    margin-bottom: 0.5rem;
-    padding: 0.35rem 0.1rem;
+    margin-bottom: 0.4rem;
+    padding: 0.2rem 0.1rem;
     border-bottom: 0;
   }
 
@@ -643,102 +647,206 @@ $pu-table-min: 1280px;
 
     tbody {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 0.6rem;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 0.5rem;
     }
 
     tfoot {
       display: block;
-      margin-top: 0.6rem;
+      margin-top: 0.5rem;
     }
 
     tbody tr,
     tfoot tr {
-      display: block;
-      padding: 0.35rem 0.85rem 0.4rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 0.5rem;
+      row-gap: 0;
+      padding: 0.45rem 0.75rem;
       border: 1px solid $pu-border;
       border-radius: 10px;
       background: #fff;
       box-shadow: none;
     }
 
-    tbody tr:hover {
+    // Saltos de renglón (renglón 1 → 2 → 3); su alto hace de separación.
+    tbody tr::before,
+    tbody tr::after {
+      content: '';
+      flex-basis: 100%;
+      height: 3px;
+    }
+
+    tbody tr::before { order: 4; }
+    tbody tr::after { order: 8; }
+
+    tbody tr:hover,
+    tbody tr[data-line='overdue'],
+    tbody tr[data-line='overdue']:hover {
       background: #fff;
     }
 
-    tbody tr[data-line='overdue'] {
-      border-color: #fecdd3;
-      background: #fff7f8;
-    }
-
     td {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      min-height: 34px;
-      padding: 0.3rem 0;
-      border-bottom: 1px solid #f8fafc;
-      text-align: right;
-      white-space: normal;
+      gap: 0.25rem;
+      min-width: 0;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      text-align: left;
+      white-space: nowrap;
       box-shadow: none !important;
+      background: transparent !important;
 
-      &::before {
-        content: attr(data-label);
-        flex-shrink: 0;
-        color: $pu-faint;
-        font-size: 0.66rem;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        text-align: left;
-        text-transform: uppercase;
-      }
-
-      &:last-child {
-        border-bottom: 0;
-      }
-
-      &:empty {
+      &:empty,
+      &.pc-none {
         display: none;
       }
     }
 
-    .payments-total td {
-      border-top: 0;
-      background: transparent;
+    // Renglón 1: número · vencimiento ......... estado
+    .pc-num {
+      order: 1;
+      font-size: 0.8rem;
+
+      &::before {
+        content: '#';
+      }
+    }
+
+    .pc-due {
+      order: 2;
+      flex: 1 1 auto;
+      color: $pu-body;
+      font-weight: 600;
+
+      &::before {
+        content: '·';
+        color: $pu-faint;
+      }
+
+      // HOA: "mes" + fecha en la misma línea.
+      > div {
+        display: inline;
+        font-size: 0.8rem !important;
+      }
+
+      > div + div {
+        color: $pu-muted;
+      }
+    }
+
+    .pc-status {
+      order: 3;
+      margin-left: auto;
+    }
+
+    // Renglón 2: monto ......... acciones
+    .pc-amount {
+      order: 5;
+      font-size: 0.9rem;
+      font-variant-numeric: tabular-nums;
     }
 
     .cell-actions {
-      justify-content: flex-end;
+      order: 7;
+      margin-left: auto;
+    }
+
+    // Renglón 3: pagado / pendiente y datos del cobro (solo si existen).
+    .pc-paid,
+    .pc-pending,
+    .pc-paydate,
+    .pc-method,
+    .pc-ref,
+    .pc-interest {
+      order: 9;
+      color: $pu-muted;
+      font-size: 0.72rem;
 
       &::before {
-        margin-right: auto;
+        content: attr(data-label);
+        color: $pu-faint;
+      }
+    }
+
+    .pc-paydate::before {
+      content: 'Pagó';
+    }
+
+    .pc-method::before {
+      content: none;
+    }
+
+    .pc-interest {
+      margin-left: auto;
+    }
+
+    // Totales: una línea con etiqueta + monto.
+    tfoot tr {
+      background: #f8fafc;
+    }
+
+    .payments-total td {
+      font-size: 0.75rem;
+      font-weight: 650;
+
+      &[data-label]:not([data-label=''])::before {
+        content: attr(data-label);
+        color: $pu-faint;
+        font-weight: 500;
+      }
+
+      &[colspan] {
+        order: -1;
+        flex-basis: 100%;
+        color: $pu-muted;
+        font-size: 0.68rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      &[colspan]:empty {
+        display: none;
       }
     }
   }
 
-  // Marca de estado arriba de la tarjeta.
-  .payments-table tbody tr[data-line='pagado'] { box-shadow: inset 3px 0 0 #10b981; }
-  .payments-table tbody tr[data-line='parcial'] { box-shadow: inset 3px 0 0 #f59e0b; }
-  .payments-table tbody tr[data-line='overdue'] { box-shadow: inset 3px 0 0 #e11d48; }
+  // Sin marcas de color por estado: el punto ya lo dice. Solo vencido lleva borde rojo sutil.
+  .payments-table tbody tr[data-line='overdue'] {
+    box-shadow: inset 3px 0 0 #f87171;
+  }
 
-  .interest-cell,
+  .payments-table tbody tr[data-line='cancelado'] {
+    opacity: 0.7;
+  }
+
   .row-actions {
     flex-wrap: wrap;
     justify-content: flex-end;
+    gap: 0;
+    margin: -6px -6px -6px 0;
+  }
+
+  // Botones de 34px sin agrandar el renglón (márgenes negativos).
+  .interest-cell {
+    flex-wrap: nowrap;
     min-width: 0;
+    margin: -8px -6px -8px 0;
+
+    &__amount {
+      min-width: 0;
+    }
   }
 
-  // Táctil: botones de 34px.
-  .row-action {
-    width: 34px;
-    height: 34px;
-  }
-
+  // Táctil: 34px de área sin agrandar la tarjeta (íconos de 16px).
+  .row-action,
   .interest-cell__info,
   .interest-cell__action {
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
   }
 
   .pagination-btn {

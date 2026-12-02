@@ -3,7 +3,7 @@
   <app-page-header title="Órdenes de compra" subtitle="Compras a proveedores, recepción y pagos">
     <button pageActions type="button" class="lp-btn" (click)="openExportModal()" aria-label="Descargar Excel">
       <lucide-icon [img]="Download" [size]="13"></lucide-icon>
-      Descargar Excel
+      <span class="po-btn-label">Descargar Excel</span>
     </button>
     <button pageActions type="button" class="lp-btn lp-btn--primary" (click)="navigateToCreate()" aria-label="Crear orden de compra">
       <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
@@ -61,15 +61,13 @@
         <div class="po-feed__list">
           @for (order of table_config().rows; track order.id) {
             <button type="button" class="po-card" (click)="navigateToDetail(order)">
-              <!-- Proveedor en su propia línea: en celular no compite con el monto. -->
-              <span class="po-card__vendor" [title]="vendorName(order)">{{ vendorName(order) }}</span>
-              <span class="po-card__row">
-                <span class="lp-cell__sub po-card__meta">{{ order.folio }} · {{ getBranchLabel(order) }} · {{ getWarehouseLabel(order) }}</span>
-                <span class="po-card__money">
-                  <span class="lp-num po-card__amount">{{ formatCurrency(getOrderTotal(order), getOrderCurrency(order)) }}</span>
-                  <span class="po-cur" [attr.data-cur]="getOrderCurrency(order)">{{ getOrderCurrency(order) }}</span>
-                </span>
+              <!-- Folio y fecha arriba; proveedor en su propia línea (hasta 2); estados y monto al pie. -->
+              <span class="po-card__row po-card__top">
+                <span class="lp-num po-card__folio">{{ order.folio }}</span>
+                <span class="lp-cell__sub lp-num">{{ formatDateHuman(order.created_at) }}</span>
               </span>
+              <span class="po-card__vendor" [title]="vendorName(order)">{{ vendorName(order) }}</span>
+              <span class="lp-cell__sub po-card__meta">{{ getBranchLabel(order) }} · {{ getWarehouseLabel(order) }}</span>
               <span class="po-card__row po-card__foot">
                 <span class="po-card__states">
                   <span class="lp-status" [attr.data-tone]="statusTone(order.general_status || order.status)">
@@ -79,7 +77,10 @@
                     <span class="lp-status" [attr.data-tone]="paymentTone(order.payment_status)">{{ order.payment_status }}</span>
                   }
                 </span>
-                <span class="lp-cell__sub lp-num">{{ formatDateHuman(order.created_at) }}</span>
+                <span class="po-card__money">
+                  <span class="lp-num po-card__amount">{{ formatCurrency(getOrderTotal(order), getOrderCurrency(order)) }}</span>
+                  <span class="po-cur" [attr.data-cur]="getOrderCurrency(order)">{{ getOrderCurrency(order) }}</span>
+                </span>
               </span>
             </button>
           }

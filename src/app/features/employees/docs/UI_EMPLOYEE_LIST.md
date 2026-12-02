@@ -1,5 +1,13 @@
 # UI — Listado de empleados
 
+## 2026-12-02 — Tabla con scroll interno
+
+En escritorio (≥1280px) la página no se desplaza: en las tres pestañas (empleados, solicitudes, horas extras) la tabla toma el alto libre con scroll propio, encabezado fijo y paginación visible debajo. Regla `&:has(> app-employee-list)` en `main-layout.scss`; tarjetas sin cambios.
+
+## 2026-12-02 — Limpiar filtros como ícono
+
+Empleados, Permisos y Horas extra: se quitó el texto "Limpiar todos" y el estilo local; queda el botón de ícono con tooltip.
+
 ## 2026-12-01 — Estructura base
 
 Pestañas en el header, filtros de 28px con chips, tablas densas por pestaña y columnas que se ocultan si no caben.

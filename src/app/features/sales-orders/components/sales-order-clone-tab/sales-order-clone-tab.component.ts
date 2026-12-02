@@ -107,6 +107,23 @@ interface CloneRow {
     .clone-tab__price { max-width: 9rem; text-align: right; }
     .clone-tab__notes { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; color: #475569; }
     .clone-tab__actions { display: flex; justify-content: flex-end; }
+    /* Celular: cada línea como tarjeta (producto arriba, concepto y precio abajo). */
+    @media (max-width: 767.98px) {
+      .clone-tab__table thead { display: none; }
+      .clone-tab__table, .clone-tab__table tbody { display: block; }
+      .clone-tab__table tr {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.75rem;
+        padding: 0.6rem 0; border-bottom: 1px solid #f1f5f9;
+      }
+      .clone-tab__table td { display: block; padding: 0; border: 0; }
+      .clone-tab__table td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+      .clone-tab__table td:nth-child(3) { grid-column: 2; grid-row: 1; color: #64748b; }
+      .clone-tab__table td:nth-child(4) { grid-column: 1 / -1; grid-row: 3; text-align: left; }
+      .clone-tab__price { max-width: none; text-align: left; }
+      .clone-tab__table input { height: 40px; font-size: 16px; }
+      .clone-tab__notes textarea { font-size: 16px; }
+      .clone-tab__btn { width: 100%; min-height: 40px; }
+    }
     .clone-tab__btn {
       padding: 0.55rem 1.1rem; border: 0; border-radius: 8px; background: #4f46e5; color: #fff;
       font-weight: 600; cursor: pointer;

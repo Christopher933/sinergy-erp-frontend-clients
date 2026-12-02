@@ -1,5 +1,13 @@
 # UI — Listado de contratos: grupo de cliente y stats filtrados
 
+## 2026-12-02 — Responsive móvil
+
+- Celular (≤720px): título y pestañas a la izquierda; Exportar y Crear contrato como íconos de 34px (`aria-label`, texto oculto para lectores). Antes el header se apilaba.
+- Táctil (<1024px): botones del header a 34px.
+- Tarjetas planas: borde `#e5e7eb`, radio 10px, sin sombra ni escala al tocar; vencido con borde rojo sutil a la izquierda; nombre 14px.
+- Tarjetas reorganizadas (~88px, antes ~148px): número + cliente · estado (punto); saldo con moneda · siguiente pago (`MMM d yy`) o "N vencidos" en rojo; lote · grupo · precio en gris.
+- "Limpiar filtros" solo como ícono (se quitó el texto "Limpiar todos" y el estilo local que lo mostraba).
+
 ## 2026-12-01 — Rediseño del listado
 
 - Header con línea, tira de stats, filtros de 28px y chips de filtros activos.

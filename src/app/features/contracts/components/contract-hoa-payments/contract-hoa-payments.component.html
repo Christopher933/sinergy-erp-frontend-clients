@@ -119,15 +119,15 @@
       </thead>
       <tbody>
         <tr *ngFor="let payment of paginatedPayments" [attr.data-line]="payment.is_overdue ? 'overdue' : payment.status">
-          <td class="cell-strong" data-label="#">{{ payment.payment_number }}</td>
-          <td data-label="Mes">
+          <td class="cell-strong pc-num" data-label="#">{{ payment.payment_number }}</td>
+          <td class="pc-due" data-label="Mes">
             <div class="cell-strong capitalize">{{ getPaymentMonthLabel(payment) }}</div>
             <div class="text-xs text-slate-500">{{ payment.due_date | localDate:'MMM d yy' }}</div>
           </td>
-          <td class="cell-strong" data-label="Monto">{{ payment.amount | currency:currency }}</td>
-          <td [class.is-paid]="(payment.amount_paid || 0) > 0" data-label="Pagado">{{ payment.amount_paid | currency:currency }}</td>
-          <td [class.is-pending]="(payment.amount_pending || 0) > 0" data-label="Pendiente">{{ payment.amount_pending | currency:currency }}</td>
-          <td data-label="Estado">
+          <td class="cell-strong pc-amount" data-label="Monto">{{ payment.amount | currency:currency }}</td>
+          <td class="pc-paid" [class.is-paid]="(payment.amount_paid || 0) > 0" [class.pc-none]="!((payment.amount_paid || 0) > 0)" data-label="Pagado">{{ payment.amount_paid | currency:currency }}</td>
+          <td class="pc-pending" [class.is-pending]="(payment.amount_pending || 0) > 0" [class.pc-none]="!((payment.amount_pending || 0) > 0)" data-label="Pendiente">{{ payment.amount_pending | currency:currency }}</td>
+          <td class="pc-status" data-label="Estado">
             <div class="flex items-center gap-2 flex-wrap">
               <span [class]="getStatusClass(payment.status)">
                 {{ getStatusLabel(payment.status) }}
@@ -135,7 +135,7 @@
               <span *ngIf="payment.is_overdue" [class]="getStatusClass('overdue')">Vencido</span>
             </div>
           </td>
-          <td data-label="Método">{{ payment.payment_method || '—' }}</td>
+          <td class="pc-method" [class.pc-none]="!payment.payment_method" data-label="Método">{{ payment.payment_method || '—' }}</td>
           <td data-label="Acciones" class="cell-actions">
             <div class="row-actions">
               <button *ngIf="hasReceipt(payment)" type="button" class="row-action" (click)="downloadReceipt(payment)" [matTooltip]="'Descargar recibo PDF'">

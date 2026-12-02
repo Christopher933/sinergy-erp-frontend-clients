@@ -227,10 +227,12 @@ import { SystemLogoService } from '../../services/system-logo.service';
       line-height: 0;
     }
 
+    /* Menú abierto: mismo alto visual que el riel (no crece al abrir). */
     .system-logo img {
       display: block;
-      width: 136px;
-      height: 92px;
+      width: auto;
+      max-width: 132px;
+      height: 52px;
       object-fit: contain;
       flex-shrink: 0;
     }

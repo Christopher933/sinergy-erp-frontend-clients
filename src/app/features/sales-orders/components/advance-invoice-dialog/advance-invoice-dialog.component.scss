@@ -1,3 +1,7 @@
+@use '../../styles/dialog-sheet' as sheet;
+
+@include sheet.so-dialog-sheet('app-advance-invoice-dialog');
+
 .dialog-overlay {
   position: fixed;
   inset: 0;
@@ -316,6 +320,19 @@ form {
     .btn-cancel,
     .btn-submit {
       width: 100%;
+      min-height: 40px;
     }
+  }
+}
+
+// Celular: pantalla completa con área segura.
+@media (max-width: 639.98px) {
+  .dialog-container {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  .dialog-footer {
+    padding-bottom: calc(0.9rem + env(safe-area-inset-bottom));
   }
 }

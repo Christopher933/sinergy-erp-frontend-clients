@@ -6,6 +6,42 @@
   margin-bottom: 0.5rem;
 }
 
+// ---------- Escritorio: solo se desplaza la tabla ----------
+// main-layout vuelve flex al host; aquí la página llena ese alto. Header, stats y
+// filtros quedan fijos y la pestaña activa (router-outlet) toma el resto: su tabla
+// trae el scroll vertical y horizontal (barra horizontal siempre visible abajo).
+@media (min-width: 1280px) {
+  :host {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .inv-page {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+
+    > app-page-header {
+      flex: none;
+    }
+  }
+
+  .list-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+
+    // Stats, filtros y chips no se encogen. La pestaña (componente de la ruta)
+    // se estira desde su propio `:host` (el encapsulado no alcanza su host aquí).
+    > * {
+      flex: none;
+    }
+  }
+}
+
 // ---------- Avisos (lotes sin costo / productos sin precio) ----------
 .inv-warn {
   display: inline-flex;

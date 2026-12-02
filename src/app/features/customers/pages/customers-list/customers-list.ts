@@ -747,11 +747,13 @@ export class CustomersList implements OnInit, AfterViewInit, OnDestroy {
     return parts.map((part) => part.charAt(0).toUpperCase()).join('') || '?';
   }
 
+  /** Línea secundaria de la tarjeta móvil: teléfono · correo · grupo (o empresa). */
   customerCardMeta(customer: Customer): string {
-    const company = customer.company_name?.trim();
+    const phone = customer.phone?.trim();
     const email = customer.email?.trim();
-    if (company && email) return `${company} · ${email}`;
-    return company || email || 'Sin correo';
+    const group = customer.group?.name?.trim() || customer.company_name?.trim();
+    const parts = [phone, email, group].filter((part): part is string => !!part);
+    return parts.length ? parts.join(' · ') : 'Sin contacto';
   }
 
   fiscalTitle(customer: Customer): string {

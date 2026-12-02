@@ -1,5 +1,9 @@
 # UI — Existencia de inventarios
 
+## 2026-12-02 — Tabla con scroll interno
+
+La regla de `main-layout.scss` (`&:has(> app-inventory-stock-flow)`, ≥1280px) vuelve flex a `.main-workspace`, así el `height: 100%` de la vista siempre resuelve y solo se desplaza la tabla (barra horizontal visible abajo).
+
 ## 2026-12-02 — Estructura base y tabla densa
 
 - Header con línea: "Existencia", subtítulo con el rango del periodo (`MMM d yy`), volver como ícono, tabs Resumen / Totalizado / Flujo y "Descargar Excel" (solo ícono en laptops).

@@ -1,4 +1,4 @@
-<div class="order-detail-dialog">
+<div class="order-detail-dialog qd" [class.qd--compact]="isCompact()" [class.qd--phone]="isPhone()">
   <ng-template #moneyCell let-amount let-withCurrency="withCurrency">
     <span class="money-cell">
       @if (withCurrency) {
@@ -49,6 +49,301 @@
       </div>
     }
   </ng-template>
+  <!-- Contenido del panel lateral: columna izquierda en escritorio, pestaña "Resumen" en < 1024px -->
+  <ng-template #summaryPanel>
+    <div class="info-cards-group">
+      <div class="info-card info-card--purple">
+        <div class="info-card__icon">
+          <i class="fi fi-rr-document"></i>
+        </div>
+        <div class="info-card__content">
+          @if (isCompact()) {
+            <span class="info-card__label">Razón social</span>
+          }
+          <span class="info-card__value" [title]="getRazonSocialDisplayName()">{{ getRazonSocialDisplayName() }}</span>
+          @if (getRazonSocialSubtitle()) {
+            <span class="info-card__subvalue" [title]="getRazonSocialSubtitle()">{{ getRazonSocialSubtitle() }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="info-card info-card--orange">
+        <div class="info-card__icon">
+          <i class="fi fi-rr-building"></i>
+        </div>
+        <div class="info-card__content">
+          @if (isCompact()) {
+            <span class="info-card__label">Sucursal</span>
+          }
+          <span class="info-card__value" [title]="getSucursalDisplayName()">{{ getSucursalDisplayName() }}</span>
+          @if (getSucursalSubtitle()) {
+            <span class="info-card__subvalue" [title]="getSucursalSubtitle()">{{ getSucursalSubtitle() }}</span>
+          }
+        </div>
+      </div>
+
+      <div
+        class="info-card info-card--green"
+        [class.info-card--clickable]="canOpenCustomer()"
+        role="button"
+        [attr.tabindex]="canOpenCustomer() ? 0 : null"
+        [attr.aria-label]="canOpenCustomer() ? 'Abrir cliente en otra pestaña' : null"
+        (click)="canOpenCustomer() && openCustomerInNewTab()"
+        (keydown.enter)="canOpenCustomer() && openCustomerInNewTab()"
+        (keydown.space)="$event.preventDefault(); canOpenCustomer() && openCustomerInNewTab()">
+        <div class="info-card__icon">
+          <i class="fi fi-rr-shop"></i>
+        </div>
+        <div class="info-card__content">
+          <span class="info-card__label">CLIENTE</span>
+          <span class="info-card__value" [title]="getCustomerDisplayName()">{{ getCustomerDisplayName() }}</span>
+        </div>
+        @if (canOpenCustomer()) {
+          <i class="fi fi-rr-angle-right info-card__chevron"></i>
+        }
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h3 class="section-title">FECHAS</h3>
+      <div class="section-item">
+        <span class="section-label">Fecha cotización</span>
+        <span class="section-value">{{ formatShortDate(header()!.created_at) }}</span>
+      </div>
+      <div class="section-item">
+        <span class="section-label">Vence</span>
+        <span class="section-value">{{ header()!.expires_at ? formatShortDate(header()!.expires_at) : 'Sin vigencia' }}</span>
+      </div>
+      <div class="section-item">
+        <span class="section-label">Entrega estimada</span>
+        <span class="section-value">{{ formatShortDate(header()!.expected_delivery_date) }}</span>
+      </div>
+      <div class="section-item">
+        <span class="section-label">Tipo</span>
+        <span class="section-value">{{ header()!.quotation_type === 'POS' ? 'POS' : 'Manual' }}</span>
+      </div>
+      <div class="section-item section-item--seller">
+        <span class="section-label">Vendedor</span>
+        <div class="seller-value-row">
+          <span class="section-value">{{ getSellerDisplayName() }}</span>
+        </div>
+      </div>
+      <div class="section-item section-item--seller">
+        <span class="section-label">Comisionado</span>
+        <div class="seller-value-col">
+          <div class="seller-value-row">
+            <span class="section-value">{{ getAssignedSellerDisplayName() }}</span>
+          </div>
+          <span class="section-hint">Quien comisiona esta venta</span>
+        </div>
+      </div>
+    </div>
+
+    @if (isPosQuotation()) {
+      <div class="section-card section-card--pos-info">
+        <h3 class="section-title">INFORMACIÓN POS</h3>
+        <div class="section-item">
+          <span class="section-label">Terminal</span>
+          <span class="section-value">{{ formatPosUserLabel(header()!.terminal_user) }}</span>
+        </div>
+      </div>
+    }
+
+    <div class="section-card section-card--totals">
+      <div class="section-header">
+        <div class="section-header__title">
+          <h3 class="section-title">TOTALES</h3>
+          <span
+            class="currency-badge"
+            [class.currency-badge--usd]="getPaymentCurrency() === 'USD'"
+            [title]="getPaymentCurrency() === 'USD' ? 'Dólares' : 'Pesos'">
+            {{ getPaymentCurrency() }}
+          </span>
+        </div>
+      </div>
+
+      <div class="totals-row">
+        <span class="totals-label">Subtotal</span>
+        <span class="totals-value">{{ getDisplayedSubtotal() }}</span>
+      </div>
+      @if (hasLineDiscount()) {
+        <div class="totals-row totals-row--discount">
+          <span class="totals-label">Desc. por producto</span>
+          <span class="totals-value">{{ getDisplayedLineDiscount() }}</span>
+        </div>
+      }
+      @if (hasGlobalDiscount()) {
+        <div class="totals-row totals-row--discount">
+          <span class="totals-label">{{ globalDiscountLabel() }}</span>
+          <span class="totals-value">{{ getDisplayedGlobalDiscount() }}</span>
+        </div>
+      }
+      @if (ivaEnabled()) {
+        <div class="totals-row">
+          <span class="totals-label">IVA</span>
+          <span class="totals-value">{{ getDisplayedIva() }}</span>
+        </div>
+      }
+      @if (iepsEnabled() && getTotalsSnapshot().ieps > 0) {
+        <div class="totals-row">
+          <span class="totals-label">IEPS</span>
+          <span class="totals-value">{{ getDisplayedIeps() }}</span>
+        </div>
+      }
+      <div class="totals-divider"></div>
+      <div class="totals-row totals-row-total">
+        <span class="totals-label-total">Total</span>
+        <span class="totals-value-total totals-value-total--requested">{{ getDisplayedTotal() }}</span>
+      </div>
+      @if (hasAdvanceBalance()) {
+        <div class="totals-row totals-row--paid">
+          <span class="totals-label">Ya pagado</span>
+          <span class="totals-value">{{ getDisplayedAmountPaid() }}</span>
+        </div>
+        <div class="totals-row totals-row-total">
+          <span class="totals-label-total">Por cobrar</span>
+          <span class="totals-value-total totals-value-total--pending">{{ getDisplayedAmountPending() }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="section-card section-card--notes">
+      <div class="section-card__head">
+        <h3 class="section-title">OBSERVACIONES</h3>
+        @if (canEditNotes()) {
+          <button type="button" class="notes-edit-btn" title="Editar observaciones" aria-label="Editar observaciones" (click)="openNotesEditor()">
+            <i class="fi fi-rr-pencil"></i>
+          </button>
+        }
+      </div>
+      <p class="notes-text">{{ header()!.notes || 'Sin observaciones' }}</p>
+    </div>
+
+    @if (header()!.advance_invoice; as invoice) {
+      <section class="advance-invoice-card">
+        <div class="advance-invoice-card__head">
+          <h3>Factura de anticipo</h3>
+          <span>{{ invoice.applied ? 'Aplicada' : 'Vigente' }}</span>
+        </div>
+        <p class="advance-invoice-card__folio">{{ advanceFolioLabel() }}</p>
+        <p class="advance-invoice-card__meta">
+          {{ (invoice.total || 0) | number:'1.2-2' }} MXN
+          @if (invoice.sat_status) {
+            · {{ invoice.sat_status }}
+          }
+        </p>
+        <p class="advance-invoice-card__uuid">{{ invoice.uuid || 'Sin UUID' }}</p>
+        @if (hasAdvanceBalance()) {
+          <p class="advance-invoice-card__balance">
+            Ya pagado {{ getDisplayedAmountPaid() }} · Resta {{ getDisplayedAmountPending() }}
+          </p>
+        }
+        <div class="advance-invoice-card__actions">
+          <button type="button" (click)="openAdvancePdf()" [disabled]="openingAdvancePdf()">
+            {{ openingAdvancePdf() ? 'Abriendo…' : 'Ver PDF' }}
+          </button>
+          <button type="button" (click)="downloadAdvanceXml()" [disabled]="downloadingAdvanceXml()">
+            {{ downloadingAdvanceXml() ? 'Descargando…' : 'XML' }}
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (advanceStep() > 0) {
+      <section class="advance-flow">
+        @if (header()!.advance_payment; as payment) {
+          <div class="advance-flow__pay">
+            <span class="advance-flow__amount">{{ payment.amount_mxn | number:'1.2-2' }}</span>
+            <span class="advance-flow__currency">MXN</span>
+            <span class="advance-flow__meta">
+              {{ payment.payment_method_label }}
+              @if (payment.shift_date) {
+                · corte {{ formatShortDate(payment.shift_date) }}
+              }
+            </span>
+          </div>
+        }
+        <ol class="advance-flow__steps">
+          <li [class.is-done]="advanceStep() > 1" [class.is-current]="advanceStep() === 1">
+            <span class="advance-flow__mark"></span>
+            <span>Anticipo</span>
+          </li>
+          <li [class.is-done]="advanceStep() > 2" [class.is-current]="advanceStep() === 2">
+            <span class="advance-flow__mark"></span>
+            <span>Cobrado en caja</span>
+          </li>
+          <li [class.is-done]="advanceStep() > 3" [class.is-current]="advanceStep() === 3">
+            <span class="advance-flow__mark"></span>
+            <span>Venta</span>
+          </li>
+          <li [class.is-done]="advanceStep() >= 4">
+            <span class="advance-flow__mark"></span>
+            <span>Factura ligada</span>
+          </li>
+        </ol>
+        @if (advanceStep() === 1 && !header()!.advance_invoice) {
+          <p class="advance-flow__note">Está en la caja de la sucursal. La factura sale cuando cobran.</p>
+        }
+      </section>
+    }
+
+    <div class="sidebar-spacer" aria-hidden="true"></div>
+    <div class="action-buttons">
+      @if (canAskAdvance()) {
+        <button type="button" class="btn-convert-order" (click)="askAdvance()">
+          <i class="fi fi-rr-file-invoice"></i>
+          Pedir anticipo
+        </button>
+      }
+      @if (header()!.can_close_advance) {
+        <button type="button" class="btn-convert-order" (click)="generateAdvanceSale()">
+          <i class="fi fi-rr-shopping-cart"></i>
+          Generar venta
+        </button>
+      }
+      @if (header()!.advance_invoice && !header()!.advance_invoice!.applied) {
+        <button type="button" class="btn-cancel-order" (click)="cancelAdvanceInvoice()">
+          Cancelar anticipo
+        </button>
+      }
+      @if (canShowConvert()) {
+        <button
+          type="button"
+          class="btn-convert-order"
+          [disabled]="converting()"
+          (click)="convert()">
+          @if (converting()) {
+            <i class="fi fi-rr-spinner animate-spin"></i>
+          } @else {
+            <i class="fi fi-rr-refresh"></i>
+          }
+          Convertir a venta
+        </button>
+      }
+      @if (header()!.converted_to_sales_order_id) {
+        <button type="button" class="btn-convert-order" (click)="goToSalesOrder()">
+          <i class="fi fi-rr-file-invoice"></i>
+          Ir a la orden de venta
+        </button>
+      }
+      @if (canShowCancel() || header()!.cancel_blocked_reason) {
+        <span class="btn-cancel-order-wrap" [attr.title]="header()!.cancel_blocked_reason || null">
+          <button
+            type="button"
+            class="btn-cancel-order"
+            [disabled]="cancelling() || !canShowCancel()"
+            (click)="cancelQuotation()">
+            @if (cancelling()) {
+              <i class="fi fi-rr-spinner animate-spin"></i>
+            } @else {
+              <i class="fi fi-rr-cross-circle"></i>
+            }
+            Cancelar cotización
+          </button>
+        </span>
+      }
+    </div>
+  </ng-template>
   @if (loading()) {
     <div class="loading-container">
       <app-spinner></app-spinner>
@@ -56,349 +351,123 @@
   }
 
   @if (header() && !loading()) {
-    <div class="dialog-header">
-      <div class="dialog-header-main">
-        <span class="order-type-badge order-type-badge--sale">COTIZACIÓN</span>
-        <h2 class="dialog-header__folio">#{{ header()!.folio || header()!.id.substring(0, 8) }}</h2>
-      </div>
-      <div class="dialog-header-actions">
-        <div class="header-status">
-          <span
-            class="currency-badge"
-            [class.currency-badge--usd]="getPaymentCurrency() === 'USD'"
-            [title]="getPaymentCurrency() === 'USD' ? 'Dólares' : 'Pesos'">
-            {{ getPaymentCurrency() }}
-          </span>
-          <span class="status-badge" [ngClass]="getStatusBadgeClass()">
+    @if (isCompact()) {
+      <!-- Header compacto (< 1024px): folio + estado, cliente + total y pills secundarias con scroll -->
+      <div class="qd-head">
+        <div class="qd-head__row">
+          <h2 class="qd-head__folio">#{{ header()!.folio || header()!.id.substring(0, 8) }}</h2>
+          <span class="status-badge qd-head__status" [ngClass]="getStatusBadgeClass()">
             {{ header()!.general_status || '-' }}
           </span>
+          <span class="qd-head__spacer"></span>
+          <button
+            type="button"
+            class="qd-head__btn"
+            (click)="reload(true)"
+            [disabled]="refreshing()"
+            title="Actualizar"
+            aria-label="Actualizar cotización">
+            <i class="fi fi-rr-refresh" [class.animate-spin]="refreshing()"></i>
+          </button>
+          <button type="button" class="qd-head__btn" (click)="close()" aria-label="Cerrar">
+            <i class="fi fi-rr-cross-small"></i>
+          </button>
         </div>
-        <button
-          type="button"
-          class="refresh-btn"
-          (click)="reload(true)"
-          [disabled]="refreshing()"
-          title="Actualizar"
-          aria-label="Actualizar cotización">
-          <i class="fi fi-rr-refresh" [class.animate-spin]="refreshing()"></i>
-        </button>
-        <button type="button" class="close-btn" (click)="close()" aria-label="Cerrar">
-          <i class="fi fi-rr-cross-small"></i>
-        </button>
-      </div>
-    </div>
-
-    <div class="dialog-content">
-      <div class="sidebar">
-        <div class="info-cards-group">
-          <div class="info-card info-card--purple">
-            <div class="info-card__icon">
-              <i class="fi fi-rr-document"></i>
-            </div>
-            <div class="info-card__content">
-              <span class="info-card__value" [title]="getRazonSocialDisplayName()">{{ getRazonSocialDisplayName() }}</span>
-              @if (getRazonSocialSubtitle()) {
-                <span class="info-card__subvalue" [title]="getRazonSocialSubtitle()">{{ getRazonSocialSubtitle() }}</span>
-              }
-            </div>
-          </div>
-
-          <div class="info-card info-card--orange">
-            <div class="info-card__icon">
-              <i class="fi fi-rr-building"></i>
-            </div>
-            <div class="info-card__content">
-              <span class="info-card__value" [title]="getSucursalDisplayName()">{{ getSucursalDisplayName() }}</span>
-              @if (getSucursalSubtitle()) {
-                <span class="info-card__subvalue" [title]="getSucursalSubtitle()">{{ getSucursalSubtitle() }}</span>
-              }
-            </div>
-          </div>
-
-          <div
-            class="info-card info-card--green"
-            [class.info-card--clickable]="canOpenCustomer()"
-            role="button"
-            [attr.tabindex]="canOpenCustomer() ? 0 : null"
-            [attr.aria-label]="canOpenCustomer() ? 'Abrir cliente en otra pestaña' : null"
-            (click)="canOpenCustomer() && openCustomerInNewTab()"
-            (keydown.enter)="canOpenCustomer() && openCustomerInNewTab()"
-            (keydown.space)="$event.preventDefault(); canOpenCustomer() && openCustomerInNewTab()">
-            <div class="info-card__icon">
-              <i class="fi fi-rr-shop"></i>
-            </div>
-            <div class="info-card__content">
-              <span class="info-card__label">CLIENTE</span>
-              <span class="info-card__value" [title]="getCustomerDisplayName()">{{ getCustomerDisplayName() }}</span>
-            </div>
-            @if (canOpenCustomer()) {
-              <i class="fi fi-rr-angle-right info-card__chevron"></i>
-            }
-          </div>
+        <div class="qd-head__row qd-head__row--sub">
+          <span class="qd-head__customer" [title]="getCustomerDisplayName()">{{ getCustomerDisplayName() }}</span>
+          <span class="qd-head__total">{{ getDisplayedTotal() }}</span>
         </div>
-
-        <div class="section-card">
-          <h3 class="section-title">FECHAS</h3>
-          <div class="section-item">
-            <span class="section-label">Fecha cotización</span>
-            <span class="section-value">{{ formatShortDate(header()!.created_at) }}</span>
-          </div>
-          <div class="section-item">
-            <span class="section-label">Vence</span>
-            <span class="section-value">{{ header()!.expires_at ? formatShortDate(header()!.expires_at) : 'Sin vigencia' }}</span>
-          </div>
-          <div class="section-item">
-            <span class="section-label">Entrega estimada</span>
-            <span class="section-value">{{ formatShortDate(header()!.expected_delivery_date) }}</span>
-          </div>
-          <div class="section-item">
-            <span class="section-label">Tipo</span>
-            <span class="section-value">{{ header()!.quotation_type === 'POS' ? 'POS' : 'Manual' }}</span>
-          </div>
-          <div class="section-item section-item--seller">
-            <span class="section-label">Vendedor</span>
-            <div class="seller-value-row">
-              <span class="section-value">{{ getSellerDisplayName() }}</span>
-            </div>
-          </div>
-          <div class="section-item section-item--seller">
-            <span class="section-label">Comisionado</span>
-            <div class="seller-value-col">
-              <div class="seller-value-row">
-                <span class="section-value">{{ getAssignedSellerDisplayName() }}</span>
-              </div>
-              <span class="section-hint">Quien comisiona esta venta</span>
-            </div>
-          </div>
-        </div>
-
-        @if (isPosQuotation()) {
-          <div class="section-card section-card--pos-info">
-            <h3 class="section-title">INFORMACIÓN POS</h3>
-            <div class="section-item">
-              <span class="section-label">Terminal</span>
-              <span class="section-value">{{ formatPosUserLabel(header()!.terminal_user) }}</span>
-            </div>
-          </div>
-        }
-
-        <div class="section-card section-card--totals">
-          <div class="section-header">
-            <div class="section-header__title">
-              <h3 class="section-title">TOTALES</h3>
-              <span
-                class="currency-badge"
-                [class.currency-badge--usd]="getPaymentCurrency() === 'USD'"
-                [title]="getPaymentCurrency() === 'USD' ? 'Dólares' : 'Pesos'">
-                {{ getPaymentCurrency() }}
-              </span>
-            </div>
-          </div>
-
-          <div class="totals-row">
-            <span class="totals-label">Subtotal</span>
-            <span class="totals-value">{{ getDisplayedSubtotal() }}</span>
-          </div>
-          @if (hasLineDiscount()) {
-            <div class="totals-row totals-row--discount">
-              <span class="totals-label">Desc. por producto</span>
-              <span class="totals-value">{{ getDisplayedLineDiscount() }}</span>
-            </div>
-          }
-          @if (hasGlobalDiscount()) {
-            <div class="totals-row totals-row--discount">
-              <span class="totals-label">{{ globalDiscountLabel() }}</span>
-              <span class="totals-value">{{ getDisplayedGlobalDiscount() }}</span>
-            </div>
-          }
-          @if (ivaEnabled()) {
-            <div class="totals-row">
-              <span class="totals-label">IVA</span>
-              <span class="totals-value">{{ getDisplayedIva() }}</span>
-            </div>
-          }
-          @if (iepsEnabled() && getTotalsSnapshot().ieps > 0) {
-            <div class="totals-row">
-              <span class="totals-label">IEPS</span>
-              <span class="totals-value">{{ getDisplayedIeps() }}</span>
-            </div>
-          }
-          <div class="totals-divider"></div>
-          <div class="totals-row totals-row-total">
-            <span class="totals-label-total">Total</span>
-            <span class="totals-value-total totals-value-total--requested">{{ getDisplayedTotal() }}</span>
-          </div>
+        <div class="qd-head__pills" role="list" aria-label="Datos de la cotización">
+          <span class="qd-pill qd-pill--type" role="listitem">Cotización</span>
+          <span class="qd-pill" role="listitem" [class.qd-pill--usd]="getPaymentCurrency() === 'USD'">{{ getPaymentCurrency() }}</span>
+          <span class="qd-pill" role="listitem">{{ header()!.quotation_type === 'POS' ? 'POS' : 'Manual' }}</span>
+          <span class="qd-pill" role="listitem">
+            {{ header()!.expires_at ? 'Vence ' + formatShortDate(header()!.expires_at) : 'Sin vigencia' }}
+          </span>
           @if (hasAdvanceBalance()) {
-            <div class="totals-row totals-row--paid">
-              <span class="totals-label">Ya pagado</span>
-              <span class="totals-value">{{ getDisplayedAmountPaid() }}</span>
-            </div>
-            <div class="totals-row totals-row-total">
-              <span class="totals-label-total">Por cobrar</span>
-              <span class="totals-value-total totals-value-total--pending">{{ getDisplayedAmountPending() }}</span>
-            </div>
-          }
-        </div>
-
-        <div class="section-card section-card--notes">
-          <div class="section-card__head">
-            <h3 class="section-title">OBSERVACIONES</h3>
-            @if (canEditNotes()) {
-              <button type="button" class="notes-edit-btn" title="Editar observaciones" aria-label="Editar observaciones" (click)="openNotesEditor()">
-                <i class="fi fi-rr-pencil"></i>
-              </button>
-            }
-          </div>
-          <p class="notes-text">{{ header()!.notes || 'Sin observaciones' }}</p>
-        </div>
-
-        @if (header()!.advance_invoice; as invoice) {
-          <section class="advance-invoice-card">
-            <div class="advance-invoice-card__head">
-              <h3>Factura de anticipo</h3>
-              <span>{{ invoice.applied ? 'Aplicada' : 'Vigente' }}</span>
-            </div>
-            <p class="advance-invoice-card__folio">{{ advanceFolioLabel() }}</p>
-            <p class="advance-invoice-card__meta">
-              {{ (invoice.total || 0) | number:'1.2-2' }} MXN
-              @if (invoice.sat_status) {
-                · {{ invoice.sat_status }}
-              }
-            </p>
-            <p class="advance-invoice-card__uuid">{{ invoice.uuid || 'Sin UUID' }}</p>
-            @if (hasAdvanceBalance()) {
-              <p class="advance-invoice-card__balance">
-                Ya pagado {{ getDisplayedAmountPaid() }} · Resta {{ getDisplayedAmountPending() }}
-              </p>
-            }
-            <div class="advance-invoice-card__actions">
-              <button type="button" (click)="openAdvancePdf()" [disabled]="openingAdvancePdf()">
-                {{ openingAdvancePdf() ? 'Abriendo…' : 'Ver PDF' }}
-              </button>
-              <button type="button" (click)="downloadAdvanceXml()" [disabled]="downloadingAdvanceXml()">
-                {{ downloadingAdvanceXml() ? 'Descargando…' : 'XML' }}
-              </button>
-            </div>
-          </section>
-        }
-
-        @if (advanceStep() > 0) {
-          <section class="advance-flow">
-            @if (header()!.advance_payment; as payment) {
-              <div class="advance-flow__pay">
-                <span class="advance-flow__amount">{{ payment.amount_mxn | number:'1.2-2' }}</span>
-                <span class="advance-flow__currency">MXN</span>
-                <span class="advance-flow__meta">
-                  {{ payment.payment_method_label }}
-                  @if (payment.shift_date) {
-                    · corte {{ formatShortDate(payment.shift_date) }}
-                  }
-                </span>
-              </div>
-            }
-            <ol class="advance-flow__steps">
-              <li [class.is-done]="advanceStep() > 1" [class.is-current]="advanceStep() === 1">
-                <span class="advance-flow__mark"></span>
-                <span>Anticipo</span>
-              </li>
-              <li [class.is-done]="advanceStep() > 2" [class.is-current]="advanceStep() === 2">
-                <span class="advance-flow__mark"></span>
-                <span>Cobrado en caja</span>
-              </li>
-              <li [class.is-done]="advanceStep() > 3" [class.is-current]="advanceStep() === 3">
-                <span class="advance-flow__mark"></span>
-                <span>Venta</span>
-              </li>
-              <li [class.is-done]="advanceStep() >= 4">
-                <span class="advance-flow__mark"></span>
-                <span>Factura ligada</span>
-              </li>
-            </ol>
-            @if (advanceStep() === 1 && !header()!.advance_invoice) {
-              <p class="advance-flow__note">Está en la caja de la sucursal. La factura sale cuando cobran.</p>
-            }
-          </section>
-        }
-
-        <div class="sidebar-spacer" aria-hidden="true"></div>
-        <div class="action-buttons">
-          @if (canAskAdvance()) {
-            <button type="button" class="btn-convert-order" (click)="askAdvance()">
-              <i class="fi fi-rr-file-invoice"></i>
-              Pedir anticipo
-            </button>
-          }
-          @if (header()!.can_close_advance) {
-            <button type="button" class="btn-convert-order" (click)="generateAdvanceSale()">
-              <i class="fi fi-rr-shopping-cart"></i>
-              Generar venta
-            </button>
-          }
-          @if (header()!.advance_invoice && !header()!.advance_invoice!.applied) {
-            <button type="button" class="btn-cancel-order" (click)="cancelAdvanceInvoice()">
-              Cancelar anticipo
-            </button>
-          }
-          @if (canShowConvert()) {
-            <button
-              type="button"
-              class="btn-convert-order"
-              [disabled]="converting()"
-              (click)="convert()">
-              @if (converting()) {
-                <i class="fi fi-rr-spinner animate-spin"></i>
-              } @else {
-                <i class="fi fi-rr-refresh"></i>
-              }
-              Convertir a venta
-            </button>
-          }
-          @if (header()!.converted_to_sales_order_id) {
-            <button type="button" class="btn-convert-order" (click)="goToSalesOrder()">
-              <i class="fi fi-rr-file-invoice"></i>
-              Ir a la orden de venta
-            </button>
-          }
-          @if (canShowCancel() || header()!.cancel_blocked_reason) {
-            <span class="btn-cancel-order-wrap" [attr.title]="header()!.cancel_blocked_reason || null">
-              <button
-                type="button"
-                class="btn-cancel-order"
-                [disabled]="cancelling() || !canShowCancel()"
-                (click)="cancelQuotation()">
-                @if (cancelling()) {
-                  <i class="fi fi-rr-spinner animate-spin"></i>
-                } @else {
-                  <i class="fi fi-rr-cross-circle"></i>
-                }
-                Cancelar cotización
-              </button>
-            </span>
+            <span class="qd-pill" role="listitem">Por cobrar {{ getDisplayedAmountPending() }}</span>
           }
         </div>
       </div>
+    } @else {
+      <div class="dialog-header">
+        <div class="dialog-header-main">
+          <span class="order-type-badge order-type-badge--sale">COTIZACIÓN</span>
+          <h2 class="dialog-header__folio">#{{ header()!.folio || header()!.id.substring(0, 8) }}</h2>
+        </div>
+        <div class="dialog-header-actions">
+          <div class="header-status">
+            <span
+              class="currency-badge"
+              [class.currency-badge--usd]="getPaymentCurrency() === 'USD'"
+              [title]="getPaymentCurrency() === 'USD' ? 'Dólares' : 'Pesos'">
+              {{ getPaymentCurrency() }}
+            </span>
+            <span class="status-badge" [ngClass]="getStatusBadgeClass()">
+              {{ header()!.general_status || '-' }}
+            </span>
+          </div>
+          <button
+            type="button"
+            class="refresh-btn"
+            (click)="reload(true)"
+            [disabled]="refreshing()"
+            title="Actualizar"
+            aria-label="Actualizar cotización">
+            <i class="fi fi-rr-refresh" [class.animate-spin]="refreshing()"></i>
+          </button>
+          <button type="button" class="close-btn" (click)="close()" aria-label="Cerrar">
+            <i class="fi fi-rr-cross-small"></i>
+          </button>
+        </div>
+      </div>
+    }
+
+    <div class="dialog-content" #scrollArea>
+      @if (!isCompact()) {
+        <div class="sidebar">
+          <ng-container *ngTemplateOutlet="summaryPanel" />
+        </div>
+      }
 
       <div class="main-content">
-        <div class="tabs-header">
-          <button type="button" class="tab-button" [class.active]="activeTabIndex() === 0" (click)="activeTabIndex.set(0)">
+        <div class="tabs-header" role="tablist" aria-label="Secciones de la cotización">
+          @if (isCompact()) {
+            <button
+              type="button"
+              class="tab-button"
+              role="tab"
+              [attr.aria-selected]="visibleTab() === summaryTab"
+              [class.active]="visibleTab() === summaryTab"
+              (click)="selectTab(summaryTab, scrollArea)">
+              Resumen
+            </button>
+          }
+          <button type="button" class="tab-button" role="tab" [attr.aria-selected]="visibleTab() === 0" [class.active]="visibleTab() === 0" (click)="selectTab(0, scrollArea)">
             Productos
-            <span class="tab-count" [class.active]="activeTabIndex() === 0">{{ getLineItemsCount() }}</span>
+            <span class="tab-count" [class.active]="visibleTab() === 0">{{ getLineItemsCount() }}</span>
           </button>
-          <button type="button" class="tab-button" [class.active]="activeTabIndex() === 1" (click)="activeTabIndex.set(1)">
+          <button type="button" class="tab-button" role="tab" [attr.aria-selected]="visibleTab() === 1" [class.active]="visibleTab() === 1" (click)="selectTab(1, scrollArea)">
             Documentos
-            <span class="tab-count" [class.active]="activeTabIndex() === 1">{{ getDocumentsCount() }}</span>
+            <span class="tab-count" [class.active]="visibleTab() === 1">{{ getDocumentsCount() }}</span>
           </button>
-          <button type="button" class="tab-button" [class.active]="activeTabIndex() === 2" (click)="activeTabIndex.set(2)">
+          <button type="button" class="tab-button" role="tab" [attr.aria-selected]="visibleTab() === 2" [class.active]="visibleTab() === 2" (click)="selectTab(2, scrollArea)">
             Correo
-            <span class="tab-count" [class.active]="activeTabIndex() === 2">{{ getEmailsCount() }}</span>
+            <span class="tab-count" [class.active]="visibleTab() === 2">{{ getEmailsCount() }}</span>
           </button>
-          <button type="button" class="tab-button" [class.active]="activeTabIndex() === 3" (click)="activeTabIndex.set(3)">
+          <button type="button" class="tab-button" role="tab" [attr.aria-selected]="visibleTab() === 3" [class.active]="visibleTab() === 3" (click)="selectTab(3, scrollArea)">
             Instrucciones
           </button>
         </div>
 
         <div class="tabs-content">
-          @if (activeTabIndex() === 0) {
+          @if (visibleTab() === summaryTab) {
+            <div class="qd-summary">
+              <ng-container *ngTemplateOutlet="summaryPanel" />
+            </div>
+          }
+
+          @if (visibleTab() === 0) {
             <div class="tab-content-wrapper">
               @if (canEditLines()) {
                 <div class="tab-header">
@@ -408,80 +477,46 @@
                   </button>
                 </div>
               }
-              <div class="products-table-wrap">
-              <table class="products-table">
-                <thead>
-                  <tr>
-                    <th class="col-product">PRODUCTO</th>
-                    <th class="col-money">PRECIO</th>
-                    <th class="col-money">
-                      IMPORTE
-                      @if (hasLineIvaColumn() || hasLineIepsColumn()) {
-                        <span class="th-sub">s/IVA · c/IVA</span>
-                      }
-                    </th>
-                    @if (hasLineIvaColumn()) {
-                      <th class="col-money">IVA</th>
-                    }
-                    @if (hasLineIepsColumn()) {
-                      <th class="col-money">IEPS</th>
-                    }
-                    <th class="col-qty">CANTIDAD</th>
-                    @if (canEditLines()) {
-                      <th class="col-actions">ACCIONES</th>
-                    }
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (item of lineItems(); track item.id || $index) {
-                    <tr>
-                      <td class="col-product">
-                        <div class="product-info">
-                          <strong>{{ item.product?.name || item.product_id }}</strong>
-                          <small>{{ item.product?.sku || '-' }}</small>
+              @if (isPhone()) {
+                <!-- Celular: líneas como tarjetas (producto, SKU, cantidad × precio, descuento, importe) -->
+                @if (lineItems().length) {
+                  <ul class="qd-lines" aria-label="Productos de la cotización">
+                    @for (item of lineItems(); track item.id || $index) {
+                      <li class="qd-line" [class.qd-line--editable]="canEditLines()">
+                        <div class="qd-line__main">
+                          <span class="qd-line__name" [title]="item.product?.name || item.product_id">{{ item.product?.name || item.product_id }}</span>
+                          <span class="qd-line__sku">{{ item.product?.sku || '-' }}</span>
                         </div>
-                      </td>
-                      <td class="col-money">
-                        <ng-container *ngTemplateOutlet="costCell; context: { $implicit: getLineUnitPrice(item) }" />
-                      </td>
-                      <td class="col-money">
-                        <ng-container
-                          *ngTemplateOutlet="importeCell; context: {
-                            $implicit: getLineSubtotal(item),
-                            gross: getLineGross(item),
-                            hasTax: hasLineTax(item)
-                          }" />
-                      </td>
-                      @if (hasLineIvaColumn()) {
-                        <td class="col-money">
-                          <ng-container
-                            *ngTemplateOutlet="taxCell; context: {
-                              $implicit: getLineIvaPercent(item),
-                              amount: getLineIvaAmount(item)
-                            }" />
-                        </td>
-                      }
-                      @if (hasLineIepsColumn()) {
-                        <td class="col-money">
-                          <ng-container
-                            *ngTemplateOutlet="taxCell; context: {
-                              $implicit: getLineIepsPercent(item),
-                              amount: getLineIepsAmount(item)
-                            }" />
-                        </td>
-                      }
-                      <td class="col-qty">
-                        <span class="qty-cell">
-                          <span class="qty-cell__amount">{{ getLineQty(item) | removeTrailingZeros }}</span>
-                          <span class="uom-badge">{{ getLineUom(item) }}</span>
-                        </span>
-                      </td>
-                      @if (canEditLines()) {
-                        <td class="col-actions">
-                          <div class="line-actions">
+                        <span class="qd-line__total">{{ formatAmount(hasLineTax(item) ? getLineGross(item) : getLineSubtotal(item)) }}</span>
+                        <div class="qd-line__meta">
+                          <span class="qd-line__qty">
+                            {{ getLineQty(item) | removeTrailingZeros }} {{ getLineUom(item) }} × {{ formatUnitPrice(getLineUnitPrice(item)) }}
+                          </span>
+                          @if (getItemDiscountAmount(item) > 0 || getItemDiscountPercent(item) > 0) {
+                            <span class="qd-line__discount">
+                              Desc.
+                              @if (getItemDiscountPercent(item) > 0) {
+                                {{ getItemDiscountPercent(item) | removeTrailingZeros }}%
+                              }
+                              @if (getItemDiscountAmount(item) > 0) {
+                                −{{ formatAmount(getItemDiscountAmount(item)) }}
+                              }
+                            </span>
+                          }
+                          @if (hasLineTax(item)) {
+                            <span class="qd-line__tax">
+                              s/IVA {{ formatAmount(getLineSubtotal(item)) }}
+                              @if (getLineIepsAmount(item) > 0) {
+                                · IEPS {{ formatAmount(getLineIepsAmount(item)) }}
+                              }
+                            </span>
+                          }
+                        </div>
+                        @if (canEditLines()) {
+                          <div class="qd-line__actions">
                             <button
                               type="button"
-                              class="action-btn edit-btn"
+                              class="qd-line__btn"
                               title="Editar línea"
                               aria-label="Editar línea"
                               (click)="openEditLineItem(item); $event.stopPropagation()">
@@ -489,68 +524,203 @@
                             </button>
                             <button
                               type="button"
-                              class="action-btn delete-btn"
+                              class="qd-line__btn qd-line__btn--danger"
                               title="Eliminar línea"
                               aria-label="Eliminar línea"
                               (click)="confirmDeleteLineItem(item); $event.stopPropagation()">
                               <i class="fi fi-rr-trash"></i>
                             </button>
                           </div>
-                        </td>
-                      }
-                    </tr>
-                  } @empty {
+                        }
+                      </li>
+                    }
+                  </ul>
+
+                  <dl class="qd-line-totals">
+                    <div>
+                      <dt>Subtotal</dt>
+                      <dd>{{ getDisplayedSubtotal() }}</dd>
+                    </div>
+                    @if (hasLineDiscount()) {
+                      <div class="qd-line-totals__discount">
+                        <dt>Desc. por producto</dt>
+                        <dd>{{ getDisplayedLineDiscount() }}</dd>
+                      </div>
+                    }
+                    @if (hasGlobalDiscount()) {
+                      <div class="qd-line-totals__discount">
+                        <dt>{{ globalDiscountLabel() }}</dt>
+                        <dd>{{ getDisplayedGlobalDiscount() }}</dd>
+                      </div>
+                    }
+                    @if (ivaEnabled()) {
+                      <div>
+                        <dt>IVA</dt>
+                        <dd>{{ getDisplayedIva() }}</dd>
+                      </div>
+                    }
+                    @if (iepsEnabled() && getTotalsSnapshot().ieps > 0) {
+                      <div>
+                        <dt>IEPS</dt>
+                        <dd>{{ getDisplayedIeps() }}</dd>
+                      </div>
+                    }
+                    <div class="qd-line-totals__total">
+                      <dt>Total {{ getPaymentCurrency() }}</dt>
+                      <dd>{{ getDisplayedTotal() }}</dd>
+                    </div>
+                  </dl>
+                } @else {
+                  <div class="empty-state">
+                    <i class="fi fi-rr-box"></i>
+                    <p>No hay líneas</p>
+                  </div>
+                }
+              } @else {
+                <div class="products-table-wrap">
+                <table class="products-table">
+                  <thead>
                     <tr>
-                      <td [attr.colspan]="getProductsColspan()" class="text-center">
-                        <div class="empty-state">
-                          <i class="fi fi-rr-box"></i>
-                          <p>No hay líneas</p>
-                        </div>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-                @if (lineItems().length > 0) {
-                  <tfoot>
-                    <tr>
-                      <td class="col-product products-footer-label">Totales</td>
-                      <td></td>
-                      <td class="col-money">
-                        <ng-container
-                          *ngTemplateOutlet="importeCell; context: {
-                            $implicit: getTotalsSnapshot().subtotal,
-                            gross: getTotalsSnapshot().total,
-                            hasTax: (ivaEnabled() && getTotalsSnapshot().iva > 0) || (iepsEnabled() && getTotalsSnapshot().ieps > 0),
-                            withCurrency: false
-                          }" />
-                      </td>
+                      <th class="col-product">PRODUCTO</th>
+                      <th class="col-money">PRECIO</th>
+                      <th class="col-money">
+                        IMPORTE
+                        @if (hasLineIvaColumn() || hasLineIepsColumn()) {
+                          <span class="th-sub">s/IVA · c/IVA</span>
+                        }
+                      </th>
                       @if (hasLineIvaColumn()) {
-                        <td class="col-money">
-                          @if (getTotalsSnapshot().iva > 0) {
-                            <ng-container *ngTemplateOutlet="moneyCell; context: { $implicit: getTotalsSnapshot().iva, withCurrency: false }" />
-                          }
-                        </td>
+                        <th class="col-money">IVA</th>
                       }
                       @if (hasLineIepsColumn()) {
-                        <td class="col-money">
-                          @if (iepsEnabled() && getTotalsSnapshot().ieps > 0) {
-                            <ng-container *ngTemplateOutlet="moneyCell; context: { $implicit: getTotalsSnapshot().ieps, withCurrency: false }" />
-                          }
-                        </td>
+                        <th class="col-money">IEPS</th>
                       }
-                      <td></td>
+                      <th class="col-qty">CANTIDAD</th>
                       @if (canEditLines()) {
-                        <td></td>
+                        <th class="col-actions">ACCIONES</th>
                       }
                     </tr>
-                  </tfoot>
-                }
-              </table>
-              </div>
+                  </thead>
+                  <tbody>
+                    @for (item of lineItems(); track item.id || $index) {
+                      <tr>
+                        <td class="col-product">
+                          <div class="product-info">
+                            <strong>{{ item.product?.name || item.product_id }}</strong>
+                            <small>{{ item.product?.sku || '-' }}</small>
+                          </div>
+                        </td>
+                        <td class="col-money">
+                          <ng-container *ngTemplateOutlet="costCell; context: { $implicit: getLineUnitPrice(item) }" />
+                        </td>
+                        <td class="col-money">
+                          <ng-container
+                            *ngTemplateOutlet="importeCell; context: {
+                              $implicit: getLineSubtotal(item),
+                              gross: getLineGross(item),
+                              hasTax: hasLineTax(item)
+                            }" />
+                        </td>
+                        @if (hasLineIvaColumn()) {
+                          <td class="col-money">
+                            <ng-container
+                              *ngTemplateOutlet="taxCell; context: {
+                                $implicit: getLineIvaPercent(item),
+                                amount: getLineIvaAmount(item)
+                              }" />
+                          </td>
+                        }
+                        @if (hasLineIepsColumn()) {
+                          <td class="col-money">
+                            <ng-container
+                              *ngTemplateOutlet="taxCell; context: {
+                                $implicit: getLineIepsPercent(item),
+                                amount: getLineIepsAmount(item)
+                              }" />
+                          </td>
+                        }
+                        <td class="col-qty">
+                          <span class="qty-cell">
+                            <span class="qty-cell__amount">{{ getLineQty(item) | removeTrailingZeros }}</span>
+                            <span class="uom-badge">{{ getLineUom(item) }}</span>
+                          </span>
+                        </td>
+                        @if (canEditLines()) {
+                          <td class="col-actions">
+                            <div class="line-actions">
+                              <button
+                                type="button"
+                                class="action-btn edit-btn"
+                                title="Editar línea"
+                                aria-label="Editar línea"
+                                (click)="openEditLineItem(item); $event.stopPropagation()">
+                                <i class="fi fi-rr-pencil"></i>
+                              </button>
+                              <button
+                                type="button"
+                                class="action-btn delete-btn"
+                                title="Eliminar línea"
+                                aria-label="Eliminar línea"
+                                (click)="confirmDeleteLineItem(item); $event.stopPropagation()">
+                                <i class="fi fi-rr-trash"></i>
+                              </button>
+                            </div>
+                          </td>
+                        }
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td [attr.colspan]="getProductsColspan()" class="text-center">
+                          <div class="empty-state">
+                            <i class="fi fi-rr-box"></i>
+                            <p>No hay líneas</p>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                  @if (lineItems().length > 0) {
+                    <tfoot>
+                      <tr>
+                        <td class="col-product products-footer-label">Totales</td>
+                        <td></td>
+                        <td class="col-money">
+                          <ng-container
+                            *ngTemplateOutlet="importeCell; context: {
+                              $implicit: getTotalsSnapshot().subtotal,
+                              gross: getTotalsSnapshot().total,
+                              hasTax: (ivaEnabled() && getTotalsSnapshot().iva > 0) || (iepsEnabled() && getTotalsSnapshot().ieps > 0),
+                              withCurrency: false
+                            }" />
+                        </td>
+                        @if (hasLineIvaColumn()) {
+                          <td class="col-money">
+                            @if (getTotalsSnapshot().iva > 0) {
+                              <ng-container *ngTemplateOutlet="moneyCell; context: { $implicit: getTotalsSnapshot().iva, withCurrency: false }" />
+                            }
+                          </td>
+                        }
+                        @if (hasLineIepsColumn()) {
+                          <td class="col-money">
+                            @if (iepsEnabled() && getTotalsSnapshot().ieps > 0) {
+                              <ng-container *ngTemplateOutlet="moneyCell; context: { $implicit: getTotalsSnapshot().ieps, withCurrency: false }" />
+                            }
+                          </td>
+                        }
+                        <td></td>
+                        @if (canEditLines()) {
+                          <td></td>
+                        }
+                      </tr>
+                    </tfoot>
+                  }
+                </table>
+                </div>
+              }
             </div>
           }
 
-          @if (activeTabIndex() === 1) {
+          @if (visibleTab() === 1) {
             <div class="tab-content-wrapper">
               <div class="tab-header">
                 <button class="btn-secondary" type="button" (click)="openPdf()">
@@ -590,7 +760,7 @@
               }
 
               @if (documents().length) {
-                <table class="documents-table">
+                <table class="documents-table qd-docs-table">
                   <thead>
                     <tr>
                       <th>TIPO</th>
@@ -648,7 +818,7 @@
             </div>
           }
 
-          @if (activeTabIndex() === 2) {
+          @if (visibleTab() === 2) {
             <div class="tab-content-wrapper">
               <p class="documents-legacy-hint">
                 Se genera el PDF de <strong>{{ header()!.folio }}</strong> y se envía como adjunto.
@@ -693,7 +863,7 @@
               }
 
               @if (emails().length) {
-                <table class="documents-table">
+                <table class="documents-table qd-emails-table">
                   <thead>
                     <tr>
                       <th>FECHA</th>
@@ -730,7 +900,7 @@
             </div>
           }
 
-          @if (activeTabIndex() === 3) {
+          @if (visibleTab() === 3) {
             <div class="tab-content-wrapper instructions">
               <p class="instructions__lead">
                 El cliente deja un anticipo. Caja lo cobra y ahí se factura. Cuando regresa, se arma la venta con los productos.

@@ -1,3 +1,5 @@
+@use '../../styles/po-responsive' as po;
+
 .add-line-dialog {
   display: flex;
   flex-direction: column;
@@ -290,5 +292,54 @@ textarea.form-input {
 @media (max-width: 640px) {
   .form-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+// Celular (< 640px): pantalla completa, un solo scroll (cuerpo), controles 34px / 16px.
+@include po.phone-dialog-host;
+@include po.phone-controls;
+
+@media (max-width: po.$po-phone) {
+  .add-line-dialog {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .add-line-dialog__header {
+    padding: 0.6rem 0.75rem;
+  }
+
+  .add-line-dialog__close {
+    width: 34px;
+    height: 34px;
+  }
+
+  .add-line-dialog__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    padding: 0.75rem;
+  }
+
+  .product-picker-row {
+    flex-wrap: wrap;
+  }
+
+  .product-detail-btn {
+    flex: 1 1 100%;
+    min-height: 34px;
+  }
+
+  .tax-chip {
+    height: 34px;
+  }
+
+  .add-line-dialog__footer {
+    padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
+
+    .btn {
+      flex: 1 1 0;
+      height: 40px;
+    }
   }
 }

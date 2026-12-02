@@ -640,7 +640,8 @@ export class PurchaseOrderListComponent implements OnInit, AfterViewInit, OnDest
   formatDateHuman(date: string | Date): string {
     if (!date) return '';
     const formatted = formatApiDate(date, 'human');
-    return formatted === '—' ? '' : formatted;
+    // Formato estándar `Ago 3 26`: año a 2 dígitos.
+    return formatted === '—' ? '' : formatted.replace(/(\d{2})(\d{2})$/, '$2');
   }
 
   /**

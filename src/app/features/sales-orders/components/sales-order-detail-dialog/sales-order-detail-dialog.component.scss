@@ -2285,3 +2285,694 @@ button.ship-flag {
     height: 1.35rem;
   }
 }
+
+// =============================================================================
+// Responsive (2026-12-02). Escritorio (≥ 1024px) queda igual: dos columnas.
+//   < 1024px → una sola columna y un solo scroll: header compacto, pestañas
+//              fijas arriba y la barra lateral como pestaña "Resumen".
+//   < 768px  → productos/pagos/documentos como tarjetas; contenido a pantalla completa.
+// =============================================================================
+
+// Total del header: solo en el header compacto.
+.dialog-header__total {
+  display: none;
+}
+
+@media (max-width: 1023.98px) {
+  // ---------- Header compacto ----------
+  // Fila 1: tipo + folio | total | actualizar | cerrar. Fila 2: estados con scroll horizontal.
+  .order-detail-dialog .dialog-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      'main total refresh close'
+      'status status status status';
+    align-items: center;
+    column-gap: 0.5rem;
+    row-gap: 0.4rem;
+    padding: max(0.5rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0.5rem
+      max(0.75rem, env(safe-area-inset-left));
+    box-shadow: none;
+
+    .dialog-header-main {
+      grid-area: main;
+      gap: 0.35rem;
+      row-gap: 0.2rem;
+    }
+
+    // Los hijos (estados, botones) se acomodan directo en la cuadrícula del header.
+    .dialog-header-actions {
+      display: contents;
+    }
+
+    .refresh-btn {
+      grid-area: refresh;
+    }
+
+    .close-btn {
+      grid-area: close;
+    }
+
+    .dialog-header__folio {
+      font-size: 1rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+  }
+
+  .dialog-header__total {
+    display: block;
+    grid-area: total;
+    max-width: 9.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.95rem;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    color: #0f172a;
+  }
+
+  // Estados: píldoras sueltas en una fila con scroll (sin cortar ni bajar de línea).
+  .order-detail-dialog .header-status {
+    grid-area: status;
+    display: flex;
+    gap: 0.3rem;
+    width: auto;
+    max-width: 100%;
+    height: 24px;
+    min-width: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    .status-badge,
+    .currency-badge {
+      flex-shrink: 0;
+      height: 24px;
+      padding: 0 0.6rem;
+      border: 0;
+      border-radius: 999px;
+      font-size: 0.72rem;
+    }
+
+    // El estado general va primero.
+    .status-badge--primary {
+      order: -1;
+      font-weight: 700;
+    }
+  }
+
+  // ---------- Contenido: una columna, un solo scroll ----------
+  .order-detail-dialog .dialog-content {
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    background: #fff;
+  }
+
+  // main-content se "disuelve" para que pestañas, resumen y contenido sean hermanos
+  // dentro del mismo scroll (así la barra de pestañas puede quedarse fija arriba).
+  .order-detail-dialog .main-content {
+    display: contents;
+  }
+
+  .order-detail-dialog .tabs-header {
+    order: 0;
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    flex-shrink: 0;
+    padding: 0 0.5rem;
+    background: #fff;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .order-detail-dialog .tab-button {
+    height: 40px;
+    padding: 0 0.7rem;
+    font-size: 0.8125rem;
+  }
+
+  .order-detail-dialog .dialog-content .sidebar {
+    order: 1;
+    display: none;
+    flex-shrink: 0;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    max-height: none;
+    padding: 0.75rem max(0.75rem, env(safe-area-inset-right)) 0.75rem max(0.75rem, env(safe-area-inset-left));
+    overflow: visible;
+    border-right: 0 !important;
+    border-bottom: 0;
+    background: #f8fafc;
+  }
+
+  .order-detail-dialog .dialog-content--summary .sidebar {
+    display: flex;
+  }
+
+  .order-detail-dialog .tabs-content {
+    order: 2;
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+
+  .order-detail-dialog .dialog-content--summary .tabs-content {
+    display: none;
+  }
+
+  .order-detail-dialog .tab-content-wrapper {
+    height: auto;
+    overflow: visible;
+    padding: 0.75rem max(0.75rem, env(safe-area-inset-right)) calc(0.75rem + env(safe-area-inset-bottom))
+      max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .tab-header .btn-add-line {
+    height: 34px;
+    font-size: 0.8125rem;
+  }
+
+  .tab-header button {
+    min-height: 34px;
+  }
+
+  // ---------- Resumen: tarjetas planas, filas densas ----------
+  .order-detail-dialog .sidebar {
+    .sidebar-spacer {
+      display: none;
+    }
+
+    .info-cards-group {
+      gap: 0;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .info-card {
+      min-height: 44px;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0;
+      box-shadow: none;
+      background: #fff;
+
+      &--clickable:hover {
+        box-shadow: none;
+        background: #f8fafc;
+      }
+    }
+
+    .info-cards-group .info-card + .info-card {
+      border-top: 1px solid #f1f5f9;
+    }
+
+    // Sin cuadros de color: el texto basta.
+    .info-card__icon {
+      display: none;
+    }
+
+    .info-card__value {
+      font-size: 0.8125rem;
+      white-space: normal;
+    }
+
+    .info-card__subvalue {
+      font-size: 0.75rem;
+    }
+
+    .info-card__action {
+      width: 32px;
+      height: 32px;
+    }
+
+    > .info-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+    }
+
+    > .ship-flag--on {
+      border-color: #99f6e4;
+      background: #f0fdfa;
+    }
+
+    .section-card {
+      padding: 0.6rem 0.75rem;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      background: #fff;
+      box-shadow: none;
+    }
+
+    .section-card--pay-info {
+      background: #fff;
+    }
+
+    .section-card--dates {
+      padding: 0.25rem 0.75rem;
+
+      .section-item {
+        min-height: 34px;
+        padding: 0.35rem 0;
+        border-bottom: 1px solid #f1f5f9;
+
+        &:last-child {
+          border-bottom: 0;
+        }
+      }
+
+      .section-label,
+      .section-value {
+        font-size: 0.8125rem;
+      }
+
+      .seller-change-btn {
+        width: 28px;
+        height: 28px;
+      }
+    }
+
+    .section-item {
+      font-size: 0.8125rem;
+    }
+
+    .section-card .notes-edit-btn {
+      width: 32px;
+      height: 32px;
+    }
+
+    .toggle-container .toggle-btn {
+      padding: 0.35rem 0.65rem;
+      font-size: 0.6875rem;
+    }
+
+    .advance-invoice-card {
+      margin: 0;
+      border-color: #e5e7eb;
+      background: #fff;
+    }
+  }
+
+  // Acciones (anticipo, cobranza, cancelar): barra fija al fondo del Resumen, botones de 40px.
+  .order-detail-dialog .sidebar .action-buttons {
+    position: sticky;
+    bottom: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.25rem calc(-1 * max(0.75rem, env(safe-area-inset-right))) -0.75rem
+      calc(-1 * max(0.75rem, env(safe-area-inset-left)));
+    padding: 0.6rem max(0.75rem, env(safe-area-inset-right)) calc(0.6rem + env(safe-area-inset-bottom))
+      max(0.75rem, env(safe-area-inset-left));
+    border-top: 1px solid #e5e7eb;
+    background: rgba(248, 250, 252, 0.97);
+
+    > * {
+      flex: 1 1 calc(50% - 0.25rem);
+      min-width: 0;
+    }
+
+    .btn-convert-order,
+    .btn-cancel-order {
+      height: 40px;
+      padding: 0 0.75rem;
+      font-size: 0.8125rem;
+    }
+  }
+}
+
+// ---------- Celular / iPad vertical (< 768px) ----------
+@media (max-width: 767.98px) {
+  // El panel ya es de pantalla completa (styles.scss); el contenido lo llena.
+  .order-detail-dialog {
+    max-height: 100%;
+    border-radius: 0;
+  }
+
+  // iOS no hace zoom al enfocar con 16px (aplica también a las pestañas hijas).
+  :host ::ng-deep input:not([type='checkbox']):not([type='radio']):not([type='file']):not(#x-none),
+  :host ::ng-deep select:not(#x-none),
+  :host ::ng-deep textarea:not(#x-none) {
+    font-size: 16px !important;
+  }
+
+  // ---------- Productos como tarjetas ----------
+  .line-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .line-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .line-card__head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .line-card__info {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+
+    &--clickable {
+      cursor: pointer;
+
+      &:active .line-card__name {
+        color: #2563eb;
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid #3b82f6;
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+  }
+
+  .line-card__name,
+  .line-card__desc {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    word-break: break-word;
+  }
+
+  .line-card__name {
+    font-size: 0.875rem;
+    font-weight: 650;
+    line-height: 1.3;
+    color: #0f172a;
+  }
+
+  .line-card__desc {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: #475569;
+  }
+
+  .line-card__sku {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: #94a3b8;
+  }
+
+  .line-card__actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.35rem;
+  }
+
+  .line-card__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    color: #64748b;
+    cursor: pointer;
+
+    i {
+      font-size: 0.8rem;
+      line-height: 1;
+    }
+
+    &--danger {
+      color: #be123c;
+    }
+  }
+
+  .line-card__note {
+    align-self: flex-start;
+    max-width: 100%;
+    padding: 0.16rem 0.45rem;
+    border: 1px solid #fde68a;
+    border-radius: 0.4rem;
+    background: #fffbeb;
+    color: #92400e;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+
+  .line-card__calc {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .line-card__qty {
+    min-width: 0;
+    font-size: 0.78rem;
+    color: #475569;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .line-card__total {
+    flex-shrink: 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .line-card__tax {
+    font-size: 0.7rem;
+    color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .line-card__delivery {
+    display: flex;
+    gap: 0.9rem;
+    padding-top: 0.3rem;
+    border-top: 1px solid #f1f5f9;
+    font-size: 0.75rem;
+    color: #64748b;
+
+    b {
+      font-weight: 700;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .is-pending b {
+      color: #b45309;
+    }
+  }
+
+  // Totales al fondo, fijos mientras se recorren las líneas.
+  .line-totals {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    margin: 0.6rem -0.75rem calc(-0.75rem - env(safe-area-inset-bottom));
+    padding: 0.55rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+    border-top: 1px solid #e5e7eb;
+    background: rgba(255, 255, 255, 0.97);
+  }
+
+  .line-totals__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.78rem;
+    color: #64748b;
+    font-variant-numeric: tabular-nums;
+
+    &--total {
+      align-items: baseline;
+      color: #0f172a;
+      font-size: 0.8125rem;
+      font-weight: 650;
+
+      strong {
+        font-size: 1rem;
+        font-weight: 800;
+      }
+    }
+  }
+
+  // ---------- Lotes: dos columnas, sin ancho mínimo de 720px ----------
+  .products-table.batches-table {
+    display: table;
+    min-width: 0;
+
+    thead th,
+    tbody tr td {
+      padding: 0.55rem 0.65rem;
+    }
+  }
+
+  // ---------- Pagos y documentos como tarjetas ----------
+  .payments-table,
+  .documents-table {
+    display: block;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    tbody tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.45rem 0.75rem;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      background: #fff;
+
+      &:hover {
+        background: #fff;
+      }
+
+      td {
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        min-width: 0;
+        padding: 0;
+        font-size: 0.8125rem;
+        word-break: break-word;
+
+        &::before {
+          font-size: 0.65rem;
+          font-weight: 700;
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+          color: #94a3b8;
+        }
+      }
+    }
+  }
+
+  .payments-table tbody tr td[data-label]::before {
+    content: attr(data-label);
+  }
+
+  .payments-table tbody tr td.cell-actions {
+    grid-column: 1 / -1;
+  }
+
+  // La nota ya se ve en "Referencia".
+  .payments-table tbody tr.payment-notes-row {
+    display: none;
+  }
+
+  .documents-table tbody tr td {
+    &:nth-child(1)::before {
+      content: 'Tipo';
+    }
+
+    &:nth-child(2)::before {
+      content: 'Idioma';
+    }
+
+    &:nth-child(3) {
+      grid-column: 1 / -1;
+
+      &::before {
+        content: 'Archivo';
+      }
+    }
+
+    &:nth-child(4)::before {
+      content: 'Fecha';
+    }
+
+    &:nth-child(5) {
+      justify-content: flex-end;
+    }
+  }
+
+  .payment-actions .action-btn,
+  .document-actions .action-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  // ---------- Modal "Regenerar documento": hoja inferior ----------
+  .upload-modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .regenerate-modal {
+    max-width: none;
+    border-radius: 12px 12px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+
+    &__close {
+      width: 34px;
+      height: 34px;
+    }
+
+    &__body .language-option {
+      min-height: 40px;
+    }
+
+    &__btn {
+      height: 40px;
+      padding: 0 1rem;
+    }
+  }
+}

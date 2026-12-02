@@ -633,6 +633,22 @@
   .invoice-card__actions {
     justify-content: flex-start;
   }
+
+  .existing-invoice__files {
+    grid-template-columns: 1fr;
+  }
+
+  .invoicing-summary-row__actions {
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+
+  // Acciones al dedo: 34px.
+  .invoice-card__actions .action-btn,
+  .invoicing-summary-row__actions .btn-primary,
+  .invoicing-summary-row__actions .btn-secondary {
+    min-height: 34px;
+  }
 }
 
 @keyframes invoicing-spin {

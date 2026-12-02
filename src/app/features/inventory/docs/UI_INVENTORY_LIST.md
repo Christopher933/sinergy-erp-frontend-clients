@@ -1,5 +1,14 @@
 # UI — Inventario
 
+## 2026-12-02 — Tabla con scroll interno
+
+En escritorio (≥1280px) la página ya no se desplaza: header, stats y filtros quedan fijos y la tabla de la pestaña toma el alto libre con su propio scroll, así la barra horizontal siempre está visible abajo.
+
+- Totalizado: encabezado fijo (sticky) y paginación visible debajo de la tabla.
+- Por lotes: `[autoFitRows]` en el datatable-wrapper (ajusta filas y scroll al alto libre).
+- Por sucursal: la hoja de sucursales se desplaza dentro de la tarjeta con encabezado fijo.
+- `main-layout.scss` vuelve flex a `.main-workspace` con `app-inventory-batch-list`. Tarjetas (<1280px) sin cambios.
+
 ## 2026-12-02 — Estructura base
 
 - Header con línea: título, tabs Totalizado / Por lotes / Por sucursal y acciones (Descargar Excel, Existencia, Transferencias, Auditorías; solo ícono en laptops).

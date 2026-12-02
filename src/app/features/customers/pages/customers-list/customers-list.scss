@@ -107,16 +107,6 @@
   flex-shrink: 0;
 }
 
-.list-filters__clear {
-  border: 0;
-  background: transparent;
-  color: #4f46e5;
-  font-family: inherit;
-  font-size: 0.78rem;
-  font-weight: 650;
-  white-space: nowrap;
-  cursor: pointer;
-}
 
 .filter-chips {
   display: flex;
@@ -366,7 +356,9 @@
     padding: 0 0.75rem;
   }
 
-  .btn-export span {
+  // Celular: acciones como íconos de 34px (el texto queda para lectores de pantalla).
+  .btn-export span,
+  .btn-create span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -375,13 +367,22 @@
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
   }
+
+  .btn-export,
+  .btn-create {
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 8px;
+  }
 }
 
-/* Mobile feed (below xl) */
+/* Mobile feed (below xl): tarjeta plana y sobria (~64px) */
 .customers-feed__list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .customer-card {
@@ -389,70 +390,52 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 12px;
-  border: 1px solid #e7eaf0;
-  border-radius: 16px;
+  min-height: 62px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
   background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
+  box-shadow: none;
   text-align: left;
   font: inherit;
   color: inherit;
   cursor: pointer;
+  transition: background-color 0.12s ease;
 
   &:active {
-    transform: scale(0.985);
+    background: #f9fafb;
   }
 
   &--skeleton {
     pointer-events: none;
-    min-height: 84px;
-    box-shadow: none;
 
-    .customer-card__avatar,
     .customer-card__skel {
-      background: linear-gradient(90deg, #f8fafc 0%, #eef2f7 50%, #f8fafc 100%);
-      background-size: 200% 100%;
-      animation: customer-card-shimmer 1.2s ease-in-out infinite;
+      background: #f1f5f9;
     }
-  }
-
-  &__avatar {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 14px;
-    flex-shrink: 0;
-    background: #eef2ff;
-    color: #4338ca;
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
   }
 
   &__main {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
     flex: 1;
-    min-width: 0;
-  }
-
-  &__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
     min-width: 0;
   }
 
   &__name {
     min-width: 0;
-    font-size: 0.95rem;
-    font-weight: 700;
+    font-size: 14px;
+    font-weight: 600;
     color: #0f172a;
-    letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__meta {
+    min-width: 0;
+    font-size: 12px;
+    color: #64748b;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -460,56 +443,22 @@
 
   &__status {
     flex-shrink: 0;
-  }
-
-  &__meta {
-    min-width: 0;
     font-size: 0.75rem;
-    color: #64748b;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 4px;
-  }
-
-  &__tag {
-    min-width: 0;
-    max-width: 100%;
-    padding: 0.18rem 0.5rem;
-    border-radius: 999px;
-    background: #f8fafc;
-    color: #475569;
-    font-size: 0.68rem;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__go {
-    flex-shrink: 0;
-    color: #cbd5e1;
   }
 
   &__skel {
     display: block;
-    border-radius: 8px;
+    border-radius: 6px;
 
     &--name {
       width: 58%;
-      height: 14px;
+      height: 13px;
     }
 
     &--meta {
       width: 74%;
-      height: 12px;
-      margin-top: 8px;
+      height: 11px;
+      margin-top: 6px;
     }
   }
 }
@@ -522,10 +471,10 @@
   margin-top: 14px;
 
   button {
-    height: 32px;
+    height: 34px;
     padding: 0 14px;
-    border: 1px solid #e7eaf0;
-    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
     background: #fff;
     color: #334155;
     font: inherit;
@@ -549,13 +498,17 @@
   }
 }
 
-@keyframes customer-card-shimmer {
-  0% { background-position: 100% 0; }
-  100% { background-position: -100% 0; }
-}
-
 @media (min-width: 1280px) {
   .customers-feed {
     display: none;
+  }
+}
+
+// Táctil (iPad / celular): acciones del header a 34px.
+@media (max-width: 1023px) {
+  .list-head__actions .btn-export,
+  .list-head__actions .btn-create {
+    height: 34px;
+    border-radius: 8px;
   }
 }

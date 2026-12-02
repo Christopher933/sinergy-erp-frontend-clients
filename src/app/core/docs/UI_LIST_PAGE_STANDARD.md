@@ -1,5 +1,9 @@
 # Estructura base de vistas (Pólux)
 
+## 2026-12-02 — Tabla con scroll interno
+
+Regla: en escritorio (≥1280px) la barra horizontal de la tabla siempre se ve sin desplazar la página. Con `app-datatable-wrapper` ya pasa (ajusta su alto al borde de `.main-workspace`). Con tabla propia: agregar la vista a la lista `&:has(> app-…)` de `main-layout.scss` (vuelve flex a `.main-workspace` y estira el host) y, en la vista, cadena flex columna con `min-height: 0` hasta el contenedor de la tabla (`flex: 0 1 auto; overflow: auto`), `thead th` sticky y paginación `flex: none`. Ejemplos: Inventario, CRM, Empleados, reportes de ventas.
+
 ## 2026-12-02 — Botón compartido de limpiar filtros igualado
 
 `app-filter-clear-button` (usado en 10 vistas) tiene el mismo aspecto que `.list-filters__clear`: 28/34px, embudo con ×, rojo suave al pasar el mouse. Actividades del cliente usa ese botón en lugar del texto "Limpiar".

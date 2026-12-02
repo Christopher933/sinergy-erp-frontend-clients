@@ -609,9 +609,9 @@ $lp-table-min: 1280px;
     font-size: 0.85rem !important; // ≥ 13.6px; iOS no hace zoom al enfocar con 16px+, ver abajo
   }
 
-  .list-head__actions .lp-btn,
-  .list-head__actions button {
-    height: 32px;
+  body .list-page .list-head__actions .lp-btn,
+  body .list-page .list-head__actions button {
+    height: 34px;
   }
 }
 

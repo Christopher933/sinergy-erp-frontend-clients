@@ -1,5 +1,9 @@
 # UI — Reporte de ventas (vendedor vs comisionado)
 
+## 2026-12-02 — Tabla con scroll interno
+
+En escritorio (≥1280px) la página no se desplaza: header, filtros, stats y tarjetas de resumen fijos; la tarjeta de la tabla (`.sr-card--table`) toma el alto libre y la tabla se desplaza por dentro (encabezado fijo, barra horizontal visible). Estilos en `styles/_report-page.scss` (compartido con Reporte de ventas clientes) y regla en `main-layout.scss`.
+
 ## 2026-12-02 — Estructura de reporte (header, barra de filtros, KPIs, tabla de comisiones)
 
 La vista sigue `src/app/core/docs/UI_LIST_PAGE_STANDARD.md` y el lenguaje de Divino Dashboard. Mismos endpoints, cálculos, Excel y permisos.

@@ -1,4 +1,16 @@
-import { Component, Inject, signal, computed, ChangeDetectorRef } from '@angular/core';
+import {
+  Component,
+  Inject,
+  signal,
+  computed,
+  ChangeDetectorRef,
+  DestroyRef,
+  ElementRef,
+  effect,
+  inject,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -205,6 +217,22 @@ export class SalesOrderDetailDialogComponent {
   shippingSaving = signal(false);
   refreshing = signal(false);
   activeTabIndex = signal(0);
+  /** Pestaña "Resumen" (barra lateral como pestaña). Solo existe en pantallas < 1024px. */
+  readonly summaryTab = -1;
+  /** < 1024px: una sola columna, la barra lateral pasa a la pestaña "Resumen". */
+  isCompact = signal(false);
+  /** < 768px: productos como tarjetas en lugar de tabla. */
+  isPhone = signal(false);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly contentScroll = viewChild<ElementRef<HTMLElement>>('contentScroll');
+  /** Total de la orden (solicitado) para el header compacto. */
+  headerTotalLabel = computed(() => {
+    const order = this.order();
+    if (!order) return '';
+    return this.formatCurrency(
+      this.parseNumber(order.requested_total ?? order.total ?? order.grand_total)
+    );
+  });
   instructionSection = signal<InstructionFilter>('all');
   readonly instructionFilters: { id: InstructionFilter; label: string; icon: string }[] = [
     { id: 'all', label: 'Todas', icon: 'fi fi-rr-apps' },
@@ -342,7 +370,43 @@ export class SalesOrderDetailDialogComponent {
     private authService: AuthService,
     private invoiceService: SalesOrderInvoiceService
   ) {
+    this.watchViewport();
+    // En una sola columna el scroll es único: al cambiar de pestaña se vuelve arriba.
+    effect(() => {
+      this.activeTabIndex();
+      const el = untracked(() => this.contentScroll()?.nativeElement);
+      if (el && untracked(() => this.isCompact())) {
+        el.scrollTop = 0;
+      }
+    });
     this.loadOrder();
+  }
+
+  /** Sigue el ancho de pantalla para el layout de una columna y las tarjetas de productos. */
+  private watchViewport(): void {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const compactQuery = window.matchMedia('(max-width: 1023.98px)');
+    const phoneQuery = window.matchMedia('(max-width: 767.98px)');
+    const sync = () => {
+      this.isCompact.set(compactQuery.matches);
+      this.isPhone.set(phoneQuery.matches);
+      // "Resumen" no existe en escritorio: si estaba activa, se regresa a Productos.
+      if (!compactQuery.matches && this.activeTabIndex() === this.summaryTab) {
+        this.activeTabIndex.set(0);
+      }
+    };
+    sync();
+    compactQuery.addEventListener('change', sync);
+    phoneQuery.addEventListener('change', sync);
+    this.destroyRef.onDestroy(() => {
+      compactQuery.removeEventListener('change', sync);
+      phoneQuery.removeEventListener('change', sync);
+    });
+  }
+
+  /** Cantidad pendiente de entregar de una línea (nunca negativa). */
+  getPendingQuantity(item: SalesOrderLineItem): number {
+    return Math.max(this.getRequestedQuantity(item) - this.getDeliveredQuantity(item), 0);
   }
 
   loadOrder(silent = false): void {

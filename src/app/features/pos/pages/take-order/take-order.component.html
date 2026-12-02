@@ -761,14 +761,20 @@
             (click)="onCustomerRowClick()">
             <span class="pos-customer__toggle-left">
               <span class="pos-customer__avatar" [class.pos-customer__avatar--filled]="hasSelectedCustomer()">
-                {{ customerInitials() }}
+                @if (hasSelectedCustomer()) {
+                  {{ customerInitials() }}
+                } @else {
+                  <lucide-icon [img]="User" class="pos-ic pos-ic--sm" />
+                }
               </span>
+              <!-- Nombre arriba (lo que sale en el ticket) y una nota corta abajo -->
               <span class="pos-customer__toggle-text">
-                <span class="pos-customer__label">Cliente</span>
                 @if (hasSelectedCustomer()) {
                   <span class="pos-customer__name">{{ selectedCustomerName() }}</span>
+                  <span class="pos-customer__label">Cliente registrado</span>
                 } @else {
-                  <span class="pos-customer__hint">{{ walkInCustomerHint() }}</span>
+                  <span class="pos-customer__name pos-customer__name--walkin">{{ walkInCustomerHint() }}</span>
+                  <span class="pos-customer__label">{{ walkInTicketOpen() ? 'Nombre y RFC solo para el ticket' : 'Agregar nombre o RFC al ticket' }}</span>
                 }
               </span>
             </span>
@@ -779,11 +785,9 @@
             translate="no"
             (click)="openCustomerPicker()"
             title="Seleccionar cliente (Ctrl+I)">
-            {{ hasSelectedCustomer() ? 'Cambiar' : 'Existente' }}
+            <lucide-icon [img]="Search" class="pos-ic pos-ic--sm" />
+            {{ hasSelectedCustomer() ? 'Cambiar' : 'Buscar cliente' }}
             <kbd class="pos-kbd">Ctrl+I</kbd>
-            @if (!hasSelectedCustomer()) {
-              <lucide-icon [img]="ChevronRight" class="pos-customer__chevron pos-ic pos-ic--sm" />
-            }
           </button>
           @if (hasSelectedCustomer()) {
             <button
@@ -1133,22 +1137,32 @@
               <strong>−{{ formatCurrency(posService.cart().global_discount_amount) }}</strong>
             </div>
           }
-          <div class="pos-sum-row">
-            <span>IVA {{ saleIvaPercent() }}%</span>
+          <!-- IVA: la tasa se elige en la misma fila (control segmentado) -->
+          <div class="pos-sum-row pos-sum-row--iva">
+            <span class="pos-sum-row__label">
+              IVA
+              @if (canChangeSaleIva()) {
+                <span class="pos-iva-switch" role="group" aria-label="Tasa de IVA">
+                  <button type="button" [class.pos-iva-switch__btn--on]="saleIvaPercent() === 8" [attr.aria-pressed]="saleIvaPercent() === 8" (click)="setSaleIva(8)">8%</button>
+                  <button type="button" [class.pos-iva-switch__btn--on]="saleIvaPercent() === 16" [attr.aria-pressed]="saleIvaPercent() === 16" (click)="setSaleIva(16)">16%</button>
+                </span>
+              } @else {
+                {{ saleIvaPercent() }}%
+              }
+            </span>
             <strong>{{ formatCurrency(posService.cart().total_iva) }}</strong>
           </div>
-          @if (canChangeSaleIva()) {
-            <div class="pos-iva-switch">
-              <button type="button" [class.pos-iva-switch__btn--on]="saleIvaPercent() === 8" (click)="setSaleIva(8)">8%</button>
-              <button type="button" [class.pos-iva-switch__btn--on]="saleIvaPercent() === 16" (click)="setSaleIva(16)">16%</button>
-            </div>
-          }
         }
 
         <div
           class="pos-sum-row pos-sum-row--total"
           [class.pos-sum-row--total-collapsed]="!cartTotalsOpen()">
-          <span>Total</span>
+          <span class="pos-sum-row__label">
+            Total
+            @if (posService.cart().items.length > 0) {
+              <small class="pos-sum-row__count">{{ posService.cart().items.length }} {{ posService.cart().items.length === 1 ? 'producto' : 'productos' }}</small>
+            }
+          </span>
           <strong>{{ formatCurrency(posService.cart().grand_total) }}</strong>
         </div>
       </div>

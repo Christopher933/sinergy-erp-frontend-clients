@@ -3,36 +3,46 @@
     <div class="cdp__scroll">
       <!-- HEADER: identidad del contrato + acción principal -->
       <header class="cdp-head">
+        <!-- Izquierda: regresar · identidad (número + estado) · a quién y qué lote -->
         <div class="cdp-head__lead">
-          <div class="cdp-head__title">
-            <button type="button" class="cdp-head__back" (click)="navigateBack()" aria-label="Regresar">
-              <lucide-icon [img]="ArrowLeft" [size]="16"></lucide-icon>
-            </button>
-            <a routerLink="/contracts" class="cdp-head__crumb">Contratos</a>
-            <span class="cdp-head__sep" aria-hidden="true">/</span>
-            <h2>{{ current.contract_number }}</h2>
-            <span class="lp-status" [attr.data-tone]="statusTone">{{ badgeStatus | titlecase }}</span>
-            <app-contract-sale-badge
-              class="cdp-head__sale"
-              [saleType]="current.sale_type"
-              [downPaymentFinanced]="!!current.down_payment_financed">
-            </app-contract-sale-badge>
-          </div>
-          <div class="cdp-head__facts">
-            @if (current.customer) {
-              <span>Cliente <button type="button" class="cdp-link" (click)="navigateToCustomer()">{{ getCustomerName() }}</button></span>
-            }
-            @if (current.property) {
-              <span>Lote <button type="button" class="cdp-link" (click)="openLotEditor()">{{ current.property.code }}</button></span>
-            }
-            <span>Creado {{ current.created_at | date:'MMM d yy' }}</span>
-            <span>Actualizado {{ current.updated_at | date:'MMM d yy' }}</span>
+          <button type="button" class="cdp-head__back" (click)="navigateBack()" aria-label="Regresar a contratos" title="Contratos">
+            <lucide-icon [img]="ArrowLeft" [size]="16"></lucide-icon>
+          </button>
+          <div class="cdp-head__id">
+            <div class="cdp-head__title">
+              <h2>{{ current.contract_number }}</h2>
+              <span class="lp-status" [attr.data-tone]="statusTone">{{ badgeStatus | titlecase }}</span>
+              <app-contract-sale-badge
+                class="cdp-head__sale"
+                [saleType]="current.sale_type"
+                [downPaymentFinanced]="!!current.down_payment_financed">
+              </app-contract-sale-badge>
+            </div>
+            <div class="cdp-head__facts">
+              @if (current.customer) {
+                <button type="button" class="cdp-head__fact cdp-link" (click)="navigateToCustomer()" title="Ver cliente">
+                  <lucide-icon [img]="UserRoundIcon" [size]="12"></lucide-icon>
+                  {{ getCustomerName() }}
+                </button>
+              }
+              @if (current.property) {
+                <button type="button" class="cdp-head__fact cdp-link" (click)="openLotEditor()" title="Ver lote">
+                  <lucide-icon [img]="MapPinIcon" [size]="12"></lucide-icon>
+                  {{ current.property.code }}
+                </button>
+              }
+            </div>
           </div>
         </div>
+        <!-- Derecha: fechas del registro (secundarias) + acción -->
         <div class="cdp-head__actions">
-          <button type="button" class="lp-btn" (click)="downloadStatement()">
+          <dl class="cdp-head__dates">
+            <div><dt>Creado</dt><dd>{{ current.created_at | date:'MMM d yy' }}</dd></div>
+            <div><dt>Actualizado</dt><dd>{{ current.updated_at | date:'MMM d yy' }}</dd></div>
+          </dl>
+          <button type="button" class="lp-btn" aria-label="Estado de cuenta" (click)="downloadStatement()">
             <lucide-icon [img]="FileTextIcon" [size]="13"></lucide-icon>
-            Estado de cuenta
+            <span class="cdp-head__btn-label">Estado de cuenta</span>
           </button>
         </div>
       </header>

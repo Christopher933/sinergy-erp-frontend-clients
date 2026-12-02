@@ -1,3 +1,7 @@
+@use '../../styles/dialog-sheet' as sheet;
+
+@include sheet.so-dialog-sheet('app-sales-order-seller-dialog');
+
 .seller-dialog {
   display: flex;
   flex-direction: column;

@@ -78,7 +78,7 @@
 
     @if (hasActiveFilters) {
       <div class="list-filters__meta">
-        <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="onFilterClear('all')">Limpiar todos</button>
+        <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="onFilterClear('all')"></button>
       </div>
     }
   </div>
@@ -112,7 +112,6 @@
       <div class="customers-feed__list" aria-busy="true">
         @for (slot of cardSkeletonSlots; track slot) {
           <div class="customer-card customer-card--skeleton" aria-hidden="true">
-            <span class="customer-card__avatar"></span>
             <span class="customer-card__main">
               <span class="customer-card__skel customer-card__skel--name"></span>
               <span class="customer-card__skel customer-card__skel--meta"></span>
@@ -129,29 +128,13 @@
       <div class="customers-feed__list">
         @for (item of table_config().rows; track item.id) {
           <button type="button" class="customer-card" (click)="viewDetail(item)">
-            <span class="customer-card__avatar" aria-hidden="true">{{ customerInitials(item) }}</span>
             <span class="customer-card__main">
-              <span class="customer-card__top">
-                <span class="customer-card__name" [title]="getFullCustomerName(item)">
-                  {{ formatCustomerName(item) }}
-                </span>
-                <span class="customer-card__status" [ngClass]="getStatusPillClass(item)">{{ getStatusLabel(item) }}</span>
+              <span class="customer-card__name" [title]="getFullCustomerName(item)">
+                {{ formatCustomerName(item) }}
               </span>
               <span class="customer-card__meta">{{ customerCardMeta(item) }}</span>
-              @if (item.group?.name || fiscalRfc(item) || fiscalName(item) !== '—') {
-                <span class="customer-card__tags">
-                  @if (item.group?.name) {
-                    <span class="customer-card__tag">{{ item.group.name }}</span>
-                  }
-                  @if (fiscalRfc(item)) {
-                    <span class="customer-card__tag">{{ fiscalRfc(item) }}</span>
-                  } @else if (fiscalName(item) !== '—') {
-                    <span class="customer-card__tag">{{ fiscalName(item) }}</span>
-                  }
-                </span>
-              }
             </span>
-            <lucide-icon class="customer-card__go" [img]="ChevronRight" [size]="18"></lucide-icon>
+            <span class="row-status__name customer-card__status" [attr.data-tone]="statusTone(item)">{{ getStatusLabel(item) }}</span>
           </button>
         }
       </div>

@@ -75,6 +75,16 @@
   }
 }
 
+// Celular: la tabla del historial se desplaza dentro de su tarjeta (no ensancha el detalle).
+@media (max-width: 767.98px) {
+  .history {
+    padding: 0.75rem;
+    border-radius: 10px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 .empty-state {
   display: flex;
   flex-direction: column;

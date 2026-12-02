@@ -56,6 +56,63 @@
   }
 
   @if (order() && !loading()) {
+    @if (isCompact()) {
+      <!-- Táctil (< 1024px): folio + estado, proveedor + total y una fila de etiquetas que se desliza. -->
+      <div class="dialog-header dialog-header--compact">
+        <div class="po-mhdr__top">
+          <div class="po-mhdr__id">
+            <h2 class="dialog-header__folio">#{{ order()!.folio || order()!.id.substring(0, 6) }}</h2>
+            <span class="status-badge" [ngClass]="getStatusBadgeClass()">
+              {{ order()!.general_status || order()!.status }}
+            </span>
+          </div>
+          <div class="dialog-header-actions">
+            <button
+              type="button"
+              class="refresh-btn"
+              (click)="refreshOrder()"
+              [disabled]="refreshing()"
+              title="Actualizar"
+              aria-label="Actualizar orden">
+              <i class="fi fi-rr-refresh" [class.animate-spin]="refreshing()"></i>
+            </button>
+            <button type="button" class="close-btn" (click)="close()" aria-label="Cerrar">
+              <i class="fi fi-rr-cross-small"></i>
+            </button>
+          </div>
+        </div>
+        <div class="po-mhdr__meta">
+          <span class="po-mhdr__vendor" [title]="order()!.vendor?.company_name || order()!.vendor?.name || ''">
+            {{ order()!.vendor?.company_name || order()!.vendor?.name || 'Sin proveedor' }}
+          </span>
+          <span class="po-mhdr__total">
+            <span
+              class="currency-badge"
+              [class.currency-badge--usd]="getPaymentCurrency() === 'USD'"
+              [title]="getPaymentCurrency() === 'USD' ? 'Dólares' : 'Pesos'">
+              {{ getPaymentCurrency() }}
+            </span>
+            {{ formatAmount(displayedTotalAmount()) }}
+          </span>
+        </div>
+        <div class="po-mhdr__pills" aria-label="Datos de la orden">
+          <span class="order-type-badge">COMPRA</span>
+          <span class="payment-pill" [class.payment-pill--paid]="order()!.payment_status !== 'Pendiente'">
+            Pago: {{ order()!.payment_status }}
+          </span>
+          @if (isInternationalVendor()) {
+            <span class="po-mhdr__pill">Internacional</span>
+          }
+          <span class="po-mhdr__pill">{{ showReceivedTotals() ? 'Totales recibidos' : 'Totales solicitados' }}</span>
+          @if (canEditOrder()) {
+            <button type="button" class="edit-header-btn" (click)="goToEditForm()">
+              <i class="fi fi-rr-pencil"></i>
+              Editar encabezado
+            </button>
+          }
+        </div>
+      </div>
+    } @else {
     <div class="dialog-header">
       <div class="dialog-header-main">
         <span class="order-type-badge">COMPRA</span>
@@ -93,9 +150,11 @@
         </button>
       </div>
     </div>
+    }
 
     <!-- Sidebar and Content Layout -->
-    <div class="dialog-content">
+    <!-- En táctil la barra lateral es la pestaña "Resumen" (ver .is-summary en el SCSS). -->
+    <div class="dialog-content" [class.is-summary]="isSummaryTab()">
       <!-- Left Sidebar -->
       <div class="sidebar">
         <!-- Info Cards -->
@@ -148,6 +207,7 @@
               <i class="fi fi-rr-document"></i>
             </div>
             <div class="info-card__content">
+              <span class="info-card__label info-card__label--compact">RAZÓN SOCIAL</span>
               <span class="info-card__value" [title]="getRazonSocialDisplayName()">{{ getRazonSocialDisplayName() }}</span>
               @if (getRazonSocialSubtitle()) {
                 <span class="info-card__subvalue" [title]="getRazonSocialSubtitle()">{{ getRazonSocialSubtitle() }}</span>
@@ -170,6 +230,7 @@
               <i class="fi fi-rr-building"></i>
             </div>
             <div class="info-card__content">
+              <span class="info-card__label info-card__label--compact">SUCURSAL</span>
               <span class="info-card__value" [title]="getSucursalDisplayName()">{{ getSucursalDisplayName() }}</span>
               @if (getSucursalSubtitle()) {
                 <span class="info-card__subvalue" [title]="getSucursalSubtitle()">{{ getSucursalSubtitle() }}</span>
@@ -403,6 +464,15 @@
       <div class="main-content">
         <div class="main-content__chrome">
           <nav class="tabs-header" aria-label="Secciones de la orden">
+            @if (isCompact()) {
+              <button
+                type="button"
+                class="tab-button"
+                [class.active]="activeTabIndex() === summaryTabIndex"
+                (click)="activeTabIndex.set(summaryTabIndex)">
+                Resumen
+              </button>
+            }
             <button
               type="button"
               class="tab-button"
@@ -427,7 +497,7 @@
               Lotes
               <span class="tab-count" [class.active]="activeTabIndex() === 2">{{ getBatchesCount() }}</span>
               @if (getMigratedLotsCount() > 0) {
-                <span class="tab-extra">+{{ getMigratedLotsCount() }} migraciones</span>
+                <span class="tab-extra">+{{ getMigratedLotsCount() }}{{ isCompact() ? '' : ' migraciones' }}</span>
               }
             </button>
             @if (canViewRealCost()) {
@@ -455,7 +525,7 @@
               class="tab-button"
               [class.active]="activeTabIndex() === 5"
               (click)="activeTabIndex.set(5)">
-              Historial de movimientos
+              {{ isCompact() ? 'Movimientos' : 'Historial de movimientos' }}
               <span class="tab-count" [class.active]="activeTabIndex() === 5">{{ getMovementsCount() }}</span>
             </button>
           </nav>
@@ -473,6 +543,147 @@
                   </button>
                 </div>
               }
+              @if (isCompact()) {
+                <!-- Táctil: una tarjeta por línea (sin tabla apretada). -->
+                @if (order()!.line_items && order()!.line_items.length > 0) {
+                  <ul class="po-line-cards">
+                    @for (item of order()!.line_items; track item.id) {
+                      <li class="po-line-card">
+                        <div class="po-line-card__head">
+                          <div
+                            class="po-line-card__product"
+                            [class.is-clickable]="canOpenProduct(item)"
+                            role="button"
+                            [attr.tabindex]="canOpenProduct(item) ? 0 : null"
+                            (click)="canOpenProduct(item) && openProductDetail(item)"
+                            (keydown.enter)="canOpenProduct(item) && openProductDetail(item)"
+                            (keydown.space)="$event.preventDefault(); canOpenProduct(item) && openProductDetail(item)">
+                            <span class="po-line-card__name">{{ item.product?.name || 'N/A' }}</span>
+                            @if (item.product?.sku) {
+                              <span class="po-line-card__sku">{{ item.product?.sku }}</span>
+                            }
+                          </div>
+                          @if (canEditLines() && canMutateLine(item)) {
+                            <div class="line-actions">
+                              <button
+                                type="button"
+                                class="action-btn edit-btn"
+                                title="Editar línea"
+                                aria-label="Editar línea"
+                                (click)="openEditLineItem(item)">
+                                <i class="fi fi-rr-pencil"></i>
+                              </button>
+                              <button
+                                type="button"
+                                class="action-btn delete-btn"
+                                title="Eliminar línea"
+                                aria-label="Eliminar línea"
+                                (click)="confirmDeleteLineItem(item)">
+                                <i class="fi fi-rr-trash"></i>
+                              </button>
+                            </div>
+                          }
+                        </div>
+                        @if (item.notes?.trim(); as note) {
+                          <span class="line-note">{{ note }}</span>
+                        }
+                        <dl class="po-line-card__grid">
+                          <div>
+                            <dt>Solicitadas</dt>
+                            <dd>
+                              <span class="qty-cell">
+                                <span class="qty-cell__amount">{{ item.quantity | removeTrailingZeros }}</span>
+                                <span class="uom-badge">{{ item.uom?.name || item.product_uom?.uom?.name || 'Unidad' }}</span>
+                              </span>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>Recibidas</dt>
+                            <dd>
+                              @if (hasReceivedQuantity(item)) {
+                                <span class="qty-cell">
+                                  <span class="qty-cell__amount">{{ item.received_original_quantity | removeTrailingZeros }}</span>
+                                  <span class="uom-badge uom-badge--success">
+                                    {{ item.received_uom?.name || item.uom?.name || 'Unidad' }}
+                                  </span>
+                                </span>
+                              } @else {
+                                <span class="qty-empty">—</span>
+                              }
+                            </dd>
+                          </div>
+                          @if (canViewCost) {
+                            <div>
+                              <dt>Costo</dt>
+                              <dd class="po-line-card__num">{{ formatUnitCost(getLineUnitCost(item)) }}</dd>
+                            </div>
+                          }
+                          <div class="po-line-card__total">
+                            <dt>Importe</dt>
+                            <dd>
+                              <span class="po-line-card__money">
+                                <span
+                                  class="currency-badge"
+                                  [class.currency-badge--usd]="getPaymentCurrency() === 'USD'">
+                                  {{ getPaymentCurrency() }}
+                                </span>
+                                <span class="po-line-card__num">{{ formatAmount(getLineTotal(item)) }}</span>
+                              </span>
+                              @if (hasLineTax(item)) {
+                                <span class="po-line-card__net">Sin imp. {{ formatAmount(getLineSubtotal(item)) }}</span>
+                              }
+                            </dd>
+                          </div>
+                        </dl>
+                        @if ((hasLineIvaColumn() && (getLineIvaPercent(item) > 0 || getLineIvaAmount(item) > 0)) || (hasLineIepsColumn() && (getLineIepsPercent(item) > 0 || getLineIepsAmount(item) > 0))) {
+                          <p class="po-line-card__taxes">
+                            @if (hasLineIvaColumn() && (getLineIvaPercent(item) > 0 || getLineIvaAmount(item) > 0)) {
+                              <span>IVA {{ getLineIvaPercent(item) | removeTrailingZeros }}% · {{ formatAmount(getLineIvaAmount(item)) }}</span>
+                            }
+                            @if (hasLineIepsColumn() && (getLineIepsPercent(item) > 0 || getLineIepsAmount(item) > 0)) {
+                              <span>IEPS {{ getLineIepsPercent(item) | removeTrailingZeros }}% · {{ formatAmount(getLineIepsAmount(item)) }}</span>
+                            }
+                          </p>
+                        }
+                      </li>
+                    }
+                  </ul>
+                  <div class="po-line-totals">
+                    <div class="po-line-totals__row">
+                      <span>Subtotal</span>
+                      <span class="po-line-card__num">{{ formatAmount(displayedSubtotalAmount()) }}</span>
+                    </div>
+                    @if (hasDisplayedIva()) {
+                      <div class="po-line-totals__row">
+                        <span>IVA</span>
+                        <span class="po-line-card__num">{{ formatAmount(displayedIvaAmount()) }}</span>
+                      </div>
+                    }
+                    @if (hasDisplayedIeps()) {
+                      <div class="po-line-totals__row">
+                        <span>IEPS</span>
+                        <span class="po-line-card__num">{{ formatAmount(displayedIepsAmount()) }}</span>
+                      </div>
+                    }
+                    <div class="po-line-totals__row po-line-totals__row--total">
+                      <span>Total {{ showReceivedTotals() ? 'recibido' : 'solicitado' }}</span>
+                      <span class="po-line-card__money">
+                        <span
+                          class="currency-badge"
+                          [class.currency-badge--usd]="getPaymentCurrency() === 'USD'">
+                          {{ getPaymentCurrency() }}
+                        </span>
+                        <span class="po-line-card__num">{{ formatAmount(displayedTotalAmount()) }}</span>
+                      </span>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="empty-state">
+                    <i class="fi fi-rr-box"></i>
+                    <p>No hay productos</p>
+                  </div>
+                }
+              } @else {
               <div class="products-table-wrap">
               <table class="products-table">
                 <thead>
@@ -646,6 +857,7 @@
                 }
               </table>
               </div>
+              }
             </div>
           }
 
@@ -680,7 +892,39 @@
                 </button>
               </div>
 
-              @if (hasDocuments()) {
+              @if (hasDocuments() && isCompact()) {
+                <ul class="po-doc-cards">
+                  @for (doc of order()!.documents; track doc.id) {
+                    <li class="po-doc-card">
+                      <div class="po-doc-card__main">
+                        <div class="po-doc-card__tags">
+                          <span class="document-badge" [ngClass]="getDocumentBadgeClass(doc.document_type_name)">
+                            {{ doc.document_type_name }}
+                          </span>
+                          @if (getDocumentLanguageLabel(doc.document_language); as langLabel) {
+                            <span class="document-language-badge">{{ langLabel }}</span>
+                          }
+                        </div>
+                        <span class="po-doc-card__name">{{ doc.document_name }}</span>
+                        <span class="po-doc-card__date">{{ formatCompactDate(doc.uploaded_at) }}</span>
+                      </div>
+                      <div class="document-actions">
+                        @if (canPreviewDocument(doc)) {
+                          <button class="action-btn preview-btn" type="button" (click)="previewDocument(doc)" title="Ver PDF" aria-label="Ver documento">
+                            <i class="fi fi-rr-eye"></i>
+                          </button>
+                        }
+                        <button class="action-btn download-btn" type="button" (click)="downloadDocument(doc)" title="Descargar" aria-label="Descargar documento">
+                          <i class="fi fi-rr-download"></i>
+                        </button>
+                        <button class="action-btn delete-btn" type="button" (click)="deleteDocument(doc)" title="Eliminar" aria-label="Eliminar documento">
+                          <i class="fi fi-rr-trash"></i>
+                        </button>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              } @else if (hasDocuments()) {
                 <table class="documents-table">
                   <thead>
                     <tr>
@@ -800,7 +1044,27 @@
                 </div>
               </div>
 
-              @if (order()!.payments && order()!.payments.length > 0) {
+              @if (order()!.payments && order()!.payments.length > 0 && isCompact()) {
+                <ul class="po-pay-cards">
+                  @for (payment of order()!.payments; track payment.id) {
+                    <li class="po-pay-card">
+                      <div class="po-pay-card__top">
+                        <strong class="po-line-card__num">{{ formatPaymentCurrency(payment.amount) }}</strong>
+                        <span class="po-pay-card__date">{{ formatCompactDate(payment.payment_date) }}</span>
+                      </div>
+                      <div class="po-pay-card__meta">
+                        <span>{{ payment.payment_method || 'Sin método' }}</span>
+                        @if (payment.reference_number || payment.reference) {
+                          <span>Ref. {{ payment.reference_number || payment.reference }}</span>
+                        }
+                      </div>
+                      @if (payment.notes) {
+                        <p class="po-pay-card__notes">{{ payment.notes }}</p>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else if (order()!.payments && order()!.payments.length > 0) {
                 <table class="payments-table">
                   <thead>
                     <tr>

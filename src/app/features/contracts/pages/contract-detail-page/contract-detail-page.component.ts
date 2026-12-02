@@ -1,14 +1,14 @@
 import { Component, OnInit, ViewChild, signal, computed, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe, Location } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatAutocompleteModule, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
-import { LucideAngularModule, ArrowLeft, Info, Calendar, BadgeDollarSign, HandCoins, CircleCheck, AlertCircle, CalendarRange, Receipt, Download, Printer, Lock, Upload, FileText, Trash2, Mail, Phone, UserRound, X } from 'lucide-angular';
+import { LucideAngularModule, ArrowLeft, Info, Calendar, BadgeDollarSign, HandCoins, CircleCheck, AlertCircle, CalendarRange, Receipt, Download, Printer, Lock, Upload, FileText, Trash2, Mail, MapPin, Phone, UserRound, X } from 'lucide-angular';
 import { InputComponent } from '../../../../core/components/input/input.component';
 import { SelectComponent, ISelect } from '../../../../core/components/select/select.component';
 import { Contract, ContractProperty, ContractStatus, UpdateContractDto, getDownPaymentTarget } from '../../models/contract.model';
@@ -41,7 +41,6 @@ import {
   standalone: true,
   imports: [
     CommonModule,
-    RouterLink,
     ReactiveFormsModule,
     InputComponent,
     SelectComponent,
@@ -67,6 +66,8 @@ export class ContractDetailPageComponent implements OnInit {
   readonly LockIcon = Lock;
   readonly UploadIcon = Upload;
   readonly FileTextIcon = FileText;
+  readonly MapPinIcon = MapPin;
+  readonly UserRoundIcon = UserRound;
   readonly TrashIcon = Trash2;
   readonly MailIcon = Mail;
   readonly PhoneIcon = Phone;

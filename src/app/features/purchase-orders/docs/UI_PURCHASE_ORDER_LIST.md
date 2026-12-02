@@ -1,5 +1,9 @@
 # UI — Listado de órdenes de compra
 
+## 2026-12-02 — Tarjetas y filtros en celular
+
+Tarjetas: folio y fecha arriba, proveedor (2 líneas), sucursal · almacén, estados y monto al pie; 2 columnas en iPad. "Limpiar filtros" solo ícono. "Descargar Excel" como ícono en celular. Fechas `Ago 3 26`.
+
 ## 2026-12-02 — Proveedor visible en tarjetas móviles
 
 El nombre del proveedor va en su propia línea (hasta 2 líneas); folio, sucursal y almacén abajo con el monto a la derecha.

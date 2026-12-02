@@ -1,5 +1,9 @@
 # UI — Reporte de ventas clientes
 
+## 2026-12-02 — Tabla con scroll interno
+
+La tarjeta "Top de clientes" lleva `.sr-card--table`: en escritorio (≥1280px) la tabla toma el alto libre con scroll propio y la página no se desplaza (estilos compartidos de `zona-norte-reports/styles/_report-page.scss`).
+
 ## 2026-12-02 — Misma estructura que el Reporte de ventas
 
 `app-page-header` con "Descargar Excel" (28px), barra de filtros con segmentado de periodo y razón social → sucursal, chips y "Limpiar todos", KPIs en `app-stat-strip` (Clientes con líder · Órdenes · Total comprado · Ticket promedio), barras por sucursal en tarjeta plana y top de clientes en tabla (≥1280px) o tarjetas. Estado en signals (zoneless). Estilos comunes en `zona-norte-reports/styles/_report-page.scss`. Mismos endpoints, cálculos y permisos.

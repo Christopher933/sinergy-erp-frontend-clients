@@ -1,3 +1,5 @@
+@use '../../styles/po-responsive' as po;
+
 .notes-dialog {
   display: flex;
   flex-direction: column;
@@ -158,4 +160,48 @@
 
 .animate-spin {
   animation: spin 1s linear infinite;
+}
+
+// Celular (< 640px): pantalla completa, un solo scroll (cuerpo), controles 34px / 16px.
+@include po.phone-dialog-host;
+@include po.phone-controls;
+
+@media (max-width: po.$po-phone) {
+  .notes-dialog {
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .notes-dialog__header {
+    padding: 0.6rem 0.75rem;
+  }
+
+  .notes-dialog__close {
+    width: 34px;
+    height: 34px;
+  }
+
+  .notes-dialog__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.75rem;
+  }
+
+  .notes-dialog__footer {
+    padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .notes-dialog__btn {
+    flex: 1 1 0;
+    justify-content: center;
+    height: 40px;
+    font-size: 0.8125rem;
+  }
+
+  .notes-dialog__textarea {
+    flex: 1 1 auto;
+    min-height: 10rem;
+  }
 }

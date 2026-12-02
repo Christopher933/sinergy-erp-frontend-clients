@@ -20,29 +20,37 @@
     @if (customer() && !isLoading() && !error()) {
       <!-- HEADER: identidad del cliente + acción principal -->
       <header class="cd-head">
+        <!-- Izquierda: regresar · iniciales · nombre con estado y grupo · datos de contacto -->
         <div class="cd-head__lead">
-          <a routerLink="/customers" class="cd-head__back" aria-label="Volver a clientes">Clientes</a>
-          <span class="cd-head__sep" aria-hidden="true">/</span>
+          <a routerLink="/customers" class="cd-head__back" aria-label="Volver a clientes" title="Clientes">
+            <lucide-icon [img]="ArrowLeftIcon" [size]="16"></lucide-icon>
+          </a>
           <div class="cd-head__mark" aria-hidden="true">{{ customerInitials(customer()!) }}</div>
           <div class="cd-head__body">
             <div class="cd-head__title">
               <h2>{{ customerDisplayName(customer()!) }}</h2>
               <span [ngClass]="getStatusPillClass(customer()!)" class="cd-head__status">{{ getStatusLabel(customer()!) }}</span>
+              @if (customer()!.group?.name) {
+                <span class="cd-head__group">{{ customer()!.group?.name }}</span>
+              }
             </div>
             <div class="cd-head__facts">
               @if (customerCompany(customer()!); as company) {
                 @if (company !== customerDisplayName(customer()!)) {
-                  <span>{{ company }}</span>
+                  <span class="cd-head__fact" [title]="company">
+                    <lucide-icon [img]="BuildingIcon" [size]="12"></lucide-icon>{{ company }}
+                  </span>
                 }
               }
               @if (customer()!.email) {
-                <a [href]="'mailto:' + customer()!.email">{{ customer()!.email }}</a>
+                <a class="cd-head__fact" [href]="'mailto:' + customer()!.email" [title]="customer()!.email">
+                  <lucide-icon [img]="MailIcon" [size]="12"></lucide-icon>{{ customer()!.email }}
+                </a>
               }
               @if (customer()!.fiscal_rfc) {
-                <span class="cd-head__rfc">RFC {{ customer()!.fiscal_rfc }}</span>
-              }
-              @if (customer()!.group?.name) {
-                <span>{{ customer()!.group?.name }}</span>
+                <span class="cd-head__fact cd-head__rfc" title="RFC">
+                  <lucide-icon [img]="ReceiptIcon" [size]="12"></lucide-icon>{{ customer()!.fiscal_rfc }}
+                </span>
               }
             </div>
           </div>

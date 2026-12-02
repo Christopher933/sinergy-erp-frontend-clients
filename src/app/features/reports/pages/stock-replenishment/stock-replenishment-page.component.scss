@@ -10,6 +10,32 @@
   min-width: 0;
 }
 
+// Escritorio (≥1280px): main-layout vuelve flex al host. Encabezado, filtros y
+// totales quedan fijos y la hoja toma el alto libre con su propio scroll
+// (barra horizontal siempre visible abajo), en lugar del alto fijo calculado.
+@media (min-width: 1280px) {
+  :host {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .report-page {
+    flex: 1 1 auto;
+    min-height: 0;
+
+    > * {
+      flex: none;
+    }
+
+    > .sheet-scroll {
+      flex: 0 1 auto;
+      min-height: 0;
+      max-height: none;
+    }
+  }
+}
+
 .report-header {
   display: flex;
   justify-content: space-between;

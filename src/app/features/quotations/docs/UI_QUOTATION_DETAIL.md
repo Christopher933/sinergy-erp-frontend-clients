@@ -4,6 +4,16 @@ Contrato: `sinergy-erp-backend-clients/src/api/quotations/docs/UI_QUOTATIONS.md`
 
 ## Cambios
 
+### 2026-12-02 — Detalle responsive
+
+En celular y iPad vertical (< 1024px) el detalle estaba roto: el lateral ocupaba toda la pantalla y no se llegaba a Productos.
+
+- Una columna con un solo scroll. Header compacto: folio, estado, cliente y total; moneda, tipo y vigencia en pills con scroll horizontal.
+- Pestañas con scroll y fijas arriba. El lateral es la primera pestaña, **Resumen** (plano, filas densas, sin íconos de color); las acciones van al final, de 40px.
+- En celular (< 768px) los productos son tarjetas (nombre en 2 líneas, SKU, cantidad × precio, descuento, importe) con totales abajo. Documentos y correos también en tarjetas.
+- Convertir, anticipo y observaciones: pantalla completa < 640px, controles de 34px e inputs de 16px.
+- Fechas `Ago 3 26`. Escritorio (≥ 1024px) sin cambios.
+
 ### 2026-11-27 — Vendedor sin código
 
 El campo Vendedor muestra el nombre, sin el código entre paréntesis.

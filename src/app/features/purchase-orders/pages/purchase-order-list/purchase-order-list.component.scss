@@ -62,16 +62,26 @@
   gap: 0.25rem;
   width: 100%;
   min-width: 0;
-  padding: 0.65rem 0.75rem;
+  padding: 0.6rem 0.75rem;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   background: #fff;
+  box-shadow: none;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.12s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+
+  &:hover {
+    border-color: #d1d5db;
+  }
 
   &:active {
     background: #f8fafc;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 2px;
   }
 
   &--skeleton {
@@ -149,8 +159,10 @@
 }
 
 .po-card__meta {
-  flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .po-card__money {
@@ -158,4 +170,25 @@
   align-items: center;
   gap: 0.3rem;
   flex-shrink: 0;
+}
+
+.po-card__folio {
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: #475569;
+}
+
+// iPad: dos columnas de tarjetas (en celular una).
+@media (min-width: 768px) {
+  .po-feed__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// Celular: "Descargar Excel" queda como ícono para que el header quepa en 375px.
+@media (max-width: 640px) {
+  .po-btn-label {
+    display: none;
+  }
 }

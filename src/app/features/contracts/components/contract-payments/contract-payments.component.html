@@ -154,26 +154,26 @@
       </thead>
       <tbody>
         <tr *ngFor="let payment of paginatedPayments" [attr.data-line]="payment.is_overdue && (payment.status === 'pendiente' || payment.status === 'parcial') ? 'overdue' : payment.status">
-          <td class="cell-strong" data-label="#">{{ payment.payment_number }}</td>
-          <td class="cell-strong" data-label="Monto">{{ payment.amount | currency:currency }}</td>
-          <td [class.is-paid]="(payment.amount_paid || 0) > 0" data-label="Pagado">{{ payment.amount_paid | currency:currency }}</td>
-          <td [class.is-pending]="(payment.amount_pending || 0) > 0" data-label="Pendiente">{{ payment.amount_pending | currency:currency }}</td>
-          <td data-label="Vencimiento">{{ payment.due_date | localDate:'MMM d yy' }}</td>
-          <td data-label="Fecha pago">
+          <td class="cell-strong pc-num" data-label="#">{{ payment.payment_number }}</td>
+          <td class="cell-strong pc-amount" data-label="Monto">{{ payment.amount | currency:currency }}</td>
+          <td class="pc-paid" [class.is-paid]="(payment.amount_paid || 0) > 0" [class.pc-none]="!((payment.amount_paid || 0) > 0)" data-label="Pagado">{{ payment.amount_paid | currency:currency }}</td>
+          <td class="pc-pending" [class.is-pending]="(payment.amount_pending || 0) > 0" [class.pc-none]="!((payment.amount_pending || 0) > 0)" data-label="Pendiente">{{ payment.amount_pending | currency:currency }}</td>
+          <td class="pc-due" data-label="Vencimiento">{{ payment.due_date | localDate:'MMM d yy' }}</td>
+          <td class="pc-paydate" [class.pc-none]="!payment.paid_date && !payment.first_partial_payment_date" data-label="Fecha pago">
             <ng-container *ngIf="payment.paid_date">{{ payment.paid_date | localDate:'MMM d yy' }}</ng-container>
             <ng-container *ngIf="!payment.paid_date && payment.first_partial_payment_date">
               {{ payment.first_partial_payment_date | localDate:'MMM d yy' }}
             </ng-container>
             <ng-container *ngIf="!payment.paid_date && !payment.first_partial_payment_date">—</ng-container>
           </td>
-          <td data-label="Estado">
+          <td class="pc-status" data-label="Estado">
             <span [class]="getStatusClass(payment.status, payment.is_overdue)">
               {{ getStatusLabel(payment.status, payment.is_overdue) }}
             </span>
           </td>
-          <td data-label="Método">{{ payment.payment_method || '—' }}</td>
-          <td data-label="Referencia">{{ payment.reference_number || '—' }}</td>
-          <td data-label="Interés">
+          <td class="pc-method" [class.pc-none]="!payment.payment_method" data-label="Método">{{ payment.payment_method || '—' }}</td>
+          <td class="pc-ref" [class.pc-none]="!payment.reference_number" data-label="Referencia">{{ payment.reference_number || '—' }}</td>
+          <td class="pc-interest" [class.pc-none]="!payment.is_overdue && !(payment.late_interest_amount || 0) && !payment.late_interest_waived && editingInterestId() !== payment.id" data-label="Interés">
             <div class="interest-cell" *ngIf="editingInterestId() !== payment.id">
               <span class="interest-cell__amount" [class.interest-cell__amount--active]="(payment.late_interest_amount || 0) > 0">
                 {{ (payment.late_interest_amount || 0) > 0 ? (payment.late_interest_amount | currency:currency) : '—' }}

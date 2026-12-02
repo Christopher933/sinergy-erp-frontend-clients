@@ -1,5 +1,15 @@
 # UI — Ficha de contrato (Editar, Pagos, Enganche, HOA, Documentos)
 
+## 2026-12-02 — Barra superior menos saturada
+
+Misma altura (56px). Se quitó el texto "Contratos /" (la flecha ya regresa); cliente y lote van con ícono en vez de etiqueta; Creado/Actualizado pasan a la derecha, apilados y en gris, junto a "Estado de cuenta" (se ocultan abajo de 1024px).
+
+## 2026-12-02 — Responsive móvil
+
+- Pagos, Enganche en pagos y HOA (abajo de 1280px): tarjetas compactas de ~80px en lugar de una fila por dato. Renglón 1 "#n · vencimiento" + estado (punto); renglón 2 monto + íconos de acción (34px); renglón 3 pagado/pendiente, fecha de pago, método, referencia e interés solo si hay dato. Vencido con borde rojo sutil. Misma marca que la tabla (clases `pc-*` en cada celda), sin duplicar acciones.
+- Header en celular: "Estado de cuenta" como ícono de 34px junto al título.
+- Revisado a 375px y 768px: tabs con scroll horizontal, sin desborde, footer fuera del scroll.
+
 ## 2026-12-02 — Segunda pasada: menos ruido y sin datos repetidos
 
 - Tira de números neutra (etiqueta gris, valor oscuro). Solo hay color donde importa: total pagado en verde, saldo en ámbar (o rojo si hay vencidos), vencidos en rojo. Siguen las barras de enganche y % pagado.

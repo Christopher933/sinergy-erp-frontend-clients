@@ -8,9 +8,11 @@
         class="lp-btn"
         [class.so-btn-on]="trendOpen()"
         [attr.aria-pressed]="trendOpen()"
+        aria-label="Tendencia"
+        title="Tendencia"
         (click)="toggleTrend()">
         <lucide-icon [img]="TrendIcon" [size]="13"></lucide-icon>
-        Tendencia
+        <span class="so-btn-label">Tendencia</span>
       </button>
     }
     <button
@@ -23,9 +25,15 @@
       (click)="refresh()">
       <lucide-icon [img]="RefreshIcon" [size]="13" [class.so-spin]="loading()"></lucide-icon>
     </button>
-    <button pageActions type="button" class="lp-btn" (click)="openExportModal()">
+    <button
+      pageActions
+      type="button"
+      class="lp-btn"
+      aria-label="Descargar Excel"
+      title="Descargar Excel"
+      (click)="openExportModal()">
       <lucide-icon [img]="DownloadIcon" [size]="13"></lucide-icon>
-      Descargar Excel
+      <span class="so-btn-label">Descargar Excel</span>
     </button>
     <button pageActions type="button" class="lp-btn lp-btn--primary" (click)="navigateToCreate()">
       <lucide-icon [img]="PlusIcon" [size]="13"></lucide-icon>
@@ -83,7 +91,7 @@
       </div>
 
       @if (activeChips().length) {
-        <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearAll()">Limpiar todos</button>
+        <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearAll()"></button>
       }
     </div>
 
@@ -117,7 +125,7 @@
           @for (order of table_config().rows; track order.id) {
             <button type="button" class="so-card" (click)="navigateToDetail(order)">
               <span class="so-card__top">
-                <span class="lp-cell__main">{{ order.folio || order.id.substring(0, 8) }}</span>
+                <span class="lp-cell__main lp-num">{{ order.folio || order.id.substring(0, 8) }}</span>
                 <span class="lp-status" [attr.data-tone]="statusTone(getOrderStatus(order))">{{ getOrderStatus(order) }}</span>
               </span>
               <span class="so-card__row">

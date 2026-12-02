@@ -1113,3 +1113,50 @@ a.page-create-btn {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+// ---------- Listado en escritorio (≥1280px): solo se desplaza la tabla ----------
+// main-layout vuelve flex al host. Encabezado y filtros quedan fijos; el panel de la
+// tabla toma el alto libre con su propio scroll (encabezado fijo, barra horizontal
+// siempre visible abajo) y la paginación queda debajo.
+@media (min-width: 1280px) {
+  // El host ya lo estira main-layout; estos dos contenedores pasan el alto.
+  .sub-shell {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .sub-page--list {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    padding-bottom: 0.75rem;
+
+    > * {
+      flex: none;
+    }
+
+    > .sub-panel--desktop {
+      display: flex;
+      flex: 0 1 auto;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .sub-table-wrap {
+      flex: 0 1 auto;
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .sub-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      box-shadow: inset 0 -1px 0 #e2e8f0;
+    }
+  }
+}

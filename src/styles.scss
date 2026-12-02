@@ -484,6 +484,13 @@ main,
   box-sizing: border-box;
 }
 
+/* Celular: el detalle de orden va a pantalla completa, sin esquinas redondeadas. */
+@media (max-width: 767px) {
+  .mat-mdc-dialog-container:has(.order-detail-dialog) {
+    border-radius: 0 !important;
+  }
+}
+
 /* Modal central: armado de la tarima */
 .cdk-overlay-pane.warehouse-control-progress-modal,
 .mat-mdc-dialog-panel.warehouse-control-progress-modal {

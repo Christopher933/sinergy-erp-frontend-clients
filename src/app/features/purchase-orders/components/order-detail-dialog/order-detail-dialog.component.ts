@@ -1,4 +1,4 @@
-import { Component, Inject, signal, computed, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef } from '@angular/core';
+import { Component, Inject, signal, computed, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -63,6 +63,14 @@ import {
   PurchaseOrderVendorInvoiceDialogComponent,
   PurchaseOrderVendorInvoiceDialogResult,
 } from '../purchase-order-vendor-invoice-dialog/purchase-order-vendor-invoice-dialog.component';
+import {
+  PO_COMPACT_QUERY,
+  matchesPurchaseOrderQuery,
+  purchaseOrderDialogConfig,
+} from '../../utils/purchase-order-dialog-config.util';
+
+/** Pestaña "Resumen" (solo táctil): muestra la información lateral como una pestaña más. */
+const SUMMARY_TAB_INDEX = 99;
 
 @Component({
   selector: 'app-order-detail-dialog',
@@ -90,7 +98,10 @@ export class OrderDetailDialogComponent {
   order = signal<PurchaseOrder | null>(null);
   loading = signal<boolean>(true);
   refreshing = signal(false);
-  activeTabIndex = signal<number>(0);
+  readonly summaryTabIndex = SUMMARY_TAB_INDEX;
+  /** < 1024px: una columna, encabezado compacto y "Resumen" como primera pestaña. */
+  isCompact = signal<boolean>(matchesPurchaseOrderQuery(PO_COMPACT_QUERY));
+  activeTabIndex = signal<number>(this.isCompact() ? SUMMARY_TAB_INDEX : 0);
   liveRealCostPreview = signal<RealCostPreview | null>(null);
   showReceivedTotals = signal<boolean>(false);
   regeneratingPDF = signal<boolean>(false);
@@ -212,9 +223,35 @@ export class OrderDetailDialogComponent {
     private vendorService: VendorService,
     private warehouseService: WarehouseService,
     private authService: AuthService,
+    private destroyRef: DestroyRef,
   ) {
+    this.watchCompactLayout();
     this.loadDocumentTypes();
     this.loadOrder();
+  }
+
+  /** Sigue el ancho de pantalla: al pasar a escritorio "Resumen" deja de existir como pestaña. */
+  private watchCompactLayout(): void {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia(PO_COMPACT_QUERY);
+    const onChange = (event: MediaQueryListEvent) => {
+      this.isCompact.set(event.matches);
+      if (!event.matches && this.activeTabIndex() === SUMMARY_TAB_INDEX) {
+        this.activeTabIndex.set(0);
+      }
+    };
+    media.addEventListener('change', onChange);
+    this.destroyRef.onDestroy(() => media.removeEventListener('change', onChange));
+  }
+
+  isSummaryTab(): boolean {
+    return this.isCompact() && this.activeTabIndex() === SUMMARY_TAB_INDEX;
+  }
+
+  /** Fecha corta `Ago 3 26` (mes corto, día, año a 2 dígitos). */
+  formatCompactDate(value?: string | null): string {
+    const formatted = formatApiDate(value, 'human');
+    return formatted.replace(/(\d{2})(\d{2})$/, '$2');
   }
 
   loadOrder(silent = false): void {
@@ -263,7 +300,7 @@ export class OrderDetailDialogComponent {
     if (!order || !this.canEditLines() || !this.canMutateLine(item)) return;
 
     this.dialog
-      .open(EditPurchaseOrderLineDialogComponent, {
+      .open(EditPurchaseOrderLineDialogComponent, purchaseOrderDialogConfig({
         width: '460px',
         maxWidth: '95vw',
         panelClass: 'po-line-dialog-panel',
@@ -276,7 +313,7 @@ export class OrderDetailDialogComponent {
           ivaEnabled: this.ivaEnabled(),
           iepsEnabled: this.iepsEnabled(),
         },
-      })
+      }))
       .afterClosed()
       .subscribe((updated: PurchaseOrder | undefined) => {
         if (!updated) return;
@@ -325,7 +362,7 @@ export class OrderDetailDialogComponent {
     }
 
     this.dialog
-      .open(AddPurchaseOrderLineDialogComponent, {
+      .open(AddPurchaseOrderLineDialogComponent, purchaseOrderDialogConfig({
         width: '760px',
         maxWidth: '95vw',
         panelClass: 'po-line-dialog-panel',
@@ -338,7 +375,7 @@ export class OrderDetailDialogComponent {
           ivaEnabled: this.ivaEnabled(),
           iepsEnabled: this.iepsEnabled(),
         },
-      })
+      }))
       .afterClosed()
       .subscribe((updated: PurchaseOrder | undefined) => {
         if (!updated) return;
@@ -374,7 +411,7 @@ export class OrderDetailDialogComponent {
     }
 
     this.dialog
-      .open(PurchaseOrderNotesDialogComponent, {
+      .open(PurchaseOrderNotesDialogComponent, purchaseOrderDialogConfig({
         width: '440px',
         maxWidth: '95vw',
         autoFocus: 'textarea',
@@ -383,7 +420,7 @@ export class OrderDetailDialogComponent {
           notes: order.notes ?? '',
           folio: order.folio,
         },
-      })
+      }))
       .afterClosed()
       .subscribe((result: PurchaseOrderNotesDialogResult | undefined) => {
         if (!result?.saved) {
@@ -409,7 +446,7 @@ export class OrderDetailDialogComponent {
     }
 
     this.dialog
-      .open(PurchaseOrderPedimentoDialogComponent, {
+      .open(PurchaseOrderPedimentoDialogComponent, purchaseOrderDialogConfig({
         width: '440px',
         maxWidth: '95vw',
         autoFocus: 'input',
@@ -418,7 +455,7 @@ export class OrderDetailDialogComponent {
           pedimentoNumber: order.pedimento_number ?? '',
           folio: order.folio,
         },
-      })
+      }))
       .afterClosed()
       .subscribe((result: PurchaseOrderPedimentoDialogResult | undefined) => {
         if (!result?.saved) {
@@ -447,7 +484,7 @@ export class OrderDetailDialogComponent {
     }
 
     this.dialog
-      .open(PurchaseOrderVendorInvoiceDialogComponent, {
+      .open(PurchaseOrderVendorInvoiceDialogComponent, purchaseOrderDialogConfig({
         width: '480px',
         maxWidth: '95vw',
         autoFocus: 'input',
@@ -457,7 +494,7 @@ export class OrderDetailDialogComponent {
           vendorInvoiceNumber: order.vendor_invoice_number ?? '',
           folio: order.folio,
         },
-      })
+      }))
       .afterClosed()
       .subscribe((result: PurchaseOrderVendorInvoiceDialogResult | undefined) => {
         if (!result?.saved) {
@@ -869,14 +906,14 @@ export class OrderDetailDialogComponent {
     const order = this.order();
     if (!order) return;
 
-    const dialogRef = this.dialog.open(ReceiptModalComponent, {
+    const dialogRef = this.dialog.open(ReceiptModalComponent, purchaseOrderDialogConfig({
       data: { purchaseOrder: order },
       width: '900px',
       maxWidth: '96vw',
       maxHeight: '90vh',
       panelClass: 'receipt-modal-panel',
       disableClose: false
-    });
+    }));
 
     dialogRef.afterClosed().subscribe((result) => {
       if (result) {
@@ -1000,11 +1037,11 @@ export class OrderDetailDialogComponent {
     const order = this.order();
     if (!order) return;
     this.dialog
-      .open(ReceiptCorrectionDialogComponent, {
+      .open(ReceiptCorrectionDialogComponent, purchaseOrderDialogConfig({
         width: '480px',
         maxWidth: '95vw',
         data: { orderId: order.id, lines: order.line_items ?? [] },
-      })
+      }))
       .afterClosed()
       .subscribe((saved: boolean) => {
         if (!saved) return;
@@ -1017,7 +1054,7 @@ export class OrderDetailDialogComponent {
     const order = this.order();
     if (!order) return;
     const remainingAmount = this.getRemainingAmount();
-    const dialogRef = this.dialog.open(PaymentDialogComponent, {
+    const dialogRef = this.dialog.open(PaymentDialogComponent, purchaseOrderDialogConfig({
       width: '660px',
       maxWidth: '95vw',
       panelClass: 'payment-dialog-panel',
@@ -1027,7 +1064,7 @@ export class OrderDetailDialogComponent {
         currency: this.getPaymentCurrency()
       },
       disableClose: false
-    });
+    }));
 
     dialogRef.afterClosed().subscribe((paymentData: PaymentFormData | null) => {
       if (!paymentData) return;

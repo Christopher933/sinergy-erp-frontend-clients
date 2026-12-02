@@ -8,13 +8,13 @@
       </nav>
     </div>
     <div class="list-head__actions">
-      <button type="button" class="btn-export" (click)="downloadGeneralReport()">
+      <button type="button" class="btn-export" aria-label="Exportar reporte" (click)="downloadGeneralReport()">
         <lucide-icon [img]="Download" [size]="15"></lucide-icon>
-        Exportar
+        <span class="btn-label">Exportar</span>
       </button>
-      <button type="button" class="btn-create" (click)="openCreateContractModal()">
+      <button type="button" class="btn-create" aria-label="Crear contrato" (click)="openCreateContractModal()">
         <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
-        Crear contrato
+        <span class="btn-label">Crear contrato</span>
       </button>
     </div>
   </header>
@@ -105,7 +105,7 @@
 
     @if (activeChips.length) {
       <div class="list-filters__meta">
-        <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearFilters()">Limpiar todos</button>
+        <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearFilters()"></button>
       </div>
     }
   </div>
@@ -164,72 +164,47 @@
             [class.contract-card--done]="item.status === 'completado'"
             [attr.aria-label]="'Abrir contrato ' + item.contract_number"
             (click)="viewDetail(item)">
+            <!-- Renglón 1: número + cliente · estado -->
             <div class="contract-card__top">
-              <div class="contract-card__chips">
+              <p class="contract-card__name">
                 <span class="contract-card__number">{{ item.contract_number }}</span>
-                <span class="contract-card__sale">{{ saleLine(item) }}</span>
-              </div>
-              <span [class]="getStatusClass(item.status)">
-                {{ getStatusLabel(item.status) }}
-              </span>
+                <span class="contract-card__who">{{ getCustomerName(item) }}</span>
+              </p>
+              <span class="row-status__name contract-card__status" [attr.data-status]="item.status">{{ getStatusLabel(item.status) }}</span>
             </div>
 
-            <p class="contract-card__name">{{ getCustomerName(item) }}</p>
-            <p class="contract-card__lot">
-              @if (item.property) {
-                {{ item.property.code }}
-              } @else {
-                Sin lote
-              }
-              @if (getCustomerGroupName(item) !== '—') {
-                <span class="contract-card__group">· {{ getCustomerGroupName(item) }}</span>
-              }
-            </p>
-
+            <!-- Renglón 2: saldo · siguiente pago o vencidos -->
             <div class="contract-card__money">
-              <div>
-                <span class="contract-card__label">Saldo</span>
-                <span class="contract-card__balance">
-                  {{ formatRowAmount(item.remaining_balance) }}
-                  <span class="currency-badge" [class.currency-badge--usd]="resolveCurrency(item.currency) === 'USD'">
-                    {{ resolveCurrency(item.currency) }}
-                  </span>
+              <span class="contract-card__balance">
+                {{ formatRowAmount(item.remaining_balance) }}
+                <span class="currency-badge" [class.currency-badge--usd]="resolveCurrency(item.currency) === 'USD'">
+                  {{ resolveCurrency(item.currency) }}
                 </span>
-              </div>
-              <div class="contract-card__next">
-                <span class="contract-card__label">Siguiente</span>
-                @if (item.next_payment_date) {
-                  <span
-                    class="next-payment"
-                    [class.next-payment--enganche]="isNextPaymentDownPayment(item)"
-                    [class.next-payment--contract]="getNextPaymentKind(item) === 'contract'">
-                    @if (item.next_payment_amount != null) {
-                      <span class="next-payment__amount">{{ formatRowAmount(item.next_payment_amount) }}</span>
-                    }
-                    <span class="next-payment__date">{{ item.next_payment_date | localDate:'MMM d yy' }}</span>
-                  </span>
-                } @else {
-                  <span class="contract-card__muted">—</span>
-                }
-              </div>
-            </div>
-
-            <div class="contract-card__foot">
-              @if (isNextPaymentDownPayment(item)) {
-                <span class="next-payment-badge">
-                  {{ isLastDownPayment(item) ? 'Último enganche' : 'Enganche' }}
-                </span>
-              }
-              @if (getNextPaymentKind(item) === 'contract') {
-                <span class="next-payment-badge next-payment-badge--contract">Contrato</span>
-              }
+              </span>
               @if (item.has_overdue) {
                 <span class="contract-card__overdue" [title]="getOverdueTooltip(item)">
-                  <lucide-icon [img]="AlertCircle" class="w-3.5 h-3.5"></lucide-icon>
                   {{ getOverdueCount(item) }} vencido{{ getOverdueCount(item) === 1 ? '' : 's' }}
                 </span>
+              } @else if (item.next_payment_date) {
+                <span class="contract-card__next" [title]="isNextPaymentDownPayment(item) ? (isLastDownPayment(item) ? 'Último enganche' : 'Enganche') : 'Siguiente pago'">
+                  @if (isNextPaymentDownPayment(item)) {
+                    <span class="contract-card__kind">Eng.</span>
+                  }
+                  {{ item.next_payment_date | localDate:'MMM d yy' }}
+                </span>
+              } @else {
+                <span class="contract-card__muted">Sin pago próximo</span>
               }
             </div>
+
+            <!-- Renglón 3: lote · grupo · precio -->
+            <p class="contract-card__lot">
+              {{ item.property ? item.property.code : 'Sin lote' }}
+              @if (getCustomerGroupName(item) !== '—') {
+                · {{ getCustomerGroupName(item) }}
+              }
+              · {{ formatRowAmount(item.total_price) }}
+            </p>
           </button>
         }
       </div>

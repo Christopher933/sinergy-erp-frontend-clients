@@ -78,6 +78,8 @@
         <h2 class="dialog-header__folio">#{{ order()!.folio || order()!.id.substring(0, 8) }}</h2>
         <app-sales-order-subscription-link [orderId]="order()!.id" />
       </div>
+      <!-- Total en el header compacto (< 1024px); en escritorio vive en la tarjeta Totales. -->
+      <span class="dialog-header__total" [title]="'Total ' + headerTotalLabel()">{{ headerTotalLabel() }}</span>
       <div class="dialog-header-actions">
         <div class="header-status">
           <span
@@ -105,7 +107,7 @@
               Saldo a favor {{ formatPaymentCurrency(customerCreditAmount()) }}
             </span>
           }
-          <span class="status-badge" [ngClass]="getStatusBadgeClass()">
+          <span class="status-badge status-badge--primary" [ngClass]="getStatusBadgeClass()">
             {{ order()!.general_status || '-' }}
           </span>
           @if (isForShipping()) {
@@ -135,7 +137,10 @@
       </div>
     </div>
 
-    <div class="dialog-content">
+    <div
+      #contentScroll
+      class="dialog-content"
+      [class.dialog-content--summary]="activeTabIndex() === summaryTab">
       <div class="sidebar">
         <div class="info-cards-group">
           <div
@@ -624,7 +629,16 @@
       </div>
 
       <div class="main-content">
-        <div class="tabs-header">
+        <div class="tabs-header" aria-label="Secciones de la orden">
+          @if (isCompact()) {
+            <button
+              type="button"
+              class="tab-button"
+              [class.active]="activeTabIndex() === summaryTab"
+              (click)="activeTabIndex.set(summaryTab)">
+              Resumen
+            </button>
+          }
           <button type="button" class="tab-button" [class.active]="activeTabIndex() === 0" (click)="activeTabIndex.set(0)">
             Productos
             <span class="tab-count" [class.active]="activeTabIndex() === 0">{{ getLineItemsCount() }}</span>
@@ -682,6 +696,111 @@
                   </button>
                 </div>
               }
+              @if (isPhone()) {
+                <!-- Celular: cada línea es una tarjeta compacta (la tabla no cabe). -->
+                @if (lineItems().length > 0) {
+                  <ul class="line-cards">
+                    @for (item of lineItems(); track item.id || $index) {
+                      <li class="line-card">
+                        <div class="line-card__head">
+                          <div
+                            class="line-card__info"
+                            [class.line-card__info--clickable]="canOpenProduct(item)"
+                            role="button"
+                            [attr.tabindex]="canOpenProduct(item) ? 0 : null"
+                            (click)="canOpenProduct(item) && openProductDetail(item)"
+                            (keydown.enter)="canOpenProduct(item) && openProductDetail(item)"
+                            (keydown.space)="$event.preventDefault(); canOpenProduct(item) && openProductDetail(item)">
+                            <strong class="line-card__name">{{ item.custom_description || item.product?.name || item.product_id }}</strong>
+                            @if (lineProductDescription(item); as description) {
+                              <span class="line-card__desc">{{ description }}</span>
+                            }
+                            <small class="line-card__sku">{{ item.product?.sku || '-' }}{{ (item.item_kind === 'service' || item.product?.item_kind === 'service') ? ' · Servicio' : '' }}</small>
+                          </div>
+                          @if (canEditLines()) {
+                            <div class="line-card__actions">
+                              <button
+                                type="button"
+                                class="line-card__btn"
+                                title="Editar línea"
+                                aria-label="Editar línea"
+                                (click)="openEditLineItem(item)">
+                                <i class="fi fi-rr-pencil"></i>
+                              </button>
+                              <button
+                                type="button"
+                                class="line-card__btn line-card__btn--danger"
+                                title="Eliminar línea"
+                                aria-label="Eliminar línea"
+                                (click)="confirmDeleteLineItem(item)">
+                                <i class="fi fi-rr-trash"></i>
+                              </button>
+                            </div>
+                          }
+                        </div>
+                        @if (item.notes?.trim(); as note) {
+                          <span class="line-card__note">{{ note }}</span>
+                        }
+                        <div class="line-card__calc">
+                          <span class="line-card__qty">
+                            {{ getRequestedQuantity(item) | removeTrailingZeros }} {{ getLineUom(item) }}
+                            × {{ formatUnitPrice(getLineUnitPrice(item)) }}
+                          </span>
+                          <span class="line-card__total">
+                            {{ formatAmount(hasLineTax(item) ? getLineTotal(item) : getLineSubtotal(item)) }}
+                          </span>
+                        </div>
+                        @if (hasLineTax(item)) {
+                          <span class="line-card__tax">
+                            s/IVA {{ formatAmount(getLineSubtotal(item)) }}
+                            @if (getLineIvaAmount(item) > 0) {
+                              · IVA {{ getLineIvaPercent(item) | removeTrailingZeros }}% {{ formatAmount(getLineIvaAmount(item)) }}
+                            }
+                            @if (getLineIepsAmount(item) > 0) {
+                              · IEPS {{ getLineIepsPercent(item) | removeTrailingZeros }}% {{ formatAmount(getLineIepsAmount(item)) }}
+                            }
+                          </span>
+                        }
+                        @if (order()!.sale_scope !== 'services') {
+                          <div class="line-card__delivery">
+                            <span>Entregadas <b>{{ getDeliveredQuantity(item) | removeTrailingZeros }}</b></span>
+                            <span [class.is-pending]="getPendingQuantity(item) > 0">
+                              Pendientes <b>{{ getPendingQuantity(item) | removeTrailingZeros }}</b>
+                            </span>
+                          </div>
+                        }
+                      </li>
+                    }
+                  </ul>
+                  <div class="line-totals">
+                    <div class="line-totals__row">
+                      <span>Subtotal</span>
+                      <span>{{ formatAmount(getTotalsSnapshot().subtotal) }}</span>
+                    </div>
+                    @if (getTotalsSnapshot().iva > 0) {
+                      <div class="line-totals__row">
+                        <span>IVA</span>
+                        <span>{{ formatAmount(getTotalsSnapshot().iva) }}</span>
+                      </div>
+                    }
+                    @if (hasDisplayedIeps()) {
+                      <div class="line-totals__row">
+                        <span>IEPS</span>
+                        <span>{{ formatAmount(getTotalsSnapshot().ieps) }}</span>
+                      </div>
+                    }
+                    <div class="line-totals__row line-totals__row--total">
+                      <span>Total {{ showDeliveredTotals() ? 'entregado' : 'solicitado' }}</span>
+                      <strong>{{ getDisplayedTotal() }}</strong>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="empty-state">
+                    <i class="fi fi-rr-box"></i>
+                    <p>No hay líneas</p>
+                  </div>
+                }
+              } @else {
               <div class="products-table-wrap">
               <table class="products-table">
                 <thead>
@@ -848,6 +967,7 @@
                 }
               </table>
               </div>
+              }
             </div>
           }
 
@@ -999,10 +1119,10 @@
                   <tbody>
                     @for (payment of payments(); track payment.id) {
                       <tr>
-                        <td>{{ payment.payment_date | apiDate: 'date' }}</td>
-                        <td>{{ paymentMethodLabel(payment.payment_method) }}</td>
-                        <td class="font-semibold">{{ formatPaymentCurrency(payment.amount) }}</td>
-                        <td>
+                        <td data-label="Fecha">{{ payment.payment_date | apiDate: 'date' }}</td>
+                        <td data-label="Método">{{ paymentMethodLabel(payment.payment_method) }}</td>
+                        <td data-label="Monto" class="font-semibold">{{ formatPaymentCurrency(payment.amount) }}</td>
+                        <td data-label="Referencia">
                           <div class="payment-ref">
                             @if (payment.reference_number) {
                               <span>{{ payment.reference_number }}</span>
@@ -1014,7 +1134,7 @@
                             }
                           </div>
                         </td>
-                        <td>
+                        <td data-label="Origen">
                           <span
                             class="so-collection-chip"
                             [class.so-collection-chip--pos]="payment.source === 'pos_cobranza'"
@@ -1023,7 +1143,7 @@
                             {{ paymentSourceLabel(payment) }}
                           </span>
                         </td>
-                        <td>
+                        <td class="cell-actions">
                           <div class="payment-actions">
                             @for (doc of paymentDocuments(payment); track doc.id) {
                               <button
@@ -1262,7 +1382,7 @@
 
           @if (activeTabIndex() === 3) {
             <div class="tab-content-wrapper">
-              <table class="products-table">
+              <table class="products-table batches-table">
                 <thead>
                   <tr>
                     <th>LOTE / PRODUCTO</th>

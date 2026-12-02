@@ -281,9 +281,41 @@
   animation: spin 1s linear infinite;
 }
 
-@media (max-width: 640px) {
+// Táctil: filtros en una fila que se desliza y botón de actualizar a 34px.
+@media (max-width: 1023.98px) {
   .history__bar {
-    flex-direction: column;
+    align-items: center;
+  }
+
+  .history__filters {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .filter-chip,
+  .btn-refresh {
+    flex-shrink: 0;
+    height: 34px;
+    white-space: nowrap;
+  }
+
+  .history__days {
+    padding: 0.75rem 0.75rem 0.25rem;
+    border-color: #e5e7eb;
+    border-radius: 10px;
+  }
+}
+
+@media (max-width: 640px) {
+  .history {
+    gap: 0.75rem;
   }
 
   .event__time::after,

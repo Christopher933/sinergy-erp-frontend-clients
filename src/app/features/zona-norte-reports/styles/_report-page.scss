@@ -21,6 +21,57 @@ $rp-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
   min-height: 100%;
 }
 
+// ---------- Escritorio: solo se desplaza la tabla ----------
+// main-layout vuelve flex al host (≥1280px). Header, filtros, stats y tarjetas de
+// resumen quedan fijos; la tarjeta de la tabla (.sr-card--table) toma el alto libre
+// y su tabla trae el scroll (encabezado fijo, barra horizontal siempre visible abajo).
+@media (min-width: 1280px) {
+  :host {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .sr-page {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  // Selectores planos con la misma profundidad para que gane el más específico.
+  .sr-page > * {
+    flex: none;
+  }
+
+  .sr-page > .sr-body {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .sr-body > * {
+    flex: none;
+  }
+
+  .sr-body > .sr-card--table {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .sr-card--table > * {
+    flex: none;
+  }
+
+  .sr-card--table > .sr-table-wrap {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+}
+
 // ---------- Header -------------------------------------------------------------
 .sr-status {
   display: inline-flex;

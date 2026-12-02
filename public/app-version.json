@@ -1,7 +1,7 @@
 {
-  "version": "0.0.245",
-  "buildId": "0.0.245-1796233949428",
-  "builtAt": "2026-12-02T17:52:29.428Z",
+  "version": "0.0.246",
+  "buildId": "0.0.246-1796239367893",
+  "builtAt": "2026-12-02T19:22:47.893Z",
   "channel": "frontend",
   "changes": [
     {
@@ -10,7 +10,67 @@
     },
     {
       "scope": "frontend",
+      "message": "Cambios en CRM"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en clientes"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en Divino"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en empleados"
+    },
+    {
+      "scope": "frontend",
       "message": "Cambios en inventario"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en price updates"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en inmuebles"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en compras"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en cotizaciones"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en reports"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en WhatsApp"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en suscripciones"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en productos"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en proveedores"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en zona norte reports"
     }
   ]
 }

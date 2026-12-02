@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit, computed, signal } from '@angular/core';
+import { Component, DestroyRef, Inject, OnInit, WritableSignal, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -18,7 +18,7 @@ import { TaxCalculatorService } from '../../../purchase-orders/services/tax-calc
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { AlertDialogComponent } from '../../../../core/components/alert-dialog/alert-dialog.component';
 import { RemoveTrailingZerosPipe } from '../../../../core/pipes/remove-trailing-zeros.pipe';
-import { formatApiDate } from '../../../../core/utils/api-datetime.util';
+import { formatCompactBusinessDate } from '../../../../core/utils/api-datetime.util';
 import { formatUnitAmount } from '../../../../core/utils/unit-money.util';
 import { QUOTATION_PERMISSIONS } from '../../config/permissions.config';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
@@ -49,6 +49,17 @@ import {
   AdvanceWizardDialogComponent,
   wizardLinesFromQuotation,
 } from '../advance-wizard-dialog/advance-wizard-dialog.component';
+
+/** Pestaña "Resumen" (datos del panel lateral); solo existe en pantallas < 1024px. */
+const SUMMARY_TAB = 4;
+const COMPACT_QUERY = '(max-width: 1023.98px)';
+const PHONE_QUERY = '(max-width: 767.98px)';
+
+function matchesMedia(query: string): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia(query).matches
+    : false;
+}
 
 type InstructionFilter = 'all' | 'caseA' | 'caseB' | 'cash' | 'close';
 
@@ -135,7 +146,18 @@ export class QuotationDetailDialogComponent implements OnInit {
   downloadingAdvanceXml = signal(false);
   regeneratingPDF = signal(false);
   sendingEmail = signal(false);
-  activeTabIndex = signal(0);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly summaryTab = SUMMARY_TAB;
+  /** < 1024px: una columna, el panel lateral pasa a la pestaña "Resumen". */
+  readonly isCompact = signal(matchesMedia(COMPACT_QUERY));
+  /** < 768px: líneas como tarjetas en lugar de tabla. */
+  readonly isPhone = signal(matchesMedia(PHONE_QUERY));
+  activeTabIndex = signal(this.isCompact() ? SUMMARY_TAB : 0);
+  /** Pestaña que se pinta: "Resumen" no existe en escritorio, ahí cae en Productos. */
+  readonly visibleTab = computed(() => {
+    const tab = this.activeTabIndex();
+    return tab === SUMMARY_TAB && !this.isCompact() ? 0 : tab;
+  });
   instructionSection = signal<InstructionFilter>('all');
   readonly instructionFilters: { id: InstructionFilter; label: string; icon: string }[] = [
     { id: 'all', label: 'Todas', icon: 'fi fi-rr-apps' },
@@ -175,7 +197,30 @@ export class QuotationDetailDialogComponent implements OnInit {
     private toast: ToastService,
     private taxCalculator: TaxCalculatorService,
     private router: Router,
-  ) {}
+  ) {
+    this.bindMedia(COMPACT_QUERY, this.isCompact);
+    this.bindMedia(PHONE_QUERY, this.isPhone);
+  }
+
+  /**
+   * Cambia de pestaña. En < 1024px hay un solo scroll: si el usuario bajó en el
+   * Resumen, la nueva pestaña empieza arriba (la barra de pestañas es sticky).
+   */
+  selectTab(index: number, scroller?: HTMLElement): void {
+    this.activeTabIndex.set(index);
+    if (this.isCompact() && scroller && scroller.scrollTop > 0) {
+      scroller.scrollTop = 0;
+    }
+  }
+
+  /** Mantiene el signal al día con el media query (rotar iPad, redimensionar). */
+  private bindMedia(query: string, target: WritableSignal<boolean>): void {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia(query);
+    const onChange = (event: MediaQueryListEvent) => target.set(event.matches);
+    mql.addEventListener('change', onChange);
+    this.destroyRef.onDestroy(() => mql.removeEventListener('change', onChange));
+  }
 
   ngOnInit(): void {
     this.canConvertPerm = this.auth.hasPermission(QUOTATION_PERMISSIONS.convert);
@@ -238,7 +283,7 @@ export class QuotationDetailDialogComponent implements OnInit {
   }
 
   formatShortDate(value?: string | null): string {
-    return formatApiDate(value, 'month-day');
+    return formatCompactBusinessDate(value);
   }
 
   getStatusBadgeClass(): string {
@@ -629,6 +674,15 @@ export class QuotationDetailDialogComponent implements OnInit {
     return taxable + this.getLineIvaAmount(item) + this.getLineIepsAmount(item);
   }
 
+  /** Descuento de la línea (monto) para la tarjeta móvil. */
+  getItemDiscountAmount(item: QuotationLineItem): number {
+    return this.parseNumber(item.line_discount_amount);
+  }
+
+  getItemDiscountPercent(item: QuotationLineItem): number {
+    return this.parseNumber(item.discount_percentage);
+  }
+
   getProductsColspan(): number {
     let count = 4;
     if (this.hasLineIvaColumn()) count += 1;
@@ -765,6 +819,7 @@ export class QuotationDetailDialogComponent implements OnInit {
         width: '440px',
         maxWidth: '95vw',
         autoFocus: 'textarea',
+        panelClass: 'quotation-notes-dialog',
         data: {
           quotationId: q.id,
           notes: q.notes ?? '',
@@ -1061,7 +1116,7 @@ export class QuotationDetailDialogComponent implements OnInit {
   }
 
   formatDocumentDate(dateString?: string | null): string {
-    return formatApiDate(dateString, 'month-day');
+    return formatCompactBusinessDate(dateString);
   }
 
   canPreviewDocument(doc: QuotationDocument): boolean {

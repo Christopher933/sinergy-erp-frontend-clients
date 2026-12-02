@@ -1,3 +1,7 @@
+@use '../../styles/dialog-sheet' as sheet;
+
+@include sheet.so-dialog-sheet('app-sales-order-invoice-email-dialog');
+
 .email-dialog {
   display: flex;
   flex-direction: column;

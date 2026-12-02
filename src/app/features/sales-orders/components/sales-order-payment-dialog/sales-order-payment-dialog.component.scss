@@ -1,3 +1,13 @@
+@use '../../styles/dialog-sheet' as sheet;
+
+// Este archivo también lo usan nota de crédito, cancelar factura y timbrar factura.
+@include sheet.so-dialog-sheet(
+  'app-sales-order-payment-dialog',
+  'app-sales-order-credit-note-dialog',
+  'app-sales-order-invoice-cancel-dialog',
+  'app-sales-order-invoice-stamp-dialog'
+);
+
 .dialog-overlay {
   position: fixed;
   inset: 0;
@@ -239,6 +249,27 @@
     .btn-cancel,
     .btn-submit {
       width: 100%;
+      min-height: 40px;
     }
+  }
+}
+
+// Celular: pantalla completa con área segura.
+@media (max-width: 639.98px) {
+  .dialog-container {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  .dialog-header {
+    padding: max(0.85rem, env(safe-area-inset-top)) 1rem 0.85rem;
+  }
+
+  .dialog-body {
+    padding: 0.85rem 1rem 0.5rem;
+  }
+
+  .dialog-footer {
+    padding: 0.75rem 1rem calc(0.9rem + env(safe-area-inset-bottom));
   }
 }

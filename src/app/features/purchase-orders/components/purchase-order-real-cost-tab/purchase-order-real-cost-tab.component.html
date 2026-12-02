@@ -89,10 +89,10 @@
                     }
                   </span>
                 </td>
-                <td class="col-qty">{{ formatAmount(lineQuantity(item)) }}</td>
-                <td class="col-money">{{ formatUnitCost(vendorUnitCost(item)) }}</td>
-                <td class="col-money">{{ formatAmount(lineVendorImporte(item)) }}</td>
-                <td class="col-igi">
+                <td class="col-qty" data-label="Cantidad">{{ formatAmount(lineQuantity(item)) }}</td>
+                <td class="col-money" data-label="Precio">{{ formatUnitCost(vendorUnitCost(item)) }}</td>
+                <td class="col-money" data-label="Importe">{{ formatAmount(lineVendorImporte(item)) }}</td>
+                <td class="col-igi" data-label="IGI %">
                   @if (canEdit()) {
                     <input
                       type="number"
@@ -105,14 +105,14 @@
                     {{ formatPercent(lineIgi(item)) }}
                   }
                 </td>
-                <td class="col-gastos">{{ formatPercent(lineTotalPercentage(item)) }}</td>
-                <td class="col-money">
+                <td class="col-gastos" data-label="IGI + GTOS%">{{ formatPercent(lineTotalPercentage(item)) }}</td>
+                <td class="col-money" data-label="Cto. USD">
                   <span class="money-cell money-cell--usd">{{ formatUnitCost(previewLine(item)?.real_unit_cost_usd) }}</span>
                 </td>
-                <td class="col-money">
+                <td class="col-money" data-label="MN">
                   <span class="money-cell money-cell--mxn">{{ formatUnitCost(previewLine(item)?.real_unit_cost_mxn) }}</span>
                 </td>
-                <td class="col-money">
+                <td class="col-money" data-label="Importe MN">
                   <span class="money-cell money-cell--mxn">{{ formatAmount(previewLine(item)?.real_importe_mxn) }}</span>
                 </td>
               </tr>
@@ -121,11 +121,11 @@
           <tfoot>
             <tr>
               <td class="lots-foot-label">Totales</td>
-              <td class="col-qty">{{ formatAmount(quantityTotal()) }}</td>
+              <td class="col-qty" data-label="Cantidad">{{ formatAmount(quantityTotal()) }}</td>
               <td></td>
-              <td class="col-money">{{ formatAmount(vendorImporteTotal()) }}</td>
+              <td class="col-money" data-label="Importe">{{ formatAmount(vendorImporteTotal()) }}</td>
               <td colspan="4"></td>
-              <td class="col-money">
+              <td class="col-money" data-label="Importe MN">
                 <span class="money-cell money-cell--mxn">{{ formatAmount(realImporteTotalMxn()) }}</span>
               </td>
             </tr>
@@ -178,7 +178,7 @@
                   {{ row.concept }}
                 }
               </td>
-              <td class="col-invoice">
+              <td class="col-invoice" data-label="Factura">
                 <input
                   type="checkbox"
                   class="po-rc-check"
@@ -187,7 +187,7 @@
                   [disabled]="!canEdit()"
                   [attr.aria-label]="'Sumar ' + (row.concept || 'gasto') + ' al total de factura'" />
               </td>
-              <td class="col-money">
+              <td class="col-money col-mxn" data-label="MXN">
                 @if (canEdit()) {
                   <input
                     type="number"
@@ -200,7 +200,7 @@
                   {{ formatAmount(row.mxn) }}
                 }
               </td>
-              <td class="col-money">
+              <td class="col-money col-usd" data-label="USD">
                 @if (canEdit()) {
                   <input
                     type="number"
@@ -227,12 +227,12 @@
         </tbody>
         <tfoot>
           <tr>
-            <td>TOTAL</td>
-            <td></td>
-            <td class="col-money">{{ formatAmount(extrasMxn()) }}</td>
-            <td class="col-money">{{ formatAmount(extrasUsd()) }}</td>
+            <td class="col-concept">TOTAL</td>
+            <td class="col-invoice"></td>
+            <td class="col-money col-mxn" data-label="MXN">{{ formatAmount(extrasMxn()) }}</td>
+            <td class="col-money col-usd" data-label="USD">{{ formatAmount(extrasUsd()) }}</td>
             @if (canEdit()) {
-              <td></td>
+              <td class="col-actions"></td>
             }
           </tr>
         </tfoot>

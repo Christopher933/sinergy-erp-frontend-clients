@@ -195,6 +195,35 @@
     }
   }
 
+  // Listados con tabla propia, en escritorio (≥1280px): la página no se desplaza;
+  // la vista llena el alto libre y su tabla trae el scroll (vertical y horizontal),
+  // así la barra horizontal queda siempre visible abajo. Abajo de 1280px van
+  // tarjetas con el scroll normal de la página. Se deja `overflow-y: auto` como
+  // respaldo: solo en pantallas muy bajas (la tabla ya en su alto mínimo) se
+  // desplazaría la página.
+  @media (min-width: 1280px) {
+    &:has(> app-inventory-batch-list),
+    &:has(> app-inventory-stock-flow),
+    &:has(> app-crm-inbox),
+    &:has(> app-employee-list),
+    &:has(> app-sales-report),
+    &:has(> app-customer-sales-report),
+    &:has(> app-stock-replenishment-page),
+    &:has(> app-price-update-page),
+    &:has(> app-service-subscription-list) {
+      display: flex;
+      flex-direction: column;
+
+      // ::ng-deep: el host de la ruta no lleva el atributo de este componente.
+      ::ng-deep > :not(router-outlet) {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+    }
+  }
+
   &:has(app-take-order),
   &:has(app-payment),
   &:has(app-pos-home) {
@@ -256,14 +285,14 @@
 // centrado dentro de esa caja y se ve suelto a la derecha del menú.
 .mobile-header .mobile-header__brand ::ng-deep .system-logo img {
   width: auto;
-  height: 44px;
+  height: 34px;
   max-width: 100%;
-  max-height: 44px;
+  max-height: 34px;
 }
 
 .mobile-header__balance {
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   justify-self: end;
 }
 
@@ -271,8 +300,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: 0.5rem;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.15);

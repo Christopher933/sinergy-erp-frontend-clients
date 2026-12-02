@@ -50,6 +50,13 @@ export interface ReceiptCorrectionDialogData {
     .actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
     button { border: 1px solid #e2e8f0; background: #fff; border-radius: 8px; padding: 0.45rem 0.75rem; cursor: pointer; }
     .primary { background: #4b3e8e; color: #fff; border-color: #4b3e8e; }
+    /* Celular (< 640px): pantalla completa con scroll propio, campos 34px / 16px y botones de 40px. */
+    @media (max-width: 639.98px) {
+      :host { display: block; height: 100%; overflow-y: auto; padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+      .row { padding-bottom: 0.75rem; border-bottom: 1px solid #f1f5f9; }
+      input:not(#x-none) { height: 34px !important; min-height: 34px !important; padding: 0 0.55rem !important; font-size: 16px !important; }
+      .actions button { flex: 1 1 0; height: 40px; }
+    }
   `],
 })
 export class ReceiptCorrectionDialogComponent {

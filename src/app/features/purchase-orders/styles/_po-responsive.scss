@@ -1,0 +1,54 @@
+// Piezas responsive compartidas del módulo de Órdenes de compra.
+// Guía: src/app/core/docs/UI_LIST_PAGE_STANDARD.md
+
+$po-compact: 1023.98px; // iPad y celular: una columna
+$po-phone: 639.98px; // celular: diálogos a pantalla completa
+$po-hairline: #e5e7eb;
+
+/// Panel de Material a pantalla completa en celular (clase `po-dialog-phone`
+/// que agrega `purchaseOrderDialogConfig`). Se incluye en los componentes que abren diálogos.
+@mixin phone-dialog-panel {
+  ::ng-deep .cdk-overlay-pane.po-dialog-phone.po-dialog-phone {
+    .mat-mdc-dialog-container,
+    .mat-mdc-dialog-inner-container,
+    .mat-mdc-dialog-surface {
+      border-radius: 0 !important;
+      max-height: 100dvh !important;
+    }
+
+    .mat-mdc-dialog-surface {
+      overflow: hidden !important;
+    }
+  }
+}
+
+/// Host del diálogo en celular: ocupa toda la altura para que el cuerpo tenga el único scroll.
+@mixin phone-dialog-host {
+  @media (max-width: $po-phone) {
+    :host {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+    }
+  }
+}
+
+/// Controles de formulario en celular: 34px de alto y 16px de letra (iOS no hace zoom).
+/// `:not(#x-none)` + !important le gana a la regla global de 40px de `select`.
+@mixin phone-controls {
+  @media (max-width: $po-phone) {
+    input:not([type='checkbox']):not([type='radio']):not([type='file']):not(#x-none),
+    select:not(#x-none) {
+      height: 34px !important;
+      min-height: 34px !important;
+      max-height: 34px !important;
+      font-size: 16px !important;
+      line-height: normal !important;
+    }
+
+    textarea:not(#x-none) {
+      font-size: 16px !important;
+    }
+  }
+}

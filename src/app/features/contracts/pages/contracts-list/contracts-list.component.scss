@@ -224,15 +224,6 @@
   flex-shrink: 0;
   font-size: 0.78rem;
   color: #64748b;
-
-  button {
-    border: 0;
-    background: transparent;
-    color: #4f46e5;
-    font-size: 0.78rem;
-    font-weight: 650;
-    cursor: pointer;
-  }
 }
 
 .cell-contract,
@@ -425,7 +416,36 @@
 }
 
 @media (max-width: 720px) {
-  .list-head,
+  // Celular: título y pestañas a la izquierda, acciones como íconos de 34px a la derecha.
+  .list-head {
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding: 0 0.75rem;
+  }
+
+  .list-head__lead {
+    gap: 0.9rem;
+  }
+
+  .list-head__actions .btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .list-head__actions .btn-export,
+  .list-head__actions .btn-create {
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 8px;
+  }
+
   .list-filters {
     flex-direction: column;
     align-items: stretch;
@@ -705,95 +725,115 @@
 .contracts-feed__list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
+// Tarjeta plana (estándar de vistas): blanca, borde fino, radio 10px, sin sombra.
 .contract-card {
   display: block;
   width: 100%;
-  padding: 14px 14px 12px;
-  border: 1px solid #e8ecf1;
-  border-radius: 16px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
   background: #fff;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
   text-align: left;
   cursor: pointer;
   position: relative;
   overflow: hidden;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
 
-  &::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 4px;
-    background: #6366f1;
-  }
-
-  &--overdue::before {
-    background: #ef4444;
-  }
-
-  &--done::before {
-    background: #3b82f6;
+  &--overdue {
+    box-shadow: inset 3px 0 0 #f87171;
   }
 
   &:active {
-    transform: scale(0.985);
+    background: #f9fafb;
   }
 }
 
-.contract-card__top {
+.contract-card__top,
+.contract-card__money {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
-}
-
-.contract-card__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
   min-width: 0;
 }
 
-.contract-card__sale {
-  font-size: 11px;
-  font-weight: 600;
-  color: #64748b;
+.contract-card__name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .contract-card__number {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  padding: 3px 8px;
-  border-radius: 8px;
-  background: #eef2ff;
-  color: #4338ca;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  flex-shrink: 0;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.contract-card__who {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.contract-card__status {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+}
+
+.contract-card__money {
+  margin-top: 4px;
+}
+
+.contract-card__balance {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.contract-card__next {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.contract-card__name {
-  margin: 10px 0 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: #0f172a;
-  line-height: 1.25;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.contract-card__kind {
+  color: #b45309;
+  font-size: 11px;
+}
+
+.contract-card__overdue {
+  color: #e11d48;
+  font-size: 12px;
+  font-weight: 650;
   white-space: nowrap;
+}
+
+.contract-card__muted {
+  color: #94a3b8;
+  font-size: 12px;
 }
 
 .contract-card__lot {
-  margin: 4px 0 0;
+  margin: 3px 0 0;
   font-size: 12px;
   color: #64748b;
   overflow: hidden;
@@ -801,73 +841,9 @@
   white-space: nowrap;
 }
 
-.contract-card__money {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid #f1f5f9;
-}
-
-.contract-card__label {
-  display: block;
-  margin-bottom: 2px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #94a3b8;
-}
-
-.contract-card__balance {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 700;
-  color: #0f172a;
-  font-variant-numeric: tabular-nums;
-}
-
-.contract-card__next {
-  min-width: 0;
-
-  .next-payment {
-    flex-wrap: wrap;
-    white-space: normal;
-  }
-}
-
-.contract-card__muted {
-  color: #94a3b8;
-  font-size: 13px;
-}
-
-.contract-card__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-  min-height: 18px;
-}
-
-.contract-card__overdue {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #fef2f2;
-  color: #b91c1c;
-  font-size: 11px;
-  font-weight: 700;
-}
-
 .contract-card--skeleton {
   pointer-events: none;
-  min-height: 148px;
+  min-height: 80px;
   box-shadow: none;
 }
 
@@ -957,14 +933,6 @@
 }
 
 /* Restored list details: filter chips, group/lot cells, overdue split */
-.list-filters__clear {
-  border: 0;
-  background: transparent;
-  color: #4f46e5;
-  font-size: 0.78rem;
-  font-weight: 650;
-  cursor: pointer;
-}
 
 .filter-chips {
   display: flex;
@@ -1132,16 +1100,19 @@
   }
 }
 
-@media (max-width: 720px) {
-  .contract-card__group {
-    display: none;
-  }
-}
-
 .pay-progress__label,
 .cell-contract__sale {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+// Táctil (iPad / celular): acciones del header a 34px (la regla global no le gana a .btn-export local).
+@media (max-width: 1023px) {
+  .list-head__actions .btn-export,
+  .list-head__actions .btn-create {
+    height: 34px;
+    border-radius: 8px;
+  }
 }

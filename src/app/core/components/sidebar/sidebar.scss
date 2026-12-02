@@ -85,7 +85,12 @@
     flex-shrink: 0;
     background: rgba(0, 0, 0, 0.1);
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    padding-block: 1rem;
+    // Abierto y cerrado miden lo mismo (~80px): el menú no salta al abrirse.
+    padding-block: 0.875rem;
+    min-height: 81px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     overflow: hidden;
     min-width: 0;
 
@@ -98,6 +103,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      width: 100%;
       min-width: 0;
     }
     
@@ -457,9 +463,11 @@
       transform: translateX(0);
     }
 
+    // Botón de cerrar alineado con el logo (fila de ~60px).
     .mobile-close-btn {
       display: inline-flex;
-      top: calc(1.25rem + env(safe-area-inset-top, 0px));
+      top: calc(0.625rem + env(safe-area-inset-top, 0px));
+      right: 0.875rem;
     }
 
     .nav-item {
@@ -472,9 +480,27 @@
       }
     }
 
+    // Celular: logo chico a la izquierda y cerrar a la derecha, en una sola fila.
+    // Antes el sello de 92px + 2.5rem de aire empujaba el menú hacia abajo.
     .logo-section {
       background: transparent;
-      padding-top: 2.5rem;
+      padding: 0.625rem 4rem 0.625rem 1rem !important;
+      min-height: 60px;
+      justify-content: flex-start;
+
+      .logo-section__brand {
+        justify-content: flex-start;
+      }
+
+      ::ng-deep .system-logo img {
+        height: 40px;
+        max-width: 120px;
+      }
+    }
+
+    .nav-item lucide-icon {
+      width: 18px !important;
+      height: 18px !important;
     }
   }
 }

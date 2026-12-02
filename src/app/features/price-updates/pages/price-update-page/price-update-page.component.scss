@@ -13,6 +13,30 @@
   min-height: calc(100vh - 7.5rem);
 }
 
+// Escritorio (≥1280px): main-layout vuelve flex al host. La hoja llena el alto
+// libre y la tabla se desplaza por dentro (barra horizontal siempre visible abajo),
+// sin depender de altos calculados con 100vh.
+@media (min-width: 1280px) {
+  :host {
+    flex: 1 1 auto;
+  }
+
+  .sheet {
+    flex: 1 1 auto;
+    min-height: 0;
+
+    > * {
+      flex: none;
+    }
+
+    > .grid-wrap {
+      flex: 0 1 auto;
+      min-height: 0;
+      max-height: none;
+    }
+  }
+}
+
 .sheet-header {
   display: flex;
   justify-content: space-between;

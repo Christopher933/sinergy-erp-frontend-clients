@@ -1,9 +1,11 @@
 @use '../../../../core/styles/order-detail-dialog-layout' as layout;
 @use '../../../../core/styles/thin-scrollbar' as scrollbar;
 @use '../../../../core/styles/uom-qty' as uomQty;
+@use '../../styles/po-responsive' as po;
 
 @include layout.order-detail-dialog-shell(#f8fafc);
 @include uomQty.uom-qty-badges;
+@include po.phone-dialog-panel;
 
 .loading-container {
   display: flex;
@@ -1408,4 +1410,701 @@
   white-space: pre-wrap;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   letter-spacing: 0.03em;
+}
+
+// =============================================================================
+// Táctil (< 1024px): una columna. Encabezado compacto, pestañas fijas arriba
+// ("Resumen" = barra lateral) y un solo scroll debajo. En escritorio no cambia nada.
+// =============================================================================
+
+// Etiquetas que solo se ven en táctil (razón social / sucursal en filas etiqueta-valor).
+.order-detail-dialog .info-card__label--compact {
+  display: none;
+}
+
+// ---------- Tarjetas (solo se pintan en táctil) ------------------------------
+.po-line-cards,
+.po-doc-cards,
+.po-pay-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.po-line-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  background: #fff;
+  border: 1px solid po.$po-hairline;
+  border-radius: 10px;
+
+  .line-note {
+    align-self: flex-start;
+    max-width: 100%;
+    padding: 0.16rem 0.45rem;
+    border-radius: 0.4rem;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+
+  .line-actions {
+    flex-shrink: 0;
+
+    .action-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+    }
+  }
+}
+
+.po-line-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.po-line-card__product {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+
+  &.is-clickable {
+    cursor: pointer;
+
+    &:hover .po-line-card__name,
+    &:active .po-line-card__name {
+      color: #2563eb;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #3b82f6;
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+  }
+}
+
+.po-line-card__name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #0f172a;
+  word-break: break-word;
+}
+
+.po-line-card__sku {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.po-line-card__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 0.75rem;
+  margin: 0;
+  padding-top: 0.45rem;
+  border-top: 1px solid #f1f5f9;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  dt {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #94a3b8;
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    font-size: 0.8rem;
+    color: #0f172a;
+  }
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.po-line-card__total dd {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.po-line-card__money {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.po-line-card__num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.po-line-card__total .po-line-card__num {
+  font-weight: 750;
+}
+
+.po-line-card__net {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.po-line-card__taxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  margin: 0;
+  font-size: 0.72rem;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.po-line-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  background: #fff;
+  border: 1px solid po.$po-hairline;
+  border-radius: 10px;
+}
+
+.po-line-totals__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: #475569;
+
+  &--total {
+    padding-top: 0.35rem;
+    border-top: 1px solid #f1f5f9;
+    color: #0f172a;
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+}
+
+.po-doc-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.6rem 0.75rem;
+  background: #fff;
+  border: 1px solid po.$po-hairline;
+  border-radius: 10px;
+
+  .document-badge {
+    padding: 0.15rem 0.45rem;
+    font-size: 0.62rem;
+  }
+
+  .document-actions {
+    flex-shrink: 0;
+    gap: 0.35rem;
+
+    .action-btn {
+      width: 34px;
+      height: 34px;
+    }
+  }
+}
+
+.po-doc-card__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.po-doc-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.po-doc-card__name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.8rem;
+  color: #0f172a;
+  word-break: break-word;
+}
+
+.po-doc-card__date {
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.po-pay-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.6rem 0.75rem;
+  background: #fff;
+  border: 1px solid po.$po-hairline;
+  border-radius: 10px;
+}
+
+.po-pay-card__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+
+  strong {
+    font-size: 0.9rem;
+    color: #0f172a;
+  }
+}
+
+.po-pay-card__date {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.po-pay-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.po-pay-card__notes {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #475569;
+  word-break: break-word;
+}
+
+@media (max-width: po.$po-compact) {
+  // El modal ocupa toda la altura del panel (el shell lo limitaba a 96dvh).
+  .order-detail-dialog {
+    max-height: 100%;
+    border-radius: 0;
+  }
+
+  // ---------- Encabezado compacto ----------
+  .order-detail-dialog .dialog-header.dialog-header--compact {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0.35rem;
+    padding: 0.5rem 0.75rem 0.45rem;
+    box-shadow: none;
+
+    .dialog-header-actions {
+      flex-wrap: nowrap;
+    }
+
+    .close-btn,
+    .refresh-btn {
+      width: 34px;
+      height: 34px;
+    }
+  }
+
+  .po-mhdr__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .po-mhdr__id {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+
+    .dialog-header__folio {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status-badge {
+      flex-shrink: 0;
+      height: 22px;
+      padding: 0 0.55rem;
+    }
+  }
+
+  .po-mhdr__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .po-mhdr__vendor {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #475569;
+  }
+
+  .po-mhdr__total {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-shrink: 0;
+    font-size: 0.95rem;
+    font-weight: 750;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  // Etiquetas secundarias: una sola fila que se desliza (nada se corta).
+  .po-mhdr__pills {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0 -0.75rem;
+    padding: 0 0.75rem 0.05rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    > * {
+      flex-shrink: 0;
+    }
+
+    .payment-pill {
+      height: 22px;
+      padding: 0 0.55rem;
+    }
+
+    .edit-header-btn {
+      height: 26px;
+    }
+  }
+
+  .po-mhdr__pill {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 0.55rem;
+    border-radius: 6px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  // ---------- Layout: pestañas arriba, un solo scroll abajo ----------
+  .dialog-content {
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .dialog-content .main-content {
+    order: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .dialog-content .sidebar {
+    order: 1;
+    display: none;
+  }
+
+  .dialog-content.is-summary .main-content {
+    flex: 0 0 auto;
+  }
+
+  .dialog-content.is-summary .tabs-content {
+    display: none;
+  }
+
+  .dialog-content.is-summary .sidebar {
+    display: flex;
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 0 !important;
+  }
+
+  // ---------- Pestañas ----------
+  .main-content__chrome {
+    box-shadow: none;
+  }
+
+  .tabs-header {
+    gap: 0;
+    padding: 0 0.35rem;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .tab-button {
+    flex-shrink: 0;
+    height: 40px;
+    padding: 0 0.7rem;
+    font-size: 0.78rem;
+  }
+
+  .tab-content-wrapper,
+  .tab-content-wrapper--dense {
+    padding: 0.75rem;
+    overscroll-behavior: contain;
+  }
+
+  .tab-header {
+    button {
+      flex: 1 1 auto;
+      justify-content: center;
+      height: 34px;
+    }
+
+    .btn-add-line {
+      height: 34px;
+    }
+  }
+
+  // ---------- Resumen: plano, filas etiqueta-valor con línea fina ----------
+  .sidebar {
+    gap: 0;
+    padding: 0;
+    background: #fff;
+  }
+
+  .sidebar-spacer {
+    display: none;
+  }
+
+  .order-detail-dialog {
+    .info-cards-group {
+      gap: 0;
+    }
+
+    .info-card {
+      gap: 0.5rem;
+      min-height: 40px;
+      padding: 0.45rem 0.9rem;
+      border-radius: 0;
+      border-bottom: 1px solid #f1f3f6;
+      background: #fff;
+      box-shadow: none;
+
+      &--clickable:hover {
+        box-shadow: none;
+        background: #f8fafc;
+      }
+    }
+
+    .info-card__icon {
+      display: none;
+    }
+
+    .info-card__content {
+      display: grid;
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+      column-gap: 0.75rem;
+      align-items: center;
+    }
+
+    .info-card__label,
+    .info-card__label--compact {
+      display: block;
+      grid-column: 1;
+      grid-row: 1;
+      margin: 0;
+      font-size: 0.66rem;
+      color: #64748b;
+    }
+
+    .info-card__value,
+    .info-card__value-row,
+    .info-card__subvalue {
+      grid-column: 2;
+      justify-self: end;
+      max-width: 100%;
+      text-align: right;
+    }
+
+    .info-card__value {
+      font-size: 0.8rem;
+    }
+
+    .info-card__value-row {
+      justify-content: flex-end;
+    }
+
+    .info-card__subvalue {
+      font-size: 0.72rem;
+    }
+  }
+
+  .section-card {
+    padding: 0.6rem 0.9rem;
+    border: 0;
+    border-bottom: 1px solid #f1f3f6;
+    border-radius: 0;
+
+    .notes-edit-btn {
+      width: 34px;
+      height: 34px;
+    }
+  }
+
+  .toggle-container .toggle-btn {
+    min-height: 28px;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.68rem;
+  }
+
+  // Acciones (recibir, cancelar, reabrir…) al final de Resumen, fijas abajo, 40px.
+  .action-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
+    background: #fff;
+    border-top: 1px solid po.$po-hairline;
+
+    &:empty {
+      display: none;
+    }
+
+    button {
+      height: 40px;
+      padding: 0 0.6rem;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      gap: 0.4rem;
+
+      &:hover {
+        transform: none;
+      }
+    }
+
+    button:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  // ---------- Pagos ----------
+  .payments-summary-card {
+    padding: 0.75rem;
+    border-color: po.$po-hairline;
+    border-radius: 10px;
+    box-shadow: none;
+  }
+
+  .payments-progress-track {
+    height: 8px;
+  }
+}
+
+// Celular: modales internos (subir / regenerar documento) a pantalla completa.
+@media (max-width: po.$po-phone) {
+  .upload-modal-overlay {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .upload-modal,
+  .regenerate-modal {
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+    height: 100dvh;
+    border-radius: 0;
+  }
+
+  .upload-modal__body,
+  .regenerate-modal__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .upload-modal__footer,
+  .regenerate-modal__footer {
+    padding-bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px));
+
+    > button {
+      flex: 1 1 0;
+      justify-content: center;
+      height: 40px;
+    }
+  }
+
+  select.upload-input:not(#x-none),
+  input.upload-input:not(#x-none) {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 16px !important;
+  }
+
+  .upload-textarea {
+    font-size: 16px;
+  }
 }

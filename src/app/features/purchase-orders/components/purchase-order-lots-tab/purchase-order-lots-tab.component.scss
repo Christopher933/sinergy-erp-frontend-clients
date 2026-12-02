@@ -302,6 +302,107 @@
   color: #cbd5e1;
 }
 
+// ---------- Táctil (< 1024px): tarjetas en lugar de la tabla ----------
+.lot-cards {
+  display: none;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.6rem 0.75rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+
+  &.is-child {
+    background: #fafafa;
+    box-shadow: inset 2px 0 0 #7c3aed;
+  }
+}
+
+.lot-card__head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.lot-card__toggle {
+  width: 28px;
+  height: 28px;
+}
+
+.lot-card__name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  word-break: break-word;
+}
+
+.lot-card__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem 0.6rem;
+  margin: 0;
+  padding-top: 0.4rem;
+  border-top: 1px solid #f1f5f9;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  dt {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #94a3b8;
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+  }
+
+  .money-cell {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+.lot-card__real {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1023.98px) {
+  .lot-cards {
+    display: flex;
+  }
+
+  .lots-table-wrap {
+    display: none;
+  }
+
+  .lots-caption {
+    gap: 0.25rem 0.1rem;
+  }
+}
+
 .lots-foot-label {
   font-size: 0.75rem;
   font-weight: 700;

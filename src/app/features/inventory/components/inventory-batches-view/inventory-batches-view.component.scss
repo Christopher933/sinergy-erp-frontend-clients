@@ -1,3 +1,14 @@
+// Escritorio: la tabla ocupa el alto libre bajo los filtros; el datatable-wrapper
+// ajusta su scroll al borde de la pantalla (barra horizontal siempre visible).
+@media (min-width: 1280px) {
+  :host {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+}
+
 .batch-folio-badge {
   display: inline-block;
   max-width: 100%;

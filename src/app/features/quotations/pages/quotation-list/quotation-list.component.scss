@@ -66,22 +66,47 @@
   color: #94a3b8;
 }
 
+// Tarjeta plana: línea fina, radio 10px, sin sombra; estado con `lp-status`.
 .qt-card {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 4px;
   width: 100%;
   min-width: 0;
-  padding: 0.65rem 0.75rem;
+  padding: 10px 12px;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   background: #fff;
+  box-shadow: none;
   text-align: left;
+  font: inherit;
+  color: inherit;
   cursor: pointer;
-  transition: background 0.12s ease;
+  transition: background 0.12s ease, border-color 0.12s ease;
+
+  &:hover {
+    border-color: #d1d5db;
+  }
 
   &:active {
     background: #f8fafc;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: 1px;
+  }
+
+  // Textos largos (vendedor, sucursal, razón social) en una línea con "…".
+  .qt-card__line > .lp-cell__sub:first-child {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lp-status {
+    flex-shrink: 0;
   }
 }
 

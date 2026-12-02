@@ -26,7 +26,7 @@ import { PhoneComponent } from '../../../../core/components/phone/phone.componen
 import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { HasEntityDirective } from '../../../../core/directives/has-entity.directive';
-import { Pencil, MapPin, FileUp, Info, ChevronRight, Plus, LucideAngularModule } from 'lucide-angular';
+import { ArrowLeft, Building2, Mail, Receipt, Pencil, MapPin, FileUp, Info, ChevronRight, Plus, LucideAngularModule } from 'lucide-angular';
 import { TabItem } from '../../../../core/components/tab/tab.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
@@ -117,6 +117,10 @@ export class CustomerDetail implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
   readonly PencilIcon = Pencil;
+  readonly ArrowLeftIcon = ArrowLeft;
+  readonly BuildingIcon = Building2;
+  readonly MailIcon = Mail;
+  readonly ReceiptIcon = Receipt;
   readonly MapPinIcon = MapPin;
   readonly FileUpIcon = FileUp;
   readonly InfoIcon = Info;

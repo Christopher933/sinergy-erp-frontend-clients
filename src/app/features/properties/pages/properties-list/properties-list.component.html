@@ -4,13 +4,13 @@
       <h2>Lotes</h2>
     </div>
     <div class="list-head__actions">
-      <button type="button" class="btn-export" (click)="importProperties()">
+      <button type="button" class="btn-export" aria-label="Importar lotes" (click)="importProperties()">
         <lucide-icon [img]="Upload" [size]="14"></lucide-icon>
-        Importar lotes
+        <span class="btn-label">Importar lotes</span>
       </button>
-      <button type="button" class="btn-create" (click)="createProperty()">
+      <button type="button" class="btn-create" aria-label="Crear lote" (click)="createProperty()">
         <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
-        Crear lote
+        <span class="btn-label">Crear lote</span>
       </button>
     </div>
   </header>
@@ -106,7 +106,7 @@
 
       @if (activeChips.length) {
         <div class="list-filters__meta">
-          <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearAllFilters()">Limpiar todos</button>
+          <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearAllFilters()"></button>
         </div>
       }
     </div>
@@ -167,17 +167,41 @@
               [class.lot-card--canceled]="item.status === 'cancelado'"
               [attr.aria-label]="'Abrir lote ' + item.code"
               (click)="editProperty(item)">
+              <!-- Renglón 1: código y nombre · estado -->
               <div class="lot-card__top">
-                <div class="lot-card__chips">
+                <p class="lot-card__name">
                   <span class="code-badge">{{ item.code }}</span>
-                </div>
+                  @if (item.name && item.name !== item.code) {
+                    <span class="lot-card__title">{{ item.name }}</span>
+                  }
+                </p>
                 <span class="status-pill" [ngClass]="getStatusPillClass(item.status)">
                   <span class="status-pill__dot"></span>
                   {{ getStatusLabel(item.status) }}
                 </span>
               </div>
 
-              <p class="lot-card__name">{{ item.name }}</p>
+              <!-- Renglón 2: precio y área · cliente -->
+              <div class="lot-card__money">
+                <span class="price-cell">
+                  {{ formatPrice(item) }}
+                  <span class="currency-badge" [class.currency-badge--usd]="resolveCurrency(item) === 'USD'">
+                    {{ resolveCurrency(item) }}
+                  </span>
+                  <span class="lot-card__area">· {{ formatArea(item) }}</span>
+                </span>
+                @if (hasOwner(item)) {
+                  <span
+                    class="lot-card__owner"
+                    (click)="navigateToCustomer(item); $event.stopPropagation()">
+                    {{ getOwnerName(item) }}
+                  </span>
+                } @else {
+                  <span class="lot-card__muted">Sin cliente</span>
+                }
+              </div>
+
+              <!-- Renglón 3: manzana, grupo y clave catastral -->
               <p class="lot-card__meta">
                 @if (item.block) {
                   Manzana {{ item.block }}
@@ -191,36 +215,10 @@
                 @if (!item.block && getGroupName(item) === '—') {
                   Sin manzana
                 }
-              </p>
-
-              <div class="lot-card__money">
-                <div>
-                  <span class="lot-card__label">Precio</span>
-                  <span class="price-cell">
-                    {{ formatPrice(item) }}
-                    <span class="currency-badge" [class.currency-badge--usd]="resolveCurrency(item) === 'USD'">
-                      {{ resolveCurrency(item) }}
-                    </span>
-                  </span>
-                </div>
-                <div>
-                  <span class="lot-card__label">Área</span>
-                  <span class="lot-card__area">{{ formatArea(item) }}</span>
-                </div>
-              </div>
-
-              <div class="lot-card__foot">
-                @if (hasOwner(item)) {
-                  <span
-                    class="lot-card__owner"
-                    (click)="navigateToCustomer(item); $event.stopPropagation()">
-                    {{ getOwnerName(item) }}
-                  </span>
-                } @else {
-                  <span class="lot-card__muted">Sin cliente</span>
+                @if (displayCadastralKey(item.cadastral_key) !== '—') {
+                  <span class="lot-card__key">· {{ displayCadastralKey(item.cadastral_key) }}</span>
                 }
-                <span class="lot-card__key">{{ displayCadastralKey(item.cadastral_key) }}</span>
-              </div>
+              </p>
             </button>
           }
         </div>
