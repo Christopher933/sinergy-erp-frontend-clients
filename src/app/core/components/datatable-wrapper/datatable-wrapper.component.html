@@ -20,7 +20,7 @@
   <div
     class="datatable-container"
     *ngIf="(config?.totalResults ?? 0) > 0 || (!config?.loading && (config?.rows?.length ?? 0) > 0)">
-    <div class="datatable-scroll" *ngIf="!config?.loading && (config?.rows?.length ?? 0) > 0">
+    <div #tableScroll class="datatable-scroll" *ngIf="!config?.loading && (config?.rows?.length ?? 0) > 0">
     <table class="datatable-table">
       <thead>
         <tr>

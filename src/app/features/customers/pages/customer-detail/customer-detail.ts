@@ -100,7 +100,7 @@ export class CustomerDetail implements OnInit, OnDestroy {
   activeInfoTab = signal<'customer' | 'credit' | 'price-lists' | 'fiscal' | 'route' | 'registration'>('customer');
   statuses = signal<CustomerStatus[]>([]);
   statusUpdating = signal(false);
-  infoTabs: TabItem[] = [
+  private readonly infoTabs: TabItem[] = [
     { id: 'customer', title: 'Información del Cliente' },
     { id: 'credit', title: 'Credito' },
     { id: 'price-lists', title: 'Listas de precio' },
@@ -200,11 +200,21 @@ export class CustomerDetail implements OnInit, OnDestroy {
     private salesOrderService: SalesOrderService,
   ) {}
 
-  ngOnInit() {
-    this.salesOrderService.getCreationSettings().subscribe((settings) => {
-      this.routesEnabled.set(settings.routes_enabled);
-      this.routeOptions.set(settings.routes || []);
+  visibleInfoTabs(): TabItem[] {
+    return this.infoTabs.filter((tab) => {
+      if (tab.id === 'credit') return this.authService.hasPermission(this.permissions.viewCredit);
+      if (tab.id === 'route') return this.authService.hasPermission(this.permissions.viewRoute);
+      return true;
     });
+  }
+
+  ngOnInit() {
+    if (this.authService.hasPermission(this.permissions.viewRoute)) {
+      this.salesOrderService.getCreationSettings().subscribe((settings) => {
+        this.routesEnabled.set(settings.routes_enabled);
+        this.routeOptions.set(settings.routes || []);
+      });
+    }
     this.loadStatuses();
     this.route.params.pipe(takeUntil(this.destroy$)).subscribe(params => {
       this.customerId = Number(params['id']);
@@ -214,8 +224,8 @@ export class CustomerDetail implements OnInit, OnDestroy {
     });
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((query) => {
       const tab = query.get('tab');
-      if (tab === 'credit' || tab === 'price-lists' || tab === 'fiscal' || tab === 'route' || tab === 'customer' || tab === 'registration') {
-        this.activeInfoTab.set(tab);
+      if (tab && this.visibleInfoTabs().some((item) => item.id === tab)) {
+        this.activeInfoTab.set(tab as 'customer' | 'credit' | 'price-lists' | 'fiscal' | 'route' | 'registration');
       }
     });
   }
@@ -308,9 +318,11 @@ export class CustomerDetail implements OnInit, OnDestroy {
       addresses: this.customerService.getCustomerAddresses(id).pipe(
         catchError(() => of([] as CustomerAddress[]))
       ),
-      stats: this.customerService.getCustomerSalesStats(id).pipe(
-        catchError(() => of(null as CustomerSalesStats | null))
-      ),
+      stats: this.authService.hasPermission(this.permissions.viewSales)
+        ? this.customerService.getCustomerSalesStats(id).pipe(
+            catchError(() => of(null as CustomerSalesStats | null))
+          )
+        : of(null as CustomerSalesStats | null),
     })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
@@ -434,9 +446,31 @@ export class CustomerDetail implements OnInit, OnDestroy {
   }
 
   setActiveInfoTab(tab: string): void {
-    if (tab === 'customer' || tab === 'credit' || tab === 'price-lists' || tab === 'fiscal' || tab === 'route' || tab === 'registration') {
-      this.activeInfoTab.set(tab);
+    if (this.visibleInfoTabs().some((item) => item.id === tab)) {
+      this.activeInfoTab.set(tab as 'customer' | 'credit' | 'price-lists' | 'fiscal' | 'route' | 'registration');
     }
+  }
+
+  contractSummary() {
+    const rows = this.customer()?.contracts ?? [];
+    const open = rows.filter((row) => (row.status || '').toLowerCase() !== 'cancelado');
+    const completed = rows.filter((row) => (row.status || '').toLowerCase() === 'completado');
+    const active = rows.filter((row) => (row.status || '').toLowerCase() === 'activo');
+    const latest = [...open].sort((a, b) => String(b.contract_date || '').localeCompare(String(a.contract_date || '')))[0];
+    const total = open.reduce((sum, row) => sum + Number(row.total_price || 0), 0);
+    const balance = active.reduce((sum, row) => sum + Number(row.remaining_balance || 0), 0);
+    return {
+      count: open.length,
+      cancelled: rows.length - open.length,
+      completed: completed.length,
+      active: active.length,
+      total,
+      balance,
+      average: open.length ? total / open.length : 0,
+      lastDate: latest?.contract_date || null,
+      lastNumber: latest?.contract_number || null,
+      currency: latest?.currency || 'MXN',
+    };
   }
 
   isWalkInCustomer(customer: Customer): boolean {
@@ -572,10 +606,10 @@ export class CustomerDetail implements OnInit, OnDestroy {
     return company.slice(0, 2).toUpperCase() || 'CL';
   }
 
-  formatMoney(value: number | null | undefined): string {
+  formatMoney(value: number | null | undefined, currency = 'MXN'): string {
     return new Intl.NumberFormat('es-MX', {
       style: 'currency',
-      currency: 'MXN',
+      currency,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(Number(value ?? 0));

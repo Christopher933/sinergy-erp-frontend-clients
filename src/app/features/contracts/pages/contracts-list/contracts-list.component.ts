@@ -32,7 +32,7 @@ import {
   formatPolluxMoney,
   resolvePolluxCurrency,
 } from '../../../../core/utils/pollux-money.util';
-import { ArrowRight, AlertCircle, Download } from 'lucide-angular';
+import { AlertCircle, ArrowRight, CircleCheck, Clock, Download, Files } from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
 import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
 import { CustomerGroupDropdownComponent } from '../../../customers/components/customer-group-dropdown/customer-group-dropdown.component';
@@ -98,6 +98,9 @@ export class ContractsListComponent implements OnDestroy {
 
   ArrowRight = ArrowRight;
   AlertCircle = AlertCircle;
+  readonly FilesIcon = Files;
+  readonly CircleCheckIcon = CircleCheck;
+  readonly ClockIcon = Clock;
   Download = Download;
   readonly Math = Math;
   readonly formatRowAmount = formatPolluxAmount;
@@ -536,6 +539,12 @@ export class ContractsListComponent implements OnDestroy {
 
   formatCardMoney(value: number): string {
     return formatPolluxMoney(value, this.stats().currency);
+  }
+
+  statShare(count: number): number {
+    const total = Number(this.stats().total?.count ?? 0);
+    if (!total) return 0;
+    return Math.round((Number(count || 0) / total) * 100);
   }
 
   getCustomerName(contract: Contract): string {

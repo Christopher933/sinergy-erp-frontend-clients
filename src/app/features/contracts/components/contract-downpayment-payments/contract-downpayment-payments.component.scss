@@ -1,8 +1,26 @@
 @use '../../styles/payment-ui';
 
-.cash-note {
-  margin: 0 0 0.85rem;
+.cash-note,
+.pay-band__note {
+  margin: 0;
   font-size: 0.82rem;
   line-height: 1.45;
   color: #475569;
+}
+
+.pay-band__note {
+  padding-left: 0.35rem;
+}
+
+.pay-band__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.cash-note {
+  margin-bottom: 0.85rem;
 }

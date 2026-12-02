@@ -350,7 +350,7 @@
             <button type="button" class="wc-drawer__close" (click)="closeQueue()" aria-label="Cerrar">×</button>
           </div>
           <div class="wc-stack">
-            @for (job of selectedQueue(); track job.id) {
+            @for (job of selectedQueue(); track job.id; let i = $index) {
               <article class="wc-qcard" (click)="openJob(job.id)">
                 <div class="wc-qcard__top">
                   <span class="wc-qcard__folio">{{ job.folio || job.id.slice(0, 8) }}</span>
@@ -362,7 +362,10 @@
                     matTooltipPosition="above">{{ deskLabel(job) }}</span>
                 </div>
                 <div class="wc-qcard__identity">
-                  <h4 class="wc-qcard__name">{{ customerName(job) }}</h4>
+                  <div class="wc-qcard__who">
+                    <span class="wc-qcard__seq">{{ plannerSeq(job, i) }}</span>
+                    <h4 class="wc-qcard__name">{{ customerName(job) }}</h4>
+                  </div>
                   @if (orderTotal(job)) {
                     <span class="wc-qcard__total">{{ orderTotal(job) }}</span>
                   }

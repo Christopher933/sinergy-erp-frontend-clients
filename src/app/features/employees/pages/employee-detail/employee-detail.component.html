@@ -27,56 +27,79 @@
             <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
           </svg>
         </button>
-        <div class="avatar hero__avatar">
-          <img *ngIf="emp.photo_url" [src]="emp.photo_url" [alt]="fullName(emp)">
-          <span *ngIf="!emp.photo_url">{{ initials(emp) }}</span>
-        </div>
         <div class="hero__copy">
           <h1>{{ fullName(emp) }}</h1>
-          <p class="hero__meta">
-            {{ emp.position || 'Sin puesto' }}
-            <span *ngIf="emp.department && emp.department !== emp.position"> · {{ emp.department }}</span>
-          </p>
           <p class="hero__email">{{ emp.email }}</p>
         </div>
       </div>
 
-      <div class="hero__balance">
-        <div class="hero__days-group">
-          <span class="hero__days">{{ emp.vacation?.available_days ?? 0 }}</span>
-          <span class="hero__days-text">
-            <span class="hero__days-label">días disponibles</span>
-            <span class="hero__days-hint">
-              {{ emp.vacation?.entitled_days ?? 0 }} de ley
-              <ng-container *ngIf="(emp.vacation?.carryover_days ?? 0) > 0"> + {{ emp.vacation?.carryover_days }} arrastre</ng-container>
-            </span>
-          </span>
-        </div>
-        <div class="hero__actions">
-          <button *ngIf="canUpdate" type="button" class="btn btn--ghost" (click)="openEdit()">Editar</button>
-          <button *ngIf="canRequestLeave" class="btn btn--primary" (click)="openLeaveRequest()">Solicitar vacaciones</button>
-        </div>
+      <div class="hero__actions">
+        <button *ngIf="canUpdate" type="button" class="btn btn--ghost" (click)="openEdit()">
+          <lucide-icon [img]="PencilIcon" [size]="13"></lucide-icon>
+          Editar
+        </button>
+        <button *ngIf="canRequestLeave" class="btn btn--primary" (click)="openLeaveRequest()">
+          <lucide-icon [img]="VacationIcon" [size]="13"></lucide-icon>
+          Solicitar vacaciones
+        </button>
       </div>
     </section>
 
     <div class="stat-row">
-      <div class="stat">
-        <span class="stat__label">Antigüedad</span>
+      <article class="stat" data-tone="indigo">
+        <div class="stat__top">
+          <span class="stat__icon"><lucide-icon [img]="VacationIcon" [size]="15"></lucide-icon></span>
+          <span class="stat__label">Días disponibles</span>
+        </div>
+        <span class="stat__value">{{ emp.vacation?.available_days ?? 0 }}</span>
+        <div class="stat__meter" aria-hidden="true">
+          <span [style.width.%]="vacationShare(emp.vacation?.available_days ?? 0, (emp.vacation?.entitled_days ?? 0) + (emp.vacation?.carryover_days ?? 0))"></span>
+        </div>
+        <span class="stat__share">{{ vacationShare(emp.vacation?.available_days ?? 0, (emp.vacation?.entitled_days ?? 0) + (emp.vacation?.carryover_days ?? 0)) }}%</span>
+        <span class="stat__hint">
+          {{ emp.vacation?.entitled_days ?? 0 }} de ley
+          <ng-container *ngIf="(emp.vacation?.carryover_days ?? 0) > 0"> · {{ emp.vacation?.carryover_days }} arrastre</ng-container>
+        </span>
+      </article>
+      <article class="stat" data-tone="slate">
+        <div class="stat__top">
+          <span class="stat__icon"><lucide-icon [img]="TenureIcon" [size]="15"></lucide-icon></span>
+          <span class="stat__label">Antigüedad</span>
+        </div>
         <span class="stat__value">{{ emp.vacation?.years_of_service ?? emp.years_of_service ?? 0 }} año(s)</span>
-      </div>
-      <div class="stat">
-        <span class="stat__label">Tomados</span>
-        <span class="stat__value">{{ emp.vacation?.taken_days ?? 0 }} días</span>
-      </div>
-      <div class="stat">
-        <span class="stat__label">En revisión</span>
-        <span class="stat__value">{{ emp.vacation?.pending_days ?? 0 }} días</span>
-      </div>
-      <div class="stat">
-        <span class="stat__label">Salario mensual</span>
+      </article>
+      <article class="stat" data-tone="emerald">
+        <div class="stat__top">
+          <span class="stat__icon"><lucide-icon [img]="TakenIcon" [size]="15"></lucide-icon></span>
+          <span class="stat__label">Tomados</span>
+        </div>
+        <span class="stat__value">{{ emp.vacation?.taken_days ?? 0 }}</span>
+        <div class="stat__meter" aria-hidden="true">
+          <span [style.width.%]="vacationShare(emp.vacation?.taken_days ?? 0, (emp.vacation?.entitled_days ?? 0) + (emp.vacation?.carryover_days ?? 0))"></span>
+        </div>
+        <span class="stat__share">{{ vacationShare(emp.vacation?.taken_days ?? 0, (emp.vacation?.entitled_days ?? 0) + (emp.vacation?.carryover_days ?? 0)) }}%</span>
+        <span class="stat__hint">días</span>
+      </article>
+      <article class="stat" data-tone="amber">
+        <div class="stat__top">
+          <span class="stat__icon"><lucide-icon [img]="PendingIcon" [size]="15"></lucide-icon></span>
+          <span class="stat__label">En revisión</span>
+        </div>
+        <span class="stat__value">{{ emp.vacation?.pending_days ?? 0 }}</span>
+        <div class="stat__meter" aria-hidden="true">
+          <span [style.width.%]="vacationShare(emp.vacation?.pending_days ?? 0, (emp.vacation?.entitled_days ?? 0) + (emp.vacation?.carryover_days ?? 0))"></span>
+        </div>
+        <span class="stat__share">{{ vacationShare(emp.vacation?.pending_days ?? 0, (emp.vacation?.entitled_days ?? 0) + (emp.vacation?.carryover_days ?? 0)) }}%</span>
+        <span class="stat__hint">días</span>
+      </article>
+      <article class="stat stat--money" data-tone="sky">
+        <div class="stat__top">
+          <span class="stat__icon"><lucide-icon [img]="SalaryIcon" [size]="15"></lucide-icon></span>
+          <span class="stat__label">Salario mensual</span>
+        </div>
         <span class="stat__value">{{ (emp.payroll?.monthly_salary ?? emp.monthly_salary ?? 0) | currency:'MXN':'symbol-narrow':'1.2-2' }}</span>
         <span class="stat__hint">{{ getPaymentFrequencyLabel(emp.payment_frequency) }}</span>
-      </div>
+      </article>
     </div>
 
     <app-work-schedule-section

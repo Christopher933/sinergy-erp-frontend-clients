@@ -5,9 +5,10 @@ import { ButtonModule } from 'primeng/button';
 import { MatDialog } from '@angular/material/dialog';
 import { LeadEditDialog } from '../../components/lead-edit-dialog/lead-edit-dialog';
 import { LeadService } from '../../../../core/services/leads.service';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { LeadActivityDialog } from '../../components/lead-activity-dialog/lead-activity-dialog';
 import { LeadAddressDialog } from '../../components/lead-address-dialog/lead-address-dialog';
+import { LeadConvertDialog } from '../../components/lead-convert-dialog/lead-convert-dialog';
 import { EmailThreadsSection } from '../../components/email-threads/email-threads-section';
 import { PhoneComponent } from '../../../../core/components/phone/phone.component';
 
@@ -25,7 +26,7 @@ export class LeadDetail {
   lead:any = signal({})
   activities:any = signal([])
 
-  constructor(public dialog:MatDialog, public leads_service: LeadService, public route:ActivatedRoute){
+  constructor(public dialog:MatDialog, public leads_service: LeadService, public route:ActivatedRoute, private router: Router){
     this.lead_id.set(this.route.snapshot.paramMap.get('id'));
   }
 
@@ -33,6 +34,21 @@ export class LeadDetail {
     this.getDetail()
   }
 
+
+  openConvert(){
+    this.dialog.open(LeadConvertDialog, {
+      data: { lead: this.lead() },
+    }).afterClosed().subscribe(res => {
+      if (res?.customer_id) {
+        this.router.navigate(['/customers/detail', res.customer_id]);
+      }
+    });
+  }
+
+  openCustomer(){
+    const id = this.lead()?.customer_id;
+    if (id) this.router.navigate(['/customers/detail', id]);
+  }
 
   openEdit(){
     this.dialog.open(LeadEditDialog, {

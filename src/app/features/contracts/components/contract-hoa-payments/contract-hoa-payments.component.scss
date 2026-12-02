@@ -1,1 +1,18 @@
 @use '../../styles/payment-ui';
+
+.pay-band__note {
+  margin: 0;
+  padding-left: 0.35rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #475569;
+}
+
+.pay-band__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-left: auto;
+}

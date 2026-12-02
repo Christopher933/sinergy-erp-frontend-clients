@@ -44,63 +44,93 @@
           <span>Actualizado {{ current.updated_at | date:'medium' }}</span>
         </div>
 
-        <div class="page-header-stats grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 gap-2 sm:gap-3 text-xs pb-1">
-          <div>
-            <span class="block text-slate-500 font-medium">Fecha contrato</span>
-            <span class="text-slate-700 font-semibold">{{ current.contract_date | localDate:'mediumDate' }}</span>
-          </div>
-          <div>
-            <span class="block text-slate-500 font-medium">Precio total</span>
-            <span class="text-slate-700 font-semibold">{{ current.total_price | currency:current.currency }}</span>
-          </div>
-          <div>
-            <span class="block text-slate-500 font-medium">Enganche</span>
+        <div class="page-header-stats" [class.page-header-stats--cash]="isCashContract(current)">
+          <article class="fact" data-tone="slate">
+            <div class="fact__top">
+              <span class="fact__icon"><lucide-icon [img]="CalendarIcon" [size]="15"></lucide-icon></span>
+              <span class="fact__label">Fecha contrato</span>
+            </div>
+            <span class="fact__value">{{ current.contract_date | localDate:'mediumDate' }}</span>
+          </article>
+          <article class="fact" data-tone="indigo">
+            <div class="fact__top">
+              <span class="fact__icon"><lucide-icon [img]="PriceIcon" [size]="15"></lucide-icon></span>
+              <span class="fact__label">Precio total</span>
+            </div>
+            <span class="fact__value">{{ current.total_price | currency:current.currency }}</span>
+            <div class="fact__meter" aria-hidden="true"><span [style.width.%]="100"></span></div>
+            <span class="fact__share">100%</span>
+          </article>
+          <article class="fact" data-tone="sky">
+            <div class="fact__top">
+              <span class="fact__icon"><lucide-icon [img]="DownPaymentIcon" [size]="15"></lucide-icon></span>
+              <span class="fact__label">Enganche</span>
+            </div>
             @if (headerDownPaymentTarget(current); as target) {
-              <span class="text-slate-700 font-semibold leading-tight">
-                {{ current.down_payment | currency:current.currency }}
-                <span class="text-slate-400 font-medium mx-0.5">/</span>
-                {{ target | currency:current.currency }}
-              </span>
-              <span class="block text-[10px] text-slate-400 font-medium mt-0.5">abonado / meta</span>
+              <span class="fact__value">{{ current.down_payment | currency:current.currency }}</span>
+              <div class="fact__meter" aria-hidden="true"><span [style.width.%]="moneyShare(current.down_payment, target)"></span></div>
+              <span class="fact__share">{{ moneyShare(current.down_payment, target) }}%</span>
+              <span class="fact__meta">Meta {{ target | currency:current.currency }}</span>
             } @else {
-              <span class="text-slate-700 font-semibold">{{ current.down_payment | currency:current.currency }}</span>
+              <span class="fact__value">{{ current.down_payment | currency:current.currency }}</span>
+              <div class="fact__meter" aria-hidden="true"><span [style.width.%]="moneyShare(current.down_payment, current.total_price)"></span></div>
+              <span class="fact__share">{{ moneyShare(current.down_payment, current.total_price) }}%</span>
             }
-          </div>
-          <div>
-            <span class="block text-slate-500 font-medium">Total pagado</span>
-            <span class="text-emerald-600 font-semibold">{{ (current.total_price - current.remaining_balance) | currency:current.currency }}</span>
-          </div>
-          <div>
-            <span class="flex items-center gap-1 text-slate-500 font-medium">
-              Saldo pendiente
-              <span
-                class="cursor-help text-slate-400 hover:text-slate-600"
-                [matTooltip]="getPendingBreakdown()"
-                matTooltipClass="contract-pending-tooltip"
-                matTooltipPosition="above"
-                matTooltipShowDelay="100">
-                <lucide-icon [img]="InfoIcon" [size]="14"></lucide-icon>
+          </article>
+          <article class="fact" data-tone="emerald">
+            <div class="fact__top">
+              <span class="fact__icon"><lucide-icon [img]="PaidIcon" [size]="15"></lucide-icon></span>
+              <span class="fact__label">Total pagado</span>
+            </div>
+            <span class="fact__value">{{ (current.total_price - current.remaining_balance) | currency:current.currency }}</span>
+            <div class="fact__meter" aria-hidden="true"><span [style.width.%]="moneyShare(current.total_price - current.remaining_balance, current.total_price)"></span></div>
+            <span class="fact__share">{{ moneyShare(current.total_price - current.remaining_balance, current.total_price) }}%</span>
+          </article>
+          <article class="fact" data-tone="rose">
+            <div class="fact__top">
+              <span class="fact__icon"><lucide-icon [img]="BalanceIcon" [size]="15"></lucide-icon></span>
+              <span class="fact__label">
+                Saldo pendiente
+                <button
+                  type="button"
+                  class="fact__info"
+                  [matTooltip]="getPendingBreakdown()"
+                  matTooltipClass="contract-pending-tooltip"
+                  matTooltipPosition="above"
+                  matTooltipShowDelay="100"
+                  aria-label="Desglose del saldo">
+                  <lucide-icon [img]="InfoIcon" [size]="13"></lucide-icon>
+                </button>
               </span>
-            </span>
-            <span class="text-rose-600 font-semibold">{{ current.remaining_balance | currency:current.currency }}</span>
-            <span class="block text-[10px] font-medium text-orange-600/80 leading-tight mt-0.5">
-              + {{ pendingInterestAmount | currency:current.currency }} de intereses
-            </span>
-          </div>
+            </div>
+            <span class="fact__value">{{ current.remaining_balance | currency:current.currency }}</span>
+            <div class="fact__meter" aria-hidden="true"><span [style.width.%]="moneyShare(current.remaining_balance, current.total_price)"></span></div>
+            <span class="fact__share">{{ moneyShare(current.remaining_balance, current.total_price) }}%</span>
+            <span class="fact__meta">+ {{ pendingInterestAmount | currency:current.currency }} de intereses</span>
+          </article>
           @if (!isCashContract(current)) {
-            <div>
-              <span class="block text-slate-500 font-medium">Meses de pago</span>
-              <span class="text-slate-700 font-semibold">{{ current.payment_months }} meses</span>
-            </div>
-            <div>
-              <span class="block text-slate-500 font-medium">Pago mensual</span>
-              <span class="text-slate-700 font-semibold">{{ current.monthly_payment | currency:current.currency }}</span>
-            </div>
+            <article class="fact" data-tone="amber">
+              <div class="fact__top">
+                <span class="fact__icon"><lucide-icon [img]="MonthsIcon" [size]="15"></lucide-icon></span>
+                <span class="fact__label">Meses de pago</span>
+              </div>
+              <span class="fact__value">{{ current.payment_months }} meses</span>
+            </article>
+            <article class="fact" data-tone="violet">
+              <div class="fact__top">
+                <span class="fact__icon"><lucide-icon [img]="MonthlyIcon" [size]="15"></lucide-icon></span>
+                <span class="fact__label">Pago mensual</span>
+              </div>
+              <span class="fact__value">{{ current.monthly_payment | currency:current.currency }}</span>
+            </article>
           } @else {
-            <div>
-              <span class="block text-slate-500 font-medium">Pago mensual</span>
-              <span class="text-slate-700 font-semibold">Sin mensualidad</span>
-            </div>
+            <article class="fact" data-tone="violet">
+              <div class="fact__top">
+                <span class="fact__icon"><lucide-icon [img]="MonthlyIcon" [size]="15"></lucide-icon></span>
+                <span class="fact__label">Pago mensual</span>
+              </div>
+              <span class="fact__value">Sin mensualidad</span>
+            </article>
           }
         </div>
       </div>
@@ -151,80 +181,90 @@
           </app-contract-lot-section>
         }
 
-        <div class="space-y-2.5" [formGroup]="form">
-          <div>
-            <span class="block text-xs font-semibold text-gray-500 mb-1">Número de Contrato</span>
-            <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-purple-100 text-purple-800">
-              {{ current.contract_number }}
-            </span>
-          </div>
-
-          <div>
-            <label for="seller-search" class="block text-xs font-semibold text-gray-500 mb-1">Vendido Por</label>
-            <div class="relative">
-              <input
-                #sellerAutocompleteTrigger="matAutocompleteTrigger"
-                id="seller-search"
-                type="text"
-                formControlName="seller_search"
-                [placeholder]="current.seller ? 'Buscar nuevo vendedor...' : 'Buscar por nombre o email'"
-                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-                (focus)="onSellerSearchFocus()"
-                (blur)="onSellerSearchBlur()"
-                [matAutocomplete]="autoSeller"
-                aria-label="Buscar vendedor">
-              <button
-                type="button"
-                *ngIf="current.seller && form.get('seller_search')?.value"
-                (click)="clearSeller()"
-                class="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-red-600">
-                ✕
-              </button>
+        <div class="edit-form" [formGroup]="form">
+          <section class="edit-panel">
+            <h3 class="edit-panel__title">Contrato</h3>
+            <div class="edit-panel__number">
+              <span>Número</span>
+              <strong>{{ current.contract_number }}</strong>
             </div>
-            <mat-autocomplete #autoSeller="matAutocomplete">
-              <mat-option *ngFor="let seller of filteredVendors()" [value]="seller" (click)="onSellerSelected(seller)">
-                {{ displaySeller(seller) }}
-              </mat-option>
-              <mat-option *ngIf="filteredVendors().length === 0" disabled>
-                <span class="text-sm text-gray-500">No se encontraron vendedores</span>
-              </mat-option>
-            </mat-autocomplete>
-          </div>
+            <div class="edit-grid">
+              <div class="edit-field edit-field--wide">
+                <label for="seller-search">Vendido por</label>
+                <div class="seller-field">
+                  <input
+                    #sellerAutocompleteTrigger="matAutocompleteTrigger"
+                    id="seller-search"
+                    type="text"
+                    formControlName="seller_search"
+                    [placeholder]="current.seller ? 'Buscar nuevo vendedor...' : 'Buscar por nombre o email'"
+                    (focus)="onSellerSearchFocus()"
+                    (blur)="onSellerSearchBlur()"
+                    [matAutocomplete]="autoSeller"
+                    aria-label="Buscar vendedor">
+                  <button
+                    type="button"
+                    *ngIf="current.seller && form.get('seller_search')?.value"
+                    (click)="clearSeller()"
+                    aria-label="Quitar vendedor">
+                    ×
+                  </button>
+                </div>
+                <mat-autocomplete #autoSeller="matAutocomplete">
+                  <mat-option *ngFor="let seller of filteredVendors()" [value]="seller" (click)="onSellerSelected(seller)">
+                    {{ displaySeller(seller) }}
+                  </mat-option>
+                  <mat-option *ngIf="filteredVendors().length === 0" disabled>
+                    <span class="text-sm text-gray-500">No se encontraron vendedores</span>
+                  </mat-option>
+                </mat-autocomplete>
+              </div>
+              <app-input label="Fecha del Contrato" type="date" [form_control]="form.controls['contract_date']"></app-input>
+              <app-select [label]="'Estado *'" [config]="statusSelectConfig"></app-select>
+            </div>
+          </section>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <app-input label="Fecha del Contrato" type="date" [form_control]="form.controls['contract_date']"></app-input>
-            <app-select [label]="'Estado *'" [config]="statusSelectConfig"></app-select>
-            <app-input label="Precio Total" type="number" disabled="true" [form_control]="form.controls['total_price']"></app-input>
-            <app-input label="Enganche" type="number" disabled="true" [form_control]="form.controls['down_payment']"></app-input>
-            <app-input label="Saldo Pendiente" type="number" [disabled]="isCashContract(current) ? 'true' : ''" [form_control]="form.controls['remaining_balance']"></app-input>
-            @if (!isCashContract(current)) {
-              <app-input label="Meses de Pago" type="number" [form_control]="form.controls['payment_months']"></app-input>
-              <app-input label="Pago Mensual" type="number" [form_control]="form.controls['monthly_payment']"></app-input>
-              <app-input label="Fecha Primer Pago" type="date" [form_control]="form.controls['first_payment_date']"></app-input>
-            }
-          </div>
+          <section class="edit-panel">
+            <h3 class="edit-panel__title">Montos</h3>
+            <div class="edit-grid">
+              <app-input label="Precio Total" type="number" disabled="true" [form_control]="form.controls['total_price']"></app-input>
+              <app-input label="Enganche" type="number" disabled="true" [form_control]="form.controls['down_payment']"></app-input>
+              <app-input label="Saldo Pendiente" type="number" [disabled]="isCashContract(current) ? 'true' : ''" [form_control]="form.controls['remaining_balance']"></app-input>
+              @if (!isCashContract(current)) {
+                <app-input label="Meses de Pago" type="number" [form_control]="form.controls['payment_months']"></app-input>
+                <app-input label="Pago Mensual" type="number" [form_control]="form.controls['monthly_payment']"></app-input>
+                <app-input label="Fecha Primer Pago" type="date" [form_control]="form.controls['first_payment_date']"></app-input>
+              }
+            </div>
+          </section>
 
           @if (!isCashContract(current)) {
-          <div class="pt-1">
-            <span class="block text-xs font-semibold text-gray-500 mb-1">Intereses de morosos</span>
-            <p class="text-xs text-slate-500 mb-2">
-              Si una cuota pasa estos días, se sugiere el porcentaje sobre el monto. En Pagos se puede quitar o cambiar.
-            </p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <app-input label="Porcentaje (%)" type="number" [form_control]="form.controls['interest_rate']"></app-input>
-              <app-input label="A partir de (días)" type="number" [form_control]="form.controls['payment_due_day']"></app-input>
-            </div>
-          </div>
+            <section class="edit-panel">
+              <h3 class="edit-panel__title">Intereses de morosos</h3>
+              <p class="edit-panel__note">
+                Si una cuota pasa estos días, se sugiere el porcentaje sobre el monto. En Pagos se puede quitar o cambiar.
+              </p>
+              <div class="edit-grid">
+                <app-input label="Porcentaje (%)" type="number" [form_control]="form.controls['interest_rate']"></app-input>
+                <app-input label="A partir de (días)" type="number" [form_control]="form.controls['payment_due_day']"></app-input>
+              </div>
+            </section>
           }
 
-          <div>
-            <app-select [label]="'Razón social *'" [config]="fiscalSelectConfig"></app-select>
-            <button type="button" class="mt-1 text-sm text-indigo-700" (click)="openReceiptBranding()">
-              Logo del recibo
-            </button>
-          </div>
-
-          <app-input label="Notas" type="textarea" [form_control]="form.controls['notes']"></app-input>
+          <section class="edit-panel">
+            <h3 class="edit-panel__title">Fiscal y notas</h3>
+            <div class="edit-grid">
+              <div class="edit-field edit-field--wide">
+                <app-select [label]="'Razón social *'" [config]="fiscalSelectConfig"></app-select>
+                <button type="button" class="receipt-link" (click)="openReceiptBranding()">
+                  Logo del recibo
+                </button>
+              </div>
+              <div class="edit-field edit-field--wide">
+                <app-input label="Notas" type="textarea" [form_control]="form.controls['notes']"></app-input>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
 

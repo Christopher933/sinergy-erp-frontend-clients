@@ -11,7 +11,7 @@ import { DownpaymentPaymentService } from '../../services/downpayment-payment.se
 import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { AlertDialogComponent } from '../../../../core/components/alert-dialog/alert-dialog.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
-import { LucideAngularModule, Plus, Edit, Trash2, X, DollarSign, RotateCcw, Mail, Check, FileDown, Info } from 'lucide-angular';
+import { LucideAngularModule, Plus, Edit, Trash2, X, DollarSign, RotateCcw, Mail, Check, FileDown, Info, Files, CircleCheck, Clock, Hourglass, AlertCircle, Percent, Wallet } from 'lucide-angular';
 import { PartialPaymentModalComponent } from '../partial-payment-modal/partial-payment-modal.component';
 import { EditPaymentModalComponent } from '../edit-payment-modal/edit-payment-modal.component';
 import { SendPaymentEmailModalComponent } from '../send-payment-email-modal/send-payment-email-modal.component';
@@ -59,6 +59,13 @@ export class ContractPaymentsComponent implements OnInit, OnChanges {
   readonly Math = Math;
   readonly Check = Check;
   readonly Info = Info;
+  readonly FilesIcon = Files;
+  readonly CircleCheckIcon = CircleCheck;
+  readonly ClockIcon = Clock;
+  readonly HourglassIcon = Hourglass;
+  readonly AlertCircleIcon = AlertCircle;
+  readonly PercentIcon = Percent;
+  readonly WalletIcon = Wallet;
 
   constructor(
     private paymentService: PaymentService,
@@ -374,6 +381,38 @@ export class ContractPaymentsComponent implements OnInit, OnChanges {
     const stats = this.stats();
     const rate = stats?.late_interest_rate_percent ?? Number(this.contract?.interest_rate || 0);
     return rate > 0;
+  }
+
+  statShare(count: number): number {
+    const total = Number(this.stats()?.total_payments ?? 0);
+    if (!total) return 0;
+    return Math.round((Number(count || 0) / total) * 100);
+  }
+
+  get partialCount(): number {
+    const stats = this.stats();
+    return Number(stats?.partial_count || 0) + Number(stats?.partial_overdue_count || 0);
+  }
+
+  get pendingCount(): number {
+    const stats = this.stats();
+    return Number(stats?.pending_count || 0) + Number(stats?.pending_overdue_count || 0);
+  }
+
+  private sumPayments(field: 'amount' | 'amount_paid' | 'amount_pending'): number {
+    return this.payments().reduce((total, payment) => total + Number(payment[field] || 0), 0);
+  }
+
+  get amountTotal(): number {
+    return this.sumPayments('amount');
+  }
+
+  get paidTotal(): number {
+    return this.sumPayments('amount_paid');
+  }
+
+  get pendingTotal(): number {
+    return this.sumPayments('amount_pending');
   }
 
   get lateInterestPaymentsLabel(): string {

@@ -12,9 +12,10 @@
 
 .schedule {
   background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  padding: 10px 12px;
+  border: 1px solid #e7eaf0;
+  border-radius: 16px;
+  padding: 14px 14px 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 
   &__head {
     display: flex;
@@ -69,7 +70,9 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    border: 1px solid #f1f5f9;
+    border-radius: 12px;
+    overflow: hidden;
   }
 
   &__foot {
@@ -116,14 +119,19 @@
   grid-template-columns: minmax(110px, 1.1fr) auto auto auto minmax(52px, auto);
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #f8fafc;
+  padding: 7px 10px;
+  border: 0;
+  border-bottom: 1px solid #f1f5f9;
+  border-radius: 0;
+  background: #fff;
+
+  &:last-child {
+    border-bottom: 0;
+  }
 
   &--off {
     grid-template-columns: minmax(110px, 1.1fr) 1fr;
-    background: #fff;
+    background: #fafafa;
   }
 
   &__name {
@@ -140,12 +148,22 @@
   &__full { display: inline; }
 
   &__time {
-    width: 118px;
-    padding: 6px 8px;
-    border: 1px solid #d1d5db;
+    width: 108px;
+    height: 28px;
+    padding: 0 6px;
+    border: 1px solid #e7eaf0;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: 12px;
     background: #fff;
+
+    &::-webkit-calendar-picker-indicator {
+      width: 12px;
+      height: 12px;
+      margin: 0;
+      padding: 0;
+      opacity: 0.45;
+      cursor: pointer;
+    }
   }
 
   &__sep { color: #9ca3af; }

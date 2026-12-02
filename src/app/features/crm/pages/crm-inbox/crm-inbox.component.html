@@ -23,41 +23,62 @@
     <button
       type="button"
       class="crm-kpi"
-      [class.crm-kpi--active]="!attention()"
+      data-tone="indigo"
+      [class.is-on]="!attention()"
       (click)="setAttention(null)">
-      <p class="crm-kpi__label">Actividades</p>
-      <p class="crm-kpi__value">{{ stats()?.totals?.activities ?? 0 }}</p>
-      <p class="crm-kpi__hint">{{ stats()?.period?.label || 'Periodo' }}</p>
+      <span class="crm-kpi__top">
+        <span class="crm-kpi__icon"><lucide-icon [img]="CalendarDaysIcon" [size]="15"></lucide-icon></span>
+        <span class="crm-kpi__label">Actividades</span>
+      </span>
+      <span class="crm-kpi__value">{{ stats()?.totals?.activities ?? 0 }}</span>
+      <span class="crm-kpi__meter" aria-hidden="true"><span [style.width.%]="kpiShare(stats()?.totals?.activities ?? 0)"></span></span>
+      <span class="crm-kpi__share">{{ kpiShare(stats()?.totals?.activities ?? 0) }}%</span>
+      <span class="crm-kpi__hint">{{ stats()?.period?.label || 'Periodo' }}</span>
     </button>
     <button
       type="button"
-      class="crm-kpi crm-kpi--calls"
-      [class.crm-kpi--alert]="(stats()?.attention?.pending_calls ?? 0) > 0"
-      [class.crm-kpi--active]="attention() === 'call_pending'"
+      class="crm-kpi"
+      data-tone="sky"
+      [class.is-on]="attention() === 'call_pending'"
       (click)="setAttention('call_pending')">
-      <p class="crm-kpi__label">Llamadas pendientes</p>
-      <p class="crm-kpi__value">{{ stats()?.attention?.pending_calls ?? 0 }}</p>
-      <p class="crm-kpi__hint">Programadas o en progreso</p>
+      <span class="crm-kpi__top">
+        <span class="crm-kpi__icon"><lucide-icon [img]="PhoneIcon" [size]="15"></lucide-icon></span>
+        <span class="crm-kpi__label">Llamadas pendientes</span>
+      </span>
+      <span class="crm-kpi__value">{{ stats()?.attention?.pending_calls ?? 0 }}</span>
+      <span class="crm-kpi__meter" aria-hidden="true"><span [style.width.%]="kpiShare(stats()?.attention?.pending_calls ?? 0)"></span></span>
+      <span class="crm-kpi__share">{{ kpiShare(stats()?.attention?.pending_calls ?? 0) }}%</span>
+      <span class="crm-kpi__hint">Programadas o en progreso</span>
     </button>
     <button
       type="button"
-      class="crm-kpi crm-kpi--follow"
-      [class.crm-kpi--alert]="(stats()?.attention?.pending_follow_ups ?? 0) > 0"
-      [class.crm-kpi--active]="attention() === 'follow_up_pending'"
+      class="crm-kpi"
+      data-tone="amber"
+      [class.is-on]="attention() === 'follow_up_pending'"
       (click)="setAttention('follow_up_pending')">
-      <p class="crm-kpi__label">Seguimientos pendientes</p>
-      <p class="crm-kpi__value">{{ stats()?.attention?.pending_follow_ups ?? 0 }}</p>
-      <p class="crm-kpi__hint">{{ stats()?.attention?.upcoming_follow_ups ?? 0 }} próximos</p>
+      <span class="crm-kpi__top">
+        <span class="crm-kpi__icon"><lucide-icon [img]="ClockIcon" [size]="15"></lucide-icon></span>
+        <span class="crm-kpi__label">Seguimientos pendientes</span>
+      </span>
+      <span class="crm-kpi__value">{{ stats()?.attention?.pending_follow_ups ?? 0 }}</span>
+      <span class="crm-kpi__meter" aria-hidden="true"><span [style.width.%]="kpiShare(stats()?.attention?.pending_follow_ups ?? 0)"></span></span>
+      <span class="crm-kpi__share">{{ kpiShare(stats()?.attention?.pending_follow_ups ?? 0) }}%</span>
+      <span class="crm-kpi__hint">{{ stats()?.attention?.upcoming_follow_ups ?? 0 }} próximos</span>
     </button>
     <button
       type="button"
-      class="crm-kpi crm-kpi--overdue"
-      [class.crm-kpi--alert]="(stats()?.attention?.overdue_follow_ups ?? 0) > 0"
-      [class.crm-kpi--active]="attention() === 'follow_up_overdue'"
+      class="crm-kpi"
+      data-tone="rose"
+      [class.is-on]="attention() === 'follow_up_overdue'"
       (click)="setAttention('follow_up_overdue')">
-      <p class="crm-kpi__label">Seguimientos vencidos</p>
-      <p class="crm-kpi__value">{{ stats()?.attention?.overdue_follow_ups ?? 0 }}</p>
-      <p class="crm-kpi__hint">Requieren atención hoy</p>
+      <span class="crm-kpi__top">
+        <span class="crm-kpi__icon"><lucide-icon [img]="AlertTriangleIcon" [size]="15"></lucide-icon></span>
+        <span class="crm-kpi__label">Seguimientos vencidos</span>
+      </span>
+      <span class="crm-kpi__value">{{ stats()?.attention?.overdue_follow_ups ?? 0 }}</span>
+      <span class="crm-kpi__meter" aria-hidden="true"><span [style.width.%]="kpiShare(stats()?.attention?.overdue_follow_ups ?? 0)"></span></span>
+      <span class="crm-kpi__share">{{ kpiShare(stats()?.attention?.overdue_follow_ups ?? 0) }}%</span>
+      <span class="crm-kpi__hint">Requieren atención hoy</span>
     </button>
   </div>
 

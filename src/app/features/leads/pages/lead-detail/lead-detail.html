@@ -11,14 +11,35 @@
         </p>
       </div>
   
-      <button
-        (click)="openEdit()"
-        pButton
-        label="Editar lead"
-        icon="pi pi-pencil"
-        class="p-button-rounded p-button-solid text-sm w-full sm:w-auto"
-        size="small">
-      </button>
+      <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+        @if (lead()?.customer_id) {
+          <button
+            (click)="openCustomer()"
+            pButton
+            label="Ver cliente"
+            icon="pi pi-user"
+            class="p-button-rounded p-button-outlined text-sm w-full sm:w-auto"
+            size="small">
+          </button>
+        } @else {
+          <button
+            (click)="openConvert()"
+            pButton
+            label="Convertir a cliente"
+            icon="pi pi-user-plus"
+            class="p-button-rounded p-button-outlined text-sm w-full sm:w-auto"
+            size="small">
+          </button>
+        }
+        <button
+          (click)="openEdit()"
+          pButton
+          label="Editar lead"
+          icon="pi pi-pencil"
+          class="p-button-rounded p-button-solid text-sm w-full sm:w-auto"
+          size="small">
+        </button>
+      </div>
     </div>
   
 <!-- LEAD INFORMATION -->
@@ -81,6 +102,13 @@
     </a>
       <ng-template #noWebsite>—</ng-template>
     </div>
+
+    @if (lead()?.customer_id) {
+      <div class="sm:col-span-2">
+        <span class="font-semibold text-gray-500">Cliente:</span>
+        <button type="button" class="link-pro" (click)="openCustomer()">Ver ficha</button>
+      </div>
+    }
 
     <div class="flex items-center gap-2">
       <span class="font-semibold text-gray-500">Estado:</span>

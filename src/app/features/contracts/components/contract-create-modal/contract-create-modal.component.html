@@ -111,29 +111,34 @@
           </app-select>
         </div>
 
-        <div class="field-grid">
-          <app-group-select
-            label="Origen (grupo de lead)"
-            groupType="lead"
-            [control]="form.get('lead_group_id')">
-          </app-group-select>
-          <div class="autocomplete-field">
-            <label for="lead-search" class="field-label">Lead vinculado</label>
-            <input
-              #leadAutocompleteTrigger="matAutocompleteTrigger"
-              id="lead-search"
-              type="text"
-              formControlName="lead_search"
-              placeholder="Opcional"
-              class="autocomplete-input"
-              [matAutocomplete]="autoLead"
-              aria-label="Buscar lead">
-            <mat-autocomplete #autoLead="matAutocomplete" [displayWith]="displayLead.bind(this)">
-              <mat-option *ngFor="let lead of filteredLeads()" [value]="lead" (onSelectionChange)="onLeadSelected(lead)">
-                {{ displayLead(lead) }}
-              </mat-option>
-            </mat-autocomplete>
-          </div>
+        <div class="lead-picker">
+          <label for="lead-search" class="field-label">Lead</label>
+          <input
+            id="lead-search"
+            type="search"
+            formControlName="lead_search"
+            placeholder="Buscar por nombre, correo o teléfono"
+            class="autocomplete-input"
+            (focus)="onLeadFocus()"
+            autocomplete="off"
+            aria-label="Buscar lead">
+          @if (leadListOpen() && filteredLeads().length) {
+            <ul class="lead-list">
+              @for (lead of filteredLeads(); track lead.id) {
+                <li>
+                  <button type="button" (click)="onLeadSelected(lead)">
+                    <strong>{{ leadLabel(lead) }}</strong>
+                    <span>{{ lead.email || 'Sin correo' }} · {{ leadOrigin(lead) }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else if (leadListOpen() && leadSearchTerm()) {
+            <p class="lead-hint">Ningún lead coincide.</p>
+          }
+          @if (leadHint()) {
+            <p class="lead-hint">{{ leadHint() }}</p>
+          }
         </div>
       </div>
 

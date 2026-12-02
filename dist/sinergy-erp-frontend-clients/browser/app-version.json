@@ -1,14 +1,110 @@
 {
-  "version": "0.0.234",
-  "buildId": "0.0.234-1796118457539",
-  "builtAt": "2026-12-01T09:47:37.539Z",
+  "version": "0.0.235",
+  "buildId": "0.0.235-1796179747839",
+  "builtAt": "2026-12-02T02:49:07.839Z",
   "channel": "full",
   "changes": [
     {
       "scope": "frontend",
-      "message": "En la cola el total va en la tarjeta y Siguiente libre queda chico. En el armado, Frío y Seco van separados y sin la franja de faltantes.",
+      "message": "La cola muestra el mismo número 1, 2, 3 del día en el planificador.",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "El modal de actividad del lead tiene padding en el título, los campos y el botón.",
+      "module": "crm",
+      "moduleLabel": "CRM"
+    },
+    {
+      "scope": "frontend",
+      "message": "El modal de actualizar lead tiene padding y el grupo ocupa el ancho completo.",
+      "module": "crm",
+      "moduleLabel": "CRM"
+    },
+    {
+      "scope": "frontend",
+      "message": "En el detalle del lead se puede crear un cliente nuevo o ligarlo a uno existente.",
+      "module": "crm",
+      "moduleLabel": "CRM"
+    },
+    {
+      "scope": "frontend",
+      "message": "En el contrato el origen sale del lead: se busca en una lista y, si el lead no tiene cliente, se relaciona el del contrato.",
+      "module": "contracts",
+      "moduleLabel": "Contratos"
+    },
+    {
+      "scope": "frontend",
+      "message": "En la ficha del cliente, crédito, ruta y ventas piden permiso y Divino no los tiene; ahí se ve el resumen de contratos.",
+      "module": "customers",
+      "moduleLabel": "Clientes"
+    },
+    {
+      "scope": "frontend",
+      "message": "Las tarjetas del CRM quedan en el mismo panel que el resumen de clientes.",
+      "module": "crm",
+      "moduleLabel": "CRM"
+    },
+    {
+      "scope": "frontend",
+      "message": "Las tarjetas del listado de contratos quedan en el mismo panel que el resumen de clientes.",
+      "module": "contracts",
+      "moduleLabel": "Contratos"
+    },
+    {
+      "scope": "frontend",
+      "message": "La franja azul de filtros activos del listado queda más baja.",
+      "module": "contracts",
+      "moduleLabel": "Contratos"
+    },
+    {
+      "scope": "frontend",
+      "message": "En el detalle las tarjetas del contrato, pagos, enganche y HOA quedan en el mismo panel que el resumen de clientes.",
+      "module": "contracts",
+      "moduleLabel": "Contratos"
+    },
+    {
+      "scope": "frontend",
+      "message": "En empleados se quita el puesto y las iniciales, los días quedan en un panel y el reloj del horario es más chico.",
+      "module": "employees",
+      "moduleLabel": "Empleados"
+    },
+    {
+      "scope": "frontend",
+      "message": "En el detalle del contrato la pantalla chica apila el resumen y muestra cada pago como ficha.",
+      "module": "contracts",
+      "moduleLabel": "Contratos"
+    },
+    {
+      "scope": "frontend",
+      "message": "En los listados la barra para mover la tabla a la derecha queda visible, sin bajar hasta el final.",
+      "module": "platform",
+      "moduleLabel": "Plataforma"
+    },
+    {
+      "scope": "frontend",
+      "message": "En la pestaña Editar del contrato el lote, los montos y lo fiscal quedan en paneles, con las mismas acciones.",
+      "module": "contracts",
+      "moduleLabel": "Contratos"
+    },
+    {
+      "scope": "frontend",
+      "message": "En la pestaña Pagos el calendario y los totales quedan en el mismo panel, sin quitar acciones.",
+      "module": "contracts",
+      "moduleLabel": "Contratos"
+    },
+    {
+      "scope": "frontend",
+      "message": "En la pestaña Enganche los abonos y los totales quedan en el mismo panel, sin quitar acciones.",
+      "module": "contracts",
+      "moduleLabel": "Contratos"
+    },
+    {
+      "scope": "frontend",
+      "message": "En la pestaña HOA el calendario y los totales quedan en el mismo panel, sin quitar acciones.",
+      "module": "contracts",
+      "moduleLabel": "Contratos"
     }
   ]
 }

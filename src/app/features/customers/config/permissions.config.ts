@@ -26,6 +26,10 @@ export const CUSTOMER_PERMISSIONS = {
 
   viewActivities: 'customers:Read',
   viewFrequentPurchases: 'customers:ComprasFrecuentes',
+  viewCredit: 'customer_credit:Read',
+  viewRoute: 'customer_route:Read',
+  viewSales: 'customer_sales:Read',
+  viewContracts: 'customer_contracts:Read',
   createActivity: 'customers:Update',
   updateActivity: 'customers:Update',
 

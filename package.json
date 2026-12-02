@@ -1,6 +1,6 @@
 {
   "name": "sinergy-erp-frontend-clients",
-  "version": "0.0.234",
+  "version": "0.0.235",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",

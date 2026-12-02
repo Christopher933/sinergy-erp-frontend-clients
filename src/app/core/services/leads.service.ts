@@ -32,6 +32,10 @@ export class LeadService {
     return this.http.put(`${this.api}/leads/${params.id}`, params);
   }
 
+  convert(id: number | string, body: { mode: 'new' | 'existing'; customer_id?: number | null }): Observable<any> {
+    return this.http.post(`${this.api}/leads/${id}/convert`, body);
+  }
+
   createActivity(data: any): Observable<any> {
     return this.http.post(`${this.api}/leads/${data.lead_id}/activities`, data);
   }

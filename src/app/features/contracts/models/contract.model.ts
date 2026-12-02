@@ -19,10 +19,18 @@ export interface Contract {
   total_price: number;
   /** Precio lista al vender; override opcional sobre el lote. */
   list_price?: number | null;
-  /** Lead vinculado (opcional). */
+  /** Lead vinculado. El origen se lee del lead. */
   lead_id?: number | null;
-  /** Origen de venta (lead group). */
   lead_group_id?: string | null;
+  lead?: {
+    id: number;
+    name?: string;
+    lastname?: string;
+    email?: string;
+    source?: string | null;
+    customer_id?: number | null;
+    group?: { id: string; name: string } | null;
+  } | null;
   /** Monto ya pagado de enganche (se actualiza con abonos). */
   down_payment: number;
   /** Total pactado de enganche; null hasta definir meta. El API puede enviar string. */

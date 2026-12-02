@@ -1341,15 +1341,39 @@
 
   .wc-qcard__identity {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 8px;
     min-width: 0;
+  }
+
+  .wc-qcard__who {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .wc-qcard__seq {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background: #e0e7ff;
+    color: #3730a3;
+    font-size: 0.625rem;
+    font-weight: 700;
+    line-height: 1;
   }
 
   .wc-qcard__name {
     margin: 0;
     min-width: 0;
+    flex: 1 1 auto;
     overflow: hidden;
     font-size: 0.92rem;
     font-weight: 600;

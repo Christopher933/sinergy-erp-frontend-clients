@@ -17,7 +17,7 @@ interface ActiveFilter {
     <span class="filters-label">Filtros activos:</span>
     <div class="filter-chips">
       <div *ngFor="let filter of activeFilters" class="filter-chip">
-        <lucide-icon [img]="getFilterIcon(filter.type)" [size]="14"></lucide-icon>
+        <lucide-icon [img]="getFilterIcon(filter.type)" [size]="12"></lucide-icon>
         <span>{{ filter.label }}</span>
         <button 
           type="button"
@@ -40,40 +40,41 @@ interface ActiveFilter {
   styles: [`
 .filter-indicator {
   background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 0.375rem;
-  padding: 1rem;
-  margin-bottom: 1rem;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  padding: 0.3rem 0.6rem;
+  margin-bottom: 0.75rem;
 }
 
 .filter-indicator .filters-container {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.5rem;
   flex-wrap: wrap;
 }
 
 .filter-indicator .filters-container .filters-label {
-  font-size: 0.875rem;
+  font-size: 0.7rem;
   font-weight: 600;
   color: #1e40af;
 }
 
 .filter-indicator .filters-container .filter-chips {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.35rem;
   flex-wrap: wrap;
 }
 
 .filter-indicator .filters-container .filter-chips .filter-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.3rem;
   background-color: white;
-  border: 1px solid #3b82f6;
-  border-radius: 0.25rem;
-  padding: 0.375rem 0.75rem;
-  font-size: 0.875rem;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.7rem;
+  line-height: 1.2;
   color: #1e40af;
 }
 
@@ -103,10 +104,10 @@ interface ActiveFilter {
   border: none;
   background: transparent;
   color: #1d4ed8;
-  font-size: 0.8125rem;
+  font-size: 0.7rem;
   font-weight: 600;
   cursor: pointer;
-  padding: 0.25rem 0.5rem;
+  padding: 0.1rem 0.35rem;
   border-radius: 0.25rem;
 }
 
@@ -116,7 +117,7 @@ interface ActiveFilter {
 
 @media (max-width: 767px) {
   .filter-indicator {
-    padding: 0.75rem;
+    padding: 0.3rem 0.5rem;
   }
 
   .filter-indicator .filters-container {
@@ -124,12 +125,12 @@ interface ActiveFilter {
   }
 
   .filter-indicator .filters-container .filters-label {
-    font-size: 0.8125rem;
+    font-size: 0.7rem;
   }
 
   .filter-indicator .filters-container .filter-chips .filter-chip {
-    font-size: 0.8125rem;
-    padding: 0.25rem 0.5rem;
+    font-size: 0.7rem;
+    padding: 0.1rem 0.45rem;
   }
 }
   `],

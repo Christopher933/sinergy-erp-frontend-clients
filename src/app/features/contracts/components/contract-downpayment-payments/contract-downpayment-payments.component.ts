@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { LucideAngularModule, DollarSign, Edit, RotateCcw, Trash2, Plus, Pencil, FileDown, Mail } from 'lucide-angular';
+import { LucideAngularModule, DollarSign, Edit, RotateCcw, Trash2, Plus, Pencil, FileDown, Mail, Files, CircleCheck, Clock, Hourglass, AlertCircle, BadgeDollarSign } from 'lucide-angular';
 import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { Contract, getDownPaymentTarget } from '../../models/contract.model';
@@ -46,6 +46,13 @@ export class ContractDownpaymentPaymentsComponent implements OnInit {
   readonly Pencil = Pencil;
   readonly FileDown = FileDown;
   readonly Mail = Mail;
+  readonly FilesIcon = Files;
+  readonly CircleCheckIcon = CircleCheck;
+  readonly ClockIcon = Clock;
+  readonly HourglassIcon = Hourglass;
+  readonly AlertCircleIcon = AlertCircle;
+  readonly BadgeDollarSignIcon = BadgeDollarSign;
+  readonly PencilIcon = Pencil;
 
   constructor(
     private downpaymentService: DownpaymentPaymentService,
@@ -53,6 +60,12 @@ export class ContractDownpaymentPaymentsComponent implements OnInit {
     private interceptorService: InterceptorService,
     private dialog: MatDialog
   ) {}
+
+  statShare(count: number): number {
+    const total = Number(this.stats()?.total_payments ?? 0);
+    if (!total) return 0;
+    return Math.round((Number(count || 0) / total) * 100);
+  }
 
   downloadReceipt(payment: DownPaymentPayment): void {
     this.paymentService.downloadReceipt(this.contractId, payment.id, 'downpayment').subscribe({
@@ -162,6 +175,34 @@ export class ContractDownpaymentPaymentsComponent implements OnInit {
 
   get showGenerateInstallmentsButton(): boolean {
     return this.isFinanced && !this.stats()?.downpayment_financing_complete;
+  }
+
+  private sumPayments(field: 'amount' | 'amount_paid' | 'amount_pending'): number {
+    return this.payments().reduce((total, payment) => total + Number(payment[field] || 0), 0);
+  }
+
+  get amountTotal(): number {
+    return this.sumPayments('amount');
+  }
+
+  get paidTotal(): number {
+    return this.sumPayments('amount_paid');
+  }
+
+  get pendingTotal(): number {
+    return this.sumPayments('amount_pending');
+  }
+
+  get scheduleSummary(): string {
+    const stats = this.stats();
+    const total = Number(stats?.total_payments ?? this.payments().length);
+    const paid = Number(stats?.paid_count ?? 0);
+    const partial = Number(stats?.partial_count ?? 0);
+    const pending = Number(stats?.pending_count ?? 0);
+    if (total > 0 && paid === total && partial === 0 && pending === 0) {
+      return `${total} abonos · todos pagados`;
+    }
+    return `${total} abonos · ${paid} pagados · ${partial} parciales · ${pending} pendientes`;
   }
 
   get totalPages(): number {

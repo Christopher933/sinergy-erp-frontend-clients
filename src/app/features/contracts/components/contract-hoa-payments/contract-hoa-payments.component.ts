@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { LucideAngularModule, Plus, Edit, Trash2, DollarSign, RotateCcw, X, FileDown, Mail } from 'lucide-angular';
+import { LucideAngularModule, Plus, Edit, Trash2, DollarSign, RotateCcw, X, FileDown, Mail, Files, CircleCheck, Clock, Hourglass, AlertCircle } from 'lucide-angular';
 import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import {
@@ -57,6 +57,11 @@ export class ContractHoaPaymentsComponent implements OnInit {
   readonly X = X;
   readonly FileDown = FileDown;
   readonly Mail = Mail;
+  readonly FilesIcon = Files;
+  readonly CircleCheckIcon = CircleCheck;
+  readonly ClockIcon = Clock;
+  readonly HourglassIcon = Hourglass;
+  readonly AlertCircleIcon = AlertCircle;
   readonly Math = Math;
 
   constructor(
@@ -65,6 +70,12 @@ export class ContractHoaPaymentsComponent implements OnInit {
     private interceptorService: InterceptorService,
     private dialog: MatDialog
   ) {}
+
+  statShare(count: number): number {
+    const total = Number(this.stats()?.total_payments ?? 0);
+    if (!total) return 0;
+    return Math.round((Number(count || 0) / total) * 100);
+  }
 
   hasReceipt(payment: HoaPayment): boolean {
     return payment.status !== 'cancelado' && Number(payment.amount_paid || 0) > 0;
@@ -121,6 +132,34 @@ export class ContractHoaPaymentsComponent implements OnInit {
     const year = this.selectedYear();
     if (year == null) return this.sortedPayments;
     return this.sortedPayments.filter((payment) => getHoaPaymentYear(payment) === year);
+  }
+
+  private sumPayments(field: 'amount' | 'amount_paid' | 'amount_pending'): number {
+    return this.payments().reduce((total, payment) => total + Number(payment[field] || 0), 0);
+  }
+
+  get amountTotal(): number {
+    return this.sumPayments('amount');
+  }
+
+  get paidTotal(): number {
+    return this.sumPayments('amount_paid');
+  }
+
+  get pendingTotal(): number {
+    return this.sumPayments('amount_pending');
+  }
+
+  get scheduleSummary(): string {
+    const stats = this.stats();
+    const total = Number(stats?.total_payments ?? this.payments().length);
+    const paid = Number(stats?.paid_count ?? 0);
+    const partial = Number(stats?.partial_count ?? 0);
+    const pending = Number(stats?.pending_count ?? 0);
+    const parts = [`${total} cuotas`, `${paid} pagadas`];
+    if (partial > 0) parts.push(`${partial} parciales`);
+    if (pending > 0) parts.push(`${pending} pendientes`);
+    return parts.join(' · ');
   }
 
   get totalPages(): number {

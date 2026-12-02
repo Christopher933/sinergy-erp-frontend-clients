@@ -118,6 +118,7 @@ export interface LeaveRequest {
     id?: string;
     first_name?: string;
     last_name?: string;
+    email?: string;
     position?: string;
     photo_url?: string;
   };

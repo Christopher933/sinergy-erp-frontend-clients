@@ -224,30 +224,36 @@
           </mat-autocomplete>
         </div>
 
-        <!-- Origen y Lead -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <app-group-select
-            label="Origen (grupo de lead)"
-            groupType="lead"
-            [control]="form.get('lead_group_id')">
-          </app-group-select>
-
-          <div>
-            <label for="lead-search-edit" class="block text-xs font-semibold text-gray-500 mb-1">Lead vinculado</label>
-            <input
-              #leadAutocompleteTrigger="matAutocompleteTrigger"
-              id="lead-search-edit"
-              type="text"
-              formControlName="lead_search"
-              placeholder="Buscar lead (opcional)"
-              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-              [matAutocomplete]="autoLead">
-            <mat-autocomplete #autoLead="matAutocomplete" [displayWith]="displayLead.bind(this)">
-              <mat-option *ngFor="let lead of filteredLeads()" [value]="lead" (click)="onLeadSelected(lead)">
-                {{ displayLead(lead) }}
-              </mat-option>
-            </mat-autocomplete>
-          </div>
+        <div>
+          <label for="lead-search-edit" class="block text-xs font-semibold text-gray-500 mb-1">Lead</label>
+          <input
+            id="lead-search-edit"
+            type="search"
+            formControlName="lead_search"
+            placeholder="Buscar por nombre, correo o teléfono"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            (focus)="onLeadFocus()"
+            autocomplete="off">
+          @if (leadListOpen() && filteredLeads().length) {
+            <ul class="mt-1 max-h-52 overflow-auto rounded-lg border border-gray-200 p-1">
+              @for (lead of filteredLeads(); track lead.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="w-full rounded-md px-2 py-1.5 text-left hover:bg-gray-100"
+                    (click)="onLeadSelected(lead)">
+                    <span class="block text-sm font-semibold text-gray-900">{{ leadLabel(lead) }}</span>
+                    <span class="block text-xs text-gray-500">{{ lead.email || 'Sin correo' }} · {{ leadOrigin(lead) }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else if (leadListOpen() && leadSearchTerm()) {
+            <p class="mt-1 text-xs text-gray-500">Ningún lead coincide.</p>
+          }
+          @if (leadHint()) {
+            <p class="mt-1 text-xs text-gray-600">{{ leadHint() }}</p>
+          }
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">

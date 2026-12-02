@@ -1,22 +1,24 @@
 <div class="downpayments-container">
-  <div class="flex items-center justify-end mb-2 gap-2">
-    <app-button
-      *ngIf="canRecordDownPayments"
-      text="Agregar abono manual"
-      custom_class="btn_secondary"
-      size="sm"
-      [icon]="Plus"
-      (clicked)="addManualPayment()">
-    </app-button>
+  <div class="pay-band" *ngIf="canRecordDownPayments">
+    <p class="pay-band__note">Abonos al enganche del contrato</p>
+    <div class="pay-band__actions">
+      <app-button
+        text="Agregar abono manual"
+        custom_class="btn_secondary"
+        size="sm"
+        [icon]="Plus"
+        (clicked)="addManualPayment()">
+      </app-button>
 
-    <app-button
-      *ngIf="showGenerateInstallmentsButton"
-      text="Generar cuotas del saldo"
-      custom_class="btn_primary"
-      size="sm"
-      [loading]="generating()"
-      (clicked)="generateInstallments()">
-    </app-button>
+      <app-button
+        *ngIf="showGenerateInstallmentsButton"
+        text="Generar cuotas del saldo"
+        custom_class="btn_primary"
+        size="sm"
+        [loading]="generating()"
+        (clicked)="generateInstallments()">
+      </app-button>
+    </div>
   </div>
 
   <div *ngIf="!canRecordDownPayments" class="empty-state empty-state--neutral">
@@ -31,17 +33,26 @@
     Abonos de contado. Pueden ser 2 o 3 pagos para formalizarlo. No crean mensualidad ni cambian el contrato a financiado.
   </p>
 
-  <div *ngIf="isCashSale" class="stat-grid">
-    <article class="stat-card">
-      <span class="stat-card__label">Precio</span>
+  <div *ngIf="isCashSale" class="stat-grid stat-grid--3">
+    <article class="stat-card stat-card--money" data-tone="slate">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="BadgeDollarSignIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Precio</span>
+      </div>
       <span class="stat-card__value">{{ cashPrice | currency:currency }}</span>
     </article>
-    <article class="stat-card stat-card--paid">
-      <span class="stat-card__label">Abonado</span>
+    <article class="stat-card stat-card--money" data-tone="emerald">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="CircleCheckIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Abonado</span>
+      </div>
       <span class="stat-card__value">{{ appliedAmount | currency:currency }}</span>
     </article>
-    <article class="stat-card stat-card--partial">
-      <span class="stat-card__label">Pendiente</span>
+    <article class="stat-card stat-card--money" data-tone="amber">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="HourglassIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Pendiente</span>
+      </div>
       <span class="stat-card__value">{{ cashPending | currency:currency }}</span>
     </article>
   </div>
@@ -49,49 +60,87 @@
   <div *ngIf="isFinanced" class="stat-grid stat-grid--4">
     <button
       type="button"
-      class="stat-card stat-card--editable"
+      class="stat-card stat-card--money stat-card--editable"
+      data-tone="indigo"
       (click)="editTarget()"
       [matTooltip]="'Editar meta de enganche'"
       matTooltipPosition="above">
-      <span class="stat-card__label">Meta de enganche</span>
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="PencilIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Meta de enganche</span>
+      </div>
       <span class="stat-card__value">
         {{ targetAmount != null ? (targetAmount | currency:currency) : 'Sin definir' }}
       </span>
     </button>
-    <article class="stat-card stat-card--paid">
-      <span class="stat-card__label">Abonado</span>
+    <article class="stat-card stat-card--money" data-tone="emerald">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="CircleCheckIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Abonado</span>
+      </div>
       <span class="stat-card__value">{{ appliedAmount | currency:currency }}</span>
     </article>
-    <article class="stat-card stat-card--partial">
-      <span class="stat-card__label">Pendiente de meta</span>
+    <article class="stat-card stat-card--money" data-tone="amber">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="HourglassIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Pendiente de meta</span>
+      </div>
       <span class="stat-card__value">{{ pendingAmount | currency:currency }}</span>
     </article>
-    <article class="stat-card">
-      <span class="stat-card__label">Estado</span>
+    <article class="stat-card stat-card--money" data-tone="slate">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="BadgeDollarSignIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Estado</span>
+      </div>
       <span class="stat-card__value">{{ financingStatusLabel }}</span>
     </article>
   </div>
 
   <div *ngIf="isFinanced && stats() && payments().length > 0" class="stat-grid">
-    <article class="stat-card">
-      <span class="stat-card__label">Total pagos</span>
+    <article class="stat-card" data-tone="slate">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="FilesIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Total pagos</span>
+      </div>
       <span class="stat-card__value">{{ stats()!.total_payments }}</span>
+      <div class="stat-card__meter" aria-hidden="true"><span [style.width.%]="statShare(stats()!.total_payments)"></span></div>
+      <span class="stat-card__share">{{ statShare(stats()!.total_payments) }}%</span>
     </article>
-    <article class="stat-card stat-card--paid">
-      <span class="stat-card__label">Pagados</span>
+    <article class="stat-card" data-tone="emerald">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="CircleCheckIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Pagados</span>
+      </div>
       <span class="stat-card__value">{{ stats()!.paid_count }}</span>
+      <div class="stat-card__meter" aria-hidden="true"><span [style.width.%]="statShare(stats()!.paid_count)"></span></div>
+      <span class="stat-card__share">{{ statShare(stats()!.paid_count) }}%</span>
     </article>
-    <article class="stat-card stat-card--partial">
-      <span class="stat-card__label">Parciales</span>
+    <article class="stat-card" data-tone="amber">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="ClockIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Parciales</span>
+      </div>
       <span class="stat-card__value">{{ stats()!.partial_count }}</span>
+      <div class="stat-card__meter" aria-hidden="true"><span [style.width.%]="statShare(stats()!.partial_count)"></span></div>
+      <span class="stat-card__share">{{ statShare(stats()!.partial_count) }}%</span>
     </article>
-    <article class="stat-card stat-card--pending">
-      <span class="stat-card__label">Pendientes</span>
+    <article class="stat-card" data-tone="sky">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="HourglassIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Pendientes</span>
+      </div>
       <span class="stat-card__value">{{ stats()!.pending_count }}</span>
+      <div class="stat-card__meter" aria-hidden="true"><span [style.width.%]="statShare(stats()!.pending_count)"></span></div>
+      <span class="stat-card__share">{{ statShare(stats()!.pending_count) }}%</span>
     </article>
-    <article class="stat-card stat-card--overdue">
-      <span class="stat-card__label">Vencidos</span>
+    <article class="stat-card" data-tone="rose">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="AlertCircleIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Vencidos</span>
+      </div>
       <span class="stat-card__value">{{ stats()!.overdue_count }}</span>
+      <div class="stat-card__meter" aria-hidden="true"><span [style.width.%]="statShare(stats()!.overdue_count)"></span></div>
+      <span class="stat-card__share">{{ statShare(stats()!.overdue_count) }}%</span>
       <span class="stat-card__meta">{{ (stats()!.overdue_amount || 0) | currency:currency }}</span>
     </article>
   </div>
@@ -112,7 +161,12 @@
     </p>
   </div>
 
-  <div *ngIf="!loading() && payments().length > 0" class="payments-table-wrap">
+  <section *ngIf="!loading() && payments().length > 0" class="pay-sheet">
+    <header class="pay-sheet__head">
+      <h3>Abonos de enganche</h3>
+      <p>{{ scheduleSummary }}</p>
+    </header>
+  <div class="payments-table-wrap">
     <table class="payments-table">
       <thead>
         <tr>
@@ -129,19 +183,19 @@
       </thead>
       <tbody>
         <tr *ngFor="let payment of paginatedPayments">
-          <td class="cell-strong">{{ payment.payment_number }}</td>
-          <td class="cell-strong">{{ payment.amount | currency:currency }}</td>
-          <td>{{ payment.amount_paid | currency:currency }}</td>
-          <td>{{ payment.amount_pending | currency:currency }}</td>
-          <td>{{ payment.due_date | localDate:'mediumDate' }}</td>
-          <td>{{ payment.paid_date ? (payment.paid_date | localDate:'mediumDate') : '—' }}</td>
-          <td>
+          <td class="cell-strong" data-label="#">{{ payment.payment_number }}</td>
+          <td class="cell-strong" data-label="Monto">{{ payment.amount | currency:currency }}</td>
+          <td data-label="Pagado">{{ payment.amount_paid | currency:currency }}</td>
+          <td data-label="Pendiente">{{ payment.amount_pending | currency:currency }}</td>
+          <td data-label="Vencimiento">{{ payment.due_date | localDate:'MMM d yy' }}</td>
+          <td data-label="Fecha pago">{{ payment.paid_date ? (payment.paid_date | localDate:'MMM d yy') : '—' }}</td>
+          <td data-label="Estado">
             <span [class]="getStatusClass(payment.status, payment.is_overdue)">
               {{ getStatusLabel(payment.status, payment.is_overdue) }}
             </span>
           </td>
-          <td>{{ payment.payment_method || '—' }}</td>
-          <td>
+          <td data-label="Método">{{ payment.payment_method || '—' }}</td>
+          <td data-label="Acciones" class="cell-actions">
             <div class="row-actions">
               <button type="button" class="row-action" (click)="downloadReceipt(payment)" [matTooltip]="'Descargar recibo PDF'">
                 <lucide-icon [img]="FileDown" [size]="16"></lucide-icon>
@@ -168,8 +222,18 @@
           </td>
         </tr>
       </tbody>
+      <tfoot>
+        <tr class="payments-total">
+          <td data-label=""></td>
+          <td data-label="Monto">{{ amountTotal | currency:currency }}</td>
+          <td class="is-paid" data-label="Pagado">{{ paidTotal | currency:currency }}</td>
+          <td class="is-pending" data-label="Pendiente">{{ pendingTotal | currency:currency }}</td>
+          <td colspan="5">Totales</td>
+        </tr>
+      </tfoot>
     </table>
   </div>
+  </section>
 
   <div *ngIf="!loading() && payments().length > pageSize" class="payments-pagination">
     <div class="text-xs text-gray-500">

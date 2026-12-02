@@ -318,6 +318,7 @@ export interface CustomerContract {
   contract_number: string;
   contract_date: string;
   total_price: number;
+  remaining_balance?: number | string | null;
   currency: string;
   property: {
     id: string;

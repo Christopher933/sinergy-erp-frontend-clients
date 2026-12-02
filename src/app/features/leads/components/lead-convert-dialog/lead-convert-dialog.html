@@ -1,0 +1,76 @@
+<div class="convert">
+  <header class="convert__header">
+    <div>
+      <h2>Convertir a cliente</h2>
+      <p>{{ leadLabel() }}</p>
+    </div>
+    <button type="button" class="convert__close" (click)="dialogRef.close()" aria-label="Cerrar">
+      <lucide-icon [img]="X" class="w-4 h-4"></lucide-icon>
+    </button>
+  </header>
+
+  <div class="convert__body">
+    <div class="convert__choices">
+      <button type="button" class="convert__choice" [class.is-on]="mode() === 'new'" (click)="choose('new')">
+        <strong>Cliente nuevo</strong>
+        <span>Crea el cliente con el nombre, correo y teléfono de este lead.</span>
+      </button>
+      <button type="button" class="convert__choice" [class.is-on]="mode() === 'existing'" (click)="choose('existing')">
+        <strong>Cliente existente</strong>
+        <span>Liga este lead a un cliente que ya está registrado.</span>
+      </button>
+    </div>
+
+    @if (mode() === 'existing') {
+      <label class="convert__search">
+        <span>Buscar cliente</span>
+        <input
+          type="search"
+          [(ngModel)]="search"
+          (ngModelChange)="onSearch()"
+          placeholder="Nombre, empresa o correo"
+          autocomplete="off"
+        />
+      </label>
+
+      <div class="convert__results">
+        @if (searching()) {
+          <p class="convert__hint">Buscando…</p>
+        } @else if (search.trim().length >= 2 && results().length === 0) {
+          <p class="convert__hint">Ningún cliente coincide.</p>
+        }
+        @for (row of results(); track row.id) {
+          <button
+            type="button"
+            class="convert__row"
+            [class.is-on]="selectedId() === row.id"
+            (click)="selectCustomer(row.id)"
+          >
+            <strong>{{ row.label }}</strong>
+            @if (row.detail) { <span>{{ row.detail }}</span> }
+          </button>
+        }
+      </div>
+    }
+
+    @if (error()) {
+      <p class="convert__error">{{ error() }}</p>
+    }
+  </div>
+
+  <footer class="convert__footer">
+    <app-button
+      text="Cancelar"
+      variant="secondary"
+      [fullWidth]="false"
+      (clicked)="dialogRef.close()"
+    ></app-button>
+    <app-button
+      [text]="mode() === 'new' ? 'Crear cliente' : 'Usar este cliente'"
+      [loading]="saving()"
+      [disabled]="mode() === 'existing' && !selectedId()"
+      [fullWidth]="false"
+      (clicked)="submit()"
+    ></app-button>
+  </footer>
+</div>

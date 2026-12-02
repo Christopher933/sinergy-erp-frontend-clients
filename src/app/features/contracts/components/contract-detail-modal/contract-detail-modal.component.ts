@@ -25,7 +25,6 @@ import { isCashContract } from '../../utils/contract-sale-type';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { LocalDatePipe } from '../../../../core/pipes/local-date.pipe';
 import { UserService } from '../../../rbac-tenant-ui/services/user.service';
-import { GroupSelectComponent } from '../../../../core/components/group-select/group-select.component';
 import { LeadService } from '../../../../core/services/leads.service';
 import { Property } from '../../../properties/models/property.model';
 import { buildPendingBalanceTooltip } from '../../utils/pending-balance-tooltip.util';
@@ -51,7 +50,6 @@ import { ContractFiscalOption, emptyFiscalSelectConfig, toFiscalSelectData } fro
     ContractLotSectionComponent,
     ContractSaleBadgeComponent,
     LocalDatePipe,
-    GroupSelectComponent
   ],
   providers: [DatePipe],
   templateUrl: './contract-detail-modal.component.html',
@@ -63,7 +61,6 @@ export class ContractDetailModalComponent implements OnInit {
   readonly isCashContract = isCashContract;
 
   @ViewChild('vendorAutocompleteTrigger', { read: MatAutocompleteTrigger }) vendorAutocompleteTrigger: MatAutocompleteTrigger;
-  @ViewChild('leadAutocompleteTrigger', { read: MatAutocompleteTrigger }) leadAutocompleteTrigger: MatAutocompleteTrigger;
 
   form: FormGroup;
   saving = signal(false);
@@ -77,6 +74,8 @@ export class ContractDetailModalComponent implements OnInit {
   vendors = signal<any[]>([]);
   filteredVendors = signal<any[]>([]);
   filteredLeads = signal<any[]>([]);
+  selectedLead = signal<any | null>(null);
+  leadListOpen = signal(false);
   propertyListPrice = signal<number | null>(null);
 
   statusSelectConfig: ISelect = {
@@ -125,7 +124,6 @@ export class ContractDetailModalComponent implements OnInit {
       seller_id: [this.data.contract.seller_id || null],
       lead_search: [''],
       lead_id: [this.data.contract.lead_id ?? null],
-      lead_group_id: [this.data.contract.lead_group_id ?? null],
       list_price: [this.data.contract.list_price ?? null],
     });
 
@@ -185,10 +183,9 @@ export class ContractDetailModalComponent implements OnInit {
           notes: contract.notes || '',
           seller_id: contract.seller_id || null,
           seller_search: contract.seller ? this.displaySeller(contract.seller) : '',
-          lead_id: contract.lead_id ?? null,
-          lead_group_id: contract.lead_group_id ?? null,
           list_price: contract.list_price ?? propListPrice,
         });
+        this.applyLoadedLead(contract);
         this.refreshFiscalSelect();
 
         this.loadPaymentStats();
@@ -342,11 +339,30 @@ export class ContractDetailModalComponent implements OnInit {
   initializeLeadSearch(): void {
     this.form.get('lead_search')!.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged())
-      .subscribe(searchTerm => this.filterLeads(searchTerm || ''));
+      .subscribe(value => this.onLeadSearch(value));
+  }
+
+  onLeadFocus(): void {
+    this.leadListOpen.set(true);
+    this.filterLeads(this.leadSearchTerm());
+  }
+
+  onLeadSearch(value: unknown): void {
+    if (value && typeof value !== 'string') return;
+    const term = typeof value === 'string' ? value : '';
+    const selected = this.selectedLead();
+    if (selected && term === this.leadLabel(selected)) return;
+    if (selected && term !== this.leadLabel(selected)) {
+      this.selectedLead.set(null);
+      this.form.patchValue({ lead_id: null }, { emitEvent: false });
+    }
+    this.leadListOpen.set(true);
+    this.filterLeads(term);
   }
 
   filterLeads(searchTerm: string): void {
-    const params = searchTerm.trim() ? { search: searchTerm.trim(), limit: 50 } : { limit: 50 };
+    const term = (searchTerm || '').trim();
+    const params = term ? { search: term, limit: 12 } : { limit: 12 };
     this.leadService.getLeads(params).subscribe({
       next: (response) => {
         const data = response.data ?? response.results ?? (Array.isArray(response) ? response : []);
@@ -357,19 +373,60 @@ export class ContractDetailModalComponent implements OnInit {
   }
 
   onLeadSelected(lead: any): void {
+    this.selectedLead.set(lead);
+    this.leadListOpen.set(false);
     this.form.patchValue({
       lead_id: lead.id,
-      lead_group_id: lead.group_id ?? this.form.get('lead_group_id')!.value,
-      lead_search: this.displayLead(lead),
+      lead_search: this.leadLabel(lead),
     }, { emitEvent: false });
-    this.leadAutocompleteTrigger?.closePanel();
   }
 
-  displayLead(lead: any): string {
+  leadLabel(lead: any): string {
     if (!lead) return '';
-    if (typeof lead === 'string') return lead;
-    const name = [lead.name, lead.lastname].filter(Boolean).join(' ');
-    return name ? `${name} (${lead.email})` : lead.email;
+    const name = [lead?.name, lead?.lastname].filter(Boolean).join(' ').trim();
+    return name || lead?.email || 'Lead';
+  }
+
+  leadOrigin(lead: any): string {
+    const group = lead?.group?.name;
+    const source = typeof lead?.source === 'string' ? lead.source.trim() : '';
+    return [group, source].filter(Boolean).join(' · ') || 'Sin origen';
+  }
+
+  leadHint(): string {
+    const lead = this.selectedLead();
+    if (!lead) return '';
+    if (lead.customer_id) {
+      return `Ya está ligado a un cliente. Origen: ${this.leadOrigin(lead)}.`;
+    }
+    return 'Al guardar se relaciona este cliente al lead.';
+  }
+
+  leadSearchTerm(): string {
+    const value = this.form.get('lead_search')?.value;
+    return typeof value === 'string' ? value.trim() : '';
+  }
+
+  private applyLoadedLead(contract: Contract & { lead?: any }): void {
+    const embedded = contract.lead;
+    if (embedded) {
+      this.selectedLead.set(embedded);
+      this.form.patchValue({
+        lead_id: embedded.id,
+        lead_search: this.leadLabel(embedded),
+      }, { emitEvent: false });
+      return;
+    }
+    if (!contract.lead_id) return;
+    this.leadService.getDetail(contract.lead_id).subscribe({
+      next: (lead) => {
+        this.selectedLead.set(lead);
+        this.form.patchValue({
+          lead_id: lead.id,
+          lead_search: this.leadLabel(lead),
+        }, { emitEvent: false });
+      },
+    });
   }
 
   get formattedPropertyListPrice(): string {
@@ -461,7 +518,6 @@ export class ContractDetailModalComponent implements OnInit {
       notes: this.form.get('notes')?.value,
       seller_id: this.form.get('seller_id')?.value || null,
       lead_id: this.form.get('lead_id')?.value || null,
-      lead_group_id: this.form.get('lead_group_id')?.value || null,
       list_price: this.form.get('list_price')?.value ?? null,
       ...(cash
         ? {}

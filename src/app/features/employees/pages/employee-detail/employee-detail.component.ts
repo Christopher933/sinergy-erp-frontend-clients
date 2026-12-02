@@ -20,11 +20,12 @@ import { SickLeaveSectionComponent } from '../../components/sick-leave-section/s
 import { OvertimeSectionComponent } from '../../components/overtime-section/overtime-section.component';
 import { WorkScheduleSectionComponent } from '../../components/work-schedule-section/work-schedule-section.component';
 import { UserDetailModalComponent } from '../../../rbac-tenant-ui/components/user-detail-modal/user-detail-modal.component';
+import { LucideAngularModule, Pencil, Palmtree, CalendarClock, CircleCheck, Hourglass, Wallet } from 'lucide-angular';
 
 @Component({
   selector: 'app-employee-detail',
   standalone: true,
-  imports: [CommonModule, SickLeaveSectionComponent, OvertimeSectionComponent, WorkScheduleSectionComponent],
+  imports: [CommonModule, LucideAngularModule, SickLeaveSectionComponent, OvertimeSectionComponent, WorkScheduleSectionComponent],
   templateUrl: './employee-detail.component.html',
   styleUrls: ['./employee-detail.component.scss'],
 })
@@ -34,6 +35,12 @@ export class EmployeeDetailComponent implements OnInit {
   readonly getLeaveStatusLabel = getLeaveStatusLabel;
   readonly getPaymentFrequencyLabel = getPaymentFrequencyLabel;
   readonly canCorrectLeaveRequest = canCorrectLeaveRequest;
+  readonly PencilIcon = Pencil;
+  readonly VacationIcon = Palmtree;
+  readonly TenureIcon = CalendarClock;
+  readonly TakenIcon = CircleCheck;
+  readonly PendingIcon = Hourglass;
+  readonly SalaryIcon = Wallet;
 
   employee = signal<Employee | null>(null);
   leaveRequests = signal<LeaveRequest[]>([]);
@@ -147,6 +154,12 @@ export class EmployeeDetailComponent implements OnInit {
   fullName(emp: Employee): string {
     const name = `${emp.first_name ?? ''} ${emp.last_name ?? ''}`.trim();
     return name || emp.email || 'Empleado';
+  }
+
+  vacationShare(part: number, whole: number): number {
+    const base = Number(whole || 0);
+    if (!base) return 0;
+    return Math.min(100, Math.round((Number(part || 0) / base) * 100));
   }
 
   initials(emp: Employee): string {

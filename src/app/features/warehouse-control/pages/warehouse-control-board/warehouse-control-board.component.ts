@@ -117,7 +117,14 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     return rows.filter((job) => deskOrderStatus(job) === filter);
   });
   selectedQueue = computed(() =>
-    this.dayJobs().filter((job) => !job.position?.id && !job.position?.code && bayPhase(job) !== 'ready'),
+    this.dayJobs()
+      .filter((job) => !job.position?.id && !job.position?.code && bayPhase(job) !== 'ready')
+      .slice()
+      .sort(
+        (a, b) =>
+          (a.planner_seq ?? 9999) - (b.planner_seq ?? 9999) ||
+          (a.folio || '').localeCompare(b.folio || '', 'es'),
+      ),
   );
   assembledJobs = computed(() => this.dayJobs().filter((job) => bayPhase(job) === 'ready'));
   floorCounts = computed(() => {
@@ -504,6 +511,11 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
 
   customerName(job: WarehouseControlJob): string {
     return jobCustomerName(job);
+  }
+
+  plannerSeq(job: WarehouseControlJob, index: number): number {
+    const seq = Number(job.planner_seq);
+    return Number.isInteger(seq) && seq > 0 ? seq : index + 1;
   }
 
   orderTotal(job: WarehouseControlJob): string {

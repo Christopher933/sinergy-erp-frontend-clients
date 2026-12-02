@@ -101,6 +101,8 @@ export interface WarehouseControlJob {
   expected_delivery_date?: string | null;
   /** Día del planificador: placement, o la fecha tentativa si no está acomodada. */
   desk_date?: string | null;
+  /** Lugar en la columna de ese día del planificador. */
+  planner_seq?: number | null;
   notes?: string | null;
   created_at?: string;
   customer?: WarehouseControlCustomerSummary;

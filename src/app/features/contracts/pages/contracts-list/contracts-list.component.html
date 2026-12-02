@@ -27,7 +27,7 @@
 
         <button
           type="button"
-          class="h-10 px-3 rounded-lg border text-sm font-medium whitespace-nowrap"
+          class="h-8 px-2.5 rounded-lg border text-xs font-medium whitespace-nowrap"
           [class.bg-white]="!downPaymentFinanced"
           [class.text-gray-700]="!downPaymentFinanced"
           [class.border-gray-300]="!downPaymentFinanced"
@@ -74,15 +74,10 @@
     (filterClear)="onFilterClear($event)">
   </app-contract-filter-indicator>
 
-  <!-- Stats Cards V2 -->
   @if (statsLoading()) {
     <div class="stats-v2-grid" aria-busy="true">
       @for (slot of skeletonSlots; track slot) {
-        <div class="stats-v2-card stats-v2-card--skeleton" aria-hidden="true">
-          <div class="stats-v2-skel stats-v2-skel--title"></div>
-          <div class="stats-v2-skel stats-v2-skel--subtitle"></div>
-          <div class="stats-v2-skel stats-v2-skel--amount"></div>
-        </div>
+        <div class="stats-v2-card stats-v2-card--skeleton" aria-hidden="true"></div>
       }
     </div>
   } @else {
@@ -90,82 +85,77 @@
       <button
         type="button"
         (click)="applyFilter('total')"
-        class="stats-v2-card stats-v2-card--total"
-        [class.stats-v2-card--active]="activeFilter() === 'total'">
-        <div class="stats-v2-card__top">
-          <p class="stats-v2-card__title">Total</p>
-          <p class="stats-v2-card__subtitle">Todos los contratos</p>
-        </div>
-        <div class="stats-v2-card__bottom">
-          <p class="stats-v2-card__amount">{{ formatCardMoney(stats().total.value) }}</p>
-          <p class="stats-v2-card__count">{{ stats().total.count }}</p>
-        </div>
-        <p class="stats-v2-card__sub">{{ stats().total.count }} contratos</p>
+        class="stats-v2-card"
+        data-tone="slate"
+        [class.is-on]="activeFilter() === 'total'">
+        <span class="stats-v2-card__top">
+          <span class="stats-v2-card__icon"><lucide-icon [img]="FilesIcon" [size]="15"></lucide-icon></span>
+          <span class="stats-v2-card__label">Total</span>
+        </span>
+        <span class="stats-v2-card__value">{{ formatCardMoney(stats().total.value) }}</span>
+        <span class="stats-v2-card__meter" aria-hidden="true"><span [style.width.%]="statShare(stats().total.count)"></span></span>
+        <span class="stats-v2-card__share">{{ statShare(stats().total.count) }}%</span>
+        <span class="stats-v2-card__hint">{{ stats().total.count }} contratos</span>
       </button>
 
       <button
         type="button"
         (click)="applyFilter('completed')"
-        class="stats-v2-card stats-v2-card--completed"
-        [class.stats-v2-card--active]="activeFilter() === 'completed'">
-        <div class="stats-v2-card__top">
-          <p class="stats-v2-card__title">Completados</p>
-          <p class="stats-v2-card__subtitle">Pagados en su totalidad</p>
-        </div>
-        <div class="stats-v2-card__bottom">
-          <p class="stats-v2-card__amount">{{ formatCardMoney(stats().completed.value) }}</p>
-          <p class="stats-v2-card__count">{{ stats().completed.count }}</p>
-        </div>
+        class="stats-v2-card"
+        data-tone="emerald"
+        [class.is-on]="activeFilter() === 'completed'">
+        <span class="stats-v2-card__top">
+          <span class="stats-v2-card__icon"><lucide-icon [img]="CircleCheckIcon" [size]="15"></lucide-icon></span>
+          <span class="stats-v2-card__label">Completados</span>
+        </span>
+        <span class="stats-v2-card__value">{{ formatCardMoney(stats().completed.value) }}</span>
+        <span class="stats-v2-card__meter" aria-hidden="true"><span [style.width.%]="statShare(stats().completed.count)"></span></span>
+        <span class="stats-v2-card__share">{{ statShare(stats().completed.count) }}%</span>
+        <span class="stats-v2-card__hint">{{ stats().completed.count }} pagados</span>
       </button>
 
       <button
         type="button"
         (click)="applyFilter('pending')"
-        class="stats-v2-card stats-v2-card--pending"
-        [class.stats-v2-card--active]="activeFilter() === 'pending'">
-        <div class="stats-v2-card__top">
-          <p class="stats-v2-card__title">Activos</p>
-          <p class="stats-v2-card__subtitle">En proceso de pago</p>
-        </div>
-        <div class="stats-v2-card__bottom">
-          <p class="stats-v2-card__amount">{{ formatCardMoney(stats().pending.value) }}</p>
-          <p class="stats-v2-card__count">{{ stats().pending.count }}</p>
-        </div>
-        <div class="stats-v2-card__meta">
-          <span class="stats-v2-card__meta-paid">Pagado: <strong>{{ formatCardMoney(stats().pending.paid) }}</strong></span>
-          <span class="stats-v2-card__meta-debt">Pendiente: <strong>{{ formatCardMoney(stats().pending.remaining) }}</strong></span>
-        </div>
+        class="stats-v2-card"
+        data-tone="sky"
+        [class.is-on]="activeFilter() === 'pending'">
+        <span class="stats-v2-card__top">
+          <span class="stats-v2-card__icon"><lucide-icon [img]="ClockIcon" [size]="15"></lucide-icon></span>
+          <span class="stats-v2-card__label">Activos</span>
+        </span>
+        <span class="stats-v2-card__value">{{ formatCardMoney(stats().pending.value) }}</span>
+        <span class="stats-v2-card__meter" aria-hidden="true"><span [style.width.%]="statShare(stats().pending.count)"></span></span>
+        <span class="stats-v2-card__share">{{ statShare(stats().pending.count) }}%</span>
+        <span class="stats-v2-card__hint">Pagado {{ formatCardMoney(stats().pending.paid) }}</span>
+        <span class="stats-v2-card__pill">
+          <span>Pendiente</span>
+          <strong>{{ formatCardMoney(stats().pending.remaining) }}</strong>
+        </span>
       </button>
 
       <button
         type="button"
         (click)="applyFilter('overdue')"
-        class="stats-v2-card stats-v2-card--overdue"
-        [class.stats-v2-card--active]="activeFilter() === 'overdue'">
-        <div class="stats-v2-card__top">
-          <p class="stats-v2-card__title">Vencidos</p>
-          <p class="stats-v2-card__subtitle">Con pagos atrasados</p>
-        </div>
-        <div class="stats-v2-card__bottom">
-          <p class="stats-v2-card__amount">{{ formatCardMoney(stats().overdue.value) }}</p>
-          <p class="stats-v2-card__count">{{ stats().overdue.contracts_count }}</p>
-        </div>
-        <div class="stats-v2-card__meta">
-          <span>Contratos: <strong>{{ stats().overdue.contracts_count }}</strong></span>
-          <span>Pagos: <strong>{{ stats().overdue.payments_count }}</strong></span>
-        </div>
-        <div class="stats-v2-card__split">
-          <span class="stats-v2-card__split-item">
-            Contrato
-            <strong>{{ formatCardMoney(stats().overdue.contract.value) }}</strong>
-            <em>{{ stats().overdue.contract.payments_count }}</em>
-          </span>
-          <span class="stats-v2-card__split-item stats-v2-card__split-item--enganche">
-            Enganche
-            <strong>{{ formatCardMoney(stats().overdue.down_payment.value) }}</strong>
-            <em>{{ stats().overdue.down_payment.payments_count }}</em>
-          </span>
-        </div>
+        class="stats-v2-card"
+        data-tone="rose"
+        [class.is-on]="activeFilter() === 'overdue'">
+        <span class="stats-v2-card__top">
+          <span class="stats-v2-card__icon"><lucide-icon [img]="AlertCircle" [size]="15"></lucide-icon></span>
+          <span class="stats-v2-card__label">Vencidos</span>
+        </span>
+        <span class="stats-v2-card__value">{{ formatCardMoney(stats().overdue.value) }}</span>
+        <span class="stats-v2-card__meter" aria-hidden="true"><span [style.width.%]="statShare(stats().overdue.contracts_count)"></span></span>
+        <span class="stats-v2-card__share">{{ statShare(stats().overdue.contracts_count) }}%</span>
+        <span class="stats-v2-card__hint">{{ stats().overdue.contracts_count }} contratos · {{ stats().overdue.payments_count }} pagos</span>
+        <span class="stats-v2-card__pill">
+          <span>Contrato</span>
+          <strong>{{ formatCardMoney(stats().overdue.contract.value) }}</strong>
+        </span>
+        <span class="stats-v2-card__pill">
+          <span>Enganche</span>
+          <strong>{{ formatCardMoney(stats().overdue.down_payment.value) }}</strong>
+        </span>
       </button>
     </div>
   }

@@ -7,7 +7,10 @@ import {
   HostListener,
   OnInit,
   OnChanges,
+  OnDestroy,
   SimpleChanges,
+  ElementRef,
+  ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SpinnerComponent } from '../spinner/spinner.component';
@@ -27,7 +30,7 @@ import {
   standalone: true,
   imports: [CommonModule, SpinnerComponent, EmptyStageComponent],
 })
-export class DatatableWrapperComponent implements OnInit, OnChanges {
+export class DatatableWrapperComponent implements OnInit, OnChanges, OnDestroy {
   @Input() config: IDatatableConfig;
   @Input() rowTemplate: TemplateRef<any>;
   /** Tema visual: `settings` alinea con listados tipo órdenes de venta */
@@ -37,6 +40,13 @@ export class DatatableWrapperComponent implements OnInit, OnChanges {
   @Output() sortChange = new EventEmitter<ISortEvent>();
   @Output() rowClick = new EventEmitter<any>();
 
+  @ViewChild('tableScroll')
+  set tableScroll(ref: ElementRef<HTMLElement> | undefined) {
+    this.scrollEl = ref?.nativeElement;
+    this.bindScrollParent();
+    this.scheduleFit();
+  }
+
   // Internal state
   isMobile: boolean = false;
   currentSortColumn: IColumn | null = null;
@@ -44,6 +54,10 @@ export class DatatableWrapperComponent implements OnInit, OnChanges {
   sortCycleState: Map<string, number> = new Map(); // Track sort cycle state per column
   private lastEmittedPage: number = 0;
   private lastEmittedLimit: number = 0;
+  private scrollEl?: HTMLElement;
+  private scrollParent?: HTMLElement;
+  private fitFrame = 0;
+  private readonly onParentScroll = () => this.scheduleFit();
   readonly defaultPageSizeOptions = [10, 20, 50, 100];
 
   // Default configuration
@@ -80,7 +94,13 @@ export class DatatableWrapperComponent implements OnInit, OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['config']) {
       this.mergeConfig();
+      this.scheduleFit();
     }
+  }
+
+  ngOnDestroy(): void {
+    cancelAnimationFrame(this.fitFrame);
+    this.scrollParent?.removeEventListener('scroll', this.onParentScroll);
   }
 
   /**
@@ -103,6 +123,33 @@ export class DatatableWrapperComponent implements OnInit, OnChanges {
   @HostListener('window:resize')
   onResize(): void {
     this.checkMobileView();
+    this.scheduleFit();
+  }
+
+  /** La barra horizontal queda al borde visible, no al final de la lista. */
+  private scheduleFit(): void {
+    cancelAnimationFrame(this.fitFrame);
+    this.fitFrame = requestAnimationFrame(() => this.fitScroll());
+  }
+
+  private bindScrollParent(): void {
+    const next = this.scrollEl?.closest('.mat-mdc-dialog-content, .main-workspace, .page-body') as HTMLElement | null;
+    if (next === this.scrollParent) return;
+    this.scrollParent?.removeEventListener('scroll', this.onParentScroll);
+    this.scrollParent = next ?? undefined;
+    this.scrollParent?.addEventListener('scroll', this.onParentScroll, { passive: true });
+  }
+
+  private fitScroll(): void {
+    const scroll = this.scrollEl;
+    if (!scroll) return;
+    const top = scroll.getBoundingClientRect().top;
+    const host = scroll.closest('.mat-mdc-dialog-content, .main-workspace, .page-body') as HTMLElement | null;
+    const bottom = host ? host.getBoundingClientRect().bottom : window.innerHeight;
+    const footer = scroll.parentElement?.querySelector('.pagination-controls');
+    const footerHeight = footer ? footer.getBoundingClientRect().height : 52;
+    const available = bottom - top - footerHeight - 8;
+    scroll.style.maxHeight = `${Math.max(220, Math.floor(available))}px`;
   }
 
   checkMobileView(): void {

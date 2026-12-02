@@ -23,7 +23,6 @@ import { InterceptorService } from '../../../../core/services/interceptor.servic
 import { CreateContractDto } from '../../models/contract.model';
 import { CustomerEditModalComponent } from '../../../customers/components/customer-edit-modal/customer-edit-modal.component';
 import { CUSTOMER_FORM_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
-import { GroupSelectComponent } from '../../../../core/components/group-select/group-select.component';
 import { LeadService } from '../../../../core/services/leads.service';
 import { FiscalConfigurationService } from '../../../settings/services/fiscal-configuration.service';
 import { emptyFiscalSelectConfig, toFiscalSelectData } from '../../utils/contract-fiscal-select.util';
@@ -94,7 +93,6 @@ function contractMoneyOptionalValidator(control: AbstractControl): ValidationErr
     ButtonComponent,
     InputComponent,
     SelectComponent,
-    GroupSelectComponent
   ],
   templateUrl: './contract-create-modal.component.html',
   styleUrls: ['./contract-create-modal.component.scss']
@@ -105,7 +103,6 @@ export class ContractCreateModalComponent implements OnInit, AfterViewInit {
   @ViewChild('customerAutocompleteTrigger', { read: MatAutocompleteTrigger }) customerAutocompleteTrigger: MatAutocompleteTrigger;
   @ViewChild('propertyAutocompleteTrigger', { read: MatAutocompleteTrigger }) propertyAutocompleteTrigger: MatAutocompleteTrigger;
   @ViewChild('sellerAutocompleteTrigger', { read: MatAutocompleteTrigger }) sellerAutocompleteTrigger: MatAutocompleteTrigger;
-  @ViewChild('leadAutocompleteTrigger', { read: MatAutocompleteTrigger }) leadAutocompleteTrigger: MatAutocompleteTrigger;
   @ViewChild('modalBody') modalBody: ElementRef;
 
   // Signals para estado reactivo
@@ -123,8 +120,9 @@ export class ContractCreateModalComponent implements OnInit, AfterViewInit {
   filteredProperties = signal<any[]>([]);
   sellers = signal<any[]>([]);
   filteredSellers = signal<any[]>([]);
-  leads = signal<any[]>([]);
   filteredLeads = signal<any[]>([]);
+  selectedLead = signal<any | null>(null);
+  leadListOpen = signal(false);
   propertyListPrice = signal<number | null>(null);
   /** El API entrega máximo 100 lotes por página; manzana 5 queda después de ese corte. */
   private readonly disponiblePageSize = 100;
@@ -188,7 +186,6 @@ export class ContractCreateModalComponent implements OnInit, AfterViewInit {
       seller_id: [null],
       lead_search: [''],
       lead_id: [null],
-      lead_group_id: [null],
       list_price: [null, [contractMoneyOptionalValidator]],
 
       // Datos del contrato
@@ -453,9 +450,7 @@ export class ContractCreateModalComponent implements OnInit, AfterViewInit {
 
     this.form.get('lead_search')!.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged())
-      .subscribe(searchTerm => {
-        this.filterLeads(searchTerm || '');
-      });
+      .subscribe(value => this.onLeadSearch(value));
   }
 
   setupCalculations(): void {
@@ -727,32 +722,63 @@ export class ContractCreateModalComponent implements OnInit, AfterViewInit {
     });
   }
 
-  onLeadSelected(lead: any): void {
-    this.form.patchValue({
-      lead_id: lead.id,
-      lead_group_id: lead.group_id ?? this.form.get('lead_group_id')!.value,
-    });
+  onLeadFocus(): void {
+    this.leadListOpen.set(true);
+    this.filterLeads(this.leadSearchTerm());
   }
 
-  displayLead(lead: any): string {
+  onLeadSearch(value: unknown): void {
+    if (value && typeof value !== 'string') return;
+    const term = typeof value === 'string' ? value : '';
+    const selected = this.selectedLead();
+    if (selected && term === this.leadLabel(selected)) return;
+    if (selected && term !== this.leadLabel(selected)) {
+      this.selectedLead.set(null);
+      this.form.patchValue({ lead_id: null }, { emitEvent: false });
+    }
+    this.leadListOpen.set(true);
+    this.filterLeads(term);
+  }
+
+  onLeadSelected(lead: any): void {
+    this.selectedLead.set(lead);
+    this.leadListOpen.set(false);
+    this.form.patchValue({
+      lead_id: lead.id,
+      lead_search: this.leadLabel(lead),
+    }, { emitEvent: false });
+  }
+
+  leadLabel(lead: any): string {
     if (!lead) return '';
-    const name = [lead.name, lead.lastname].filter(Boolean).join(' ');
-    return name ? `${name} (${lead.email})` : lead.email;
+    const name = [lead.name, lead.lastname].filter(Boolean).join(' ').trim();
+    return name || lead.email || 'Lead';
+  }
+
+  leadOrigin(lead: any): string {
+    const group = lead?.group?.name;
+    const source = typeof lead?.source === 'string' ? lead.source.trim() : '';
+    return [group, source].filter(Boolean).join(' · ') || 'Sin origen';
+  }
+
+  leadHint(): string {
+    const lead = this.selectedLead();
+    if (!lead) return '';
+    if (lead.customer_id) {
+      return `Ya está ligado a un cliente. Origen: ${this.leadOrigin(lead)}.`;
+    }
+    return 'Al guardar se relaciona este cliente al lead.';
+  }
+
+  leadSearchTerm(): string {
+    const value = this.form.get('lead_search')?.value;
+    return typeof value === 'string' ? value.trim() : '';
   }
 
   filterLeads(searchTerm: string): void {
-    if (!searchTerm || searchTerm.trim().length === 0) {
-      this.leadService.getLeads({ limit: 50 }).subscribe({
-        next: (response) => {
-          const data = response.data ?? response.results ?? (Array.isArray(response) ? response : []);
-          this.filteredLeads.set(data);
-        },
-        error: () => this.filteredLeads.set([]),
-      });
-      return;
-    }
-
-    this.leadService.getLeads({ search: searchTerm.trim(), limit: 50 }).subscribe({
+    const term = (searchTerm || '').trim();
+    const params = term ? { search: term, limit: 12 } : { limit: 12 };
+    this.leadService.getLeads(params).subscribe({
       next: (response) => {
         const data = response.data ?? response.results ?? (Array.isArray(response) ? response : []);
         this.filteredLeads.set(data);
@@ -927,10 +953,6 @@ export class ContractCreateModalComponent implements OnInit, AfterViewInit {
     const leadId = this.form.get('lead_id')!.value;
     if (leadId) {
       payload.lead_id = leadId;
-    }
-    const leadGroupId = this.form.get('lead_group_id')!.value;
-    if (leadGroupId) {
-      payload.lead_group_id = leadGroupId;
     }
 
     // Establecer loading signal en true

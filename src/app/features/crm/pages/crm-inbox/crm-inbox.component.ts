@@ -5,7 +5,7 @@ import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
-import { LucideAngularModule, ChevronDown, Download, ExternalLink, X } from 'lucide-angular';
+import { LucideAngularModule, AlertTriangle, CalendarDays, ChevronDown, Clock, Download, ExternalLink, Phone, X } from 'lucide-angular';
 import {
   ReportPeriod,
   ReportPeriodSelectorComponent,
@@ -59,6 +59,10 @@ const ALL_AUTHORS: CrmActivityAuthor = {
 })
 export class CrmInboxComponent implements OnInit, OnDestroy {
   readonly ChevronDown = ChevronDown;
+  readonly CalendarDaysIcon = CalendarDays;
+  readonly PhoneIcon = Phone;
+  readonly ClockIcon = Clock;
+  readonly AlertTriangleIcon = AlertTriangle;
   readonly ExternalLinkIcon = ExternalLink;
   readonly DownloadIcon = Download;
   readonly XIcon = X;
@@ -229,6 +233,19 @@ export class CrmInboxComponent implements OnInit, OnDestroy {
           });
         },
       });
+  }
+
+  kpiShare(value: number): number {
+    const stats = this.stats();
+    const max = Math.max(
+      stats?.totals?.activities ?? 0,
+      stats?.attention?.pending_calls ?? 0,
+      stats?.attention?.pending_follow_ups ?? 0,
+      stats?.attention?.overdue_follow_ups ?? 0,
+      0,
+    );
+    if (!max) return 0;
+    return Math.round((Number(value) / max) * 100);
   }
 
   setAttention(filter: CrmAttentionFilter | null): void {

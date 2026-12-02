@@ -68,7 +68,7 @@
 
         <div class="mb-4">
           <app-tab
-            [tabs]="infoTabs"
+            [tabs]="visibleInfoTabs()"
             [activeTabId]="activeInfoTab()"
             (tabChange)="setActiveInfoTab($event)">
           </app-tab>
@@ -468,7 +468,57 @@
       </div>
       </ng-container>
 
-      <div class="sales-panel">
+      <div class="sales-panel" *hasPermission="permissions.viewContracts">
+        @if (contractSummary(); as contracts) {
+          <div class="sales-panel__stats grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+            <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
+              <p class="text-xs font-semibold text-gray-500">Contratos</p>
+              <p class="text-xl font-bold text-[#334155]">{{ contracts.count }}</p>
+              <p class="text-xs text-gray-400 mt-1 truncate">
+                {{ formatMoney(contracts.total, contracts.currency) }}
+                @if (contracts.cancelled) {
+                  · {{ contracts.cancelled }} cancelados
+                }
+              </p>
+            </div>
+            <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
+              <p class="text-xs font-semibold text-gray-500">Último contrato</p>
+              <p class="text-xl font-bold text-[#334155]">
+                @if (contracts.lastDate) {
+                  {{ contracts.lastDate | apiDate:'date' }}
+                } @else {
+                  —
+                }
+              </p>
+              <p class="text-xs text-gray-400 mt-1 truncate">{{ contracts.lastNumber || 'Sin contratos' }}</p>
+            </div>
+            <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
+              <p class="text-xs font-semibold text-gray-500">Activos</p>
+              <p class="text-xl font-bold text-[#334155]">{{ contracts.active }}</p>
+              <p class="text-xs text-gray-400 mt-1">En curso</p>
+            </div>
+            <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
+              <p class="text-xs font-semibold text-gray-500">Completados</p>
+              <p class="text-xl font-bold text-[#1d4ed8]">{{ contracts.completed }}</p>
+              <p class="text-xs text-[#1d4ed8] mt-1">Liquidados</p>
+            </div>
+            <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
+              <p class="text-xs font-semibold text-gray-500">Saldo</p>
+              <p class="text-xl font-bold text-[#c2410c]">{{ formatMoney(contracts.balance, contracts.currency) }}</p>
+              <p class="text-xs text-[#c2410c] mt-1">
+                {{ contracts.active }} {{ contracts.active === 1 ? 'activo' : 'activos' }}
+              </p>
+            </div>
+            <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">
+              <p class="text-xs font-semibold text-gray-500">Promedio</p>
+              <p class="text-xl font-bold text-[#334155]">{{ formatMoney(contracts.average, contracts.currency) }}</p>
+              <p class="text-xs text-gray-400 mt-1">Por contrato</p>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="sales-panel" *hasPermission="permissions.viewSales">
       @if (salesStats(); as stats) {
         <div class="sales-panel__stats grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
           <div class="sales-stat bg-white border border-gray-100 rounded-xl p-4">

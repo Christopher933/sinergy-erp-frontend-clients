@@ -14,7 +14,7 @@
       <input
         type="text"
         class="filter-input filter-input--search"
-        placeholder="Buscar nombre, correo o puesto"
+        placeholder="Buscar nombre o correo"
         [ngModel]="search"
         (ngModelChange)="onSearchChange($event)">
 
@@ -59,10 +59,6 @@
         <div class="people-feed__list">
           @for (emp of mobileFeed(); track emp.id) {
             <button type="button" class="person-card" (click)="openEmployee(emp)">
-              <div class="avatar">
-                <img *ngIf="emp.photo_url" [src]="emp.photo_url" [alt]="fullName(emp)">
-                <span *ngIf="!emp.photo_url">{{ initials(emp) }}</span>
-              </div>
               <div class="person-card__body">
                 <div class="person-card__top">
                   <p class="person-card__name">{{ fullName(emp) }}</p>
@@ -71,9 +67,9 @@
                     {{ (emp.status || 'active') === 'active' ? 'Activo' : 'Inactivo' }}
                   </span>
                 </div>
-                <p class="person-card__meta">{{ emp.position || 'Sin puesto' }}</p>
+                <p class="person-card__meta">{{ emp.email }}</p>
                 <div class="person-card__foot">
-                  <span class="vacation-badge">{{ emp.vacation?.available_days ?? 0 }} días</span>
+                  <span class="vacation-days">{{ emp.vacation?.available_days ?? 0 }} días</span>
                   <span class="req-badge" *ngIf="(emp.request_counts?.pending ?? 0) > 0">
                     {{ emp.request_counts?.pending }} pendiente(s)
                   </span>
@@ -96,9 +92,8 @@
         <thead>
           <tr>
             <th>Empleado</th>
-            <th>Puesto</th>
             <th>Antigüedad</th>
-            <th>Vacaciones disp.</th>
+            <th>Vacaciones</th>
             <th>Solicitudes</th>
             <th>Estatus</th>
           </tr>
@@ -107,20 +102,15 @@
           <tr *ngFor="let emp of employees()" (click)="openEmployee(emp)" class="clickable-row">
             <td>
               <div class="employee-cell">
-                <div class="avatar">
-                  <img *ngIf="emp.photo_url" [src]="emp.photo_url" [alt]="fullName(emp)">
-                  <span *ngIf="!emp.photo_url">{{ initials(emp) }}</span>
-                </div>
                 <div class="employee-cell__info">
                   <span class="employee-cell__name">{{ fullName(emp) }}</span>
                   <span class="employee-cell__email">{{ emp.email }}</span>
                 </div>
               </div>
             </td>
-            <td>{{ emp.position || '—' }}</td>
             <td>{{ emp.vacation?.years_of_service ?? emp.years_of_service ?? 0 }} año(s)</td>
             <td>
-              <span class="vacation-badge">{{ emp.vacation?.available_days ?? 0 }} días</span>
+              <span class="vacation-days">{{ emp.vacation?.available_days ?? 0 }} días</span>
             </td>
             <td>
               <span class="req-badge" *ngIf="(emp.request_counts?.pending ?? 0) > 0">
@@ -182,10 +172,6 @@
       <div class="people-feed__list">
         @for (req of leaveRequests(); track req.id) {
           <div class="person-card person-card--static">
-            <div class="avatar">
-              <img *ngIf="req.employee?.photo_url" [src]="req.employee?.photo_url" alt="">
-              <span *ngIf="!req.employee?.photo_url">{{ initials(req.employee || {}) }}</span>
-            </div>
             <div class="person-card__body">
               <div class="person-card__top">
                 <p class="person-card__name">{{ fullName(req.employee || {}) }}</p>
@@ -228,13 +214,9 @@
           <tr *ngFor="let req of leaveRequests()">
             <td>
               <div class="employee-cell">
-                <div class="avatar">
-                  <img *ngIf="req.employee?.photo_url" [src]="req.employee?.photo_url" alt="">
-                  <span *ngIf="!req.employee?.photo_url">{{ initials(req.employee || {}) }}</span>
-                </div>
                 <div class="employee-cell__info">
                   <span class="employee-cell__name">{{ fullName(req.employee || {}) }}</span>
-                  <span class="employee-cell__email">{{ req.employee?.position }}</span>
+                  <span class="employee-cell__email">{{ req.employee?.email || '' }}</span>
                 </div>
               </div>
             </td>
@@ -397,7 +379,7 @@
               <button type="button" class="linkish" (click)="openEmployeeId(req.employee_id)">
                 {{ fullName(req.employee || {}) }}
               </button>
-              <div class="muted">{{ req.employee?.position }}</div>
+              <div class="muted">{{ req.employee?.email }}</div>
             </td>
             <td>{{ formatOvertimeDate(req.work_date) }}</td>
             <td>{{ req.start_time }} – {{ req.end_time }}</td>

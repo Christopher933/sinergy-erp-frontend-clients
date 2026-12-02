@@ -2,6 +2,7 @@
 
 ## Historial
 
+- 2026-12-01: El listado quita puesto e iniciales. La ficha junta días, antigüedad, tomados, revisión y salario en un panel. El reloj del horario queda más chico.
 - 2026-10-26: En el expediente, sección **Incapacidad médica**: cabecera con los días del año, solicitud en modal (comentarios y comprobantes) y archivos en el mismo renglón. También en el portal de empleado.
 - 2026-10-25: Expediente en celular plano: perfil en una línea, días disponibles aparte, antigüedad/nómina en lista. Sin tarjeta dentro de tarjeta. Escritorio igual.
 - 2026-10-24: En celular, cards + scroll infinito. El texto “Gestión de personal…” no se muestra. Los dropdowns salen en un sheet desde abajo (botón **Filtros**). Escritorio sigue con tabla.

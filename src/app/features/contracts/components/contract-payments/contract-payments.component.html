@@ -1,13 +1,13 @@
 <div class="payments-container">
-  <div class="payments-toolbar" *ngIf="(calendarStartDate && calendarEndDate) || showScheduleForm">
+  <div class="pay-band" *ngIf="(calendarStartDate && calendarEndDate) || showScheduleForm">
     <div *ngIf="calendarStartDate && calendarEndDate" class="calendar-kpis">
       <div class="calendar-kpi">
         <span class="calendar-kpi__label">Inicio</span>
-        <span class="calendar-kpi__value">{{ calendarStartDate | localDate:'mediumDate' }}</span>
+        <span class="calendar-kpi__value">{{ calendarStartDate | localDate:'MMM d yy' }}</span>
       </div>
       <div class="calendar-kpi">
         <span class="calendar-kpi__label">Fin</span>
-        <span class="calendar-kpi__value">{{ calendarEndDate | localDate:'mediumDate' }}</span>
+        <span class="calendar-kpi__value">{{ calendarEndDate | localDate:'MMM d yy' }}</span>
       </div>
       <div class="calendar-kpi" *ngIf="paymentMonths">
         <span class="calendar-kpi__label">Meses</span>
@@ -25,54 +25,83 @@
     </app-button>
   </div>
 
-  <div *ngIf="stats() && payments().length > 0" class="stat-grid">
-    <article class="stat-card">
-      <span class="stat-card__label">Total pagos</span>
+  <div *ngIf="stats() && payments().length > 0" class="stat-grid" [class.stat-grid--wide]="hasLateInterestConfig">
+    <article class="stat-card" data-tone="slate">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="FilesIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Total pagos</span>
+      </div>
       <span class="stat-card__value">{{ stats()!.total_payments }}</span>
+      <div class="stat-card__meter" aria-hidden="true"><span [style.width.%]="statShare(stats()!.total_payments)"></span></div>
+      <span class="stat-card__share">{{ statShare(stats()!.total_payments) }}%</span>
       <span class="stat-card__meta">{{ (stats()!.financed_amount || 0) | currency:currency }}</span>
     </article>
 
-    <article class="stat-card stat-card--paid">
-      <span class="stat-card__label">Pagados</span>
+    <article class="stat-card" data-tone="emerald">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="CircleCheckIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Pagados</span>
+      </div>
       <span class="stat-card__value">{{ stats()!.paid_count }}</span>
+      <div class="stat-card__meter" aria-hidden="true"><span [style.width.%]="statShare(stats()!.paid_count)"></span></div>
+      <span class="stat-card__share">{{ statShare(stats()!.paid_count) }}%</span>
       <span class="stat-card__meta">{{ (stats()!.paid_amount_complete || 0) | currency:currency }}</span>
       <span *ngIf="stats()!.paid_amount_partial > 0" class="stat-card__meta">
         + parcial {{ stats()!.paid_amount_partial | currency:currency }}
       </span>
     </article>
 
-    <article class="stat-card stat-card--partial">
-      <span class="stat-card__label">Parciales</span>
-      <span class="stat-card__value">{{ (stats()!.partial_count || 0) + (stats()!.partial_overdue_count || 0) }}</span>
+    <article class="stat-card" data-tone="amber">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="ClockIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Parciales</span>
+      </div>
+      <span class="stat-card__value">{{ partialCount }}</span>
+      <div class="stat-card__meter" aria-hidden="true"><span [style.width.%]="statShare(partialCount)"></span></div>
+      <span class="stat-card__share">{{ statShare(partialCount) }}%</span>
       <ng-container *ngIf="stats()!.partial_payment">
         <span class="stat-card__meta">#{{ stats()!.partial_payment!.installment_number }} abonado {{ (stats()!.partial_payment!.amount_paid || 0) | currency:currency }}</span>
         <span class="stat-card__meta">Falta {{ stats()!.partial_payment!.remaining_amount | currency:currency }}</span>
       </ng-container>
     </article>
 
-    <article class="stat-card stat-card--pending">
-      <span class="stat-card__label">Pendientes</span>
-      <span class="stat-card__value">{{ (stats()!.pending_count || 0) + (stats()!.pending_overdue_count || 0) }}</span>
+    <article class="stat-card" data-tone="sky">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="HourglassIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Pendientes</span>
+      </div>
+      <span class="stat-card__value">{{ pendingCount }}</span>
+      <div class="stat-card__meter" aria-hidden="true"><span [style.width.%]="statShare(pendingCount)"></span></div>
+      <span class="stat-card__share">{{ statShare(pendingCount) }}%</span>
       <span class="stat-card__meta">{{ (stats()!.total_pending || 0) | currency:currency }}</span>
     </article>
 
-    <article class="stat-card stat-card--overdue">
-      <span class="stat-card__label">Vencidos</span>
+    <article class="stat-card" data-tone="rose">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="AlertCircleIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Vencidos</span>
+      </div>
       <span class="stat-card__value">{{ stats()!.overdue_count || 0 }}</span>
+      <div class="stat-card__meter" aria-hidden="true"><span [style.width.%]="statShare(stats()!.overdue_count || 0)"></span></div>
+      <span class="stat-card__share">{{ statShare(stats()!.overdue_count || 0) }}%</span>
       <span class="stat-card__meta">{{ overdueAmount | currency:currency }}</span>
     </article>
 
-    <article *ngIf="hasLateInterestConfig" class="stat-card stat-card--interest">
-      <span class="stat-card__label">Intereses</span>
+    <article *ngIf="hasLateInterestConfig" class="stat-card stat-card--money" data-tone="amber">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="PercentIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Intereses</span>
+      </div>
       <span class="stat-card__value">{{ (stats()!.late_interest_pending_amount || 0) | currency:currency }}</span>
-      <span class="stat-card__meta">
-        {{ stats()!.late_interest_pending_count || 0 }} cuota(s)
-      </span>
+      <span class="stat-card__meta">{{ stats()!.late_interest_pending_count || 0 }} cuota(s)</span>
       <span class="stat-card__meta">{{ lateInterestPaymentsLabel }}</span>
     </article>
 
-    <article *ngIf="hasLateInterestConfig" class="stat-card stat-card--interest-total">
-      <span class="stat-card__label">Total con intereses</span>
+    <article *ngIf="hasLateInterestConfig" class="stat-card stat-card--money" data-tone="violet">
+      <div class="stat-card__top">
+        <span class="stat-card__icon"><lucide-icon [img]="WalletIcon" [size]="15"></lucide-icon></span>
+        <span class="stat-card__label">Total con intereses</span>
+      </div>
       <span class="stat-card__value">{{ (stats()!.total_pending_with_interest || stats()!.total_pending || 0) | currency:currency }}</span>
       <span class="stat-card__meta">Pendiente + intereses. No se suma al total de pagos.</span>
     </article>
@@ -106,7 +135,17 @@
     </p>
   </div>
 
-  <div *ngIf="!loading() && payments().length > 0" class="payments-table-wrap">
+  <section *ngIf="!loading() && payments().length > 0" class="pay-sheet">
+    <header class="pay-sheet__head">
+      <h3>Calendario de pagos</h3>
+      <p *ngIf="stats()">
+        {{ stats()!.total_payments }} pagos
+        · {{ stats()!.paid_count }} pagados
+        · {{ partialCount }} parcial
+        · {{ pendingCount }} pendientes
+      </p>
+    </header>
+  <div class="payments-table-wrap">
     <table class="payments-table">
       <thead>
         <tr>
@@ -125,26 +164,26 @@
       </thead>
       <tbody>
         <tr *ngFor="let payment of paginatedPayments">
-          <td class="cell-strong">{{ payment.payment_number }}</td>
-          <td class="cell-strong">{{ payment.amount | currency:currency }}</td>
-          <td>{{ payment.amount_paid | currency:currency }}</td>
-          <td>{{ payment.amount_pending | currency:currency }}</td>
-          <td>{{ payment.due_date | localDate:'mediumDate' }}</td>
-          <td>
-            <ng-container *ngIf="payment.paid_date">{{ payment.paid_date | localDate:'mediumDate' }}</ng-container>
+          <td class="cell-strong" data-label="#">{{ payment.payment_number }}</td>
+          <td class="cell-strong" data-label="Monto">{{ payment.amount | currency:currency }}</td>
+          <td data-label="Pagado">{{ payment.amount_paid | currency:currency }}</td>
+          <td data-label="Pendiente">{{ payment.amount_pending | currency:currency }}</td>
+          <td data-label="Vencimiento">{{ payment.due_date | localDate:'MMM d yy' }}</td>
+          <td data-label="Fecha pago">
+            <ng-container *ngIf="payment.paid_date">{{ payment.paid_date | localDate:'MMM d yy' }}</ng-container>
             <ng-container *ngIf="!payment.paid_date && payment.first_partial_payment_date">
-              {{ payment.first_partial_payment_date | localDate:'mediumDate' }}
+              {{ payment.first_partial_payment_date | localDate:'MMM d yy' }}
             </ng-container>
             <ng-container *ngIf="!payment.paid_date && !payment.first_partial_payment_date">—</ng-container>
           </td>
-          <td>
+          <td data-label="Estado">
             <span [class]="getStatusClass(payment.status, payment.is_overdue)">
               {{ getStatusLabel(payment.status, payment.is_overdue) }}
             </span>
           </td>
-          <td>{{ payment.payment_method || '—' }}</td>
-          <td>{{ payment.reference_number || '—' }}</td>
-          <td>
+          <td data-label="Método">{{ payment.payment_method || '—' }}</td>
+          <td data-label="Referencia">{{ payment.reference_number || '—' }}</td>
+          <td data-label="Interés">
             <div class="interest-cell" *ngIf="editingInterestId() !== payment.id">
               <span class="interest-cell__amount" [class.interest-cell__amount--active]="(payment.late_interest_amount || 0) > 0">
                 {{ (payment.late_interest_amount || 0) > 0 ? (payment.late_interest_amount | currency:currency) : '—' }}
@@ -197,7 +236,7 @@
               </button>
             </div>
           </td>
-          <td>
+          <td data-label="Acciones" class="cell-actions">
             <div class="row-actions">
               <button
                 *ngIf="canRegisterPayment(payment)"
@@ -246,8 +285,18 @@
           </td>
         </tr>
       </tbody>
+      <tfoot>
+        <tr class="payments-total">
+          <td data-label=""></td>
+          <td data-label="Monto">{{ amountTotal | currency:currency }}</td>
+          <td class="is-paid" data-label="Pagado">{{ paidTotal | currency:currency }}</td>
+          <td class="is-pending" data-label="Pendiente">{{ pendingTotal | currency:currency }}</td>
+          <td colspan="7">Totales</td>
+        </tr>
+      </tfoot>
     </table>
   </div>
+  </section>
 
   <div *ngIf="!loading() && payments().length > pageSize" class="payments-pagination">
     <div class="text-xs text-slate-500">

@@ -7,7 +7,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
-import { LucideAngularModule, ArrowLeft, Info } from 'lucide-angular';
+import { LucideAngularModule, ArrowLeft, Info, Calendar, BadgeDollarSign, HandCoins, CircleCheck, AlertCircle, CalendarRange, Receipt } from 'lucide-angular';
 import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InputComponent } from '../../../../core/components/input/input.component';
 import { SelectComponent, ISelect } from '../../../../core/components/select/select.component';
@@ -62,6 +62,13 @@ import {
 export class ContractDetailPageComponent implements OnInit {
   readonly ArrowLeft = ArrowLeft;
   readonly InfoIcon = Info;
+  readonly CalendarIcon = Calendar;
+  readonly PriceIcon = BadgeDollarSign;
+  readonly DownPaymentIcon = HandCoins;
+  readonly PaidIcon = CircleCheck;
+  readonly BalanceIcon = AlertCircle;
+  readonly MonthsIcon = CalendarRange;
+  readonly MonthlyIcon = Receipt;
   readonly getDownPaymentTarget = getDownPaymentTarget;
   readonly isCashContract = isCashContract;
   @ViewChild('vendorAutocompleteTrigger', { read: MatAutocompleteTrigger }) vendorAutocompleteTrigger: MatAutocompleteTrigger;
@@ -309,6 +316,12 @@ export class ContractDetailPageComponent implements OnInit {
   headerDownPaymentTarget(contract: Contract): number | null {
     const target = getDownPaymentTarget(contract);
     return target != null && target > 0 ? target : null;
+  }
+
+  moneyShare(part: number, whole: number): number {
+    const base = Number(whole || 0);
+    if (!base) return 0;
+    return Math.min(100, Math.round((Number(part || 0) / base) * 100));
   }
 
   getPendingBreakdown(): string {
