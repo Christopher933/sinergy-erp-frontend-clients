@@ -1,28 +1,16 @@
 {
-  "version": "0.0.253",
-  "buildId": "0.0.253-1796249079219",
-  "builtAt": "2026-12-02T22:04:39.219Z",
+  "version": "0.0.254",
+  "buildId": "0.0.254-1796250675826",
+  "builtAt": "2026-12-02T22:31:15.826Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Cambios en clientes"
+      "message": "Cambios en contratos"
     },
     {
       "scope": "frontend",
-      "message": "Cambios en metas"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en CRM"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en ventas"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en compras"
+      "message": "Cambios en Divino"
     },
     {
       "scope": "frontend",
@@ -30,27 +18,11 @@
     },
     {
       "scope": "frontend",
+      "message": "Cambios en WhatsApp"
+    },
+    {
+      "scope": "frontend",
       "message": "Cambios en configuración"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en tipo de cambio"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en facturación"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en correo"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en versiones"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambios en cotizaciones"
     }
   ]
 }

@@ -1,22 +1,22 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { DatePipe } from '@angular/common';
+import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  ArrowLeft,
   BookOpen,
-  Check,
-  CheckCheck,
-  CircleAlert,
-  Clock,
+  LoaderCircle,
   LucideAngularModule,
   MessageCircle,
-  MessageSquare,
   Paperclip,
+  QrCode,
   RefreshCw,
+  Send,
+  Trash2,
+  TriangleAlert,
   Unplug,
   Users,
 } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
+import { PageHeaderComponent } from '../../../../core/components/list-page';
 import { AuthService } from '../../../../core/services/auth.service';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { WHATSAPP_PERMISSIONS } from '../../config/whatsapp-permissions.config';
@@ -31,18 +31,59 @@ import { WhatsappService } from '../../services/whatsapp.service';
 const POLL_INTERVAL_MS = 3000;
 const MAX_POLL_ERRORS = 5;
 
+type StatusTone = 'good' | 'warn' | 'bad' | 'info' | 'neutral';
+
+/** Etiquetas del estado de la sesión que ve el usuario. */
+const STATE_LABELS: Record<WhatsappConnectionState, string> = {
+  not_configured: 'Sin conectar',
+  disconnected: 'Desconectado',
+  starting: 'Iniciando…',
+  waiting_qr: 'Esperando QR',
+  connected: 'Conectado',
+  failed: 'Falló la conexión',
+};
+
+/** Tono de `.lp-status` por estado de la sesión. */
+const STATE_TONES: Record<WhatsappConnectionState, StatusTone> = {
+  not_configured: 'neutral',
+  disconnected: 'bad',
+  starting: 'warn',
+  waiting_qr: 'warn',
+  connected: 'good',
+  failed: 'bad',
+};
+
+const MESSAGE_STATUS_LABELS: Record<string, string> = {
+  queued: 'En cola',
+  sending: 'Enviando',
+  sent: 'Enviado',
+  delivered: 'Entregado',
+  read: 'Leído',
+  failed: 'Falló',
+};
+
+/**
+ * Configuración › WhatsApp: conexión por QR (o código), mensaje de prueba, grupos e
+ * historial. Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md.
+ */
 @Component({
   selector: 'app-whatsapp-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ButtonComponent, LucideAngularModule],
+  imports: [DatePipe, RouterLink, LucideAngularModule, PageHeaderComponent],
   templateUrl: './whatsapp-settings.component.html',
+  styleUrl: './whatsapp-settings.component.scss',
 })
 export class WhatsappSettingsComponent implements OnInit, OnDestroy {
+  readonly ArrowLeft = ArrowLeft;
   readonly BookOpen = BookOpen;
+  readonly LoaderCircle = LoaderCircle;
   readonly MessageCircle = MessageCircle;
-  readonly MessageSquare = MessageSquare;
   readonly Paperclip = Paperclip;
+  readonly QrCode = QrCode;
   readonly RefreshCw = RefreshCw;
+  readonly Send = Send;
+  readonly Trash2 = Trash2;
+  readonly TriangleAlert = TriangleAlert;
   readonly Unplug = Unplug;
   readonly Users = Users;
 
@@ -55,12 +96,23 @@ export class WhatsappSettingsComponent implements OnInit, OnDestroy {
   groupsLoading = signal(false);
   groupsError = signal<string | null>(null);
 
-  pairingPhone = '';
+  pairingPhone = signal('');
   pairingCode = signal<string | null>(null);
-  testDestination: 'phone' | 'group' = 'phone';
-  testPhone = '';
-  testGroupId = '';
-  testText = 'Hola, esta es una prueba de WhatsApp desde el ERP.';
+  testDestination = signal<'phone' | 'group'>('phone');
+  testPhone = signal('');
+  testGroupId = signal('');
+  testText = signal('Hola, esta es una prueba de WhatsApp desde el ERP.');
+
+  /** Estado actual de la sesión (sin sesión = sin conectar). */
+  readonly state = computed<WhatsappConnectionState>(() => this.session()?.state ?? 'not_configured');
+  readonly stateLabel = computed(() => STATE_LABELS[this.state()]);
+  readonly stateTone = computed(() => STATE_TONES[this.state()]);
+  readonly isConnected = computed(() => this.state() === 'connected');
+  readonly isPairing = computed(() => this.state() === 'waiting_qr' || this.state() === 'starting');
+  readonly isOffline = computed(() => {
+    const state = this.state();
+    return state === 'not_configured' || state === 'disconnected' || state === 'failed';
+  });
 
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private pollErrors = 0;
@@ -89,78 +141,32 @@ export class WhatsappSettingsComponent implements OnInit, OnDestroy {
     this.stopPolling();
   }
 
-  get state(): WhatsappConnectionState {
-    return this.session()?.state ?? 'not_configured';
-  }
-
-  stateLabel(): string {
-    const labels: Record<WhatsappConnectionState, string> = {
-      not_configured: 'Sin conectar',
-      disconnected: 'Desconectado',
-      starting: 'Iniciando…',
-      waiting_qr: 'Esperando que escanees el QR',
-      connected: 'Conectado',
-      failed: 'Falló la conexión',
-    };
-    return labels[this.state];
-  }
-
-  badgeClass(): string {
-    switch (this.state) {
-      case 'connected':
-        return 'bg-green-100 text-green-700';
-      case 'starting':
-      case 'waiting_qr':
-        return 'bg-amber-100 text-amber-700';
-      case 'failed':
-        return 'bg-red-100 text-red-700';
-      default:
-        return 'bg-gray-100 text-gray-600';
-    }
-  }
-
-  messageStatusClass(status: string): string {
+  messageStatusTone(status: string): StatusTone {
     switch (status) {
       case 'failed':
-        return 'bg-red-100 text-red-700';
+        return 'bad';
       case 'delivered':
       case 'read':
-        return 'bg-green-100 text-green-700';
+        return 'good';
       case 'sent':
-        return 'bg-blue-100 text-blue-700';
+        return 'info';
       default:
-        return 'bg-amber-100 text-amber-700';
-    }
-  }
-
-  messageIconClass(status: string): string {
-    return status === 'failed' ? 'bg-red-100 text-red-600' : 'bg-indigo-100 text-indigo-600';
-  }
-
-  messageStatusIcon(status: string) {
-    switch (status) {
-      case 'failed':
-        return CircleAlert;
-      case 'delivered':
-      case 'read':
-        return CheckCheck;
-      case 'sent':
-        return Check;
-      default:
-        return Clock;
+        return 'warn';
     }
   }
 
   messageStatusLabel(status: string): string {
-    const labels: Record<string, string> = {
-      queued: 'En cola',
-      sending: 'Enviando',
-      sent: 'Enviado',
-      delivered: 'Entregado',
-      read: 'Leído',
-      failed: 'Falló',
-    };
-    return labels[status] ?? status;
+    return MESSAGE_STATUS_LABELS[status] ?? status;
+  }
+
+  /** Texto corto del mensaje (archivo o cuerpo) para tabla y tarjetas. */
+  messagePreview(message: WhatsappMessage): string {
+    return message.type === 'file' ? message.file_name || 'Archivo' : message.body || '—';
+  }
+
+  /** Lee el valor de un input/textarea/select desde el evento. */
+  inputValue(event: Event): string {
+    return (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value;
   }
 
   connect(): void {
@@ -191,12 +197,14 @@ export class WhatsappSettingsComponent implements OnInit, OnDestroy {
     event.preventDefault();
     const pasted = event.clipboardData?.getData('text') ?? '';
     const cleaned = this.cleanPhone(pasted);
-    if (field === 'test') this.testPhone = cleaned;
-    else this.pairingPhone = cleaned;
+    // Se escribe también en el input porque el signal puede no cambiar (mismo valor).
+    (event.target as HTMLInputElement).value = cleaned;
+    if (field === 'test') this.testPhone.set(cleaned);
+    else this.pairingPhone.set(cleaned);
   }
 
   requestPairingCode(): void {
-    const phone = this.cleanPhone(this.pairingPhone);
+    const phone = this.cleanPhone(this.pairingPhone());
     if (!phone) return;
     this.busy.set(true);
     this.whatsapp.pairingCode(phone).subscribe({
@@ -260,12 +268,12 @@ export class WhatsappSettingsComponent implements OnInit, OnDestroy {
   }
 
   sendTest(): void {
-    const text = this.testText.trim();
+    const text = this.testText().trim();
     if (!text) return;
     const payload =
-      this.testDestination === 'group'
-        ? { group_id: this.testGroupId.trim(), text }
-        : { phone: this.cleanPhone(this.testPhone), text };
+      this.testDestination() === 'group'
+        ? { group_id: this.testGroupId().trim(), text }
+        : { phone: this.cleanPhone(this.testPhone()), text };
     if ('group_id' in payload && !payload.group_id) return;
     if ('phone' in payload && !payload.phone) return;
     this.busy.set(true);
@@ -293,7 +301,7 @@ export class WhatsappSettingsComponent implements OnInit, OnDestroy {
   }
 
   loadGroups(): void {
-    if (this.state !== 'connected') {
+    if (this.state() !== 'connected') {
       this.groups.set([]);
       this.groupsError.set(null);
       return;
@@ -304,8 +312,9 @@ export class WhatsappSettingsComponent implements OnInit, OnDestroy {
       next: (page) => {
         this.groups.set(page.data);
         this.groupsLoading.set(false);
-        if (this.testGroupId && !page.data.some((group) => group.id === this.testGroupId)) {
-          this.testGroupId = '';
+        const selected = this.testGroupId();
+        if (selected && !page.data.some((group) => group.id === selected)) {
+          this.testGroupId.set('');
         }
       },
       error: (err) => {
@@ -343,7 +352,7 @@ export class WhatsappSettingsComponent implements OnInit, OnDestroy {
 
   /** Cambia de estado y enciende o apaga el sondeo del QR según corresponda. */
   private applySession(session: WhatsappSession): void {
-    const previous = this.state;
+    const previous = this.state();
     this.session.set(session);
     if (session.state !== 'waiting_qr') this.qrDataUrl.set(null);
 

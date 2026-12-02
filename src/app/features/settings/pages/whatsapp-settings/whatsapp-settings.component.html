@@ -1,169 +1,347 @@
-<div class="settings-list-page px-4 pb-6">
-  <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
-    <div>
-      <h2 class="text-lg font-semibold text-gray-800">WhatsApp</h2>
-      <p class="text-sm text-gray-500">
-        Conecta el WhatsApp de tu empresa para enviar mensajes desde el ERP. Cada empresa usa su propio número.
-      </p>
-    </div>
-    <a
-      routerLink="/settings/whatsapp/guide"
-      class="inline-flex items-center gap-2 text-sm font-medium text-indigo-600 hover:text-indigo-800 border border-indigo-200 hover:border-indigo-400 rounded-lg px-3 py-2"
-    >
-      <lucide-icon [img]="BookOpen" [size]="16"></lucide-icon>
-      Guía de integración
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page was-page">
+  <app-page-header title="WhatsApp" subtitle="Conecta el WhatsApp de tu empresa">
+    <!-- Regreso a Configuración: se acomoda antes del título (order: -1 en el scss). -->
+    <a pageTabs routerLink="/settings" class="set-back" aria-label="Volver a configuración" data-tip="Configuración">
+      <lucide-icon [img]="ArrowLeft" [size]="15"></lucide-icon>
     </a>
-  </div>
+    <a pageActions routerLink="/settings/whatsapp/guide" class="lp-btn">
+      <lucide-icon [img]="BookOpen" [size]="13"></lucide-icon>
+      <span class="was-hide-xs">Guía de integración</span>
+      <span class="was-show-xs">Guía</span>
+    </a>
+  </app-page-header>
 
-  <div *ngIf="loading()" class="text-sm text-gray-500">Cargando…</div>
-
-  <div *ngIf="!loading() && session() as s" class="grid gap-4 lg:grid-cols-2">
-    <!-- Conexión -->
-    <section class="bg-white rounded-xl border border-gray-200 p-5">
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2">
-          <lucide-icon [img]="MessageCircle" [size]="20" class="text-green-600"></lucide-icon>
-          <h3 class="font-semibold text-gray-800">Conexión</h3>
-        </div>
-        <span class="text-xs font-medium px-2.5 py-1 rounded-full" [ngClass]="badgeClass()">{{ stateLabel() }}</span>
-      </div>
-
-      <p *ngIf="!s.service_available" class="text-sm text-amber-700 bg-amber-50 rounded-lg p-3 mb-4">
-        No se pudo consultar el servicio de WhatsApp. Se muestra el último estado conocido.
-      </p>
-      <p *ngIf="s.last_error && state !== 'connected'" class="text-sm text-red-700 bg-red-50 rounded-lg p-3 mb-4">
-        {{ s.last_error }}
-      </p>
-
-      <!-- Conectado -->
-      <div *ngIf="state === 'connected'" class="space-y-4">
-        <div class="rounded-lg bg-green-50 p-4">
-          <p class="text-sm text-gray-600">Número vinculado</p>
-          <p class="text-lg font-semibold text-gray-900">{{ s.phone_number ? '+' + s.phone_number : '—' }}</p>
-          <p *ngIf="s.push_name" class="text-sm text-gray-600">{{ s.push_name }}</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-3 border-t border-gray-100 pt-4" *ngIf="canUpdate || canDelete">
-          <app-button *ngIf="canUpdate" text="Reiniciar" variant="secondary" [fullWidth]="false" [icon]="RefreshCw" [loading]="busy()" (clicked)="restart()"></app-button>
-          <app-button *ngIf="canUpdate" text="Desvincular teléfono" variant="secondary" [fullWidth]="false" [icon]="Unplug" [loading]="busy()" (clicked)="logout()"></app-button>
-          <app-button *ngIf="canDelete" text="Eliminar conexión" variant="danger-outline" [fullWidth]="false" [loading]="busy()" (clicked)="remove()"></app-button>
-        </div>
-      </div>
-
-      <!-- Escaneo de QR -->
-      <div *ngIf="state === 'waiting_qr' || state === 'starting'" class="space-y-4">
-        <ol class="text-sm text-gray-600 list-decimal pl-5 space-y-1">
-          <li>Abre WhatsApp en tu teléfono.</li>
-          <li>Ve a <strong>Ajustes → Dispositivos vinculados</strong>.</li>
-          <li>Toca <strong>Vincular un dispositivo</strong> y escanea este código.</li>
-        </ol>
-
-        <div class="flex justify-center">
-          <img *ngIf="qrDataUrl() as qr" [src]="qr" alt="Código QR de WhatsApp" class="w-64 h-64 border rounded-lg bg-white p-2" />
-          <div *ngIf="!qrDataUrl()" class="w-64 h-64 border rounded-lg flex items-center justify-center text-sm text-gray-500">
-            Generando código QR…
-          </div>
-        </div>
-        <p class="text-xs text-gray-500 text-center">El código se actualiza solo. Mantén esta pantalla abierta hasta que conecte.</p>
-
-        <div *ngIf="canUpdate" class="border-t pt-4">
-          <p class="text-sm font-medium text-gray-700 mb-2">¿No puedes escanear? Vincula con tu número</p>
-          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-            <input type="tel" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" placeholder="Teléfono de este WhatsApp (10 dígitos)" [(ngModel)]="pairingPhone" (paste)="onPhonePaste($event, 'pairing')" />
-            <app-button text="Obtener código" variant="secondary" [fullWidth]="false" [loading]="busy()" (clicked)="requestPairingCode()"></app-button>
-          </div>
-          <p *ngIf="pairingCode() as code" class="mt-3 text-center text-2xl font-mono tracking-widest text-gray-900">{{ code }}</p>
-          <p *ngIf="pairingCode()" class="text-xs text-gray-500 text-center">En WhatsApp: Dispositivos vinculados → Vincular con número de teléfono.</p>
-        </div>
-      </div>
-
-      <!-- Sin conectar -->
-      <div *ngIf="state === 'not_configured' || state === 'disconnected' || state === 'failed'" class="space-y-4">
-        <p class="text-sm text-gray-600">
-          {{ state === 'not_configured' ? 'Aún no has conectado WhatsApp.' : 'La sesión no está activa.' }}
-          Genera un código QR y escanéalo con el teléfono que enviará los mensajes.
-        </p>
-        <p *ngIf="!canUpdate" class="text-sm text-gray-500">No tienes permiso para conectar WhatsApp.</p>
-        <div class="flex flex-wrap items-center gap-3 border-t border-gray-100 pt-4" *ngIf="canUpdate || (canDelete && s.configured)">
-          <app-button *ngIf="canUpdate" text="Generar nuevo QR" variant="primary" [fullWidth]="false" [loading]="busy()" (clicked)="connect()"></app-button>
-          <app-button *ngIf="canDelete && s.configured" text="Eliminar conexión" variant="danger-outline" [fullWidth]="false" [loading]="busy()" (clicked)="remove()"></app-button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Envío de prueba e historial -->
-    <section class="bg-white rounded-xl border border-gray-200 p-5" *ngIf="state === 'connected'">
-      <h3 class="font-semibold text-gray-800 mb-3">Mensaje de prueba</h3>
-      <div *ngIf="canCreate" class="space-y-3 mb-5 pb-5 border-b border-gray-100">
-        <div class="flex rounded-lg border border-gray-200 p-0.5 text-sm">
-          <button type="button" class="flex-1 rounded-md px-3 py-1.5 font-medium" [ngClass]="testDestination === 'phone' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50'" (click)="testDestination = 'phone'">Teléfono</button>
-          <button type="button" class="flex-1 rounded-md px-3 py-1.5 font-medium" [ngClass]="testDestination === 'group' ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-50'" (click)="testDestination = 'group'">Grupo</button>
-        </div>
-        <input *ngIf="testDestination === 'phone'" type="tel" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" placeholder="Teléfono destino: 10 dígitos (México) o +código de país" [(ngModel)]="testPhone" (paste)="onPhonePaste($event, 'test')" />
-        <select *ngIf="testDestination === 'group'" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" [(ngModel)]="testGroupId">
-          <option value="" disabled>Selecciona un grupo</option>
-          <option *ngFor="let g of groups()" [value]="g.id">{{ g.name }} — {{ g.id }}</option>
-        </select>
-        <p *ngIf="testDestination === 'group' && !groupsLoading() && !groups().length" class="text-xs text-amber-700">
-          {{ groupsError() || 'No hay grupos en este WhatsApp. Actualiza la lista abajo.' }}
-        </p>
-        <textarea class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400" rows="3" maxlength="4096" [(ngModel)]="testText"></textarea>
-        <div class="flex justify-end">
-          <app-button text="Enviar" variant="primary" [fullWidth]="false" [loading]="busy()" (clicked)="sendTest()"></app-button>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="font-semibold text-gray-800">Últimos mensajes</h3>
-        <button type="button" class="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800" (click)="loadMessages()">
-          <lucide-icon [img]="RefreshCw" [size]="12"></lucide-icon>
-          Actualizar
-        </button>
-      </div>
-      <p *ngIf="!messages().length" class="text-sm text-gray-500">Todavía no hay mensajes enviados.</p>
-      <ul class="space-y-2 max-h-[28rem] overflow-y-auto pr-1">
-        <li *ngFor="let m of messages()" class="flex gap-3 rounded-lg border border-gray-100 bg-gray-50/60 p-3 text-sm">
-          <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full" [ngClass]="messageIconClass(m.status)">
-            <lucide-icon [img]="m.type === 'file' ? Paperclip : MessageSquare" [size]="15"></lucide-icon>
+  <div class="list-body was-body">
+    @if (loading()) {
+      <div class="was-skeleton" aria-busy="true"></div>
+    } @else if (session(); as s) {
+      <!-- ================= Conexión ================= -->
+      <section class="set-panel was-conn" aria-labelledby="was-conn-title">
+        <header class="was-panel__head">
+          <span class="was-conn__icon" aria-hidden="true">
+            <lucide-icon [img]="MessageCircle" [size]="16"></lucide-icon>
           </span>
-          <div class="min-w-0 flex-1">
-            <div class="flex items-start justify-between gap-2">
-              <span class="font-medium text-gray-900 break-all">{{ destinationLabel(m) }}</span>
-              <span class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium" [ngClass]="messageStatusClass(m.status)">
-                <lucide-icon [img]="messageStatusIcon(m.status)" [size]="12"></lucide-icon>
-                {{ messageStatusLabel(m.status) }}
-              </span>
-            </div>
-            <p class="mt-0.5 break-words text-gray-600 line-clamp-2">{{ m.type === 'file' ? (m.file_name || 'Archivo') : m.body }}</p>
-            <p *ngIf="m.error_message" class="mt-1 text-xs text-red-600">{{ m.error_message }}</p>
-            <p class="mt-1 text-xs text-gray-400">{{ m.created_at | date: 'dd/MM/yyyy HH:mm' }}</p>
-          </div>
-        </li>
-      </ul>
-    </section>
-  </div>
+          <h3 id="was-conn-title" class="set-panel__title">Conexión</h3>
+          <span class="lp-status" [attr.data-tone]="stateTone()">{{ stateLabel() }}</span>
+        </header>
 
-  <section *ngIf="!loading() && state === 'connected'" class="mt-4 bg-white rounded-xl border border-gray-200 p-5">
-    <div class="flex items-center justify-between mb-3">
-      <div class="flex items-center gap-2">
-        <lucide-icon [img]="Users" [size]="18" class="text-green-600"></lucide-icon>
-        <h3 class="font-semibold text-gray-800">Grupos</h3>
-      </div>
-      <button type="button" class="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800" (click)="loadGroups()">
-        <lucide-icon [img]="RefreshCw" [size]="12"></lucide-icon>
-        Actualizar
-      </button>
-    </div>
-    <p *ngIf="groupsLoading()" class="text-sm text-gray-500">Cargando grupos…</p>
-    <p *ngIf="!groupsLoading() && groupsError()" class="text-sm text-red-600">{{ groupsError() }}</p>
-    <p *ngIf="!groupsLoading() && !groupsError() && !groups().length" class="text-sm text-gray-500">Este WhatsApp no tiene grupos.</p>
-    <ul *ngIf="!groupsLoading() && groups().length" class="divide-y divide-gray-100">
-      <li *ngFor="let g of groups()" class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 py-2.5">
-        <div>
-          <p class="font-medium text-gray-900">{{ g.name }}</p>
-          <p *ngIf="g.description" class="text-xs text-gray-500">{{ g.description }}</p>
+        <div class="was-panel__body">
+          @if (!s.service_available) {
+            <p class="was-callout was-callout--warn">
+              <lucide-icon [img]="TriangleAlert" [size]="14"></lucide-icon>
+              <span>No se pudo consultar el servicio de WhatsApp. Se muestra el último estado conocido.</span>
+            </p>
+          }
+          @if (s.last_error && !isConnected()) {
+            <p class="was-callout was-callout--bad">
+              <lucide-icon [img]="TriangleAlert" [size]="14"></lucide-icon>
+              <span>{{ s.last_error }}</span>
+            </p>
+          }
+
+          @if (isConnected()) {
+            <dl class="was-facts">
+              <div class="was-fact">
+                <dt>Número vinculado</dt>
+                <dd class="was-fact__main lp-num">{{ s.phone_number ? '+' + s.phone_number : '—' }}</dd>
+              </div>
+              <div class="was-fact">
+                <dt>Nombre</dt>
+                <dd>{{ s.push_name || '—' }}</dd>
+              </div>
+              <div class="was-fact">
+                <dt>Conectado desde</dt>
+                <dd class="lp-num">{{ s.connected_at ? (s.connected_at | date: 'MMM d yy') : '—' }}</dd>
+              </div>
+              <div class="was-fact">
+                <dt>Última actividad</dt>
+                <dd class="lp-num">{{ s.last_status_at ? (s.last_status_at | date: 'MMM d yy') : '—' }}</dd>
+              </div>
+            </dl>
+          } @else if (isOffline()) {
+            <p class="was-text">
+              {{ state() === 'not_configured' ? 'Aún no has conectado WhatsApp.' : 'La sesión no está activa.' }}
+              Genera un código QR y escanéalo con el teléfono que enviará los mensajes.
+            </p>
+            @if (!canUpdate) {
+              <p class="was-text was-text--muted">No tienes permiso para conectar WhatsApp.</p>
+            }
+            @if (s.last_status_at) {
+              <p class="was-text was-text--muted">Última actividad: {{ s.last_status_at | date: 'MMM d yy' }}</p>
+            }
+          } @else {
+            <p class="was-text">Escanea el código QR de abajo con el teléfono que enviará los mensajes.</p>
+          }
         </div>
-        <code class="text-xs text-gray-600 break-all">{{ g.id }}</code>
-      </li>
-    </ul>
-  </section>
+
+        <!-- Acciones según el estado (solo las que ya existían). -->
+        @if ((isConnected() && (canUpdate || canDelete)) || (isOffline() && (canUpdate || (canDelete && s.configured)))) {
+          <footer class="was-panel__foot">
+            @if (isConnected()) {
+              @if (canUpdate) {
+                <button type="button" class="lp-btn" [disabled]="busy()" (click)="restart()">
+                  <lucide-icon [img]="busy() ? LoaderCircle : RefreshCw" [size]="13" [class.was-spin]="busy()"></lucide-icon>
+                  Reiniciar
+                </button>
+                <button type="button" class="lp-btn" [disabled]="busy()" (click)="logout()">
+                  <lucide-icon [img]="Unplug" [size]="13"></lucide-icon>
+                  Desvincular teléfono
+                </button>
+              }
+            } @else {
+              @if (canUpdate) {
+                <button type="button" class="lp-btn lp-btn--primary" [disabled]="busy()" (click)="connect()">
+                  <lucide-icon [img]="busy() ? LoaderCircle : QrCode" [size]="13" [class.was-spin]="busy()"></lucide-icon>
+                  Generar nuevo QR
+                </button>
+              }
+            }
+            @if (canDelete && (isConnected() || s.configured)) {
+              <button type="button" class="lp-btn was-btn--bad" [disabled]="busy()" (click)="remove()">
+                <lucide-icon [img]="Trash2" [size]="13"></lucide-icon>
+                Eliminar conexión
+              </button>
+            }
+          </footer>
+        }
+      </section>
+
+      <!-- ================= QR (esperando escaneo) ================= -->
+      @if (isPairing()) {
+        <section class="set-panel was-qr" aria-labelledby="was-qr-title">
+          <h3 id="was-qr-title" class="set-panel__title was-qr__title">Vincula tu teléfono</h3>
+          <ol class="was-steps">
+            <li><span class="was-steps__n">1</span>Abre WhatsApp en tu teléfono</li>
+            <li><span class="was-steps__n">2</span>Ve a <strong>Dispositivos vinculados</strong></li>
+            <li><span class="was-steps__n">3</span>Toca <strong>Vincular</strong> y escanea el código</li>
+          </ol>
+
+          <div class="was-qr__frame">
+            @if (qrDataUrl(); as qr) {
+              <img [src]="qr" alt="Código QR de WhatsApp" class="was-qr__img" />
+            } @else {
+              <div class="was-qr__wait">
+                <lucide-icon [img]="LoaderCircle" [size]="18" class="was-spin"></lucide-icon>
+                Generando código QR…
+              </div>
+            }
+          </div>
+          <p class="was-qr__note">El código se actualiza solo. Mantén esta pantalla abierta hasta que conecte.</p>
+
+          @if (canUpdate) {
+            <div class="was-pair">
+              <p class="was-pair__label">¿No puedes escanear? Vincula con tu número</p>
+              <div class="was-pair__row">
+                <input
+                  type="tel"
+                  class="was-input"
+                  placeholder="Teléfono de este WhatsApp (10 dígitos)"
+                  aria-label="Teléfono de este WhatsApp"
+                  [value]="pairingPhone()"
+                  (input)="pairingPhone.set(inputValue($event))"
+                  (paste)="onPhonePaste($event, 'pairing')" />
+                <button type="button" class="lp-btn was-btn--field" [disabled]="busy()" (click)="requestPairingCode()">
+                  Obtener código
+                </button>
+              </div>
+              @if (pairingCode(); as code) {
+                <p class="was-pair__code">{{ code }}</p>
+                <p class="was-qr__note">En WhatsApp: Dispositivos vinculados › Vincular con número de teléfono.</p>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <!-- ================= Conectado: prueba y grupos ================= -->
+      @if (isConnected()) {
+        <div class="was-grid">
+          <section class="set-panel" aria-labelledby="was-test-title">
+            <header class="was-panel__head">
+              <h3 id="was-test-title" class="set-panel__title">Mensaje de prueba</h3>
+            </header>
+            @if (canCreate) {
+              <div class="was-panel__body was-form">
+                <div class="was-seg" role="radiogroup" aria-label="Destino">
+                  <button
+                    type="button"
+                    role="radio"
+                    class="was-seg__opt"
+                    [class.is-on]="testDestination() === 'phone'"
+                    [attr.aria-checked]="testDestination() === 'phone'"
+                    (click)="testDestination.set('phone')">
+                    Teléfono
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    class="was-seg__opt"
+                    [class.is-on]="testDestination() === 'group'"
+                    [attr.aria-checked]="testDestination() === 'group'"
+                    (click)="testDestination.set('group')">
+                    Grupo
+                  </button>
+                </div>
+
+                @if (testDestination() === 'phone') {
+                  <input
+                    type="tel"
+                    class="was-input"
+                    placeholder="Teléfono destino: 10 dígitos (México) o +código de país"
+                    aria-label="Teléfono destino"
+                    [value]="testPhone()"
+                    (input)="testPhone.set(inputValue($event))"
+                    (paste)="onPhonePaste($event, 'test')" />
+                } @else {
+                  <select class="was-input" aria-label="Grupo destino" (change)="testGroupId.set(inputValue($event))">
+                    <option value="" disabled [selected]="!testGroupId()">Selecciona un grupo</option>
+                    @for (g of groups(); track g.id) {
+                      <option [value]="g.id" [selected]="g.id === testGroupId()">{{ g.name }} — {{ g.id }}</option>
+                    }
+                  </select>
+                  @if (!groupsLoading() && !groups().length) {
+                    <p class="was-hint was-hint--warn">
+                      {{ groupsError() || 'No hay grupos en este WhatsApp. Actualiza la lista de grupos.' }}
+                    </p>
+                  }
+                }
+
+                <textarea
+                  class="was-input was-textarea"
+                  rows="3"
+                  maxlength="4096"
+                  aria-label="Texto del mensaje"
+                  [value]="testText()"
+                  (input)="testText.set(inputValue($event))"></textarea>
+
+                <div class="was-form__foot">
+                  <button type="button" class="lp-btn lp-btn--primary was-btn--field" [disabled]="busy()" (click)="sendTest()">
+                    <lucide-icon [img]="busy() ? LoaderCircle : Send" [size]="13" [class.was-spin]="busy()"></lucide-icon>
+                    Enviar prueba
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <p class="was-panel__body was-text was-text--muted">No tienes permiso para enviar mensajes.</p>
+            }
+          </section>
+
+          <section class="set-panel" aria-labelledby="was-groups-title">
+            <header class="was-panel__head">
+              <lucide-icon [img]="Users" [size]="15" class="was-muted-icon"></lucide-icon>
+              <h3 id="was-groups-title" class="set-panel__title">Grupos</h3>
+              <button type="button" class="set-act was-head-act" aria-label="Actualizar grupos" data-tip="Actualizar" (click)="loadGroups()">
+                <lucide-icon [img]="RefreshCw" [size]="14"></lucide-icon>
+              </button>
+            </header>
+            <div class="was-panel__body was-groups">
+              @if (groupsLoading()) {
+                <p class="was-text was-text--muted">Cargando grupos…</p>
+              } @else if (groupsError()) {
+                <p class="was-hint was-hint--bad">{{ groupsError() }}</p>
+              } @else if (!groups().length) {
+                <p class="was-text was-text--muted">Este WhatsApp no tiene grupos.</p>
+              } @else {
+                <ul class="was-groups__list">
+                  @for (g of groups(); track g.id) {
+                    <li class="was-groups__item">
+                      <div class="was-groups__name">
+                        <span class="lp-cell__main">{{ g.name }}</span>
+                        @if (g.description) {
+                          <span class="lp-cell__sub">{{ g.description }}</span>
+                        }
+                      </div>
+                      <code class="was-code">{{ g.id }}</code>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          </section>
+        </div>
+
+        <!-- ================= Últimos mensajes ================= -->
+        <section class="was-history" aria-labelledby="was-history-title">
+          <header class="was-history__head">
+            <h3 id="was-history-title" class="set-panel__title">Últimos mensajes</h3>
+            <button type="button" class="set-act was-head-act" aria-label="Actualizar mensajes" data-tip="Actualizar" (click)="loadMessages()">
+              <lucide-icon [img]="RefreshCw" [size]="14"></lucide-icon>
+            </button>
+          </header>
+
+          @if (!messages().length) {
+            <p class="set-panel was-empty">Todavía no hay mensajes enviados.</p>
+          } @else {
+            <!-- Tabla (≥ 1280px) -->
+            <div class="set-panel was-table-wrap lp-desktop-only">
+              <table class="was-table">
+                <thead>
+                  <tr>
+                    <th>Destino</th>
+                    <th>Mensaje</th>
+                    <th>Estado</th>
+                    <th class="was-table__date">Fecha</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (m of messages(); track m.id) {
+                    <tr>
+                      <td>
+                        <span class="lp-cell__main lp-num">{{ destinationLabel(m) }}</span>
+                      </td>
+                      <td class="was-table__msg">
+                        <div class="lp-cell">
+                          <span class="lp-cell__main was-light" [title]="messagePreview(m)">
+                            @if (m.type === 'file') {
+                              <lucide-icon [img]="Paperclip" [size]="12" class="was-muted-icon"></lucide-icon>
+                            }
+                            {{ messagePreview(m) }}
+                          </span>
+                          @if (m.error_message) {
+                            <span class="lp-cell__sub was-error">{{ m.error_message }}</span>
+                          }
+                        </div>
+                      </td>
+                      <td>
+                        <span class="lp-status" [attr.data-tone]="messageStatusTone(m.status)">{{ messageStatusLabel(m.status) }}</span>
+                      </td>
+                      <td class="was-table__date">
+                        <div class="lp-cell">
+                          <span class="lp-cell__main lp-num was-light">{{ m.created_at | date: 'MMM d yy' }}</span>
+                          <span class="lp-cell__sub lp-num">{{ m.created_at | date: 'HH:mm' }}</span>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Tarjetas (< 1280px): forma única .lp-card (solo informan). -->
+            <div class="lp-cards lp-mobile-only">
+              @for (m of messages(); track m.id) {
+                <div class="lp-card lp-card--static" [class.lp-card--alert]="m.status === 'failed'">
+                  <span class="lp-card__row">
+                    <span class="lp-card__title lp-num">{{ destinationLabel(m) }}</span>
+                    <span class="lp-status" [attr.data-tone]="messageStatusTone(m.status)">{{ messageStatusLabel(m.status) }}</span>
+                  </span>
+                  <span class="lp-card__row">
+                    <span class="lp-card__meta">{{ messagePreview(m) }}</span>
+                    <span class="lp-card__side">{{ m.created_at | date: 'MMM d yy' }}</span>
+                  </span>
+                  @if (m.error_message) {
+                    <span class="lp-card__meta was-error">{{ m.error_message }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </section>
+      }
+    } @else {
+      <!-- Sin respuesta del API (error o sin permiso): el detalle sale en el aviso. -->
+      <p class="set-panel was-empty">No se pudo consultar el estado de WhatsApp.</p>
+    }
+  </div>
 </div>

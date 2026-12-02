@@ -1,15 +1,17 @@
-import { Component, EventEmitter, Input, OnInit, Output, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { LucideAngularModule, DollarSign, Edit, RotateCcw, Trash2, Plus, Pencil, FileDown, Mail, Files, CircleCheck, Clock, Hourglass, AlertCircle, BadgeDollarSign } from 'lucide-angular';
+import { LucideAngularModule, DollarSign, Edit, RotateCcw, Trash2, Plus, Pencil, FileDown, Mail, Files, CircleCheck, Clock, Hourglass, AlertCircle, BadgeDollarSign, MessageCircle } from 'lucide-angular';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { Contract, getDownPaymentTarget } from '../../models/contract.model';
 import { DownPaymentPayment, DownPaymentStats } from '../../models/downpayment-payment.model';
 import { DownpaymentPaymentService } from '../../services/downpayment-payment.service';
 import { PaymentService } from '../../services/payment.service';
 import { SendPaymentEmailModalComponent } from '../send-payment-email-modal/send-payment-email-modal.component';
+import { SendPaymentWhatsappDialogComponent } from '../send-payment-whatsapp-dialog/send-payment-whatsapp-dialog.component';
+import { ContractWhatsappService } from '../../services/contract-whatsapp.service';
 import { LocalDatePipe } from '../../../../core/pipes/local-date.pipe';
 import { PartialDownpaymentModalComponent } from '../partial-downpayment-modal/partial-downpayment-modal.component';
 import { EditDownpaymentPaymentModalComponent } from '../edit-downpayment-payment-modal/edit-downpayment-payment-modal.component';
@@ -53,6 +55,12 @@ export class ContractDownpaymentPaymentsComponent implements OnInit {
   readonly BadgeDollarSignIcon = BadgeDollarSign;
   readonly PencilIcon = Pencil;
 
+  readonly MessageCircle = MessageCircle;
+
+  // WhatsApp: visible solo con permiso y sesión conectada (estado compartido del detalle).
+  private readonly contractWhatsapp = inject(ContractWhatsappService, { optional: true });
+  readonly canSendWhatsapp = computed(() => this.contractWhatsapp?.canSend() ?? false);
+
   constructor(
     private downpaymentService: DownpaymentPaymentService,
     private paymentService: PaymentService,
@@ -89,7 +97,22 @@ export class ContractDownpaymentPaymentsComponent implements OnInit {
     });
   }
 
+  sendReceiptWhatsapp(payment: DownPaymentPayment): void {
+    this.dialog.open(SendPaymentWhatsappDialogComponent, {
+      width: '440px',
+      maxWidth: '96vw',
+      autoFocus: 'first-tabbable',
+      data: {
+        contractId: this.contractId,
+        paymentId: payment.id,
+        paymentNumber: payment.payment_number,
+        kind: 'downpayment',
+      },
+    });
+  }
+
   ngOnInit(): void {
+    this.contractWhatsapp?.ensureLoaded();
     this.loadPayments();
     this.loadStats();
   }

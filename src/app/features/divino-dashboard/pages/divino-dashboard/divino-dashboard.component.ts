@@ -133,6 +133,14 @@ export class DivinoDashboardComponent implements OnInit {
   error = signal<string | null>(null);
   kpis = signal<DashboardKpis | null>(null);
   saleMix = signal<SaleMixRow[]>([]);
+  /** Moneda de los montos: la de los contratos/lotes vendidos (Divino vende en USD). Si el
+   *  periodo no trae ventas, USD (moneda por defecto de los lotes). */
+  readonly currency = computed(() => {
+    const codes = new Set(
+      this.saleMix().map((row) => (row.currency || 'USD').toString().trim().toUpperCase()),
+    );
+    return codes.size === 1 ? [...codes][0] : 'USD';
+  });
   yearlyBreakdown = signal<YearlyBreakdownRow[]>([]);
   leadOrigins = signal<LeadOriginRow[]>([]);
 
@@ -392,7 +400,7 @@ export class DivinoDashboardComponent implements OnInit {
       labels: series.map((s) => s.bucket),
       datasets: [
         {
-          label: 'Revenue (MXN)',
+          label: `Revenue (${this.currency()})`,
           data: series.map((s) => s.revenue),
           backgroundColor: 'rgba(99, 102, 241, 0.85)',
           borderColor: gradient,
@@ -663,7 +671,9 @@ export class DivinoDashboardComponent implements OnInit {
   formatCurrency(value: number): string {
     return new Intl.NumberFormat('es-MX', {
       style: 'currency',
-      currency: 'MXN',
+      currency: this.currency(),
+      // "$" en vez de "USD": la moneda ya se indica en el subtítulo y en la gráfica.
+      currencyDisplay: 'narrowSymbol',
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(value ?? 0);

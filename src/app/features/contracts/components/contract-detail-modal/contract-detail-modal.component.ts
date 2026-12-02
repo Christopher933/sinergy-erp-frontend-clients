@@ -30,6 +30,7 @@ import { Property } from '../../../properties/models/property.model';
 import { buildPendingBalanceTooltip } from '../../utils/pending-balance-tooltip.util';
 import { FiscalConfigurationService } from '../../../settings/services/fiscal-configuration.service';
 import { ContractFiscalOption, emptyFiscalSelectConfig, toFiscalSelectData } from '../../utils/contract-fiscal-select.util';
+import { ContractWhatsappService } from '../../services/contract-whatsapp.service';
 
 @Component({
   selector: 'app-contract-detail-modal',
@@ -51,7 +52,7 @@ import { ContractFiscalOption, emptyFiscalSelectConfig, toFiscalSelectData } fro
     ContractSaleBadgeComponent,
     LocalDatePipe,
   ],
-  providers: [DatePipe],
+  providers: [DatePipe, ContractWhatsappService],
   templateUrl: './contract-detail-modal.component.html',
   styleUrls: ['./contract-detail-modal.component.scss']
 })

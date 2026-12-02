@@ -35,6 +35,7 @@ import {
   DEFAULT_LATE_INTEREST_GRACE_DAYS,
   DEFAULT_LATE_INTEREST_RATE_PERCENT,
 } from '../../utils/late-interest';
+import { ContractWhatsappService } from '../../services/contract-whatsapp.service';
 
 @Component({
   selector: 'app-contract-detail-page',
@@ -55,7 +56,7 @@ import {
     ContractSaleBadgeComponent,
     LocalDatePipe
   ],
-  providers: [DatePipe],
+  providers: [DatePipe, ContractWhatsappService],
   templateUrl: './contract-detail-page.component.html',
   styleUrl: './contract-detail-page.component.scss'
 })

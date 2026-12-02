@@ -23,6 +23,21 @@ export interface PaymentReceiptCompose {
   attachment_name: string;
 }
 
+/** Datos para prellenar el envío del recibo por WhatsApp. */
+export interface PaymentReceiptWhatsappCompose {
+  phone: string;
+  customer_name: string;
+  caption: string;
+  attachment_name: string;
+}
+
+export interface PaymentReceiptWhatsappResult {
+  queued: boolean;
+  message_id: string;
+  sent_to: string;
+  status: string;
+}
+
 export interface PaymentReceiptFiscalOption {
   id: string;
   razon_social: string;
@@ -128,6 +143,28 @@ export class PaymentService {
     kind: ReceiptKind = 'payment',
   ): Observable<{ sent: boolean }> {
     return this.http.post<{ sent: boolean }>(`${this.api}${this.receiptBase(contractId, paymentId, kind)}/send`, body);
+  }
+
+  composeReceiptWhatsapp(
+    contractId: string,
+    paymentId: string,
+    kind: ReceiptKind = 'payment',
+  ): Observable<PaymentReceiptWhatsappCompose> {
+    return this.http.get<PaymentReceiptWhatsappCompose>(
+      `${this.api}${this.receiptBase(contractId, paymentId, kind)}/whatsapp/compose`,
+    );
+  }
+
+  sendReceiptWhatsapp(
+    contractId: string,
+    paymentId: string,
+    body: { phone?: string; message?: string },
+    kind: ReceiptKind = 'payment',
+  ): Observable<PaymentReceiptWhatsappResult> {
+    return this.http.post<PaymentReceiptWhatsappResult>(
+      `${this.api}${this.receiptBase(contractId, paymentId, kind)}/whatsapp`,
+      body,
+    );
   }
 
   private receiptBase(contractId: string, paymentId: string, kind: ReceiptKind): string {

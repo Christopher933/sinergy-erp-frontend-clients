@@ -1,0 +1,58 @@
+<div class="cdlg cdlg--sm">
+  <header class="cdlg__head">
+    <div class="cdlg__heading">
+      <h2 class="cdlg__title">{{ title }}</h2>
+      <p class="cdlg__sub">Se envía el PDF del recibo por WhatsApp.</p>
+    </div>
+    <button type="button" class="cdlg__close" aria-label="Cerrar" [disabled]="sending()" (click)="close()">
+      <lucide-icon [img]="X" [size]="16"></lucide-icon>
+    </button>
+  </header>
+
+  <div class="cdlg__body">
+    @if (loading()) {
+      <p class="cdlg__hint">Preparando el recibo…</p>
+    } @else {
+      <div class="cdlg__grid">
+        <div class="cdlg__field cdlg__field--wide">
+          <label for="wa-receipt-phone">Teléfono de WhatsApp</label>
+          <input
+            id="wa-receipt-phone"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            placeholder="10 dígitos (México) o +código de país"
+            [value]="phone()"
+            (input)="phone.set($any($event.target).value)"
+            (paste)="onPhonePaste($event)" />
+          @if (customerName()) {
+            <small class="cdlg__hint">Cliente: {{ customerName() }}</small>
+          }
+        </div>
+        <div class="cdlg__field cdlg__field--wide">
+          <label for="wa-receipt-message">Mensaje (opcional)</label>
+          <textarea
+            id="wa-receipt-message"
+            rows="3"
+            maxlength="1024"
+            [value]="message()"
+            (input)="message.set($any($event.target).value)"></textarea>
+          @if (attachmentName()) {
+            <small class="cdlg__hint">Adjunto: {{ attachmentName() }}</small>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <footer class="cdlg__foot">
+    <button type="button" class="cdlg__btn" [disabled]="sending()" (click)="close()">Cancelar</button>
+    <button
+      type="button"
+      class="cdlg__btn cdlg__btn--primary"
+      [disabled]="sending() || loading()"
+      (click)="send()">
+      {{ sending() ? 'Enviando…' : 'Enviar' }}
+    </button>
+  </footer>
+</div>

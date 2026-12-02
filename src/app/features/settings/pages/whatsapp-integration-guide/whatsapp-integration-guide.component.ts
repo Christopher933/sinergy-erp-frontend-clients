@@ -1,7 +1,8 @@
-import { CommonModule } from '@angular/common';
-import { Component, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideAngularModule, ArrowLeft, Copy } from 'lucide-angular';
+import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Info, LucideAngularModule } from 'lucide-angular';
+import { PageHeaderComponent } from '../../../../core/components/list-page';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { Guide, GuideSection, WHATSAPP_GUIDES } from './whatsapp-integration-guide.content';
 
@@ -20,12 +21,16 @@ const INLINE_PATTERN = /(\[[^\]]+\]\([^)]+\)|`[^`]+`|\*\*[^*]+\*\*)/g;
 @Component({
   selector: 'app-whatsapp-integration-guide',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule],
+  imports: [NgTemplateOutlet, RouterLink, LucideAngularModule, PageHeaderComponent],
   templateUrl: './whatsapp-integration-guide.component.html',
+  styleUrl: './whatsapp-integration-guide.component.scss',
 })
 export class WhatsappIntegrationGuideComponent {
   readonly ArrowLeft = ArrowLeft;
+  readonly ChevronLeft = ChevronLeft;
+  readonly ChevronRight = ChevronRight;
   readonly Copy = Copy;
+  readonly Info = Info;
 
   readonly guides: Guide[] = WHATSAPP_GUIDES;
   readonly guideId = signal<string>(WHATSAPP_GUIDES[0].id);
@@ -35,13 +40,17 @@ export class WhatsappIntegrationGuideComponent {
 
   constructor(private interceptor: InterceptorService) {}
 
-  get guide(): Guide {
-    return this.guides.find((g) => g.id === this.guideId()) ?? this.guides[0];
-  }
+  readonly guide = computed<Guide>(() => this.guides.find((g) => g.id === this.guideId()) ?? this.guides[0]);
 
-  get active(): GuideSection {
-    return this.guide.sections.find((s) => s.id === this.sectionId()) ?? this.guide.sections[0];
-  }
+  readonly active = computed<GuideSection>(() => {
+    const sections = this.guide().sections;
+    return sections.find((s) => s.id === this.sectionId()) ?? sections[0];
+  });
+
+  /** Sección anterior y siguiente para navegar al pie de la guía. */
+  private readonly activeIndex = computed(() => this.guide().sections.indexOf(this.active()));
+  readonly prevSection = computed<GuideSection | null>(() => this.guide().sections[this.activeIndex() - 1] ?? null);
+  readonly nextSection = computed<GuideSection | null>(() => this.guide().sections[this.activeIndex() + 1] ?? null);
 
   selectGuide(id: string): void {
     const guide = this.guides.find((g) => g.id === id);
@@ -52,6 +61,8 @@ export class WhatsappIntegrationGuideComponent {
 
   selectSection(id: string): void {
     this.sectionId.set(id);
+    // Al cambiar de sección se vuelve al inicio del documento.
+    document.querySelector('.wig-page')?.scrollIntoView({ block: 'start' });
   }
 
   /** Convierte `código`, **negritas** y [enlaces](url) en segmentos para la plantilla. */

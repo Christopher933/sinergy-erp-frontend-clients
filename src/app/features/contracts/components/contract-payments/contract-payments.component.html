@@ -271,6 +271,16 @@
                 matTooltipPosition="above">
                 <lucide-icon [img]="Mail" [size]="16"></lucide-icon>
               </button>
+              <button
+                *ngIf="canSendWhatsapp()"
+                type="button"
+                class="row-action"
+                (click)="sendPaymentWhatsapp(payment)"
+                [matTooltip]="'Enviar por WhatsApp'"
+                matTooltipPosition="above"
+                aria-label="Enviar por WhatsApp">
+                <lucide-icon [img]="MessageCircle" [size]="16"></lucide-icon>
+              </button>
             </div>
           </td>
         </tr>

@@ -173,6 +173,9 @@
               <button type="button" class="row-action" (click)="sendReceipt(payment)" [matTooltip]="'Enviar recibo por correo'">
                 <lucide-icon [img]="Mail" [size]="16"></lucide-icon>
               </button>
+              <button *ngIf="canSendWhatsapp()" type="button" class="row-action" (click)="sendReceiptWhatsapp(payment)" [matTooltip]="'Enviar por WhatsApp'" aria-label="Enviar por WhatsApp">
+                <lucide-icon [img]="MessageCircle" [size]="16"></lucide-icon>
+              </button>
               <button *ngIf="canRegisterPayment(payment)" type="button" class="row-action" (click)="registerPayment(payment)" [matTooltip]="'Registrar pago'">
                 <lucide-icon [img]="DollarSign" [size]="16"></lucide-icon>
               </button>

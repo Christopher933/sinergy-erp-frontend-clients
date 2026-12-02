@@ -1,0 +1,10 @@
+@use '../../styles/contract-dialog';
+
+// Celular: Material limita el contenedor a 95vw; el spec pide pantalla completa.
+@media (max-width: 639px) {
+  ::ng-deep .mat-mdc-dialog-container:has(app-send-payment-whatsapp-dialog),
+  ::ng-deep .mat-mdc-dialog-surface:has(app-send-payment-whatsapp-dialog) {
+    width: 100vw !important;
+    max-width: 100vw !important;
+  }
+}

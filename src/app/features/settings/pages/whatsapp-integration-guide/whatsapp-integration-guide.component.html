@@ -1,133 +1,189 @@
-<div class="settings-list-page px-4 pb-6">
-  <a routerLink="/settings/whatsapp" class="inline-flex items-center gap-1 text-sm text-indigo-600 hover:text-indigo-800 hover:underline mb-3">
-    <lucide-icon [img]="ArrowLeft" [size]="16"></lucide-icon>
-    Volver a WhatsApp
-  </a>
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page wig-page">
+  <app-page-header title="Guía de integración" subtitle="WhatsApp desde otros sistemas">
+    <!-- Regreso a WhatsApp: se acomoda antes del título (order: -1 en el scss). -->
+    <a pageTabs routerLink="/settings/whatsapp" class="set-back" aria-label="Volver a WhatsApp" data-tip="WhatsApp">
+      <lucide-icon [img]="ArrowLeft" [size]="15"></lucide-icon>
+    </a>
+  </app-page-header>
 
-  <div class="mb-4">
-    <h2 class="text-lg font-semibold text-gray-800">Guía de integración de WhatsApp</h2>
-    <ng-container *ngFor="let block of guide.intro">
-      <p *ngIf="block.t === 'p'" class="text-sm text-gray-500">
-        <ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: $any(block).text }"></ng-container>
-      </p>
-    </ng-container>
+  <div class="list-body">
+    <article class="wig-doc">
+      <!-- Selector de guía -->
+      <div class="wig-seg" role="tablist" aria-label="Guía">
+        @for (g of guides; track g.id) {
+          <button
+            type="button"
+            role="tab"
+            class="wig-seg__opt"
+            [class.is-on]="guideId() === g.id"
+            [attr.aria-selected]="guideId() === g.id"
+            (click)="selectGuide(g.id)">
+            {{ g.title }}
+          </button>
+        }
+      </div>
+
+      @for (block of guide().intro; track $index) {
+        @if (block.t === 'p') {
+          <p class="wig-intro">
+            <ng-container [ngTemplateOutlet]="inlineTpl" [ngTemplateOutletContext]="{ $implicit: $any(block).text }"></ng-container>
+          </p>
+        }
+      }
+
+      <!-- Secciones de la guía (numeradas) -->
+      <nav class="wig-toc" aria-label="Secciones">
+        @for (section of guide().sections; track section.id; let i = $index) {
+          <button
+            type="button"
+            class="wig-toc__item"
+            [class.is-on]="active().id === section.id"
+            [attr.aria-current]="active().id === section.id ? 'step' : null"
+            (click)="selectSection(section.id)">
+            <span class="wig-toc__n">{{ i + 1 }}</span>
+            {{ section.title }}
+          </button>
+        }
+      </nav>
+
+      <section class="set-panel wig-body">
+        <h3 class="wig-body__title">{{ active().title }}</h3>
+        @for (block of active().blocks; track $index) {
+          @switch (block.t) {
+            @case ('h3') {
+              <h4 class="wig-h3">
+                <ng-container [ngTemplateOutlet]="inlineTpl" [ngTemplateOutletContext]="{ $implicit: $any(block).text }"></ng-container>
+              </h4>
+            }
+            @case ('h4') {
+              <h5 class="wig-h4">
+                <ng-container [ngTemplateOutlet]="inlineTpl" [ngTemplateOutletContext]="{ $implicit: $any(block).text }"></ng-container>
+              </h5>
+            }
+            @case ('p') {
+              <p class="wig-p">
+                <ng-container [ngTemplateOutlet]="inlineTpl" [ngTemplateOutletContext]="{ $implicit: $any(block).text }"></ng-container>
+              </p>
+            }
+            @case ('quote') {
+              <div class="wig-callout">
+                <lucide-icon [img]="Info" [size]="14"></lucide-icon>
+                <div>
+                  <ng-container [ngTemplateOutlet]="inlineTpl" [ngTemplateOutletContext]="{ $implicit: $any(block).text }"></ng-container>
+                </div>
+              </div>
+            }
+            @case ('ul') {
+              <ul class="wig-list">
+                @for (item of $any(block).items; track $index) {
+                  <li>
+                    <ng-container [ngTemplateOutlet]="inlineTpl" [ngTemplateOutletContext]="{ $implicit: item.text }"></ng-container>
+                    @if (item.children.length) {
+                      <ul class="wig-list wig-list--sub">
+                        @for (child of item.children; track $index) {
+                          <li><ng-container [ngTemplateOutlet]="inlineTpl" [ngTemplateOutletContext]="{ $implicit: child }"></ng-container></li>
+                        }
+                      </ul>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+            @case ('ol') {
+              <ol class="wig-steps">
+                @for (item of $any(block).items; track $index; let n = $index) {
+                  <li>
+                    <span class="wig-steps__n">{{ n + 1 }}</span>
+                    <div class="wig-steps__text">
+                      <ng-container [ngTemplateOutlet]="inlineTpl" [ngTemplateOutletContext]="{ $implicit: item.text }"></ng-container>
+                      @if (item.children.length) {
+                        <ul class="wig-list wig-list--sub">
+                          @for (child of item.children; track $index) {
+                            <li><ng-container [ngTemplateOutlet]="inlineTpl" [ngTemplateOutletContext]="{ $implicit: child }"></ng-container></li>
+                          }
+                        </ul>
+                      }
+                    </div>
+                  </li>
+                }
+              </ol>
+            }
+            @case ('table') {
+              <div class="wig-table-wrap">
+                <table class="wig-table">
+                  <thead>
+                    <tr>
+                      @for (cell of $any(block).head; track $index) {
+                        <th><ng-container [ngTemplateOutlet]="inlineTpl" [ngTemplateOutletContext]="{ $implicit: cell }"></ng-container></th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of $any(block).rows; track $index) {
+                      <tr>
+                        @for (cell of row; track $index) {
+                          <td><ng-container [ngTemplateOutlet]="inlineTpl" [ngTemplateOutletContext]="{ $implicit: cell }"></ng-container></td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+            @case ('code') {
+              <div class="wig-code">
+                <div class="wig-code__bar">
+                  <span class="wig-code__lang">{{ $any(block).lang || 'texto' }}</span>
+                  <button type="button" class="wig-code__copy" (click)="copy($any(block).code)">
+                    <lucide-icon [img]="Copy" [size]="12"></lucide-icon>
+                    Copiar
+                  </button>
+                </div>
+                <pre class="wig-code__pre"><code>{{ $any(block).code }}</code></pre>
+              </div>
+            }
+          }
+        }
+      </section>
+
+      <!-- Anterior / siguiente sección -->
+      <div class="wig-pager">
+        @if (prevSection(); as prev) {
+          <button type="button" class="lp-btn" (click)="selectSection(prev.id)">
+            <lucide-icon [img]="ChevronLeft" [size]="13"></lucide-icon>
+            <span class="wig-pager__label">{{ prev.title }}</span>
+          </button>
+        } @else {
+          <span></span>
+        }
+        @if (nextSection(); as next) {
+          <button type="button" class="lp-btn" (click)="selectSection(next.id)">
+            <span class="wig-pager__label">{{ next.title }}</span>
+            <lucide-icon [img]="ChevronRight" [size]="13"></lucide-icon>
+          </button>
+        }
+      </div>
+    </article>
   </div>
-
-  <!-- Selector de guía -->
-  <div class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-1 mb-4">
-    <button
-      *ngFor="let g of guides"
-      type="button"
-      class="px-4 py-1.5 rounded-md text-sm font-semibold transition-colors"
-      [ngClass]="guideId() === g.id ? 'bg-white text-indigo-700 shadow-sm' : 'text-gray-600 hover:text-gray-900'"
-      (click)="selectGuide(g.id)"
-    >
-      {{ g.title }}
-    </button>
-  </div>
-
-  <!-- Pestañas de la guía -->
-  <div class="flex flex-wrap gap-2 mb-4">
-    <button
-      *ngFor="let section of guide.sections"
-      type="button"
-      class="px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors"
-      [ngClass]="
-        sectionId() === section.id
-          ? 'bg-indigo-600 text-white border-indigo-600'
-          : 'bg-white text-gray-700 border-gray-200 hover:border-indigo-300'
-      "
-      (click)="selectSection(section.id)"
-    >
-      {{ section.title }}
-    </button>
-  </div>
-
-  <section class="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
-    <ng-container *ngFor="let block of active.blocks">
-      <ng-container [ngSwitch]="block.t">
-        <!-- Títulos -->
-        <h3 *ngSwitchCase="'h3'" class="text-lg font-semibold text-gray-800 pt-2">
-          <ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: $any(block).text }"></ng-container>
-        </h3>
-        <h4 *ngSwitchCase="'h4'" class="text-base font-semibold text-gray-700 pt-1">
-          <ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: $any(block).text }"></ng-container>
-        </h4>
-
-        <!-- Párrafo -->
-        <p *ngSwitchCase="'p'" class="text-sm text-gray-700 leading-relaxed">
-          <ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: $any(block).text }"></ng-container>
-        </p>
-
-        <!-- Nota -->
-        <div *ngSwitchCase="'quote'" class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">
-          <ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: $any(block).text }"></ng-container>
-        </div>
-
-        <!-- Listas -->
-        <ul *ngSwitchCase="'ul'" class="list-disc pl-5 space-y-1 text-sm text-gray-700">
-          <li *ngFor="let item of $any(block).items">
-            <ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: item.text }"></ng-container>
-            <ul *ngIf="item.children.length" class="list-[circle] pl-5 mt-1 space-y-1">
-              <li *ngFor="let child of item.children">
-                <ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: child }"></ng-container>
-              </li>
-            </ul>
-          </li>
-        </ul>
-        <ol *ngSwitchCase="'ol'" class="list-decimal pl-5 space-y-1 text-sm text-gray-700">
-          <li *ngFor="let item of $any(block).items">
-            <ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: item.text }"></ng-container>
-            <ul *ngIf="item.children.length" class="list-disc pl-5 mt-1 space-y-1">
-              <li *ngFor="let child of item.children">
-                <ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: child }"></ng-container>
-              </li>
-            </ul>
-          </li>
-        </ol>
-
-        <!-- Tabla -->
-        <div *ngSwitchCase="'table'" class="overflow-x-auto border border-gray-200 rounded-lg">
-          <table class="min-w-full text-sm">
-            <thead class="bg-gray-50 text-left text-gray-700">
-              <tr>
-                <th *ngFor="let cell of $any(block).head" class="px-3 py-2 font-semibold align-top">
-                  <ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: cell }"></ng-container>
-                </th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100">
-              <tr *ngFor="let row of $any(block).rows">
-                <td *ngFor="let cell of row" class="px-3 py-2 text-gray-700 align-top">
-                  <ng-container *ngTemplateOutlet="inlineTpl; context: { $implicit: cell }"></ng-container>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Código -->
-        <div *ngSwitchCase="'code'" class="rounded-lg overflow-hidden border border-gray-800">
-          <div class="flex items-center justify-between bg-gray-800 px-3 py-1.5">
-            <span class="text-xs uppercase tracking-wide text-gray-300">{{ $any(block).lang || 'texto' }}</span>
-            <button type="button" class="inline-flex items-center gap-1 text-xs text-gray-200 hover:text-white" (click)="copy($any(block).code)">
-              <lucide-icon [img]="Copy" [size]="14"></lucide-icon>
-              Copiar
-            </button>
-          </div>
-          <pre class="bg-gray-900 text-gray-100 text-xs p-3 overflow-x-auto"><code>{{ $any(block).code }}</code></pre>
-        </div>
-      </ng-container>
-    </ng-container>
-  </section>
 </div>
 
 <!-- Texto con `código`, **negritas** y enlaces -->
 <ng-template #inlineTpl let-text>
-  <ng-container *ngFor="let seg of inline(text)">
-    <code *ngIf="seg.kind === 'code'" class="px-1 py-0.5 rounded bg-gray-100 text-gray-800 text-xs break-words">{{ seg.text }}</code>
-    <strong *ngIf="seg.kind === 'bold'">{{ seg.text }}</strong>
-    <a *ngIf="seg.kind === 'link'" [href]="seg.href" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">{{ seg.text }}</a>
-    <ng-container *ngIf="seg.kind === 'text'">{{ seg.text }}</ng-container>
-  </ng-container>
+  @for (seg of inline(text); track $index) {
+    @switch (seg.kind) {
+      @case ('code') {
+        <code class="wig-inline-code">{{ seg.text }}</code>
+      }
+      @case ('bold') {
+        <strong>{{ seg.text }}</strong>
+      }
+      @case ('link') {
+        <a [href]="seg.href" target="_blank" rel="noopener noreferrer" class="wig-link">{{ seg.text }}</a>
+      }
+      @default {
+        {{ seg.text }}
+      }
+    }
+  }
 </ng-template>

@@ -1,5 +1,13 @@
 # UI — Ficha de contrato (Editar, Pagos, Enganche, HOA, Documentos)
 
+## 2026-12-02 — Enviar recibo por WhatsApp
+
+Pagos y Enganche en pagos (fila y tarjeta) tienen un ícono "Enviar por WhatsApp" junto a descargar/correo. Solo aparece con permiso `whatsapp:Create` y la sesión de WhatsApp conectada: `ContractWhatsappService` (provisto en la página y el modal de detalle) consulta `GET /tenant/whatsapp/session` una vez; ante 403 o sin configurar se oculta sin aviso. Abre `SendPaymentWhatsappDialogComponent` (spec de modal, pantalla completa bajo 640px): teléfono del cliente editable (`type="tel"`, 16px en celular) y mensaje opcional prellenado. Éxito: "Recibo enviado por WhatsApp"; error: mensaje del backend.
+
+## 2026-12-02 — Vista previa del recibo completa
+
+En "Enviar recibo" (pagos, enganche, HOA) la vista previa medía 420px y el recibo se cortaba. Ahora el iframe toma el alto de su contenido al cargar (`fitPreview`) y, como mínimo, el alto de la columna del formulario; se lee completo con el scroll del modal. Lo mismo en la vista previa de "Plantilla del recibo".
+
 ## 2026-12-02 — Barra superior menos saturada
 
 Misma altura (56px). Se quitó el texto "Contratos /" (la flecha ya regresa); cliente y lote van con ícono en vez de etiqueta; Creado/Actualizado pasan a la derecha, apilados y en gris, junto a "Estado de cuenta" (se ocultan abajo de 1024px).

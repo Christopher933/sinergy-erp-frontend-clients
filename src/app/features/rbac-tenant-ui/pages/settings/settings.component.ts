@@ -257,17 +257,23 @@ interface SettingsGroup {
       color: #94a3b8;
     }
 
-    .st-search__input {
+    /* :not(#st-none) + !important: le gana a la regla global de inputs (40px, borde,
+       sombra y radio) que dibujaba una segunda caja encima de la búsqueda. */
+    .st-search__input:not(#st-none) {
       flex: 1;
       min-width: 0;
-      height: 100%;
-      padding: 0;
-      border: 0;
-      background: transparent;
+      width: auto !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      background: transparent !important;
       color: #1f2937;
       font-size: 0.78rem;
       outline: none;
-      box-shadow: none;
+      box-shadow: none !important;
       appearance: none;
       -webkit-appearance: none;
     }
@@ -340,7 +346,7 @@ interface SettingsGroup {
         width: 100%;
       }
 
-      .st-search__input {
+      .st-search__input:not(#st-none) {
         font-size: 16px;
       }
 

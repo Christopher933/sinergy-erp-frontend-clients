@@ -143,6 +143,15 @@ export class SendPaymentEmailModalComponent implements OnInit {
       });
   }
 
+  /** La vista previa toma el alto de su contenido: se ve el recibo completo, sin scroll interno. */
+  fitPreview(event: Event): void {
+    const frame = event.target as HTMLIFrameElement;
+    const doc = frame.contentDocument;
+    if (!doc?.body) return;
+    const height = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
+    frame.style.height = `${height + 2}px`;
+  }
+
   close() {
     this.dialogRef.close();
   }
