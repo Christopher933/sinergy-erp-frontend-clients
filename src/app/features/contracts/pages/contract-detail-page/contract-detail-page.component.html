@@ -23,13 +23,9 @@
     <div class="page-header">
       <div class="flex-1">
         <div class="page-header-top flex flex-wrap items-center gap-2">
-          <app-button
-            [icon]="ArrowLeft"
-            [fullWidth]="false"
-            size="sm"
-            [customClass]="'btn-outline-back'"
-            (clicked)="navigateBack()">
-          </app-button>
+          <button type="button" class="back-plain" (click)="navigateBack()" aria-label="Regresar">
+            <lucide-icon [img]="ArrowLeft" [size]="18"></lucide-icon>
+          </button>
           <h2 class="text-base sm:text-lg">Contrato {{ current.contract_number }}</h2>
           <span
             class="status-pill"
@@ -310,7 +306,7 @@
       (clicked)="deleteContract()">
     </app-button>
 
-    <div class="page-footer__save" *ngIf="activeTab() === 'edit'">
+    <div class="page-footer__save">
       <span>{{ form.dirty ? 'Cambios sin guardar' : 'Sin cambios sin guardar' }}</span>
       <app-button
         class="footer-save"

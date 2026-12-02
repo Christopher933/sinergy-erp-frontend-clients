@@ -1,24 +1,12 @@
 {
-  "version": "0.0.239",
-  "buildId": "0.0.239-1796181385891",
-  "builtAt": "2026-12-02T03:16:25.891Z",
+  "version": "0.0.240",
+  "buildId": "0.0.240-1796182215285",
+  "builtAt": "2026-12-02T03:30:15.285Z",
   "channel": "full",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Métricas de contratos muestra el mes, lo cobrado, el atraso y la tabla con estado y totales.",
-      "module": "contracts",
-      "moduleLabel": "Contratos"
-    },
-    {
-      "scope": "frontend",
-      "message": "La cabecera de contratos es una barra blanca. Crear contrato queda a la misma altura que Exportar.",
-      "module": "contracts",
-      "moduleLabel": "Contratos"
-    },
-    {
-      "scope": "frontend",
-      "message": "En el detalle la ruta queda fuera y la tarjeta blanca es solo el encabezado. El formulario y el lote van abajo.",
+      "message": "En el detalle la ruta va en una barra blanca pegada arriba. La flecha atrás no lleva color. Eliminar y guardar quedan fijos abajo en todas las pestañas.",
       "module": "contracts",
       "moduleLabel": "Contratos"
     }
