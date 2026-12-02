@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   overflow: hidden;
   // Mismo color de arriba del menú: pinta el hueco de la barra del sistema en el celular.
   background: var(--brand-nav-start, #1e1b4b);

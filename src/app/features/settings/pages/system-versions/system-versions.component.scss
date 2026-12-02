@@ -1,7 +1,7 @@
 .versions-page {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - 7.5rem);
+  min-height: calc(var(--app-h, 100dvh) - 7.5rem);
   padding: 0.5rem 0.5rem 2rem;
 }
 

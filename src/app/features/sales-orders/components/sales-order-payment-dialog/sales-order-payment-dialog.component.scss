@@ -257,12 +257,12 @@
 // Celular: pantalla completa con área segura.
 @media (max-width: 639.98px) {
   .dialog-container {
-    height: 100dvh;
-    max-height: 100dvh;
+    height: var(--app-h, 100dvh);
+    max-height: var(--app-h, 100dvh);
   }
 
   .dialog-header {
-    padding: max(0.85rem, env(safe-area-inset-top)) 1rem 0.85rem;
+    padding: 0.85rem 1rem;
   }
 
   .dialog-body {

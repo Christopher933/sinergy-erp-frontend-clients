@@ -450,8 +450,8 @@ main,
   margin: 0 !important;
   width: min(1680px, calc(100vw - 1.5rem)) !important;
   max-width: calc(100vw - 1.5rem) !important;
-  height: min(94dvh, calc(100dvh - 1.5rem)) !important;
-  max-height: min(94dvh, calc(100dvh - 1.5rem)) !important;
+  height: min(94dvh, calc(var(--app-h, 100dvh) - 1.5rem)) !important;
+  max-height: min(94dvh, calc(var(--app-h, 100dvh) - 1.5rem)) !important;
 }
 
 .cdk-overlay-pane.order-detail-dialog-container:has(app-order-detail-dialog),
@@ -460,8 +460,8 @@ main,
 .mat-mdc-dialog-panel.order-detail-dialog-container:has(app-quotation-detail-dialog) {
   width: calc(100vw - 0.75rem) !important;
   max-width: calc(100vw - 0.75rem) !important;
-  height: calc(100dvh - 0.75rem) !important;
-  max-height: calc(100dvh - 0.75rem) !important;
+  height: calc(var(--app-h, 100dvh) - 0.75rem) !important;
+  max-height: calc(var(--app-h, 100dvh) - 0.75rem) !important;
 }
 
 /* OV: 95% en una pantalla 1920×1080. En un monitor más grande no pasa de ese tamaño. */
@@ -569,8 +569,8 @@ main,
   flex-direction: column !important;
   width: min(1440px, calc(100vw - 1.5rem)) !important;
   max-width: calc(100vw - 1.5rem) !important;
-  height: min(92dvh, calc(100dvh - 1.5rem)) !important;
-  max-height: min(92dvh, calc(100dvh - 1.5rem)) !important;
+  height: min(92dvh, calc(var(--app-h, 100dvh) - 1.5rem)) !important;
+  max-height: min(92dvh, calc(var(--app-h, 100dvh) - 1.5rem)) !important;
 }
 
 .cdk-overlay-pane.batch-detail-dialog-container .mat-mdc-dialog-container,
@@ -624,13 +624,13 @@ main,
     transform: none !important;
     width: 100vw !important;
     max-width: 100vw !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
+    height: var(--app-h, 100dvh) !important;
+    max-height: var(--app-h, 100dvh) !important;
   }
 
   .mat-mdc-dialog-container:has(.order-detail-dialog) {
     border-radius: 0;
-    max-height: 100dvh !important;
+    max-height: var(--app-h, 100dvh) !important;
   }
 
   .cdk-global-overlay-wrapper:has(.batch-detail-dialog-container) {
@@ -645,14 +645,14 @@ main,
     transform: none !important;
     width: 100vw !important;
     max-width: 100vw !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
+    height: var(--app-h, 100dvh) !important;
+    max-height: var(--app-h, 100dvh) !important;
   }
 
   .mat-mdc-dialog-container:has(.batch-detail) {
     border-radius: 0;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
+    height: var(--app-h, 100dvh) !important;
+    max-height: var(--app-h, 100dvh) !important;
   }
 }
 
@@ -686,24 +686,24 @@ main,
       margin: 0 !important;
       width: 100vw !important;
       max-width: 100vw !important;
-      height: 100dvh !important;
-      max-height: 100dvh !important;
+      height: var(--app-h, 100dvh) !important;
+      max-height: var(--app-h, 100dvh) !important;
     }
 
     .cdk-overlay-pane.#{$panel} .mat-mdc-dialog-container,
     .mat-mdc-dialog-panel.#{$panel} .mat-mdc-dialog-container {
       width: 100% !important;
       max-width: 100vw !important;
-      height: 100dvh !important;
-      max-height: 100dvh !important;
+      height: var(--app-h, 100dvh) !important;
+      max-height: var(--app-h, 100dvh) !important;
       border-radius: 0 !important;
     }
 
     .cdk-overlay-pane.#{$panel} .mat-mdc-dialog-surface,
     .mat-mdc-dialog-panel.#{$panel} .mat-mdc-dialog-surface {
       border-radius: 0 !important;
-      height: 100dvh !important;
-      max-height: 100dvh !important;
+      height: var(--app-h, 100dvh) !important;
+      max-height: var(--app-h, 100dvh) !important;
     }
   }
 
@@ -1220,4 +1220,16 @@ main,
 
 .cobranza-root {
   --pos-session-bar: var(--pos-cash-bar, #0f172a);
+}
+
+/* ---------- Celular / app instalada: áreas seguras en modales ----------
+   Con viewport-fit=cover y la barra de estado translúcida, un modal a pantalla
+   completa quedaba debajo del reloj. El panel del modal deja libre la barra de
+   estado (se ve el fondo oscuro); cada pie de modal ya libra la barra de inicio.
+   Solo paneles de diálogo: los menús y autocompletes no se mueven. */
+@media (max-width: 767px) {
+  .cdk-overlay-pane:has(> .mat-mdc-dialog-container) {
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
 }

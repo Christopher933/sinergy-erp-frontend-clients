@@ -108,8 +108,8 @@
   .cdk-overlay-pane.quotation-convert-dialog {
     width: 100vw !important;
     max-width: 100vw !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
+    height: var(--app-h, 100dvh) !important;
+    max-height: var(--app-h, 100dvh) !important;
 
     .mat-mdc-dialog-container,
     .mat-mdc-dialog-surface {

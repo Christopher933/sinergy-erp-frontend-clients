@@ -13,7 +13,7 @@ $po-hairline: #e5e7eb;
     .mat-mdc-dialog-inner-container,
     .mat-mdc-dialog-surface {
       border-radius: 0 !important;
-      max-height: 100dvh !important;
+      max-height: var(--app-h, 100dvh) !important;
     }
 
     .mat-mdc-dialog-surface {

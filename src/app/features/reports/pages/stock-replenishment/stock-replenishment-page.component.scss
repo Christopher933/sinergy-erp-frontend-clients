@@ -270,7 +270,7 @@ select:focus {
 
 .sheet-scroll {
   overflow: auto;
-  max-height: calc(100dvh - 10.6rem);
+  max-height: calc(var(--app-h, 100dvh) - 10.6rem);
   border: 1px solid #dbe3ee;
   border-radius: 10px;
   background: #fff;
@@ -576,7 +576,7 @@ tfoot .col-name {
   right: 0;
   z-index: 33;
   width: min(20rem, calc(100vw - 1.5rem));
-  max-height: min(24rem, calc(100dvh - 8rem));
+  max-height: min(24rem, calc(var(--app-h, 100dvh) - 8rem));
   overflow: auto;
   background: #fff;
   border: 1px solid #e2e8f0;
@@ -684,6 +684,6 @@ tfoot .col-name {
   }
 
   .sheet-scroll {
-    max-height: calc(100dvh - 9rem);
+    max-height: calc(var(--app-h, 100dvh) - 9rem);
   }
 }

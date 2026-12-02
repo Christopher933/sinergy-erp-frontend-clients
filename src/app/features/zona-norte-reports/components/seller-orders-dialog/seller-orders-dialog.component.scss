@@ -326,8 +326,8 @@ button.sod-folio:hover {
   .cdk-overlay-pane.seller-orders-dialog-panel {
     width: 100vw !important;
     max-width: 100vw !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
+    height: var(--app-h, 100dvh) !important;
+    max-height: var(--app-h, 100dvh) !important;
   }
 
   .cdk-overlay-pane.seller-orders-dialog-panel .mat-mdc-dialog-container,
@@ -336,8 +336,8 @@ button.sod-folio:hover {
   }
 
   .sod {
-    height: 100dvh;
-    max-height: 100dvh;
+    height: var(--app-h, 100dvh);
+    max-height: var(--app-h, 100dvh);
   }
 
   .sod__head {

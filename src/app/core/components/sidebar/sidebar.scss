@@ -449,7 +449,7 @@
     left: 0;
     width: 100% !important;
     height: 100%;
-    max-height: 100dvh;
+    max-height: var(--app-h, 100dvh);
     padding-top: env(safe-area-inset-top, 0px);
     z-index: 1;
     // En escritorio el menú lleva degradado. En celular va plano, del mismo

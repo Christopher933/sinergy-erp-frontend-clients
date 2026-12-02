@@ -2,6 +2,13 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
 
+// Alto real de la pantalla. En la app instalada (PWA) de iOS, 100vh/100dvh no cuentan
+// la barra de estado y dejaban una franja vacía abajo; innerHeight sí es el alto completo.
+const setAppHeight = () => document.documentElement.style.setProperty('--app-h', `${window.innerHeight}px`);
+setAppHeight();
+window.addEventListener('resize', setAppHeight);
+window.addEventListener('orientationchange', () => setTimeout(setAppHeight, 250));
+
 bootstrapApplication(App, appConfig)
   .catch((err) => console.error(err));
 

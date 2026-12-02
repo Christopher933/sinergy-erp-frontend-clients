@@ -328,8 +328,8 @@ form {
 // Celular: pantalla completa con área segura.
 @media (max-width: 639.98px) {
   .dialog-container {
-    height: 100dvh;
-    max-height: 100dvh;
+    height: var(--app-h, 100dvh);
+    max-height: var(--app-h, 100dvh);
   }
 
   .dialog-footer {

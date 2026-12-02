@@ -441,7 +441,7 @@
 @media (max-width: 639px) {
   :host,
   .detail {
-    max-height: 100dvh;
+    max-height: var(--app-h, 100dvh);
   }
 
   .route {

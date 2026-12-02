@@ -58,6 +58,6 @@
 
 @media (max-width: 639px) {
   .aud-modal {
-    max-height: 100dvh;
+    max-height: var(--app-h, 100dvh);
   }
 }

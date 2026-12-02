@@ -211,11 +211,11 @@
 
 @media (max-width: 767px) {
   .cdk-overlay-pane.customer-edit-dialog {
-    max-height: 100dvh !important;
+    max-height: var(--app-h, 100dvh) !important;
   }
 
   .customer-modal {
-    max-height: 100dvh;
-    height: 100dvh;
+    max-height: var(--app-h, 100dvh);
+    height: var(--app-h, 100dvh);
   }
 }

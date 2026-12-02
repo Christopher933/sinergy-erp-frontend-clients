@@ -29,8 +29,8 @@ export function purchaseOrderDialogConfig<D>(config: MatDialogConfig<D>): MatDia
     ...config,
     width: '100vw',
     maxWidth: '100vw',
-    height: '100dvh',
-    maxHeight: '100dvh',
+    height: 'var(--app-h, 100dvh)',
+    maxHeight: 'var(--app-h, 100dvh)',
     panelClass: [...panelClass, 'po-dialog-phone'],
   };
 }

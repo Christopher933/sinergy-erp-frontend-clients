@@ -1322,7 +1322,7 @@
   right: 0;
   z-index: 71;
   width: min(72rem, calc(100% - 3.25rem));
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   border-radius: 16px 0 0 16px;
   border-right: 0;
   box-shadow: -18px 0 48px rgba(15, 23, 42, 0.22);

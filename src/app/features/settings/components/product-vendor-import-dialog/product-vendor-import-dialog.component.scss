@@ -33,8 +33,8 @@ $phone: 639.98px;
   @media (max-width: $phone) {
     width: 100vw !important;
     max-width: 100vw !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
+    height: var(--app-h, 100dvh) !important;
+    max-height: var(--app-h, 100dvh) !important;
 
     .mat-mdc-dialog-surface {
       border-radius: 0 !important;
@@ -54,8 +54,8 @@ $phone: 639.98px;
   color: $ink;
 
   @media (max-width: $phone) {
-    height: 100dvh;
-    max-height: 100dvh;
+    height: var(--app-h, 100dvh);
+    max-height: var(--app-h, 100dvh);
   }
 }
 
