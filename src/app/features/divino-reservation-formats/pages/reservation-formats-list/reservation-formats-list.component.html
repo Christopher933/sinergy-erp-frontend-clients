@@ -70,16 +70,12 @@
       (rowClick)="onRowClick($event)">
     </app-datatable-wrapper>
 
-    <!-- Mobile / tablet -->
+    <!-- Celular / iPad (< 1280px): tarjeta móvil única (.lp-card). Clic = ver PDF, como en la tabla. -->
     <div class="formats-feed lp-mobile-only">
       @if (table_config().loading) {
-        <div class="formats-feed__list" aria-busy="true" aria-label="Cargando formatos">
+        <div class="lp-cards" aria-busy="true" aria-label="Cargando formatos">
           @for (slot of cardSkeletonSlots; track slot) {
-            <div class="format-card format-card--skeleton" aria-hidden="true">
-              <div class="format-skel format-skel--chip"></div>
-              <div class="format-skel format-skel--name"></div>
-              <div class="format-skel format-skel--meta"></div>
-            </div>
+            <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
           }
         </div>
       } @else if (!table_config().rows?.length) {
@@ -88,35 +84,30 @@
           sub_message="No se encontraron formatos">
         </app-empty-stage>
       } @else {
-        <div class="formats-feed__list">
+        <div class="lp-cards">
           @for (item of table_config().rows; track item.id) {
-            <div class="format-card">
-              <div class="format-card__top">
-                <div class="format-card__chips">
-                  <span class="format-card__folio">{{ item.folio }}</span>
-                  <span class="format-card__date">{{ item.created_at | date: 'dd MMM yy' }}</span>
-                </div>
-                <span class="row-status__name" [attr.data-status]="item.status">{{ getStatusLabel(item.status) }}</span>
-              </div>
-
-              <p class="format-card__name">{{ item.buyer_name || 'Sin comprador' }}</p>
-              @if (item.buyer_email) {
-                <p class="format-card__email">{{ item.buyer_email }}</p>
-              }
-
-              <div class="format-card__foot">
-                <div class="format-card__meta">
-                  @if (item.property?.code) {
-                    <span class="lot-tag">{{ item.property.code }}</span>
-                  } @else {
-                    <span class="cell-muted">Sin lote</span>
-                  }
-                  <span class="format-card__creator">{{ getCreatorName(item) }}</span>
-                </div>
-                <div class="row-actions">
-                  <button type="button" class="row-action" (click)="downloadPdf(item)" title="Ver PDF" aria-label="Ver PDF">
-                    <lucide-icon [img]="FileText" [size]="15"></lucide-icon>
-                  </button>
+            <div
+              class="lp-card"
+              role="button"
+              tabindex="0"
+              [attr.aria-label]="'Ver PDF del formato ' + item.folio"
+              (click)="downloadPdf(item)"
+              (keydown.enter)="downloadPdf(item)">
+              <!-- Fila 1: folio + comprador · estado -->
+              <span class="lp-card__row">
+                <span class="lp-card__code">{{ item.folio }}</span>
+                <span class="lp-card__title">{{ item.buyer_name || 'Sin comprador' }}</span>
+                <span class="lp-status" [attr.data-tone]="item.status === 'sent' ? 'good' : 'warn'">{{ getStatusLabel(item.status) }}</span>
+              </span>
+              <!-- Fila 2: lote · fecha -->
+              <span class="lp-card__row">
+                <span class="lp-card__amount">{{ item.property?.code || 'Sin lote' }}</span>
+                <span class="lp-card__side">{{ item.created_at | date: 'MMM d yy' }}</span>
+              </span>
+              <!-- Fila 3: correo · creador + acciones -->
+              <span class="lp-card__row">
+                <span class="lp-card__meta">{{ item.buyer_email ? item.buyer_email + ' · ' : '' }}{{ getCreatorName(item) }}</span>
+                <span class="lp-card__actions" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
                   <button *hasPermission="permissions.send" type="button" class="row-action" (click)="sendFormat(item)" title="Enviar por correo" aria-label="Enviar por correo">
                     <lucide-icon [img]="Mail" [size]="15"></lucide-icon>
                   </button>
@@ -126,16 +117,17 @@
                   <button *hasPermission="permissions.delete" type="button" class="row-action row-action--danger" (click)="deleteFormat(item)" title="Eliminar" aria-label="Eliminar">
                     <lucide-icon [img]="Trash2" [size]="15"></lucide-icon>
                   </button>
-                </div>
-              </div>
+                </span>
+              </span>
             </div>
           }
         </div>
 
         @if ((table_config().totalResults ?? 0) > (table_config().limit ?? 20)) {
-          <div class="formats-feed__pager">
+          <div class="lp-cards__pager">
             <button
               type="button"
+              class="lp-btn"
               [disabled]="table_config().page === 1"
               (click)="onPageChange({ page: (table_config().page ?? 1) - 1, limit: table_config().limit ?? 20 })">
               Anterior
@@ -145,6 +137,7 @@
             </span>
             <button
               type="button"
+              class="lp-btn"
               [disabled]="!table_config().hasNext"
               (click)="onPageChange({ page: (table_config().page ?? 1) + 1, limit: table_config().limit ?? 20 })">
               Siguiente

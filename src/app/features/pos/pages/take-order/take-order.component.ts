@@ -16,11 +16,12 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, NavigationStart, Router } from '@angular/router';
 import { Observable, Subject, Subscription, catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap, takeUntil, tap } from 'rxjs';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { formatBusinessDateTime } from '../../../../core/utils/api-datetime.util';
 import { SidebarService } from '../../../../core/services/sidebar.service';
+import { PosCartDrawerService } from '../../../../core/services/pos-cart-drawer.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { AssignedBranch, AuthService } from '../../../../core/services/auth.service';
 import { MatDialog } from '@angular/material/dialog';
@@ -185,8 +186,10 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly Warehouse = Warehouse;
   readonly Hash = Hash;
 
-  private static readonly CATALOG_VIEW_KEY = 'pos_catalog_view';
-  catalogView = signal<'cards' | 'list' | 'branches'>(TakeOrderComponent.readCatalogView());
+  // Cada vez que se entra al POS el catálogo arranca en lista; el cambio a tarjetas dura solo mientras la pantalla está abierta.
+  catalogView = signal<'cards' | 'list' | 'branches'>('list');
+  /** Existencia baja (sin mínimo por producto en el catálogo POS): se pinta en ámbar. */
+  private static readonly LOW_STOCK_THRESHOLD = 5;
   branchStock = signal<PosBranchStockResponse | null>(null);
   branchTableLoading = signal(false);
   branchTableError = signal('');
@@ -363,6 +366,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   private acknowledgedUnclosedIds = new Set<string>();
   private productPricingCache = new Map<string, PosPricingOption[]>();
   private readonly sidebar = inject(SidebarService);
+  /** Carrito lateral en móvil: el botón vive en la barra del layout. */
+  readonly cartDrawer = inject(PosCartDrawerService);
   private readonly destroy$ = new Subject<void>();
   private readonly searchInput$ = new Subject<string>();
   private lastAppliedSearch: string | null = null;
@@ -411,6 +416,11 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       };
       untracked(() => this.cartSlots.writeSlot(key, slot, state));
     });
+    // Número del botón del carrito en la barra móvil.
+    effect(() => {
+      const count = this.posService.cart().items.length;
+      untracked(() => this.cartDrawer.setCount(count));
+    });
   }
 
   readonly canSell = computed(() => this.posState.canCaptureSales());
@@ -435,25 +445,58 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  private static readCatalogView(): 'cards' | 'list' | 'branches' {
-    try {
-      const saved = localStorage.getItem(TakeOrderComponent.CATALOG_VIEW_KEY);
-      if (saved === 'list' || saved === 'branches') {
-        return saved;
-      }
-    } catch {
-      /* ignore */
+  /** Por debajo de 1280px la lista y las existencias por sucursal se pintan como tarjeta única (`.lp-card`). */
+  readonly catalogCompact = signal(TakeOrderComponent.matches('(max-width: 1279px)'));
+  private compactQuery: MediaQueryList | null = null;
+  private desktopQuery: MediaQueryList | null = null;
+  private readonly onCompactChange = (event: MediaQueryListEvent): void => {
+    this.catalogCompact.set(event.matches);
+  };
+  /** Al pasar a escritorio el carrito vuelve a su columna: el drawer no debe quedar abierto. */
+  private readonly onDesktopChange = (event: MediaQueryListEvent): void => {
+    if (event.matches) {
+      this.cartDrawer.close();
     }
-    return 'cards';
+  };
+
+  private static matches(query: string): boolean {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+  }
+
+  private watchLayoutQueries(): void {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    this.compactQuery = window.matchMedia('(max-width: 1279px)');
+    this.compactQuery.addEventListener('change', this.onCompactChange);
+    this.catalogCompact.set(this.compactQuery.matches);
+    this.desktopQuery = window.matchMedia('(min-width: 1024px)');
+    this.desktopQuery.addEventListener('change', this.onDesktopChange);
+  }
+
+  private unwatchLayoutQueries(): void {
+    this.compactQuery?.removeEventListener('change', this.onCompactChange);
+    this.desktopQuery?.removeEventListener('change', this.onDesktopChange);
+  }
+
+  /** Tono del stock en la tarjeta: sin existencia = bad, poca (≤ umbral) = warn, resto = good. */
+  catalogStockTone(quantity: number | null | undefined): 'good' | 'warn' | 'bad' {
+    const qty = Number(quantity) || 0;
+    if (qty <= 0) {
+      return 'bad';
+    }
+    return qty <= TakeOrderComponent.LOW_STOCK_THRESHOLD ? 'warn' : 'good';
+  }
+
+  /** Línea gris de la tarjeta: unidad · almacén · medidas. */
+  catalogCardMeta(product: any): string {
+    return [this.catalogUomLabel(product), this.stockWarehouseLabel(product), this.productMeasureLine(product)]
+      .filter((part) => !!part)
+      .join(' · ');
   }
 
   setCatalogView(view: 'cards' | 'list' | 'branches'): void {
     this.catalogView.set(view);
-    try {
-      localStorage.setItem(TakeOrderComponent.CATALOG_VIEW_KEY, view);
-    } catch {
-      /* ignore quota / private mode */
-    }
     if (view === 'branches') {
       this.loadBranchTable(this.searchTerm());
     }
@@ -482,12 +525,26 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.toast.success(message, { duration });
   }
 
+  /** Venta / cotización / anticipo terminados: aviso y cierra el carrito lateral (móvil). */
+  private notifyFlowDone(message: string, duration = 3000): void {
+    this.notifySuccess(message, duration);
+    this.cartDrawer.close();
+  }
+
   private notifyInfo(message: string, duration = 3500): void {
     this.toast.info(message, { duration });
   }
 
   ngOnInit(): void {
     this.sidebar.enterPosWorkbench('ventas');
+    this.cartDrawer.setAvailable(true);
+    this.watchLayoutQueries();
+    this.cartDrawer.setCount(this.posService.cart().items.length);
+    this.router.events.pipe(takeUntil(this.destroy$)).subscribe((event) => {
+      if (event instanceof NavigationStart) {
+        this.cartDrawer.close();
+      }
+    });
     window.addEventListener('keydown', this.onWindowKeydown, true);
     this.searchInput$
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroy$))
@@ -610,6 +667,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.sidebar.leavePosWorkbench('ventas');
+    this.cartDrawer.setAvailable(false);
+    this.unwatchLayoutQueries();
     this.cancelSlotReprice();
     if (this.landedTimer) clearTimeout(this.landedTimer);
     window.removeEventListener('keydown', this.onWindowKeydown, true);
@@ -697,6 +756,13 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
         this.armFullscreenRestore();
         return;
       }
+      // Carrito lateral abierto (móvil): Esc lo cierra antes que cualquier otra cosa del catálogo.
+      if (this.cartDrawer.open()) {
+        event.preventDefault();
+        this.cartDrawer.close();
+        this.escExitArmed = false;
+        return;
+      }
       if (this.catalogFiltersOpen()) {
         event.preventDefault();
         this.catalogFiltersOpen.set(false);
@@ -746,7 +812,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     if (event.ctrlKey || event.altKey || event.metaKey || this.dialog.openDialogs.length) {
       return;
     }
-    if (this.shortcutsOpen() || this.cajaQueueOpen()) {
+    if (this.shortcutsOpen() || this.cajaQueueOpen() || this.cartDrawer.open()) {
       return;
     }
     const target = event.target as HTMLElement | null;
@@ -763,7 +829,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       if (this.catalogView() === 'branches' || !this.catalogKeysAllowed(target) || event.repeat) {
         return;
       }
-      if (target?.closest('.pos-product-row, .pos-card')) {
+      if (target?.closest('.pos-product-row, .pos-card, .pos-list-card')) {
         return;
       }
       const product = this.activeCatalogProduct();
@@ -2424,7 +2490,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
           this.saving.set(false);
           const folio = result.sales_order?.folio || 'OV';
           const difference = Number(result.difference || 0);
-          this.notifySuccess(
+          this.notifyFlowDone(
             difference > 0.009
               ? `Venta ${folio} lista. Caja cobra ${this.formatCurrency(difference)}.`
               : `Venta ${folio} lista. El anticipo la cubre.`,
@@ -2549,7 +2615,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
                 const message = queued
                   ? `Venta en cola (${folioLabel}) para ${customerLabel}. El cliente debe pasar a caja cuando abran el corte del día.`
                   : `Venta enviada a caja (${folioLabel}) para ${customerLabel}. El cliente debe pasar a caja para pagar.`;
-                this.notifySuccess(message, 6000);
+                this.notifyFlowDone(message, 6000);
                 this.restoreParkedSlot();
                 this.loadProducts(this.searchTerm());
                 this.loadSalesInProgress();
@@ -2583,7 +2649,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
           const message = queued
             ? `Venta en cola (${folioLabel}) para ${customerLabel}. El cliente debe pasar a caja cuando abran el corte del día.`
             : `Venta registrada (${folioLabel}) para ${customerLabel}. El cliente debe pasar a caja para pagar.`;
-          this.notifySuccess(message, 6000);
+          this.notifyFlowDone(message, 6000);
           this.posService.clearCart();
           this.resetCustomerSelection();
           this.loadProducts(this.searchTerm());
@@ -2691,7 +2757,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
           next: (response) => {
             this.saving.set(false);
             const folioLabel = response.quotation?.folio || this.editingFolio() || 'sin folio';
-            this.notifySuccess(
+            this.notifyFlowDone(
               `Anticipo ${folioLabel} enviado a caja (${this.formatCurrency(confirmed.advanceAmount ?? 0)}).`,
               7000,
             );
@@ -2784,7 +2850,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
               next: (quotation) => {
                 this.saving.set(false);
                 const folioLabel = quotation.folio || 'sin folio';
-                this.notifySuccess(
+                this.notifyFlowDone(
                   `Anticipo ${folioLabel} en caja por ${this.formatCurrency(result.amount)}.`,
                   7000,
                 );
@@ -2906,14 +2972,14 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
           this.saving.set(false);
           const folioLabel = quotation.folio ? quotation.folio : 'sin folio';
           if (advanceAmount != null) {
-            this.notifySuccess(
+            this.notifyFlowDone(
               cart.items.length
                 ? `Cotización ${folioLabel} en caja. Ahí se cobra el anticipo. La venta quedó con los productos.`
                 : `Cotización ${folioLabel} en caja. Ahí se cobra el anticipo.`,
               7000,
             );
           } else {
-            this.notifySuccess(`Cotización guardada (${folioLabel}). No se retuvo inventario.`, 6000);
+            this.notifyFlowDone(`Cotización guardada (${folioLabel}). No se retuvo inventario.`, 6000);
           }
           this.posService.clearCart();
           this.resetCustomerSelection();

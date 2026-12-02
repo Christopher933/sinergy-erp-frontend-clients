@@ -1,4 +1,5 @@
 <app-datatable-wrapper
+  class="lp-desktop-only"
   [autoFitRows]="true"
   [config]="tableConfig()"
   [rowTemplate]="tableTemplate"
@@ -6,6 +7,57 @@
   (sortChange)="onSortChange($event)"
   (rowClick)="openBatchDetail($event.data)">
 </app-datatable-wrapper>
+
+<!-- Tarjetas (< 1280px): forma única .lp-card (_list-page.scss) -->
+<div class="lp-mobile-only">
+  @if (tableConfig().loading && !tableConfig().rows.length) {
+    <div class="lp-cards" aria-busy="true">
+      @for (n of [1, 2, 3, 4]; track n) {
+        <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
+      }
+    </div>
+  } @else if (!tableConfig().rows.length) {
+    <app-empty-stage message="Sin lotes" sub_message="No se encontraron lotes de inventario"></app-empty-stage>
+  } @else {
+    <div class="lp-cards">
+      @for (item of tableConfig().rows; track item.id) {
+        <button type="button" class="lp-card" (click)="openBatchDetail(item)">
+          <span class="lp-card__row">
+            <span class="lp-card__code">{{ item.batch_number }}</span>
+            <span class="lp-card__title" [title]="item.product_name || ''">{{ item.product_name || 'N/A' }}</span>
+          </span>
+          <span class="lp-card__row">
+            <span class="lp-card__amount">
+              {{ item.quantity | removeTrailingZeros }} <small class="lp-card__cur">{{ item.uom_name || 'Unidad' }}</small>
+            </span>
+            <span class="lp-card__side">{{ formatDate(item.created_at) }}</span>
+          </span>
+          <span class="lp-card__meta" [title]="cardMeta(item)">{{ cardMeta(item) }}</span>
+        </button>
+      }
+    </div>
+
+    @if ((tableConfig().totalResults || 0) > (tableConfig().limit || 20)) {
+      <div class="lp-cards__pager">
+        <button
+          type="button"
+          class="lp-btn"
+          [disabled]="tableConfig().page <= 1"
+          (click)="onPageChange({ page: tableConfig().page - 1, limit: tableConfig().limit })">
+          Anterior
+        </button>
+        <span>{{ tableConfig().page }} / {{ cardTotalPages() }}</span>
+        <button
+          type="button"
+          class="lp-btn"
+          [disabled]="!tableConfig().hasNext"
+          (click)="onPageChange({ page: tableConfig().page + 1, limit: tableConfig().limit })">
+          Siguiente
+        </button>
+      </div>
+    }
+  }
+</div>
 
 <ng-template #tableTemplate let-item="$implicit">
   <td class="px-2 py-2 w-[160px]">

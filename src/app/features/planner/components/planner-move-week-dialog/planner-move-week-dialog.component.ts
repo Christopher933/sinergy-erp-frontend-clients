@@ -108,7 +108,7 @@ interface MoveDay {
 
     .move-week__day strong {
       font-size: 0.95rem;
-      font-weight: 700;
+      font-weight: 600;
       line-height: 1.1;
     }
 

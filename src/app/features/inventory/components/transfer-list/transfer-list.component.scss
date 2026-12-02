@@ -1,6 +1,6 @@
 // Transferencias sobre la estructura base (src/app/core/docs/UI_LIST_PAGE_STANDARD.md).
 // Header, stats, chips, celdas y estados usan las clases globales de _list-page.scss;
-// aquí solo va lo propio: controles nativos de 28/34px, ruta origen → destino y tarjetas.
+// aquí solo va lo propio: controles nativos de 28/34px, ruta origen → destino.
 :host {
   display: block;
   min-width: 0;
@@ -120,7 +120,7 @@
 
 // ---------- Tabla ----------
 .trf-cell__product {
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .trf-cell__block {
@@ -152,7 +152,7 @@
 
 .trf-stop__main {
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #0f172a;
 }
 
@@ -176,7 +176,7 @@
   background: #f8fafc;
   color: #334155;
   font-size: 0.74rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   cursor: default;
 
@@ -203,7 +203,7 @@
   &__title {
     margin: 0 0 0.15rem;
     font-size: 0.68rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #94a3b8;
@@ -225,7 +225,7 @@
 
   &__name {
     font-size: 0.78rem;
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.3;
     color: #1e293b;
   }
@@ -240,117 +240,6 @@
 :host ::ng-deep .datatable-body,
 :host ::ng-deep .datatable-header {
   overflow-x: hidden;
-}
-
-// ---------- Tarjetas (< 1280px) ----------
-.trf-feed__list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
-  gap: 0.5rem;
-}
-
-.trf-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  width: 100%;
-  min-width: 0;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.12s ease;
-
-  &:active {
-    background: #f8fafc;
-  }
-
-  &--skeleton {
-    height: 112px;
-    cursor: default;
-    background: linear-gradient(90deg, #f8fafc 0%, #eef2f7 50%, #f8fafc 100%);
-    background-size: 200% 100%;
-    animation: trf-pulse 1.2s ease-in-out infinite;
-  }
-}
-
-.trf-card__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.trf-card__folio {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.trf-card__route {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  padding: 0.4rem 0.5rem;
-  border-radius: 8px;
-  background: #f8fafc;
-}
-
-.trf-card__stop {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  min-width: 0;
-
-  strong,
-  small {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  strong {
-    font-size: 0.84rem;
-    font-weight: 650;
-    color: #0f172a;
-  }
-
-  small {
-    font-size: 0.72rem;
-    color: #64748b;
-  }
-}
-
-.trf-card__arrow {
-  flex-shrink: 0;
-  color: #6366f1;
-}
-
-.trf-card__products {
-  display: block;
-}
-
-.trf-card__foot {
-  margin-top: 0.05rem;
-}
-
-.trf-feed__pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0;
-  font-size: 0.78rem;
-  color: #64748b;
-}
-
-@keyframes trf-pulse {
-  0% { background-position: 100% 0; }
-  100% { background-position: -100% 0; }
 }
 
 // ---------- Responsive ----------
@@ -399,15 +288,5 @@
   // iOS no hace zoom al enfocar con 16px.
   .trf-control:not(#trf-none) {
     font-size: 16px !important;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .trf-card {
-    transition: none;
-  }
-
-  .trf-card--skeleton {
-    animation: none;
   }
 }

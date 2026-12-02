@@ -37,7 +37,7 @@
   padding: 0.15rem 0.5rem;
   border-radius: 9999px;
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   background: #f1f5f9;
   color: #334155;
@@ -415,7 +415,7 @@ input[type='number'] {
 
 .add-product-modal {
   width: min(760px, calc(100vw - 32px));
-  max-height: calc(100vh - 48px);
+  max-height: calc(var(--app-h, 100vh) - 48px);
   background: #fff;
   border-radius: 12px;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.08);
@@ -507,7 +507,7 @@ input[type='number'] {
   background: transparent;
   color: #64748b;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   border-radius: 6px;
   cursor: pointer;
   white-space: nowrap;

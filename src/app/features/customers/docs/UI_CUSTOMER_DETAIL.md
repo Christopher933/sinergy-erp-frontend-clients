@@ -1,5 +1,13 @@
 # UI — Ficha de cliente
 
+## 2026-12-02 — Detalle móvil: tarjetas deslizables
+
+En celular la ficha se sentía web. Cambios (solo < 768px; tablet y escritorio siguen con tabs):
+- Información (Cliente, Crédito, Listas de precio, Fiscal, Ruta, Registro): una tarjeta grande por tab en carrusel con `scroll-snap` (se asoma la siguiente), puntos tocables con el nombre de la tarjeta y vibración ligera al cambiar (`navigator.vibrate`, solo Android; iOS se omite). Cada tarjeta se pinta al acercarse (actual ±1). El contenido es la misma `ng-template` que usan las tabs, sin duplicar lógica.
+- Órdenes de venta usa la misma tarjeta `.cd-card` que Documentos/Actividades; tabla desde 1280px y `.lp-card` abajo.
+- Actividades: filtros 50/50 de 34px con texto de 16px, Agregar a todo el ancho; textos "Tipo: todos" / "Estado: todos".
+- Gutter 16px, 12px entre secciones, radio 12px, títulos 14px, botones con área táctil de 40px.
+
 ## 2026-12-02 — Barra superior menos saturada
 
 Misma altura. "Clientes /" se cambió por una flecha; el grupo pasa como etiqueta junto al estado; empresa, correo y RFC llevan ícono en lugar de separadores "·" y se recortan si son largos.

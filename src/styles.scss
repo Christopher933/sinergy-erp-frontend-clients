@@ -14,12 +14,12 @@
 // Estructura base de vistas de listado (header, stats, filtros, chips, celdas).
 @use 'app/core/styles/list-page';
 
-// Import Inter font
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+// Tipografía: Geist (variable). Más legible en tablas densas y con negritas más ligeras que Inter.
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap');
 
 // Global font family. Los iconos de fuente quedan fuera: este selector las pisaba.
 *:not(.pi):not(.fi):not([class^='fi-']):not([class*=' fi-']):not(.ti):not(.material-icons) {
-  font-family: Inter, sans-serif !important;
+  font-family: var(--app-font) !important;
 }
 
 .pi {
@@ -70,11 +70,12 @@ body.has-app-chrome {
 }
 
 body {
-  font-family: Inter, sans-serif !important;
+  font-family: var(--app-font) !important;
 }
 
 // Controles nativos globales (formularios, modales, vistas sin wrapper Material/Prime)
 :root {
+  --app-font: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --pollux-control-height: #{fc.$pollux-control-height};
   --pollux-control-radius: #{fc.$pollux-control-radius};
   --pollux-control-border: #{fc.$pollux-control-border};
@@ -1232,4 +1233,40 @@ main,
     box-sizing: border-box;
     padding-top: env(safe-area-inset-top, 0px);
   }
+}
+
+/* Sin zoom por doble toque (se siente app, no página). El pellizco lo cancela main.ts. */
+html {
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Negritas moderadas: con Geist, 700+ se ve pesado en una app densa. Clases de Tailwind y
+   etiquetas semánticas quedan en semibold. */
+b,
+strong,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+th {
+  font-weight: 600;
+}
+
+.font-bold,
+.font-extrabold,
+.font-black {
+  font-weight: 600 !important;
+}
+
+.font-semibold {
+  font-weight: 560 !important;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }

@@ -272,7 +272,7 @@ $rp-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 .sr-card__title {
   margin: 0;
   font-size: 0.84rem;
-  font-weight: 650;
+  font-weight: 600;
   color: $rp-ink;
 }
 
@@ -389,7 +389,7 @@ $rp-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
     border-bottom: 1px solid $rp-border;
     color: $rp-muted;
     font-size: 0.68rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
@@ -405,7 +405,7 @@ $rp-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
     border-top: 1px solid $rp-border;
     background: #f8fafc;
     color: $rp-ink;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   .is-num {
@@ -438,7 +438,7 @@ $rp-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 }
 
 .sr-strong {
-  font-weight: 700;
+  font-weight: 600;
   color: $rp-ink;
 }
 
@@ -462,63 +462,10 @@ $rp-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
   padding: 0.5rem;
 }
 
-.sr-feed > * + * {
-  margin-top: 0.45rem;
-}
-
-.sr-item {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  width: 100%;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid $rp-border;
-  border-radius: 10px;
-  background: #fff;
-  color: $rp-body;
-  font-size: 0.78rem;
-  text-align: left;
-}
-
-button.sr-item {
-  cursor: pointer;
-  transition: border-color 0.12s ease, background-color 0.12s ease;
-
-  &:hover {
-    border-color: #c7d2fe;
-    background: #fafbff;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #a5b4fc;
-    outline-offset: 1px;
-  }
-}
-
-.sr-item--total {
-  background: #f8fafc;
-}
-
-.sr-item__top,
-.sr-item__sub,
-.sr-item__line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  min-width: 0;
-}
-
-.sr-item__sub,
-.sr-item__line {
-  color: $rp-muted;
-}
-
-.sr-item__amount {
-  flex-shrink: 0;
-  font-size: 0.88rem;
-  font-weight: 750;
-  color: $rp-ink;
+// La tarjeta es la global .lp-card (_list-page.scss). Las de solo lectura
+// (renglón de total, ranking de clientes) no muestran cursor de clic.
+.sr-card--static {
+  cursor: default;
 }
 
 // ---------- Skeleton y vacío ---------------------------------------------------

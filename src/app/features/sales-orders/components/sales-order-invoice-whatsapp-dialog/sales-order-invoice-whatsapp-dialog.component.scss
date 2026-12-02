@@ -33,14 +33,14 @@
   h2 {
     margin: 0.15rem 0 0;
     font-size: 1.15rem;
-    font-weight: 700;
+    font-weight: 600;
   }
 }
 
 .wa-dialog__eyebrow {
   margin: 0;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #15803d;
@@ -97,7 +97,7 @@
     color: #64748b;
     font: inherit;
     font-size: 0.84rem;
-    font-weight: 650;
+    font-weight: 600;
     cursor: pointer;
   }
 
@@ -114,7 +114,7 @@
   gap: 0.35rem;
   margin-top: 1rem;
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #64748b;
 
   input,
@@ -174,7 +174,7 @@
   border: 1px solid transparent;
   font: inherit;
   font-size: 0.84rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 
   &:disabled {

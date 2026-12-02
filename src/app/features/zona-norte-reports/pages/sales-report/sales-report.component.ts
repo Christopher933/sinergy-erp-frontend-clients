@@ -546,6 +546,12 @@ export class SalesReportComponent implements OnInit {
     return Math.min(Math.max(this.roundProgress(value), 0), 100);
   }
 
+  /** Tono de .lp-status para la meta en la tarjeta móvil. */
+  goalTone(pct: number): 'good' | 'warn' | 'bad' {
+    const color = this.progressColor(pct);
+    return color === 'success' ? 'good' : color === 'warning' ? 'warn' : 'bad';
+  }
+
   progressColor(pct: number): 'success' | 'warning' | 'danger' {
     const value = this.roundProgress(pct);
     if (value >= 70) return 'success';

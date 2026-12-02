@@ -23,7 +23,7 @@
   h2 {
     margin: 0.15rem 0 0;
     font-size: 1.2rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.02em;
   }
 }
@@ -32,7 +32,7 @@
   margin: 0;
   color: #0f766e;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -94,13 +94,13 @@
 .mix-stat__count {
   color: #0f172a;
   font-size: 1.75rem;
-  font-weight: 750;
+  font-weight: 600;
   line-height: 1;
 }
 
 .mix-stat__label {
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -116,7 +116,7 @@
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
   margin-top: 0.15rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .mix__tools {
@@ -147,7 +147,7 @@
 .mix__count {
   color: #64748b;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -156,7 +156,7 @@
   background: transparent;
   color: #0f766e;
   font-size: 0.82rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -191,7 +191,7 @@ th {
   background: #f8fafc;
   color: #64748b;
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-align: left;
   text-transform: uppercase;
@@ -219,7 +219,7 @@ tbody tr:hover td {
 }
 
 .mix__number {
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 

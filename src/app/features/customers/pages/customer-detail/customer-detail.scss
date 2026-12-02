@@ -66,7 +66,7 @@
   background: #eef2ff;
   color: #4338ca;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
@@ -89,7 +89,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.2;
     letter-spacing: -0.02em;
     color: var(--cd-ink);
@@ -178,7 +178,7 @@
 .cd-strip__label {
   margin: 0;
   font-size: 0.66rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--cd-faint);
@@ -190,7 +190,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--cd-ink);
   font-variant-numeric: tabular-nums;
@@ -256,7 +256,7 @@
     &.is-on {
       border-bottom-color: #2563eb;
       color: #2563eb;
-      font-weight: 650;
+      font-weight: 600;
     }
 
     &:disabled {
@@ -284,7 +284,7 @@
     display: block;
     margin-bottom: 0.15rem !important;
     font-size: 0.66rem !important;
-    font-weight: 650 !important;
+    font-weight: 600 !important;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--cd-faint) !important;
@@ -320,7 +320,7 @@
   gap: 0.3rem;
   flex-shrink: 0;
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--cd-ink);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -348,7 +348,7 @@
   flex-shrink: 0;
   width: 96px;
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #047857;
 
   &::before {
@@ -376,7 +376,7 @@
   background: #ecfdf5;
   color: #047857;
   font-size: 0.72rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -395,7 +395,7 @@
   background: #f1f5f9;
   color: #334155;
   font-size: 0.6rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
 
   &--usd {
@@ -666,6 +666,191 @@
 :host ::ng-deep .cd-child h3,
 :host ::ng-deep .cd-child h2 {
   font-size: 0.84rem !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   color: #0f172a !important;
+}
+
+/* =====================================================================
+   Celular (<768px): se siente app. Tablet y escritorio quedan igual (tabs).
+   Gutter 16px, 12px entre secciones, tarjetas radio 12px, toques ≥40px.
+   ===================================================================== */
+@media (max-width: 767px) {
+  .cd-head {
+    gap: 0.6rem;
+    padding: 0.6rem 1rem;
+  }
+
+  .cd-head__back {
+    width: 40px;
+    height: 40px;
+    margin-left: -0.6rem;
+    border-radius: 10px;
+  }
+
+  .cd-head__mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+  }
+
+  .cd-head__title h2 {
+    font-size: 1.0625rem;
+  }
+
+  .cd-strip__cell {
+    padding: 0.55rem 1rem 0.6rem;
+  }
+
+  .cd-strip__value {
+    font-size: 1rem;
+  }
+
+  .cd-body {
+    gap: 0.75rem;
+    padding: 0.75rem 1rem 1rem;
+  }
+
+  .cd-pair {
+    gap: 0.75rem;
+  }
+
+  /* Selects dentro de tarjetas: 34px y 16px de texto (iOS no hace zoom). */
+  .cd-fields select.customer-detail__status-select,
+  .cd-card select {
+    width: 100% !important;
+    max-width: none;
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: 8px !important;
+    font-size: 16px !important;
+    line-height: 32px !important;
+  }
+
+  .cd-fields {
+    gap: 0.85rem 1rem;
+    font-size: 0.875rem;
+  }
+
+  .sat-constancia-hint {
+    width: 40px;
+    height: 40px;
+  }
+
+  .customer-detail__expand-additional {
+    min-height: 40px;
+  }
+
+  :host ::ng-deep .cd-child h3,
+  :host ::ng-deep .cd-child h2 {
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+  }
+
+  :host ::ng-deep .cd-child > div:first-child,
+  :host ::ng-deep app-customer-documents > div:first-child,
+  :host ::ng-deep app-customer-activities > div:first-child {
+    border-radius: 12px !important;
+  }
+}
+
+/* ---------- Tarjetas deslizables de información (solo celular) ----------
+   Pista a todo el ancho con scroll-snap: cada tarjeta deja ver ~20px de la
+   siguiente. La altura de cada tarjeta es la de su contenido (alineadas arriba);
+   el scroll vertical es el de la página. */
+.cd-swipe {
+  min-width: 0;
+  margin-inline: -1rem;
+}
+
+.cd-swipe__track {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  // Derecha 32px: la última tarjeta también queda alineada a la izquierda al hacer snap.
+  padding: 2px 32px 2px 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 16px;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.cd-swipe__card {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.cd-swipe__placeholder {
+  min-height: 160px;
+}
+
+.cd-swipe__pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.15rem 1rem 0;
+}
+
+.cd-swipe__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--cd-body);
+}
+
+.cd-swipe__dots {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  margin-right: -6px;
+}
+
+.cd-swipe__dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  span {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    transition: width 0.2s ease, background-color 0.2s ease;
+  }
+
+  &.is-on span {
+    width: 18px;
+    background: #2563eb;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: -8px;
+    border-radius: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-swipe__dot span {
+    transition: none;
+  }
 }

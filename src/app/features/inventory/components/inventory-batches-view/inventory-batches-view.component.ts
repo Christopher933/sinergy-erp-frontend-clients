@@ -1,4 +1,4 @@
-import { Component, TemplateRef, ViewChild, effect, inject, signal, untracked } from '@angular/core';
+import { Component, TemplateRef, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -20,12 +20,13 @@ import {
 import { inventoryMeasureLabel } from '../../../../core/utils/inventory-measure.util';
 import { BatchDetailDialogComponent } from '../batch-detail-dialog/batch-detail-dialog.component';
 import { ToastService } from '../../../../core/services/toast.service';
+import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 
 @Component({
   selector: 'app-inventory-batches-view',
   standalone: true,
-  imports: [CommonModule, RemoveTrailingZerosPipe, DatatableWrapperComponent],
+  imports: [CommonModule, RemoveTrailingZerosPipe, DatatableWrapperComponent, EmptyStageComponent],
   templateUrl: './inventory-batches-view.component.html',
   styleUrl: './inventory-batches-view.component.scss',
 })
@@ -88,6 +89,25 @@ export class InventoryBatchesViewComponent {
   locationLabel = inventoryLocationLabel;
   formatDate = formatInventoryDate;
   measureLabel = inventoryMeasureLabel;
+
+  /** Páginas para el paginador de tarjetas (< 1280px). */
+  readonly cardTotalPages = computed(() => {
+    const { totalResults, limit } = this.tableConfig();
+    return Math.max(1, Math.ceil((totalResults || 0) / (limit || 20)));
+  });
+
+  /** Línea gris de la tarjeta móvil: sucursal · almacén · folio de compra · tag · medida. */
+  cardMeta(item: InventoryBatch): string {
+    return [
+      this.locationLabel(item.sucursal),
+      item.warehouse_name,
+      item.purchase_order_folio,
+      item.source_tag_identifier,
+      this.measureLabel(item),
+    ]
+      .filter((part) => part && part !== '—' && part !== 'N/A')
+      .join(' · ');
+  }
 
   onPageChange(event: IPaginationEvent): void {
     this.pagination.set({ page: event.page, limit: event.limit });

@@ -1,5 +1,12 @@
 # UI — Listado de órdenes de venta
 
+## 2026-12-02 — Tarjeta móvil unificada
+
+- Las tarjetas (< 1280px) usan la forma global `.lp-cards` / `.lp-card` (`_list-page.scss`), igual que OC y cotizaciones.
+- Fila 1: folio · cliente · estado (`lp-status`). Fila 2: total + moneda · fecha `MMM d yy`. Fila 3 (gris): pago · factura · tipo · sucursal.
+- Se borró el CSS propio (`.so-feed`, `.so-card`); paginador con `.lp-cards__pager`.
+- Detalle en celular: tarjetas de productos, pagos y documentos con el mismo borde, radio, padding (.65rem .8rem) y tipografía (título 14px/600, montos tabulares).
+
 ## 2026-12-02 — Ajustes en celular
 
 - "Limpiar filtros" solo con ícono (`.list-filters__clear` vacío, con `aria-label` y `data-tip`).

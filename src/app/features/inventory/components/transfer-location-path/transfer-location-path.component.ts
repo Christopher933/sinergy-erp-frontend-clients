@@ -42,7 +42,7 @@ import { TransferLocationView, branchLine } from '../../utils/transfer-location.
     }
 
     .loc-path__fiscal--bold {
-      font-weight: 700;
+      font-weight: 600;
       color: #111827;
     }
 
@@ -70,7 +70,7 @@ import { TransferLocationView, branchLine } from '../../utils/transfer-location.
 
       .loc-path__fiscal {
         font-size: 0.75rem;
-        font-weight: 650;
+        font-weight: 600;
         color: #111827;
         white-space: normal;
       }
@@ -81,7 +81,7 @@ import { TransferLocationView, branchLine } from '../../utils/transfer-location.
 
       .loc-path__warehouse {
         font-size: 1.05rem;
-        font-weight: 700;
+        font-weight: 600;
       }
     }
   `],

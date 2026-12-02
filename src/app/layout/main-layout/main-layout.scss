@@ -8,6 +8,17 @@
   background: var(--brand-nav-start, #1e1b4b);
 }
 
+// App instalada (PWA): el marco se pega a las 4 orillas de la pantalla. Así no depende
+// de 100dvh ni de innerHeight (en iOS a veces no cuentan la barra de estado y quedaba
+// una franja verde abajo).
+@media (display-mode: standalone) {
+  .layout-shell {
+    position: fixed;
+    inset: 0;
+    height: auto;
+  }
+}
+
 .layout-sidebar {
   position: relative;
   z-index: 40;
@@ -294,6 +305,52 @@
   width: 2.25rem;
   height: 2.25rem;
   justify-self: end;
+}
+
+// Carrito del POS en la barra móvil: mismo tamaño que el menú, número arriba a la derecha.
+.mobile-cart-btn {
+  position: relative;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s ease;
+
+  &:hover,
+  &--open {
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 2px;
+  }
+}
+
+.mobile-cart-btn__badge {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #111827;
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1.1rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--brand-nav-start, #1e1b4b);
 }
 
 .mobile-menu-btn {

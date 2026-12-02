@@ -45,7 +45,7 @@ import { CommonModule, CurrencyPipe, DecimalPipe } from '@angular/common';
 
     .credit-usage__meta strong {
       color: #4b3e8e;
-      font-weight: 700;
+      font-weight: 600;
     }
 
     .credit-usage__track {

@@ -88,57 +88,50 @@
       (rowClick)="viewDetail($event)">
     </app-datatable-wrapper>
 
-    <!-- Tarjetas (< 1280px) -->
-    <div class="product-feed lp-mobile-only">
+    <!-- Tarjetas (< 1280px): forma única .lp-card (_list-page.scss) -->
+    <div class="lp-mobile-only">
       @if (table_config().loading && !table_config().rows.length) {
-        <p class="product-feed__state">Cargando productos…</p>
+        <div class="lp-cards" aria-busy="true">
+          @for (n of [1, 2, 3, 4]; track n) {
+            <div class="lp-card lp-card--skeleton"></div>
+          }
+        </div>
       } @else if (!table_config().rows.length) {
         <app-empty-stage message="Sin resultados" sub_message="No se encontraron productos"></app-empty-stage>
       } @else {
-        @for (item of table_config().rows; track item.id) {
-          <div
-            class="product-card"
-            role="button"
-            tabindex="0"
-            (click)="viewDetail({ data: item })"
-            (keydown.enter)="viewDetail({ data: item })">
-            <span class="product-thumb product-thumb--card" aria-hidden="true">
-              <lucide-icon class="product-thumb__ph" [img]="Package" [size]="18"></lucide-icon>
-              @if (item.photo) {
-                <img
-                  [src]="item.photo"
-                  alt=""
-                  width="48"
-                  height="48"
-                  loading="lazy"
-                  decoding="async"
-                  (load)="$any($event.target).classList.add('is-loaded')" />
-              }
-            </span>
-            <div class="product-card__body">
-              <div class="product-card__top">
-                <span class="lp-cell__main" [title]="item.name">{{ item.name }}</span>
+        <div class="lp-cards">
+          @for (item of table_config().rows; track item.id) {
+            <button type="button" class="lp-card" (click)="viewDetail({ data: item })">
+              <span class="lp-card__row">
+                <span class="product-thumb product-thumb--card" aria-hidden="true">
+                  <lucide-icon class="product-thumb__ph" [img]="Package" [size]="16"></lucide-icon>
+                  @if (item.photo) {
+                    <img
+                      [src]="item.photo"
+                      alt=""
+                      width="40"
+                      height="40"
+                      loading="lazy"
+                      decoding="async"
+                      (load)="$any($event.target).classList.add('is-loaded')" />
+                  }
+                </span>
+                <span class="lp-card__title" [title]="item.name">{{ item.name }}</span>
                 <span class="lp-status" [attr.data-tone]="item.is_active === false ? 'neutral' : 'good'">
                   {{ item.is_active === false ? 'Deshabilitado' : 'Activo' }}
                 </span>
-              </div>
-              <span class="lp-cell__sub product-mono">{{ cardSubline(item) }}</span>
-              <div class="product-card__tags">
-                @if (item.category?.name) {
-                  <span class="lp-tag">{{ item.category.name }}</span>
-                } @else {
-                  <span class="lp-tag product-tag--empty">Sin categoría</span>
-                }
-                @if (item.subcategory?.name) {
-                  <span class="lp-cell__sub">{{ item.subcategory.name }}</span>
-                }
-              </div>
-            </div>
-          </div>
-        }
+              </span>
+              <span class="lp-card__row">
+                <span class="lp-card__code">{{ item.sku || 'Sin SKU' }}</span>
+                <span class="lp-card__side">{{ itemKindLabel(item.item_kind) }}</span>
+              </span>
+              <span class="lp-card__meta">{{ cardMeta(item) }}</span>
+            </button>
+          }
+        </div>
 
         @if ((table_config().totalResults ?? 0) > (table_config().limit ?? 20)) {
-          <div class="product-feed__pager">
+          <div class="lp-cards__pager">
             <button
               type="button"
               class="lp-btn"

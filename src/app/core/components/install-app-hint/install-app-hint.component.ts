@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, HostListener, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { PwaInstallService } from '../../services/pwa-install.service';
 import { Download, LucideAngularModule, Share, SquarePlus, X } from 'lucide-angular';
 
 type Mode = 'android' | 'ios' | null;
@@ -7,7 +8,8 @@ type Mode = 'android' | 'ios' | null;
  * Aviso discreto para instalar Pólux como app.
  * - Android / escritorio (Chrome, Edge): botón "Instalar" con el diálogo nativo.
  * - iPhone / iPad (Safari): instrucciones "Compartir → Agregar a inicio" (iOS no tiene diálogo).
- * No aparece si ya está instalada o si el usuario lo cerró (se recuerda 30 días).
+ * No aparece si ya está instalada o si el usuario lo cerró (se recuerda 30 días); en ese caso
+ * se puede instalar desde el menú ("Instalar app").
  */
 @Component({
   selector: 'app-install-app-hint',
@@ -68,7 +70,7 @@ type Mode = 'android' | 'ios' | null;
     .iah__install {
       display: inline-flex; align-items: center; gap: 0.3rem; flex-shrink: 0;
       height: 34px; padding: 0 0.8rem; border: 0; border-radius: 9px;
-      background: #2563eb; color: #fff; font-size: 0.8rem; font-weight: 650; cursor: pointer;
+      background: #2563eb; color: #fff; font-size: 0.8rem; font-weight: 600; cursor: pointer;
     }
     .iah__close {
       display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
@@ -82,61 +84,40 @@ export class InstallAppHintComponent implements OnInit {
   private static readonly DISMISS_KEY = 'pollux.installHint.dismissedAt';
   private static readonly DISMISS_DAYS = 30;
 
+  private readonly pwa = inject(PwaInstallService);
+
   readonly Download = Download;
   readonly Share = Share;
   readonly SquarePlus = SquarePlus;
   readonly X = X;
 
-  readonly mode = signal<Mode>(null);
-  private deferredPrompt: any = null;
+  private readonly dismissed = signal(this.recentlyDismissed());
+  /** iOS espera 4s para no tapar la pantalla al cargar. */
+  private readonly iosReady = signal(false);
+
+  /** 'android' = diálogo nativo (Android/Chrome/Edge); 'ios' = instrucciones. */
+  readonly mode = computed<Mode>(() => {
+    const platform = this.pwa.platform();
+    // Desde el menú ("Instalar app") se muestran aunque antes se haya cerrado el aviso.
+    if (platform === 'ios' && this.pwa.showIosHelp()) return 'ios';
+    if (this.dismissed()) return null;
+    if (platform === 'native') return 'android';
+    if (platform === 'ios' && this.iosReady()) return 'ios';
+    return null;
+  });
 
   ngOnInit(): void {
-    if (this.isStandalone() || this.recentlyDismissed()) return;
-    if (this.isIosSafari()) {
-      // Pequeña espera: que no tape la pantalla mientras carga.
-      setTimeout(() => this.mode.set('ios'), 4000);
-    }
-  }
-
-  /** Chrome/Edge avisan cuando la app se puede instalar. */
-  @HostListener('window:beforeinstallprompt', ['$event'])
-  onBeforeInstallPrompt(event: Event): void {
-    event.preventDefault();
-    if (this.isStandalone() || this.recentlyDismissed()) return;
-    this.deferredPrompt = event;
-    this.mode.set('android');
-  }
-
-  @HostListener('window:appinstalled')
-  onInstalled(): void {
-    this.deferredPrompt = null;
-    this.mode.set(null);
+    setTimeout(() => this.iosReady.set(true), 4000);
   }
 
   async install(): Promise<void> {
-    const prompt = this.deferredPrompt;
-    if (!prompt) return;
-    this.deferredPrompt = null;
-    prompt.prompt();
-    const choice = await prompt.userChoice.catch(() => null);
-    if (choice?.outcome !== 'accepted') this.remember();
-    this.mode.set(null);
+    const accepted = await this.pwa.install();
+    if (!accepted) this.remember();
   }
 
   dismiss(): void {
+    this.pwa.showIosHelp.set(false);
     this.remember();
-    this.mode.set(null);
-  }
-
-  private isStandalone(): boolean {
-    return window.matchMedia?.('(display-mode: standalone)').matches || (navigator as any).standalone === true;
-  }
-
-  private isIosSafari(): boolean {
-    const ua = navigator.userAgent;
-    const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const safari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
-    return ios && safari;
   }
 
   private recentlyDismissed(): boolean {
@@ -149,6 +130,7 @@ export class InstallAppHintComponent implements OnInit {
   }
 
   private remember(): void {
+    this.dismissed.set(true);
     try {
       localStorage.setItem(InstallAppHintComponent.DISMISS_KEY, String(Date.now()));
     } catch {

@@ -1,5 +1,9 @@
 # UI — Listado de cotizaciones
 
+## 2026-12-02 — Tarjeta móvil unificada
+
+Tarjetas (< 1280px) con la forma global `.lp-card`: folio · cliente · estado; total MXN · "Vence/Venció" o fecha `MMM d yy` (rojo y barra `--alert` si venció); vendedor · tipo · sucursal · razón social en gris. Esqueletos al cargar en lugar del texto. Se borró `.qt-feed` / `.qt-card`. En el detalle, cada línea es una tarjeta separada (antes una lista con divisores) y documentos/correos usan el mismo padding y tipografía.
+
 ## 2026-12-02 — Limpiar filtros como ícono y tarjetas
 
 "Limpiar filtros" queda solo como ícono (`aria-label` y `data-tip`), sin texto. Tarjetas móviles: padding 10/12px, foco visible y textos largos en una línea con "…".

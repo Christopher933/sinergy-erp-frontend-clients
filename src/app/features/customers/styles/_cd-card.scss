@@ -69,7 +69,7 @@
   h3 {
     margin: 0;
     font-size: 0.84rem;
-    font-weight: 650;
+    font-weight: 600;
     color: var(--cd-ink);
   }
 
@@ -90,7 +90,7 @@
   background: var(--cd-soft);
   color: var(--cd-muted);
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cd-card__action {
@@ -155,7 +155,7 @@
   align-items: center;
   gap: 0.35rem;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--cd-ink);
 }
 
@@ -188,4 +188,63 @@
   font-size: 0.72rem;
   color: var(--cd-faint);
   font-style: italic;
+}
+
+/* ---------- Celular (<768px): se siente app, no web ----------
+   Radio 12px, título 14px, vacío 13px y botones con área táctil de 40px
+   (34px visibles + 3px invisibles arriba y abajo). */
+@media (max-width: 767px) {
+  .cd-card {
+    border-radius: 12px;
+  }
+
+  .cd-card__head {
+    min-height: 48px;
+    padding: 0.4rem 0.9rem;
+
+    h3 {
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+  }
+
+  .cd-card__body {
+    padding: 0.85rem 0.9rem 0.95rem;
+  }
+
+  .cd-btn,
+  .cd-btn--ghost {
+    position: relative;
+    height: 34px;
+    padding: 0 0.75rem;
+    border-radius: 8px;
+    font-size: 0.8rem;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -3px 0;
+    }
+  }
+
+  .cd-row,
+  .cd-contract {
+    min-height: 52px;
+    padding: 0.6rem 0.9rem;
+  }
+
+  .cd-row__title,
+  .cd-contract__name {
+    font-size: 0.85rem;
+  }
+
+  .cd-row__meta,
+  .cd-contract__meta {
+    font-size: 0.75rem;
+  }
+
+  .cd-empty {
+    padding: 1.25rem 0.9rem;
+    font-size: 0.8125rem;
+  }
 }

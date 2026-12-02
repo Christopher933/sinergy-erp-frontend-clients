@@ -1,5 +1,9 @@
 # UI — Reservaciones
 
+## 2026-12-02 — Tarjeta móvil unificada
+
+Las tarjetas (<1280px) usan la forma global `.lp-card` de `_list-page.scss` (máx. 3 filas, borde fino, radio 10px, ~90px, 2 columnas desde 768px) para que todas las listas se vean iguales. Se borró el CSS propio de tarjetas. Filas: folio + comprador · estado; lote · fecha; correo · creador + acciones (enviar, editar, eliminar). Tocar la tarjeta abre el PDF, igual que la fila de la tabla. Paginador con `.lp-cards__pager`.
+
 ## 2026-12-02 — Limpiar filtros como ícono
 
 Se quitó el texto "Limpiar todos" y el estilo local de botones en `.list-filters__meta`: queda el botón de ícono con tooltip.

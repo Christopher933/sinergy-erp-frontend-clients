@@ -2,6 +2,10 @@
 
 Editor de un rol en `/settings/roles`.
 
+## 2026-12-02 — Tarjeta móvil unificada
+
+- Lista de roles con `.lp-card` (seleccionado con `--active`): nombre + estado de permisos (`.lp-status`); nº de permisos; descripción. Sin avatar de iniciales.
+
 ## 2026-11-27 — Texto del permiso
 
 En cada permiso el texto en negrita es la descripción. El código (`sales_orders:approve`) queda abajo, en gris.

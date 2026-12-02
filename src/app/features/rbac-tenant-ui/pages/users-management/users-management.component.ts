@@ -404,37 +404,32 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     });
   }
 
-  /**
-   * Gets the CSS class for status badge
-   * @param status - The status
-   * @returns CSS class string
-   */
-  getStatusClass(status: any): string {
-    const normalizedStatus = this.getNormalizedStatus(status);
-    switch (normalizedStatus) {
+  /** Tono de .lp-status según el estado del usuario. */
+  getStatusTone(status: any): 'good' | 'neutral' | 'warn' | 'bad' {
+    switch (this.getNormalizedStatus(status)) {
       case 'active':
-        return 'user-card__status user-card__status--active';
-      case 'inactive':
-        return 'user-card__status user-card__status--inactive';
+        return 'good';
       case 'pending':
-        return 'user-card__status user-card__status--pending';
+        return 'warn';
       case 'deleted':
-        return 'user-card__status user-card__status--deleted';
+        return 'bad';
       default:
-        return 'user-card__status user-card__status--inactive';
+        return 'neutral';
     }
+  }
+
+  /** Línea gris de la tarjeta: código de POS · sucursal. */
+  getCardMeta(user: User): string {
+    const parts: string[] = [];
+    if (user.pos_user_code) parts.push(`Código ${user.pos_user_code}`);
+    const branch = this.getBillingBranchLabel(user);
+    if (branch) parts.push(branch);
+    return parts.join(' · ');
   }
 
   getUserDisplayName(user: User): string {
     const fullName = `${user.first_name || ''} ${user.last_name || ''}`.trim();
     return fullName || user.email;
-  }
-
-  getUserInitials(user: User): string {
-    const first = user.first_name?.trim().charAt(0) || '';
-    const last = user.last_name?.trim().charAt(0) || '';
-    const initials = `${first}${last}`.toUpperCase();
-    return initials || user.email?.charAt(0).toUpperCase() || '?';
   }
 
   getBillingBranchLabel(user: User): string | null {

@@ -56,55 +56,7 @@
   backdrop-filter: blur(2px);
 }
 
-.pos-lock-card {
-  pointer-events: auto;
-  background: var(--pos-surface);
-  border-radius: var(--pos-radius);
-  padding: 2rem 2rem 2.25rem;
-  max-width: 400px;
-  width: 100%;
-  box-shadow: var(--pos-shadow);
-  border: 1px solid var(--pos-border);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
 
-  h3 {
-    margin: 0 0 0.5rem;
-    font-size: 1.2rem;
-    color: #0f172a;
-    width: 100%;
-  }
-
-  p {
-    margin: 0 0 1.35rem;
-    font-size: 0.9rem;
-    color: var(--pos-muted);
-    line-height: 1.45;
-    max-width: 28ch;
-  }
-
-  .pos-btn {
-    min-width: 11rem;
-  }
-}
-
-.pos-lock-card__icon {
-  flex-shrink: 0;
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  width: 52px !important;
-  height: 52px !important;
-  margin: 0 0 1.1rem;
-  color: var(--pos-accent);
-  line-height: 0;
-  border-radius: 14px;
-  background: linear-gradient(145deg, #eef2ff, #e0e7ff);
-  padding: 10px;
-  box-sizing: border-box;
-}
 
 /* ——— Catálogo ——— */
 .pos-session-bar {
@@ -162,7 +114,7 @@
   background: #fff;
   color: #64748b;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -228,7 +180,7 @@
   background: #fff;
   color: #475569;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -264,7 +216,7 @@
   background: #4f46e5;
   color: #fff;
   font-size: 0.65rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 16px;
 }
 
@@ -302,7 +254,7 @@
 
   > span {
     font-size: 0.68rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #94a3b8;
@@ -465,7 +417,7 @@
   color: #3730a3;
   font-family: inherit;
   font-size: 0.62rem;
-  font-weight: 750;
+  font-weight: 600;
   line-height: 1.2;
   letter-spacing: 0.02em;
 }
@@ -632,7 +584,7 @@
   -webkit-line-clamp: 2;
   word-break: break-word;
   font-size: clamp(0.82rem, 6cqi, 0.95rem);
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.28;
   color: #1e293b;
 }
@@ -663,7 +615,7 @@
 
 .pos-card__stock {
   flex-shrink: 0;
-  font-weight: 650;
+  font-weight: 600;
   color: #047857;
   font-variant-numeric: tabular-nums;
 
@@ -704,7 +656,7 @@
     background: transparent;
     color: #64748b;
     font-size: 0.72rem;
-    font-weight: 650;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
     transition: background 0.12s ease, color 0.12s ease;
@@ -746,7 +698,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: clamp(0.95rem, 7.5cqi, 1.15rem);
-  font-weight: 750;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.2;
   color: #0f172a;
@@ -755,7 +707,7 @@
 
 .pos-card__no-price {
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #dc2626;
 }
 
@@ -773,7 +725,7 @@
   background: #4f46e5;
   color: #fff;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   transition: background 0.12s ease, transform 0.1s ease;
 
@@ -926,7 +878,7 @@
   background: transparent;
   color: #64748b;
   font-size: 0.68rem;
-  font-weight: 800;
+  font-weight: 600;
   cursor: pointer;
 
   span {
@@ -937,7 +889,7 @@
     background: #e2e8f0;
     color: #334155;
     font-size: 0.58rem;
-    font-weight: 800;
+    font-weight: 600;
     line-height: 0.95rem;
     text-align: center;
   }
@@ -995,7 +947,7 @@
   h2 {
     margin: 0;
     font-size: 0.9rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #0f172a;
     line-height: 1.2;
   }
@@ -1305,7 +1257,7 @@
   background: #fff7ed;
   color: #c2410c;
   font-size: 0.6rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   letter-spacing: 0.01em;
   vertical-align: 0.05em;
@@ -1356,7 +1308,7 @@
   background: #fff7ed;
   color: #c2410c;
   font-size: 0.625rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.35;
   white-space: nowrap;
@@ -1390,7 +1342,7 @@
   padding: 1px 6px;
   border-radius: 999px;
   font-size: 0.625rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.35;
   white-space: nowrap;
@@ -1618,7 +1570,7 @@
 }
 
 .pos-line__total {
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.9375rem;
   color: #111827;
   letter-spacing: -0.02em;
@@ -1720,7 +1672,7 @@
   background: #fff7ed;
   color: #9a3412;
   font-size: 0.72rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.35;
 }
 
@@ -1770,7 +1722,7 @@
   background: #eef2ff;
   color: #4338ca;
   font-size: 0.625rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
@@ -1828,7 +1780,7 @@
     margin-left: auto;
     flex-shrink: 0;
     color: #c2410c;
-    font-weight: 650;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
@@ -1852,7 +1804,7 @@
   background: #fff7ed;
   color: #c2410c;
   font-size: 0.62rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   letter-spacing: 0.01em;
 }
@@ -1871,7 +1823,7 @@
   background: #fef3c7;
   color: #92400e;
   font-size: 0.6rem;
-  font-weight: 700;
+  font-weight: 600;
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
 }
 
@@ -1914,12 +1866,12 @@
     padding-top: 0.6rem;
     border-top: 1px solid var(--pos-border);
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #0f172a;
 
     strong {
       font-size: 1.35rem;
-      font-weight: 750;
+      font-weight: 600;
       letter-spacing: -0.02em;
       color: #0f172a;
     }
@@ -1991,9 +1943,6 @@
       margin-left: 0.1rem;
     }
 
-    .pos-customer__chevron {
-      color: currentColor;
-    }
   }
 
   &__pick {
@@ -2019,12 +1968,6 @@
     flex: 1;
   }
 
-  &__toggle-right {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    flex-shrink: 0;
-  }
 
   &__toggle-text {
     display: flex;
@@ -2043,7 +1986,7 @@
     align-items: center;
     justify-content: center;
     font-size: 0.72rem;
-    font-weight: 700;
+    font-weight: 600;
     flex-shrink: 0;
 
     &--filled {
@@ -2070,19 +2013,12 @@
     text-overflow: ellipsis;
   }
 
-  &__hint {
-    font-size: 0.75rem;
-    color: #94a3b8;
-  }
 
   &__name--walkin {
     color: #334155;
     font-weight: 550;
   }
 
-  &__chevron {
-    color: #94a3b8;
-  }
 
   &__clear {
     width: 1.5rem;
@@ -2116,7 +2052,7 @@
 
     span {
       font-size: 0.65rem;
-      font-weight: 700;
+      font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--pos-muted);
@@ -2175,7 +2111,6 @@
 }
 
 /* Lucide: el SVG respeta el tamaño del host (evita solaparse con el texto) */
-.pos-lock-card__icon svg,
 .pos-search lucide-icon ::ng-deep svg,
 .pos-view-toggle lucide-icon ::ng-deep svg,
 .pos-filters__btn lucide-icon ::ng-deep svg,
@@ -2189,33 +2124,7 @@
   flex-shrink: 0;
 }
 
-@media (max-width: 1024px) {
-  .pos-take-layout {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(240px, 48vh) minmax(280px, 1fr);
-    overflow-y: auto;
-  }
-
-  .pos-catalog {
-    border-right: none;
-    border-bottom: 1px solid var(--pos-border);
-  }
-
-  .pos-cart {
-    border-left: none;
-    border-top: 1px solid var(--pos-border);
-    height: auto;
-    min-height: 280px;
-  }
-
-  .pos-session-bar__content {
-    flex-wrap: nowrap;
-  }
-
-  .pos-session-bar__tools {
-    margin-left: auto;
-  }
-}
+// Móvil (<1024px): el carrito ya no se apila bajo el catálogo; es un drawer lateral (ver final del archivo).
 
 // Pantalla chica: la barra no debe partirse en dos filas y los textos bajan.
 @media (max-width: 1600px) {
@@ -2387,7 +2296,7 @@
   &__head h2 {
     margin: 0;
     font-size: 1.28rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.02em;
     color: #0f172a;
   }
@@ -2409,7 +2318,7 @@
     background: #eef2ff;
     color: #4338ca;
     font-size: 0.78rem;
-    font-weight: 800;
+    font-weight: 600;
   }
 
   &__tools {
@@ -2534,7 +2443,7 @@
     gap: 0.35rem;
     min-width: 0;
     font-size: 0.75rem;
-    font-weight: 800;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #4338ca;
@@ -2547,7 +2456,7 @@
     overflow: hidden;
     min-height: 1.35em;
     font-size: 1.12rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.02em;
     line-height: 1.25;
     color: #0f172a;
@@ -2586,7 +2495,7 @@
 
     strong {
       font-size: 1.22rem;
-      font-weight: 700;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.02em;
       color: #312e81;
@@ -2596,7 +2505,7 @@
     small {
       color: #94a3b8;
       font-size: 0.64rem;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: 0.05em;
       text-transform: uppercase;
     }
@@ -2610,7 +2519,7 @@
     white-space: nowrap;
     color: #4f46e5;
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   &__chevron {
@@ -2646,7 +2555,7 @@
     padding: 0.62rem 1.15rem;
     border-radius: 10px;
     font-size: 0.88rem;
-    font-weight: 650;
+    font-weight: 600;
   }
 }
 
@@ -2672,7 +2581,7 @@
     h3 {
       margin: 0.12rem 0 0;
       font-size: 1.25rem;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: -0.02em;
       color: #0f172a;
     }
@@ -2682,7 +2591,7 @@
     margin: 0;
     color: #64748b;
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
@@ -2712,7 +2621,7 @@
     strong {
       display: block;
       font-size: 1.4rem;
-      font-weight: 700;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.02em;
       color: #0f172a;
@@ -2731,7 +2640,7 @@
     color: #334155;
     font: inherit;
     font-size: 0.82rem;
-    font-weight: 650;
+    font-weight: 600;
     cursor: pointer;
   }
 
@@ -2761,7 +2670,7 @@
     border-bottom: 1px solid #e8edf3;
     color: #94a3b8;
     font-size: 0.66rem;
-    font-weight: 800;
+    font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
 
@@ -2805,7 +2714,7 @@
     strong {
       color: #0f172a;
       font-size: 0.84rem;
-      font-weight: 650;
+      font-weight: 600;
       line-height: 1.3;
     }
 
@@ -2816,7 +2725,7 @@
       background: #fef3c7;
       color: #92400e;
       font-size: 0.68rem;
-      font-weight: 800;
+      font-weight: 600;
     }
   }
 
@@ -2834,7 +2743,7 @@
 
     &--strong {
       color: #0f172a;
-      font-weight: 700;
+      font-weight: 600;
     }
   }
 
@@ -2882,7 +2791,7 @@
   dt {
     color: #94a3b8;
     font-size: 0.64rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
@@ -2890,7 +2799,7 @@
   dd {
     margin: 0.12rem 0 0;
     font-size: 0.9rem;
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: #0f172a;
   }
@@ -2951,7 +2860,7 @@
   color: #047857;
   border: 1px solid #a7f3d0;
   font-size: 0.62rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 
@@ -2982,7 +2891,7 @@
   span,
   em {
     font-size: 0.68rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #64748b;
@@ -2992,7 +2901,7 @@
   strong {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.84rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #0f172a;
     white-space: nowrap;
   }
@@ -3013,7 +2922,7 @@
 
   dt {
     font-size: 0.62rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #94a3b8;
@@ -3023,7 +2932,7 @@
     margin: 0;
     font-variant-numeric: tabular-nums;
     font-size: 0.78rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #0f172a;
   }
 
@@ -3062,7 +2971,7 @@
   background: #fff;
   color: #334155;
   font-size: 0.66rem;
-  font-weight: 750;
+  font-weight: 600;
   line-height: 1;
   cursor: pointer;
 
@@ -3099,7 +3008,7 @@
   p {
     margin: 0;
     font-size: 0.82rem;
-    font-weight: 650;
+    font-weight: 600;
     color: #0f172a;
   }
 
@@ -3114,7 +3023,7 @@
     border-radius: 8px;
     background: #fff;
     padding: 0.28rem 0.5rem;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
 
     &:hover {
@@ -3208,7 +3117,7 @@
     border-bottom: 1px solid #e2e8f0;
     color: #64748b;
     font-size: 0.68rem;
-    font-weight: 750;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-align: left;
     text-transform: uppercase;
@@ -3224,13 +3133,13 @@
   .is-num {
     text-align: right;
     font-variant-numeric: tabular-nums;
-    font-weight: 650;
+    font-weight: 600;
     white-space: nowrap;
   }
 
   .is-stock {
     color: #047857;
-    font-weight: 760;
+    font-weight: 600;
   }
 
   tr.is-zero td {
@@ -3243,20 +3152,20 @@
 }
 
 .pos-branch-table__product {
-  font-weight: 750;
+  font-weight: 600;
   color: #0f172a;
 }
 
 .pos-branch-table__sku {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #4338ca;
   white-space: nowrap;
 }
 
 .pos-branch-table__branch {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .pos-branch-table__city {
@@ -3272,7 +3181,7 @@
   padding: 0.7rem 0.9rem 1rem;
   color: #b45309;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .pos-catalog-lock {
@@ -3281,7 +3190,7 @@
   background: #fff7ed;
   color: #9a3412;
   font-size: 0.78rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .pos-product-list {
@@ -3313,7 +3222,7 @@
   background: #f8fafc;
   color: #64748b;
   font-size: 0.68rem;
-  font-weight: 750;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 
@@ -3361,7 +3270,7 @@
 
   &__name {
     font-size: 0.9rem;
-    font-weight: 650;
+    font-weight: 600;
     color: #0f172a;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -3386,23 +3295,23 @@
 
   &__stock {
     color: #334155;
-    font-weight: 650;
+    font-weight: 600;
   }
 
   &__stock--empty {
     color: #b45309;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   &__price {
     color: #0f172a;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   &__price--none {
     color: #94a3b8;
     font-size: 0.78rem;
-    font-weight: 650;
+    font-weight: 600;
   }
 
   &--locked &__name,
@@ -3413,7 +3322,7 @@
   &--active &__name,
   &--active:disabled &__name {
     color: #312e81;
-    font-weight: 800;
+    font-weight: 600;
   }
 }
 
@@ -3474,7 +3383,7 @@
       background: #eef2ff;
       color: #3730a3;
       font-size: 0.75rem;
-      font-weight: 700;
+      font-weight: 600;
       text-align: center;
     }
   }
@@ -3483,3 +3392,300 @@
     padding: 0.35rem 1rem 0;
   }
 }
+
+/* ——— Lista del catálogo en tarjeta única (<1280px) ——— */
+.pos-product-cards {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  align-content: start;
+  padding: 0.6rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  background: #f8fafc;
+
+  > .pos-empty-grid,
+  > .pos-loading-grid {
+    grid-column: 1 / -1;
+  }
+}
+
+.pos-list-card {
+  // El nombre largo se corta en una línea; el stock nunca se encoge.
+  .lp-status {
+    flex-shrink: 0;
+  }
+
+  &--locked {
+    cursor: default;
+
+    .lp-card__title {
+      color: #64748b;
+    }
+  }
+}
+
+.pos-list-card__discount {
+  margin-left: 0.3rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 5px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+.pos-list-card__add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  height: 34px;
+  min-width: 34px;
+  padding: 0 0.75rem;
+  border: 1px solid #c7d2fe;
+  border-radius: 8px;
+  background: #eef2ff;
+  color: #4338ca;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #e0e7ff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    border-color: #e2e8f0;
+    background: #f8fafc;
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+}
+
+// Columnas según el ancho del catálogo (no de la ventana): junto al carrito en iPad cabe una sola.
+.pos-product-cards,
+.pos-branch-cards {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container pos-catalog (min-width: 720px) {
+  .pos-product-cards,
+  .pos-branch-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Existencias por sucursal en tarjeta única. */
+.pos-branch-cards {
+  padding: 0.6rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  align-content: start;
+}
+
+.pos-branch-card {
+  cursor: default;
+
+  .lp-status {
+    flex-shrink: 0;
+  }
+
+  &--zero .lp-card__title {
+    color: #64748b;
+  }
+}
+
+.pos-branch-card__branch {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+/* ——— Móvil: carrito lateral (drawer) ——— */
+.pos-cart__close,
+.pos-cart-backdrop {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .pos-take-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    overflow: hidden;
+    // Lado del drawer: el botón del carrito está a la derecha de la barra móvil,
+    // por eso entra desde la DERECHA (translateX(100%) → 0).
+    // Para que entre por la izquierda basta con cambiar a -1.
+    --pos-cart-drawer-dir: 1;
+    --pos-cart-drawer-w: min(420px, 100%);
+  }
+
+  .pos-catalog {
+    margin-top: 0.5rem;
+  }
+
+  .pos-cart-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 59;
+    background: rgba(15, 23, 42, 0.45);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.22s ease, visibility 0s linear 0.22s;
+
+    &--open {
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.22s ease, visibility 0s;
+    }
+  }
+
+  .pos-cart {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    // dir 1 → pegado a la derecha; dir -1 → pegado a la izquierda.
+    left: calc((1 + var(--pos-cart-drawer-dir)) / 2 * (100% - var(--pos-cart-drawer-w)));
+    z-index: 60;
+    width: var(--pos-cart-drawer-w);
+    height: auto;
+    border: none;
+    box-shadow: 0 0 32px rgba(15, 23, 42, 0.28);
+    transform: translateX(calc(var(--pos-cart-drawer-dir) * 100%));
+    visibility: hidden;
+    transition: transform 0.26s ease, visibility 0s linear 0.26s;
+
+    &--open {
+      transform: translateX(0);
+      visibility: visible;
+      transition: transform 0.26s ease, visibility 0s;
+    }
+  }
+
+  .pos-cart__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    margin-left: 0.25rem;
+    margin-right: -0.4rem;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+
+    &:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+  }
+
+  .pos-cart__actions {
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  .pos-cart,
+  .pos-cart--open,
+  .pos-cart-backdrop,
+  .pos-cart-backdrop--open {
+    transition: none;
+  }
+}
+
+/* ——— Móvil: sin pantalla completa y barra de sesión en una fila con scroll ——— */
+@media (max-width: 1023px), (pointer: coarse) {
+  .pos-fullscreen-btn {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  // Una sola fila deslizable (como las pestañas del detalle de OV): nada se parte en dos
+  // renglones ni se corta; lo que no cabe se alcanza con el dedo.
+  .pos-session-bar__content {
+    flex-wrap: nowrap;
+    height: 40px;
+    min-height: 40px;
+    max-height: 40px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    > * {
+      flex-shrink: 0;
+    }
+  }
+
+  .pos-session-bar__brand,
+  .pos-session-bar__meta,
+  .pos-session-bar__tools {
+    flex: 0 0 auto;
+    min-width: auto;
+    overflow: visible;
+  }
+
+  .pos-session-bar__tools {
+    margin-left: 0;
+  }
+
+  .pos-meta,
+  .pos-session-bar__icon-btn,
+  .pos-tickets-btn {
+    flex: 0 0 auto;
+    min-height: 34px;
+    max-width: none;
+    scroll-snap-align: start;
+  }
+
+  .pos-session-bar__icon-btn {
+    width: 40px;
+    min-width: 40px;
+  }
+
+  .pos-tickets-btn {
+    width: auto;
+    padding: 0 0.6rem;
+  }
+
+  // Con scroll hay espacio: vuelven las etiquetas (Sucursal, Vendedor) y el texto no se recorta.
+  .pos-meta > .pos-meta__k {
+    display: inline;
+  }
+
+  .pos-meta__v {
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  // En táctil no hay hover: la terminal se muestra en línea junto al corte.
+  .pos-meta.pos-meta--shift .pos-meta__line {
+    display: flex;
+    position: static;
+    max-width: none;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+}
+

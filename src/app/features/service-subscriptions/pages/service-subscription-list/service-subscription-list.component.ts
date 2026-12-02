@@ -48,6 +48,20 @@ export class ServiceSubscriptionListComponent {
   readonly money = moneyMx;
   readonly statusLabel = subscriptionStatusLabel;
   readonly coverage = coveragePercent;
+  /** Tono de .lp-status para la tarjeta móvil. */
+  statusTone(status: string): 'good' | 'neutral' | 'bad' {
+    if (status === 'active') return 'good';
+    if (status === 'cancelled') return 'bad';
+    return 'neutral';
+  }
+
+  /** Línea gris de la tarjeta móvil: servicio · razón social · vigencia. */
+  cardMeta(item: ServiceSubscriptionListItem): string {
+    return [item.title, item.fiscal_razon_social, `${item.start_label} — ${item.end_label}`]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
   readonly statuses: Array<{ id: StatusFilter; label: string }> = [
     { id: '', label: 'Todas' },
     { id: 'active', label: 'Activas' },

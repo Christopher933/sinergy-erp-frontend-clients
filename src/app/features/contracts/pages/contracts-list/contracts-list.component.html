@@ -136,17 +136,9 @@
 
   <div class="contracts-feed lp-mobile-only">
     @if (table_config().loading && mobileFeed().length === 0) {
-      <div class="contracts-feed__list" aria-busy="true" aria-label="Cargando contratos">
+      <div class="lp-cards" aria-busy="true" aria-label="Cargando contratos">
         @for (slot of cardSkeletonSlots; track slot) {
-          <div class="contract-card contract-card--skeleton" aria-hidden="true">
-            <div class="contract-skel contract-skel--chip"></div>
-            <div class="contract-skel contract-skel--name"></div>
-            <div class="contract-skel contract-skel--meta"></div>
-            <div class="contract-card__money">
-              <div class="contract-skel contract-skel--money"></div>
-              <div class="contract-skel contract-skel--money"></div>
-            </div>
-          </div>
+          <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
         }
       </div>
     } @else if (!mobileFeed().length) {
@@ -155,56 +147,44 @@
         sub_message="No se encontraron contratos">
       </app-empty-stage>
     } @else {
-      <div class="contracts-feed__list">
+      <div class="lp-cards">
         @for (item of mobileFeed(); track item.id) {
           <button
             type="button"
-            class="contract-card"
-            [class.contract-card--overdue]="item.has_overdue"
-            [class.contract-card--done]="item.status === 'completado'"
+            class="lp-card"
+            [class.lp-card--alert]="item.has_overdue"
             [attr.aria-label]="'Abrir contrato ' + item.contract_number"
             (click)="viewDetail(item)">
-            <!-- Renglón 1: número + cliente · estado -->
-            <div class="contract-card__top">
-              <p class="contract-card__name">
-                <span class="contract-card__number">{{ item.contract_number }}</span>
-                <span class="contract-card__who">{{ getCustomerName(item) }}</span>
-              </p>
-              <span class="row-status__name contract-card__status" [attr.data-status]="item.status">{{ getStatusLabel(item.status) }}</span>
-            </div>
+            <!-- Fila 1: número + cliente · estado -->
+            <span class="lp-card__row">
+              <span class="lp-card__code">{{ item.contract_number }}</span>
+              <span class="lp-card__title">{{ getCustomerName(item) }}</span>
+              <span class="lp-status" [attr.data-tone]="getStatusTone(item.status)">{{ getStatusLabel(item.status) }}</span>
+            </span>
 
-            <!-- Renglón 2: saldo · siguiente pago o vencidos -->
-            <div class="contract-card__money">
-              <span class="contract-card__balance">
+            <!-- Fila 2: saldo · siguiente pago o vencidos -->
+            <span class="lp-card__row">
+              <span class="lp-card__amount">
                 {{ formatRowAmount(item.remaining_balance) }}
-                <span class="currency-badge" [class.currency-badge--usd]="resolveCurrency(item.currency) === 'USD'">
-                  {{ resolveCurrency(item.currency) }}
-                </span>
+                <small class="lp-card__cur">{{ resolveCurrency(item.currency) }}</small>
               </span>
               @if (item.has_overdue) {
-                <span class="contract-card__overdue" [title]="getOverdueTooltip(item)">
+                <span class="lp-card__side lp-card__side--bad" [title]="getOverdueTooltip(item)">
                   {{ getOverdueCount(item) }} vencido{{ getOverdueCount(item) === 1 ? '' : 's' }}
                 </span>
               } @else if (item.next_payment_date) {
-                <span class="contract-card__next" [title]="isNextPaymentDownPayment(item) ? (isLastDownPayment(item) ? 'Último enganche' : 'Enganche') : 'Siguiente pago'">
-                  @if (isNextPaymentDownPayment(item)) {
-                    <span class="contract-card__kind">Eng.</span>
-                  }
-                  {{ item.next_payment_date | localDate:'MMM d yy' }}
+                <span class="lp-card__side" [title]="isNextPaymentDownPayment(item) ? (isLastDownPayment(item) ? 'Último enganche' : 'Enganche') : 'Siguiente pago'">
+                  {{ isNextPaymentDownPayment(item) ? 'Eng. ' : '' }}{{ item.next_payment_date | localDate:'MMM d yy' }}
                 </span>
               } @else {
-                <span class="contract-card__muted">Sin pago próximo</span>
+                <span class="lp-card__side">Sin pago próximo</span>
               }
-            </div>
+            </span>
 
-            <!-- Renglón 3: lote · grupo · precio -->
-            <p class="contract-card__lot">
-              {{ item.property ? item.property.code : 'Sin lote' }}
-              @if (getCustomerGroupName(item) !== '—') {
-                · {{ getCustomerGroupName(item) }}
-              }
-              · {{ formatRowAmount(item.total_price) }}
-            </p>
+            <!-- Fila 3: lote · grupo · precio -->
+            <span class="lp-card__meta">
+              {{ item.property ? item.property.code : 'Sin lote' }}{{ getCustomerGroupName(item) !== '—' ? ' · ' + getCustomerGroupName(item) : '' }} · {{ formatRowAmount(item.total_price) }}
+            </span>
           </button>
         }
       </div>

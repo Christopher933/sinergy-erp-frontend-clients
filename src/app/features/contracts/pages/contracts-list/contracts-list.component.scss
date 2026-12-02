@@ -29,7 +29,7 @@
     align-items: center;
     margin: 0;
     font-size: 0.95rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.02em;
     color: #0f172a;
   }
@@ -55,7 +55,7 @@
 
   .is-on {
     color: #2563eb;
-    font-weight: 650;
+    font-weight: 600;
     border-bottom-color: #2563eb;
   }
 }
@@ -133,7 +133,7 @@
 
 .list-strip__label {
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #94a3b8;
@@ -141,7 +141,7 @@
 
 .list-strip__count {
   font-size: 1.15rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.03em;
   color: #0f172a;
@@ -242,7 +242,7 @@
 .cell-money,
 .next-pay__amount {
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #0f172a;
 }
 
@@ -312,7 +312,7 @@
   align-items: center;
   gap: 0.35rem;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #047857;
 
   &::before {
@@ -335,7 +335,7 @@
 
 .row-status__late {
   font-size: 0.72rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #e11d48;
 }
 
@@ -525,7 +525,7 @@
   display: block;
   margin-top: 0.55rem;
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.15;
   color: #0f172a;
@@ -553,7 +553,7 @@
   display: block;
   margin-top: 0.28rem;
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #94a3b8;
   font-variant-numeric: tabular-nums;
 }
@@ -588,7 +588,7 @@
   strong {
     flex-shrink: 0;
     font-variant-numeric: tabular-nums;
-    font-weight: 700;
+    font-weight: 600;
   }
 }
 
@@ -638,7 +638,7 @@
   padding: 0.1rem 0.45rem;
   border-radius: 9999px;
   font-size: 0.625rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.03em;
   background: #e2e8f0;
   color: #334155;
@@ -659,7 +659,7 @@
   white-space: nowrap;
 
   &__amount {
-    font-weight: 700;
+    font-weight: 600;
   }
 
   &__date {
@@ -691,7 +691,7 @@
   padding: 0.1rem 0.4rem;
   border-radius: 9999px;
   font-size: 0.625rem;
-  font-weight: 700;
+  font-weight: 600;
   background: #ffedd5;
   color: #9a3412;
 
@@ -707,7 +707,7 @@
   padding: 0.1rem 0.4rem;
   border-radius: 9999px;
   font-size: 0.625rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   background: #f1f5f9;
   color: #334155;
@@ -720,159 +720,6 @@
 
 .contracts-feed {
   padding-bottom: 1.5rem;
-}
-
-.contracts-feed__list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-// Tarjeta plana (estándar de vistas): blanca, borde fino, radio 10px, sin sombra.
-.contract-card {
-  display: block;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
-  text-align: left;
-  cursor: pointer;
-  position: relative;
-  overflow: hidden;
-  transition: background-color 0.12s ease, border-color 0.12s ease;
-
-  &--overdue {
-    box-shadow: inset 3px 0 0 #f87171;
-  }
-
-  &:active {
-    background: #f9fafb;
-  }
-}
-
-.contract-card__top,
-.contract-card__money {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-
-.contract-card__name {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.contract-card__number {
-  flex-shrink: 0;
-  color: #334155;
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.contract-card__who {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: #0f172a;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.contract-card__status {
-  flex-shrink: 0;
-  font-size: 0.75rem;
-}
-
-.contract-card__money {
-  margin-top: 4px;
-}
-
-.contract-card__balance {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 650;
-  color: #0f172a;
-  font-variant-numeric: tabular-nums;
-}
-
-.contract-card__next {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: #334155;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.contract-card__kind {
-  color: #b45309;
-  font-size: 11px;
-}
-
-.contract-card__overdue {
-  color: #e11d48;
-  font-size: 12px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-.contract-card__muted {
-  color: #94a3b8;
-  font-size: 12px;
-}
-
-.contract-card__lot {
-  margin: 3px 0 0;
-  font-size: 12px;
-  color: #64748b;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.contract-card--skeleton {
-  pointer-events: none;
-  min-height: 80px;
-  box-shadow: none;
-}
-
-.contract-skel {
-  border-radius: 8px;
-  background: linear-gradient(90deg, #f1f5f9 0%, #e2e8f0 50%, #f1f5f9 100%);
-  background-size: 200% 100%;
-  animation: stats-v2-pulse 1.2s ease-in-out infinite;
-}
-
-.contract-skel--chip {
-  width: 42%;
-  height: 18px;
-}
-
-.contract-skel--name {
-  width: 68%;
-  height: 16px;
-  margin-top: 12px;
-}
-
-.contract-skel--meta {
-  width: 48%;
-  height: 12px;
-  margin-top: 8px;
-}
-
-.contract-skel--money {
-  height: 28px;
 }
 
 .contracts-feed__sentinel {
@@ -997,7 +844,7 @@
   background: #ecfdf5;
   color: #047857;
   font-size: 0.74rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 
@@ -1029,7 +876,7 @@
   background: #ffe4e6;
   color: #be123c;
   font-size: 0.65rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cell-contract__number {
@@ -1060,7 +907,7 @@
 
 .list-strip__amount {
   font-size: 0.92rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: #0f172a;
   font-variant-numeric: tabular-nums;

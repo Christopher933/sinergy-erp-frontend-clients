@@ -40,7 +40,7 @@
   margin: 0;
   flex-shrink: 0;
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: #0f172a;
   line-height: 1;
@@ -53,7 +53,7 @@
   padding: 0 0.35rem;
   border-radius: 4px;
   font-size: 0.625rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   background: #e0e7ff;
@@ -82,7 +82,7 @@
   span {
     flex-shrink: 0;
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #94a3b8;
@@ -161,7 +161,7 @@
 
   &__count {
     flex-shrink: 0;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   &__preview {
@@ -176,7 +176,7 @@
   &__more {
     flex-shrink: 0;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
     color: #9f1239;
     text-decoration: underline;
   }
@@ -225,7 +225,7 @@
     display: block;
     overflow: hidden;
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     text-overflow: ellipsis;
@@ -237,7 +237,7 @@
     margin-top: 2px;
     overflow: hidden;
     font-size: 13px;
-    font-weight: 800;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: #0f172a;
     text-overflow: ellipsis;
@@ -307,7 +307,7 @@
 
     strong {
       font-size: 14px;
-      font-weight: 800;
+      font-weight: 600;
       color: #0f172a;
     }
 
@@ -335,7 +335,7 @@
     b {
       display: block;
       font-size: 1.35rem;
-      font-weight: 800;
+      font-weight: 600;
       line-height: 1;
       font-variant-numeric: tabular-nums;
       color: #0f172a;
@@ -345,7 +345,7 @@
       display: block;
       margin-top: 2px;
       font-size: 10px;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: 0.04em;
       text-transform: uppercase;
       color: #94a3b8;
@@ -367,7 +367,7 @@
     height: 24px;
     background: #f8fafc;
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #64748b;
@@ -392,7 +392,7 @@
   border-radius: 999px;
   font-size: 10px;
   font-style: normal;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.02em;
 
   &--pending {
@@ -430,7 +430,7 @@
     padding: 3px 0;
     border-top: 2px solid #e2e8f0;
     font-size: 10px;
-    font-weight: 700;
+    font-weight: 600;
     color: #94a3b8;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -467,7 +467,7 @@
   span {
     color: #64748b;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   b {
@@ -518,7 +518,7 @@
 
 .is-warn {
   color: #b91c1c !important;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 @media (max-width: 760px) {

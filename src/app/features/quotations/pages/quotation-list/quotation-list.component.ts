@@ -11,7 +11,7 @@ import {
   ViewChild,
   WritableSignal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { ChevronRight, LucideAngularModule, Plus } from 'lucide-angular';
@@ -21,6 +21,7 @@ import { QuotationDetailDialogComponent } from '../../components/quotation-detai
 import { CreateSalesOrderModalComponent } from '../../../sales-orders/components/create-sales-order-modal/create-sales-order-modal.component';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
+import { LocalDatePipe } from '../../../../core/pipes/local-date.pipe';
 import { SearchComponent } from '../../../../core/components/search/search.component';
 import { ISelect, SelectComponent } from '../../../../core/components/select/select.component';
 import { MobileFilterSheetComponent } from '../../../../core/components/mobile-filter-sheet/mobile-filter-sheet.component';
@@ -90,7 +91,10 @@ const DATE_OPTIONS: Option[] = [
     StatStripComponent,
     FilterChipsComponent,
     LucideAngularModule,
+    LocalDatePipe,
   ],
+  // LocalDatePipe usa DatePipe por dentro (fechas YYYY-MM-DD sin corrimiento de zona).
+  providers: [DatePipe],
   templateUrl: './quotation-list.component.html',
   styleUrl: './quotation-list.component.scss',
 })
@@ -116,6 +120,8 @@ export class QuotationListComponent implements OnInit, AfterViewInit, OnDestroy 
   private static readonly RENDER_SLACK = 1.14;
 
   readonly Math = Math;
+  /** Esqueletos de tarjeta mientras carga (< 1280px). */
+  readonly cardSkeletonSlots = [1, 2, 3, 4];
   readonly ChevronRight = ChevronRight;
   readonly Plus = Plus;
 

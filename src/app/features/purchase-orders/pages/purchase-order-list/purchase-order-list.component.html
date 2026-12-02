@@ -44,12 +44,12 @@
       (rowClick)="navigateToDetail($event.data)">
     </app-datatable-wrapper>
 
-    <!-- Tarjetas (< 1280px: iPad y celular) -->
-    <div class="po-feed lp-mobile-only">
+    <!-- Tarjetas (< 1280px: iPad y celular): forma única .lp-card del estándar -->
+    <div class="lp-mobile-only">
       @if (loading() && !table_config().rows?.length) {
-        <div class="po-feed__list" aria-busy="true">
+        <div class="lp-cards" aria-busy="true">
           @for (slot of cardSkeletonSlots; track slot) {
-            <div class="po-card po-card--skeleton" aria-hidden="true"></div>
+            <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
           }
         </div>
       } @else if (!table_config().rows?.length) {
@@ -58,36 +58,27 @@
           sub_message="No se encontraron órdenes de compra">
         </app-empty-stage>
       } @else {
-        <div class="po-feed__list">
+        <div class="lp-cards">
           @for (order of table_config().rows; track order.id) {
-            <button type="button" class="po-card" (click)="navigateToDetail(order)">
-              <!-- Folio y fecha arriba; proveedor en su propia línea (hasta 2); estados y monto al pie. -->
-              <span class="po-card__row po-card__top">
-                <span class="lp-num po-card__folio">{{ order.folio }}</span>
-                <span class="lp-cell__sub lp-num">{{ formatDateHuman(order.created_at) }}</span>
+            <button type="button" class="lp-card" (click)="navigateToDetail(order)">
+              <span class="lp-card__row">
+                <span class="lp-card__code">{{ order.folio }}</span>
+                <span class="lp-card__title" [title]="vendorName(order)">{{ vendorName(order) }}</span>
+                <span class="lp-status" [attr.data-tone]="statusTone(order.general_status || order.status)">{{ order.general_status || order.status }}</span>
               </span>
-              <span class="po-card__vendor" [title]="vendorName(order)">{{ vendorName(order) }}</span>
-              <span class="lp-cell__sub po-card__meta">{{ getBranchLabel(order) }} · {{ getWarehouseLabel(order) }}</span>
-              <span class="po-card__row po-card__foot">
-                <span class="po-card__states">
-                  <span class="lp-status" [attr.data-tone]="statusTone(order.general_status || order.status)">
-                    {{ order.general_status || order.status }}
-                  </span>
-                  @if (order.payment_status) {
-                    <span class="lp-status" [attr.data-tone]="paymentTone(order.payment_status)">{{ order.payment_status }}</span>
-                  }
-                </span>
-                <span class="po-card__money">
-                  <span class="lp-num po-card__amount">{{ formatCurrency(getOrderTotal(order), getOrderCurrency(order)) }}</span>
-                  <span class="po-cur" [attr.data-cur]="getOrderCurrency(order)">{{ getOrderCurrency(order) }}</span>
-                </span>
+              <span class="lp-card__row">
+                <span class="lp-card__amount">{{ formatCurrency(getOrderTotal(order), getOrderCurrency(order)) }} <small class="lp-card__cur">{{ getOrderCurrency(order) }}</small></span>
+                <span class="lp-card__side">{{ order.created_at | date: 'MMM d yy' }}</span>
+              </span>
+              <span class="lp-card__meta">
+                {{ getBranchLabel(order) }} · {{ getWarehouseLabel(order) }}@if (order.payment_status) { · {{ order.payment_status }} }
               </span>
             </button>
           }
         </div>
 
         @if ((table_config().totalResults || 0) > (table_config().limit || 15)) {
-          <div class="po-feed__pager">
+          <div class="lp-cards__pager">
             <button
               type="button"
               class="lp-btn"

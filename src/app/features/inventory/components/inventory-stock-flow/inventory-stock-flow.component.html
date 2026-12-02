@@ -241,43 +241,38 @@
             </table>
           </div>
 
-          <!-- Tablet / celular: tarjetas -->
-          <div class="sf-cards lp-mobile-only">
+          <!-- Tablet / celular: tarjeta única .lp-card (_list-page.scss). Es div con
+               role=button porque el nombre (botón) abre la ficha del producto. -->
+          <div class="lp-cards lp-mobile-only">
             @for (row of summary(); track row.product_id + row.billing_branch_id + row.uom_id) {
-              <article class="sf-card sf-card--click" (click)="openLedgerForProduct(row)">
-                <div class="sf-card__head">
-                  <button type="button" class="sf-product" (click)="openProductDetail(row.product_id, $event)">
-                    <span class="sf-product__name">{{ row.product_name }}</span>
-                    <span class="sf-product__sub">{{ row.product_sku }} · {{ row.uom_name }} · {{ row.billing_branch_name }}</span>
+              <div
+                class="lp-card"
+                role="button"
+                tabindex="0"
+                [class.lp-card--alert]="isNegative(row.closing_qty)"
+                (click)="openLedgerForProduct(row)"
+                (keydown.enter)="$event.target === $event.currentTarget && openLedgerForProduct(row)">
+                <span class="lp-card__row">
+                  <span class="lp-card__code">{{ row.product_sku }}</span>
+                  <button
+                    type="button"
+                    class="lp-card__title sf-card-link"
+                    [title]="row.product_name"
+                    (click)="openProductDetail(row.product_id, $event)">
+                    {{ row.product_name }}
                   </button>
-                  <span class="sf-card__go" aria-hidden="true">›</span>
-                </div>
-                <div class="sf-card__flow">
-                  <span class="sf-card__qty" [class.is-zero]="isZero(row.opening_qty)">
-                    <small>Inicial</small>{{ formatQty(row.opening_qty) }}
-                  </span>
-                  <span class="sf-card__arrow" aria-hidden="true">→</span>
-                  <span class="sf-card__qty sf-card__qty--final" [class.is-neg]="isNegative(row.closing_qty)">
-                    <small>Final</small>{{ formatQty(row.closing_qty) }}
+                </span>
+                <span class="lp-card__row">
+                  <span class="lp-card__amount">
+                    {{ formatQty(row.opening_qty) }} → <span [class.sf-neg]="isNegative(row.closing_qty)">{{ formatQty(row.closing_qty) }}</span>
+                    <small class="lp-card__cur">{{ row.uom_name }}</small>
                   </span>
                   @if (canViewMargin()) {
-                    <span class="sf-card__money">
-                      <small>Costo final</small>{{ formatMoney(row.closing_cost_mxn) }}
-                    </span>
+                    <span class="lp-card__side">{{ formatMoney(row.closing_cost_mxn) }}</span>
                   }
-                </div>
-                @if (movementsOf(row); as moves) {
-                  @if (moves.length) {
-                    <div class="sf-card__moves">
-                      @for (m of moves; track m.label) {
-                        <span class="sf-move" [attr.data-tone]="m.tone">{{ m.label }} <b>{{ m.value }}</b></span>
-                      }
-                    </div>
-                  } @else {
-                    <p class="sf-card__quiet">Sin movimientos en el periodo</p>
-                  }
-                }
-              </article>
+                </span>
+                <span class="lp-card__meta" [title]="flowMeta(row, row.billing_branch_name)">{{ flowMeta(row, row.billing_branch_name) }}</span>
+              </div>
             }
           </div>
         }
@@ -331,55 +326,37 @@
             </table>
           </div>
 
-          <div class="sf-cards lp-mobile-only">
+          <div class="lp-cards lp-mobile-only">
             @for (row of totalized(); track row.billing_branch_id) {
-              <article class="sf-card">
-                <div class="sf-card__head">
-                  <span class="sf-product sf-product--static">
-                    <span class="sf-product__name">{{ row.billing_branch_name }}</span>
-                    <span class="sf-product__sub">{{ row.fiscal_configuration_name }}</span>
-                  </span>
-                </div>
-                <div class="sf-card__flow">
-                  <span class="sf-card__qty" [class.is-zero]="isZero(row.opening_qty)">
-                    <small>Inicial</small>{{ formatQty(row.opening_qty) }}
-                  </span>
-                  <span class="sf-card__arrow" aria-hidden="true">→</span>
-                  <span class="sf-card__qty sf-card__qty--final" [class.is-neg]="isNegative(row.closing_qty)">
-                    <small>Final</small>{{ formatQty(row.closing_qty) }}
+              <div class="lp-card sf-card--static" [class.lp-card--alert]="isNegative(row.closing_qty)">
+                <span class="lp-card__row">
+                  <span class="lp-card__title" [title]="row.billing_branch_name">{{ row.billing_branch_name }}</span>
+                </span>
+                <span class="lp-card__row">
+                  <span class="lp-card__amount">
+                    {{ formatQty(row.opening_qty) }} → <span [class.sf-neg]="isNegative(row.closing_qty)">{{ formatQty(row.closing_qty) }}</span>
                   </span>
                   @if (canViewMargin()) {
-                    <span class="sf-card__money">
-                      <small>Costo final</small>{{ formatMoney(row.closing_cost_mxn) }}
-                    </span>
+                    <span class="lp-card__side">{{ formatMoney(row.closing_cost_mxn) }}</span>
                   }
-                </div>
-                @if (movementsOf(row); as moves) {
-                  @if (moves.length) {
-                    <div class="sf-card__moves">
-                      @for (m of moves; track m.label) {
-                        <span class="sf-move" [attr.data-tone]="m.tone">{{ m.label }} <b>{{ m.value }}</b></span>
-                      }
-                    </div>
-                  } @else {
-                    <p class="sf-card__quiet">Sin movimientos en el periodo</p>
-                  }
-                }
-              </article>
+                </span>
+                <span class="lp-card__meta" [title]="flowMeta(row, row.fiscal_configuration_name)">{{ flowMeta(row, row.fiscal_configuration_name) }}</span>
+              </div>
             }
-            <article class="sf-card sf-card--total">
-              <div class="sf-card__head">
-                <span class="sf-product__name">{{ totalizedFooterLabel() }}</span>
-              </div>
-              <div class="sf-card__flow">
-                <span class="sf-card__qty"><small>Inicial</small>{{ formatQty(totalizedTotals().opening_qty) }}</span>
-                <span class="sf-card__arrow" aria-hidden="true">→</span>
-                <span class="sf-card__qty sf-card__qty--final"><small>Final</small>{{ formatQty(totalizedTotals().closing_qty) }}</span>
+            <div class="lp-card sf-card--static">
+              <span class="lp-card__row">
+                <span class="lp-card__title">{{ totalizedFooterLabel() }}</span>
+              </span>
+              <span class="lp-card__row">
+                <span class="lp-card__amount">
+                  {{ formatQty(totalizedTotals().opening_qty) }} → {{ formatQty(totalizedTotals().closing_qty) }}
+                </span>
                 @if (canViewMargin()) {
-                  <span class="sf-card__money"><small>Costo final</small>{{ formatMoney(totalizedTotals().closing_cost_mxn) }}</span>
+                  <span class="lp-card__side">{{ formatMoney(totalizedTotals().closing_cost_mxn) }}</span>
                 }
-              </div>
-            </article>
+              </span>
+              <span class="lp-card__meta">Inicial → final del periodo</span>
+            </div>
           </div>
         }
       } @else {
@@ -470,44 +447,49 @@
             </table>
           </div>
 
-          <div class="sf-cards lp-mobile-only">
+          <!-- Tablet / celular: tarjeta única .lp-card (_list-page.scss). No es clicable;
+               el nombre abre la ficha del producto y el folio, su documento. -->
+          <div class="lp-cards lp-mobile-only">
             @for (row of ledger(); track row.id) {
-              <article class="sf-card" [class.sf-card--opening]="row.is_opening">
-                <div class="sf-card__head">
+              <div class="lp-card sf-card--static" [class.lp-card--alert]="isNegative(row.balance_after)">
+                <span class="lp-card__row">
+                  <button
+                    type="button"
+                    class="lp-card__title sf-card-link"
+                    [title]="row.product_name"
+                    (click)="openProductDetail(row.product_id, $event)">
+                    {{ row.product_name }}
+                  </button>
                   <span class="lp-status" [attr.data-tone]="movementTone(row.movement_type)">{{ row.title }}</span>
-                  <span class="sf-card__date">{{ formatDate(row.occurred_at, row.is_opening) }}</span>
-                </div>
-                <button type="button" class="sf-product" (click)="openProductDetail(row.product_id, $event)">
-                  <span class="sf-product__name">{{ row.product_name }}</span>
-                  <span class="sf-product__sub">{{ row.product_sku }} · {{ row.billing_branch_name }}</span>
-                </button>
-                @if (row.description) {
-                  <p class="sf-card__desc">{{ row.description }}</p>
-                }
-                <div class="sf-card__flow">
-                  @if (!isZero(row.quantity_in)) {
-                    <span class="sf-card__qty is-in"><small>Entrada</small>+{{ formatQty(row.quantity_in) }}</span>
-                  }
-                  @if (!isZero(row.quantity_out)) {
-                    <span class="sf-card__qty is-out"><small>Salida</small>−{{ formatQty(row.quantity_out) }}</span>
-                  }
-                  <span class="sf-card__qty sf-card__qty--final" [class.is-neg]="isNegative(row.balance_after)">
-                    <small>Saldo</small>{{ formatQty(row.balance_after) }}
-                  </span>
-                  @if (canViewMargin() && !isZero(row.cost_amount_mxn)) {
-                    <span class="sf-card__money"><small>Costo</small>{{ formatMoney(row.cost_amount_mxn) }}</span>
-                  }
-                  @if (row.reference_folio) {
-                    @if (canOpenReference(row)) {
-                      <button type="button" class="sf-folio sf-folio--link sf-card__folio" (click)="openReference(row, $event)">
-                        {{ row.reference_folio }}
-                      </button>
-                    } @else {
-                      <span class="sf-folio sf-card__folio">{{ row.reference_folio }}</span>
+                </span>
+                <span class="lp-card__row">
+                  <span class="lp-card__amount">
+                    @if (!isZero(row.quantity_in)) {
+                      <span class="sf-in">+{{ formatQty(row.quantity_in) }}</span>
                     }
+                    @if (!isZero(row.quantity_out)) {
+                      <span class="sf-out">−{{ formatQty(row.quantity_out) }}</span>
+                    }
+                    <small class="lp-card__cur">Saldo</small>
+                    <span [class.sf-neg]="isNegative(row.balance_after)">{{ formatQty(row.balance_after) }}</span>
+                  </span>
+                  <span class="lp-card__side">{{ formatDate(row.occurred_at, row.is_opening) }}</span>
+                </span>
+                <span class="lp-card__row">
+                  <span class="lp-card__meta" [title]="ledgerMeta(row)">{{ ledgerMeta(row) }}</span>
+                  @if (row.reference_folio) {
+                    <span class="lp-card__actions">
+                      @if (canOpenReference(row)) {
+                        <button type="button" class="sf-card-link sf-card-link--folio" (click)="openReference(row, $event)">
+                          {{ row.reference_folio }}
+                        </button>
+                      } @else {
+                        <span class="lp-card__code">{{ row.reference_folio }}</span>
+                      }
+                    </span>
                   }
-                </div>
-              </article>
+                </span>
+              </div>
             }
           </div>
         }

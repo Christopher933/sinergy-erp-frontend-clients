@@ -81,7 +81,7 @@
   h2 {
     margin: 0;
     font-size: 0.95rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.02em;
     color: #0f172a;
   }
@@ -226,7 +226,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #94a3b8;
@@ -235,7 +235,7 @@
 .list-strip__count {
   flex-shrink: 0;
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.03em;
   color: #0f172a;
@@ -482,7 +482,7 @@
 .crm-empty__title {
   margin: 0;
   font-size: 0.84rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #334155;
 }
 
@@ -509,7 +509,7 @@
     text-align: left;
     white-space: nowrap;
     font-size: 0.68rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #64748b;
@@ -571,7 +571,7 @@
   background: transparent;
   text-align: left;
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #0f172a;
   cursor: pointer;
   overflow: hidden;
@@ -608,7 +608,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #0f172a;
 }
 
@@ -627,7 +627,7 @@
   gap: 0.35rem;
   white-space: nowrap;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #475569;
 
   &::before {
@@ -669,7 +669,7 @@
 
   .is-late {
     color: #e11d48;
-    font-weight: 700;
+    font-weight: 600;
   }
 }
 
@@ -681,7 +681,7 @@
   background: #ffe4e6;
   color: #be123c;
   font-size: 0.65rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cell-muted {
@@ -783,86 +783,9 @@
   }
 }
 
-/* Tarjetas (< 1280px): mismas piezas que la tabla, apiladas. */
-.crm-feed {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 0.5rem;
-}
-
-.crm-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  min-width: 0;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
-
-  &--clickable {
-    cursor: pointer;
-
-    &:active {
-      background: #f8fafc;
-    }
-  }
-
-  &--overdue {
-    border-left: 3px solid #e11d48;
-  }
-}
-
-.crm-card__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.crm-card__title {
-  margin: 0;
+/* Tarjeta móvil: el cliente lleva a su ficha. */
+.crm-card-customer {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.crm-card__customer {
-  align-self: flex-start;
-  max-width: 100%;
-  font-size: 0.8rem;
-}
-
-.crm-card__notes {
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: 0.75rem;
-  color: #64748b;
-}
-
-.crm-card__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.1rem 0.3rem;
-  margin-top: 0.15rem;
-  font-size: 0.72rem;
-  color: #94a3b8;
-}
-
-.crm-card__follow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-
-  &.is-late {
-    color: #e11d48;
-    font-weight: 600;
-  }
+  color: #4f46e5;
 }

@@ -1,5 +1,11 @@
 # UI — Inventario
 
+## 2026-12-02 — Tarjeta móvil unificada
+
+- Resumen y Lotes ahora muestran tarjetas `.lp-card` abajo de 1280px (antes la tabla se desplazaba de lado en iPad/celular).
+- Resumen: SKU + producto + nº de lotes; disponible + precio; sucursal · almacén · razón social · medidas. Tocar la tarjeta despliega sus lotes (cada lote abre su detalle).
+- Lotes: lote + producto; cantidad + fecha; sucursal · almacén · folio OC · tag · medida. Tocar abre el detalle del lote.
+
 ## 2026-12-02 — Tabla con scroll interno
 
 En escritorio (≥1280px) la página ya no se desplaza: header, stats y filtros quedan fijos y la tabla de la pestaña toma el alto libre con su propio scroll, así la barra horizontal siempre está visible abajo.

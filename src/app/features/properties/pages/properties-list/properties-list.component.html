@@ -137,17 +137,9 @@
 
     <div class="lots-feed lp-mobile-only">
       @if (table_config().loading && mobileFeed().length === 0) {
-        <div class="lots-feed__list" aria-busy="true" aria-label="Cargando lotes">
+        <div class="lp-cards" aria-busy="true" aria-label="Cargando lotes">
           @for (slot of cardSkeletonSlots; track slot) {
-            <div class="lot-card lot-card--skeleton" aria-hidden="true">
-              <div class="lot-skel lot-skel--chip"></div>
-              <div class="lot-skel lot-skel--name"></div>
-              <div class="lot-skel lot-skel--meta"></div>
-              <div class="lot-card__money">
-                <div class="lot-skel lot-skel--money"></div>
-                <div class="lot-skel lot-skel--money"></div>
-              </div>
-            </div>
+            <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
           }
         </div>
       } @else if (!mobileFeed().length) {
@@ -156,69 +148,39 @@
           sub_message="No se encontraron lotes">
         </app-empty-stage>
       } @else {
-        <div class="lots-feed__list">
+        <div class="lp-cards">
           @for (item of mobileFeed(); track item.id) {
             <button
               type="button"
-              class="lot-card"
-              [class.lot-card--available]="item.status === 'disponible'"
-              [class.lot-card--sold]="item.status === 'vendido'"
-              [class.lot-card--reserved]="item.status === 'reservado'"
-              [class.lot-card--canceled]="item.status === 'cancelado'"
+              class="lp-card"
               [attr.aria-label]="'Abrir lote ' + item.code"
               (click)="editProperty(item)">
-              <!-- Renglón 1: código y nombre · estado -->
-              <div class="lot-card__top">
-                <p class="lot-card__name">
-                  <span class="code-badge">{{ item.code }}</span>
-                  @if (item.name && item.name !== item.code) {
-                    <span class="lot-card__title">{{ item.name }}</span>
-                  }
-                </p>
-                <span class="status-pill" [ngClass]="getStatusPillClass(item.status)">
-                  <span class="status-pill__dot"></span>
-                  {{ getStatusLabel(item.status) }}
-                </span>
-              </div>
+              <!-- Fila 1: código y nombre · estado -->
+              <span class="lp-card__row">
+                @if (item.name && item.name !== item.code) {
+                  <span class="lp-card__code">{{ item.code }}</span>
+                  <span class="lp-card__title">{{ item.name }}</span>
+                } @else {
+                  <span class="lp-card__title">{{ item.code }}</span>
+                }
+                <span class="lp-status" [attr.data-tone]="getStatusTone(item.status)">{{ getStatusLabel(item.status) }}</span>
+              </span>
 
-              <!-- Renglón 2: precio y área · cliente -->
-              <div class="lot-card__money">
-                <span class="price-cell">
+              <!-- Fila 2: precio · cliente -->
+              <span class="lp-card__row">
+                <span class="lp-card__amount">
                   {{ formatPrice(item) }}
-                  <span class="currency-badge" [class.currency-badge--usd]="resolveCurrency(item) === 'USD'">
-                    {{ resolveCurrency(item) }}
-                  </span>
-                  <span class="lot-card__area">· {{ formatArea(item) }}</span>
+                  <small class="lp-card__cur">{{ resolveCurrency(item) }}</small>
                 </span>
                 @if (hasOwner(item)) {
-                  <span
-                    class="lot-card__owner"
-                    (click)="navigateToCustomer(item); $event.stopPropagation()">
-                    {{ getOwnerName(item) }}
-                  </span>
+                  <span class="lp-card__side lot-owner" (click)="navigateToCustomer(item); $event.stopPropagation()">{{ getOwnerName(item) }}</span>
                 } @else {
-                  <span class="lot-card__muted">Sin cliente</span>
+                  <span class="lp-card__side">Sin cliente</span>
                 }
-              </div>
+              </span>
 
-              <!-- Renglón 3: manzana, grupo y clave catastral -->
-              <p class="lot-card__meta">
-                @if (item.block) {
-                  Manzana {{ item.block }}
-                }
-                @if (item.block && getGroupName(item) !== '—') {
-                  ·
-                }
-                @if (getGroupName(item) !== '—') {
-                  {{ getGroupName(item) }}
-                }
-                @if (!item.block && getGroupName(item) === '—') {
-                  Sin manzana
-                }
-                @if (displayCadastralKey(item.cadastral_key) !== '—') {
-                  <span class="lot-card__key">· {{ displayCadastralKey(item.cadastral_key) }}</span>
-                }
-              </p>
+              <!-- Fila 3: manzana · grupo · área · clave catastral -->
+              <span class="lp-card__meta">{{ lotMetaLine(item) }}</span>
             </button>
           }
         </div>

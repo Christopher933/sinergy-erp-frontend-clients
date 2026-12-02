@@ -1,5 +1,5 @@
 // Vista con la estructura base (src/app/core/docs/UI_LIST_PAGE_STANDARD.md).
-// Aquí solo va lo propio de Proveedores: ficha, tipo, acciones y tarjetas.
+// Aquí solo va lo propio de Proveedores: ficha, tipo, y acciones.
 :host {
   display: block;
 }
@@ -59,7 +59,7 @@
 .vendor-completeness__value {
   flex: 0 0 auto;
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #334155;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -90,66 +90,8 @@
   }
 }
 
-// ---------- Tarjetas (< 1280px) ----------
-.vendor-feed {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.vendor-feed__state {
-  padding: 2rem 0;
-  text-align: center;
-  font-size: 0.8rem;
-  color: #94a3b8;
-}
-
-.vendor-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  width: 100%;
-  min-width: 0;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
-  text-align: left;
-  cursor: pointer;
-
-  &:active {
-    background: #f8fafc;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #2563eb;
-    outline-offset: 1px;
-  }
-}
-
-.vendor-card__top,
-.vendor-card__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.vendor-card__foot {
-  margin-top: 0.25rem;
-
-  .vendor-completeness {
-    flex: 1 1 auto;
-  }
-}
-
-.vendor-feed__pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0;
-  font-size: 0.78rem;
-  color: #64748b;
+// En la tarjeta móvil el botón Eliminar mide 34px de alto (al dedo).
+.lp-card__actions .vendor-delete {
+  min-height: 34px;
+  padding: 0 0.25rem;
 }

@@ -52,7 +52,7 @@
 
   span {
     font-size: 0.72rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #64748b;
@@ -60,7 +60,7 @@
 
   strong {
     font-size: 1.65rem;
-    font-weight: 800;
+    font-weight: 600;
     letter-spacing: -0.03em;
     color: #0f172a;
     line-height: 1.15;
@@ -105,7 +105,7 @@
 
   span {
     font-size: 0.7rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #64748b;
@@ -190,7 +190,7 @@
   border-radius: 10px;
   padding: 0.7rem 0.9rem;
   font-size: 0.86rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 
   &--ghost {
@@ -264,7 +264,7 @@
   h2 {
     margin: 0;
     font-size: 0.92rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.01em;
     line-height: 1.2;
   }
@@ -280,7 +280,7 @@
 
   span {
     font-size: 0.66rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--q-muted);
@@ -288,7 +288,7 @@
 
   strong {
     font-size: 1rem;
-    font-weight: 800;
+    font-weight: 600;
     letter-spacing: -0.02em;
     line-height: 1.1;
   }
@@ -376,7 +376,7 @@
   h3 {
     margin: 0;
     font-size: 0.7rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--q-muted);
@@ -394,7 +394,7 @@
     background: var(--q-accent-soft);
     color: #4338ca;
     font-size: 0.74rem;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
 
     &:hover:not(:disabled) {
@@ -429,7 +429,7 @@
 
   strong {
     flex: 1 1 auto;
-    font-weight: 650;
+    font-weight: 600;
   }
 
   .quote-line__text {
@@ -536,7 +536,7 @@
 
 .quote-label {
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--q-muted);
@@ -687,7 +687,7 @@
 
   span {
     font-size: 1.05rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--q-muted);
   }
 
@@ -708,7 +708,7 @@
     color: var(--q-text);
     font: inherit;
     font-size: 1.05rem;
-    font-weight: 700;
+    font-weight: 600;
     -moz-appearance: textfield;
 
     &::-webkit-outer-spin-button,
@@ -743,7 +743,7 @@
     background: #fff;
     color: #475569;
     font-size: 0.78rem;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
 
     &:hover {
@@ -780,7 +780,7 @@
 
   dd {
     margin: 0;
-    font-weight: 700;
+    font-weight: 600;
 
     &.is-accent {
       color: var(--q-accent);
@@ -801,7 +801,7 @@
   h4 {
     margin: 0;
     font-size: 0.7rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--q-muted);
@@ -851,7 +851,7 @@
   border: 1px solid transparent;
   border-radius: 10px;
   font-size: 0.86rem;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 

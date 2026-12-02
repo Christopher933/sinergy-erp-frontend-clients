@@ -1,19 +1,13 @@
-<button type="button" class="trip" (click)="open()">
-  <span class="trip__date">
-    <strong>{{ card.dateDay }}</strong>
-    <small>{{ card.dateMonth }}</small>
+<!-- Tarjeta única .lp-card (_list-page.scss): folio + ruta + estado · km + fecha · detalle. -->
+<button type="button" class="lp-card" (click)="open()">
+  <span class="lp-card__row">
+    <span class="lp-card__code">{{ card.folio }}</span>
+    <span class="lp-card__title" [title]="card.routeLine">{{ card.origin }} → {{ card.destination }}</span>
+    <span class="lp-status" [attr.data-tone]="statusTone">{{ card.status }}</span>
   </span>
-
-  <span class="trip__body">
-    <span class="trip__route">
-      <strong>{{ card.origin }}</strong>
-      <lucide-icon [img]="ArrowRight" [size]="14" [strokeWidth]="2"></lucide-icon>
-      <strong>{{ card.destination }}</strong>
-    </span>
-    <span class="trip__meta">{{ card.metaLine }}</span>
+  <span class="lp-card__row">
+    <span class="lp-card__amount">{{ card.distanceLabel }}</span>
+    <span class="lp-card__side">{{ card.dateLabel }}</span>
   </span>
-
-  <span class="dt-status-pill" [class]="'dt-status-pill dt-status-pill--' + card.tone">
-    {{ card.status }}
-  </span>
+  <span class="lp-card__meta" [title]="card.detailLine">{{ card.detailLine }}</span>
 </button>

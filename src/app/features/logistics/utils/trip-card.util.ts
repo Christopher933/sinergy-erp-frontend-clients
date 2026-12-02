@@ -25,6 +25,8 @@ export interface TripCardModel {
   dateDay: string;
   dateMonth: string;
   metaLine: string;
+  /** Clientes/destinos · unidad · chofer (sin km), para la línea gris de la tarjeta. */
+  detailLine: string;
 }
 
 function stopCustomer(stop: ShippingStop | undefined): string {
@@ -150,5 +152,6 @@ export function buildTripCard(shipping: ShippingListItem): TripCardModel {
     dateDay: when.day,
     dateMonth: when.month,
     metaLine: meta.join(' · '),
+    detailLine: [routeSummary, unit, driverLine].filter(Boolean).join(' · '),
   };
 }

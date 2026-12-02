@@ -27,7 +27,7 @@
   h2 {
     margin: 0;
     font-size: 0.95rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.02em;
     color: #0f172a;
     white-space: nowrap;
@@ -180,7 +180,7 @@
 .cell-folio__number {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: #0f172a;
   white-space: nowrap;
@@ -209,7 +209,7 @@
 
 .cell-who__name {
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #0f172a;
 }
 
@@ -235,7 +235,7 @@
   background: #ecfdf5;
   color: #047857;
   font-size: 0.74rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -244,7 +244,7 @@
   align-items: center;
   gap: 0.35rem;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   color: #b45309;
 
@@ -302,141 +302,10 @@
   }
 }
 
-/* ── Mobile / tablet cards ──────────────────────────────── */
-
-.formats-feed__list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.format-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  padding: 0.7rem 0.8rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
-}
-
-.format-card__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.format-card__chips {
-  display: flex;
-  align-items: baseline;
-  gap: 0.45rem;
-  min-width: 0;
-}
-
-.format-card__folio {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.format-card__date {
-  font-size: 0.72rem;
-  color: #64748b;
-}
-
-.format-card__name {
-  margin: 0.15rem 0 0;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #0f172a;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.format-card__email {
-  margin: 0;
-  font-size: 0.75rem;
-  color: #64748b;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.format-card__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 0.35rem;
-  padding-top: 0.4rem;
-  border-top: 1px solid #f1f5f9;
-}
-
-.format-card__meta {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-width: 0;
-}
-
-.format-card__creator {
-  font-size: 0.75rem;
-  color: #64748b;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.format-card--skeleton {
-  gap: 0.45rem;
-  pointer-events: none;
-}
-
-.format-skel {
-  height: 0.7rem;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #f1f5f9 0%, #e2e8f0 50%, #f1f5f9 100%);
-  background-size: 200% 100%;
-  animation: format-skel-pulse 1.2s ease-in-out infinite;
-
-  &--chip { width: 30%; }
-  &--name { width: 60%; height: 0.9rem; }
-  &--meta { width: 45%; }
-}
-
-@keyframes format-skel-pulse {
-  0% { background-position: 100% 0; }
-  100% { background-position: -100% 0; }
-}
-
-.formats-feed__pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  margin-top: 0.75rem;
-  font-size: 0.78rem;
-  color: #64748b;
-
-  button {
-    height: 28px;
-    padding: 0 0.7rem;
-    border: 1px solid #e5e7eb;
-    border-radius: 6px;
-    background: #fff;
-    color: #374151;
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-
-    &:disabled {
-      opacity: 0.5;
-      cursor: default;
-    }
-  }
+/* ── Tarjeta móvil: las acciones no crecen la fila (tarjeta ~90px como las demás) ── */
+.lp-card .lp-card__actions {
+  gap: 0.1rem;
+  margin-block: -0.25rem;
 }
 
 /* ── Shared component overrides (scoped to this page) ──── */

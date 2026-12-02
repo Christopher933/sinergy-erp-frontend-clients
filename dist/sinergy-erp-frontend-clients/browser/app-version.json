@@ -1,12 +1,104 @@
 {
-  "version": "0.0.248",
-  "buildId": "0.0.248-1796240348144",
-  "builtAt": "2026-12-02T19:39:08.144Z",
+  "version": "0.0.251",
+  "buildId": "0.0.251-1796242792140",
+  "builtAt": "2026-12-02T20:19:52.140Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Actualización de la plataforma."
+      "message": "Cambios en versiones"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en contabilidad"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en contratos"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en CRM"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en clientes"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en Divino"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en empleados"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en inventario"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en logística"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en planner"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en price updates"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en inmuebles"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en compras"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en cotizaciones"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en accesos y permisos"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en reports"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en WhatsApp"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en suscripciones"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en configuración"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en facturación"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en productos"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en proveedores"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambios en zona norte reports"
     }
   ]
 }

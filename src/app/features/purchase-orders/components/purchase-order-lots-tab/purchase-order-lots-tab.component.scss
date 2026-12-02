@@ -42,7 +42,7 @@
   }
 
   &__amount {
-    font-weight: 700;
+    font-weight: 600;
     color: #0f172a;
   }
 }
@@ -54,7 +54,7 @@
   padding: 0 0.4rem;
   border-radius: 9999px;
   font-size: 0.625rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   background: #f1f5f9;
   color: #334155;
@@ -77,12 +77,12 @@
 
 .money-cell--usd {
   color: #b91c1c;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .money-cell--mxn {
   color: #15803d;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .lots-table-wrap {
@@ -103,7 +103,7 @@
     th {
       padding: 0.55rem 0.6rem;
       font-size: 0.625rem;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: #64748b;
@@ -195,7 +195,7 @@
 
 .migrated-tag {
   font-size: 0.625rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #6d28d9;
@@ -365,7 +365,7 @@
 
   dt {
     font-size: 0.62rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: #94a3b8;
@@ -405,7 +405,7 @@
 
 .lots-foot-label {
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #64748b;
   letter-spacing: 0.04em;
   text-transform: uppercase;

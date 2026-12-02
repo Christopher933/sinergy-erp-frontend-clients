@@ -97,7 +97,7 @@ $aud-field-h: 34px;
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 0.98rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.01em;
     color: $aud-ink;
   }
@@ -183,7 +183,7 @@ $aud-field-h: 34px;
     gap: 0.5rem;
     margin: 0 0 8px;
     font-size: 0.72rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: $aud-muted;
@@ -360,7 +360,7 @@ $aud-field-h: 34px;
     color: $aud-accent;
     font: inherit;
     font-size: 0.75rem;
-    font-weight: 650;
+    font-weight: 600;
     cursor: pointer;
 
     &:hover:not(:disabled) {
@@ -375,7 +375,7 @@ $aud-field-h: 34px;
     gap: 0.35rem;
     flex-shrink: 0;
     font-size: 0.75rem;
-    font-weight: 650;
+    font-weight: 600;
     white-space: nowrap;
     color: #475569;
 
@@ -414,7 +414,7 @@ $aud-field-h: 34px;
       background: #f8fafc;
       color: $aud-muted;
       font-size: 0.66rem;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: 0.04em;
       text-align: left;
       text-transform: uppercase;

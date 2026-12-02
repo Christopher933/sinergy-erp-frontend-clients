@@ -234,3 +234,21 @@
   color: #475569;
   background: #f1f5f9;
 }
+
+/* Celular: mismo marco que .cd-card (radio 12px, título 14px, vacío 13px). */
+@media (max-width: 767px) {
+  .insights__panel {
+    border-radius: 12px;
+    padding: 0.85rem 0.9rem;
+  }
+
+  .insights__title {
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+    color: #0f172a;
+  }
+
+  .insights__empty {
+    font-size: 0.8125rem;
+  }
+}

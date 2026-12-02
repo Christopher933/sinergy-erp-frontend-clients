@@ -1,5 +1,14 @@
 # Estructura base de vistas (Pólux)
 
+## 2026-12-02 — Tipografía Geist y negritas ligeras
+
+- Letra de toda la app: **Geist** (variable, Google Fonts) en lugar de Inter, vía `--app-font` en `styles.scss`. Más legible en tablas densas y con números parejos.
+- Negritas: tope 600. `b`, `strong`, `h1–h6`, `th` y `.font-bold/.font-extrabold/.font-black` = 600; `.font-semibold` = 560. En los estilos de componentes se bajaron ~1,190 pesos (700/750/800/900/bold → 600; 650 → 600). Regla: texto 400–500, títulos y montos 600; no usar más de 600.
+
+## 2026-12-02 — Tarjeta móvil unificada (`.lp-card`)
+
+Una sola tarjeta para todas las listas abajo de 1280px (spec al final de `_list-page.scss`): `.lp-cards` (1 columna; 2 desde 768px; `--single` para paneles angostos), `.lp-card` con máximo 3 filas (título/estado · monto/dato · meta gris), `--alert`, `--active`, `--static`, `button.lp-card__title`, `.lp-cards__pager`. Migradas: contratos, lotes, clientes, leads, CRM, empleados, reservaciones, órdenes de venta/compra, cotizaciones, productos, proveedores, inventario (totalizado, lotes, existencia, transferencias, auditorías), reportes, suscripciones, usuarios/roles, viajes y POS.
+
 ## 2026-12-02 — Tabla con scroll interno
 
 Regla: en escritorio (≥1280px) la barra horizontal de la tabla siempre se ve sin desplazar la página. Con `app-datatable-wrapper` ya pasa (ajusta su alto al borde de `.main-workspace`). Con tabla propia: agregar la vista a la lista `&:has(> app-…)` de `main-layout.scss` (vuelve flex a `.main-workspace` y estira el host) y, en la vista, cadena flex columna con `min-height: 0` hasta el contenedor de la tabla (`flex: 0 1 auto; overflow: auto`), `thead th` sticky y paginación `flex: none`. Ejemplos: Inventario, CRM, Empleados, reportes de ventas.

@@ -301,7 +301,7 @@ app-report-period-selector.zn-period-drop {
 
 .sf-table-wrap {
   overflow: auto;
-  max-height: calc(100vh - 17rem);
+  max-height: calc(var(--app-h, 100vh) - 17rem);
 }
 
 /* Tabla densa: no estira huecos entre columnas */
@@ -604,7 +604,7 @@ tbody tr:hover .sf-th-sticky {
 }
 
 .sf-v--strong {
-  font-weight: 700;
+  font-weight: 600;
   color: #1e293b;
 }
 
@@ -645,7 +645,7 @@ tbody tr:hover .sf-th-sticky {
 
 .sf-totals__label {
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: #3730a3;
@@ -712,7 +712,7 @@ tbody tr:hover .sf-th-sticky {
 
 .debt-order__folio {
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #1d4ed8;
 }
 
@@ -751,7 +751,7 @@ tbody tr:hover .sf-th-sticky {
 
 .debt-summary__label {
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #64748b;
@@ -778,7 +778,7 @@ tbody tr:hover .sf-th-sticky {
 .debt-th__title {
   display: block;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -837,7 +837,7 @@ tbody tr:hover .sf-th-sticky {
 
 .debt-denom__amount {
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: #0f172a;
   line-height: 1.2;
@@ -851,7 +851,7 @@ tbody tr:hover .sf-th-sticky {
   background: #ccfbf1;
   color: #115e59;
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .debt-denom__count--usd {
@@ -867,7 +867,7 @@ tbody tr:hover .sf-th-sticky {
 
 .debt-denom__aging--late {
   color: #b91c1c;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .debt-denom--empty {
@@ -883,7 +883,7 @@ tbody tr:hover .sf-th-sticky {
   background: #ccfbf1;
   color: #115e59;
   font-size: 0.625rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.04em;
 }
 

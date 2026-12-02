@@ -47,7 +47,7 @@
     color: #64748b;
     font: inherit;
     font-size: 0.9rem;
-    font-weight: 650;
+    font-weight: 600;
     cursor: pointer;
 
     &.is-on {
@@ -91,7 +91,7 @@
   background: #f8fafc;
   color: #475569;
   font-size: 0.64rem;
-  font-weight: 750;
+  font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
 
@@ -146,7 +146,7 @@
   legend {
     padding: 0;
     font-size: 0.68rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #64748b;
@@ -157,7 +157,7 @@
     align-items: center;
     gap: 0.28rem;
     font-size: 0.8rem;
-    font-weight: 650;
+    font-weight: 600;
     color: #334155;
     cursor: pointer;
     border-radius: 6px;
@@ -175,7 +175,7 @@
 
   &--check {
     font-size: 0.8rem;
-    font-weight: 650;
+    font-weight: 600;
     color: #334155;
     cursor: pointer;
   }
@@ -188,7 +188,7 @@
   border-radius: 999px;
   color: #475569;
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .pos-folios__list {
@@ -253,7 +253,7 @@
 }
 
 .pos-folios__name {
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.95rem;
   line-height: 1.25;
 }
@@ -272,7 +272,7 @@
 
 .pos-folios__folio {
   font-size: 0.8125rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #334155;
   letter-spacing: 0.01em;
 }
@@ -304,12 +304,12 @@
 .pos-folios__money {
   margin-left: auto;
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 
   span {
     margin-left: 0.35rem;
-    font-weight: 650;
+    font-weight: 600;
     color: #b45309;
   }
 }
@@ -327,7 +327,7 @@
   padding: 0;
   color: #64748b;
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 
   lucide-icon {
@@ -347,7 +347,7 @@
   background: #fff;
   color: #0f172a;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 
   &:hover:not(:disabled) {
@@ -365,7 +365,7 @@
   padding-top: 0.15rem;
   color: #475569;
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .pos-folios__lines,
@@ -391,7 +391,7 @@
 
   span {
     min-width: 1.5rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #0f172a;
   }
 
@@ -413,7 +413,7 @@
   border-radius: 10px;
   background: #0f172a;
   color: #fff;
-  font-weight: 700;
+  font-weight: 600;
   padding: 0.55rem 0.75rem;
   cursor: pointer;
   white-space: nowrap;
@@ -435,13 +435,13 @@
   background: #fff;
   color: #0f172a;
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.15;
   cursor: pointer;
 
   small {
     font-size: 0.65rem;
-    font-weight: 650;
+    font-weight: 600;
     color: #64748b;
   }
 
@@ -455,7 +455,7 @@
   border: none;
   background: transparent;
   color: #475569;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   padding: 0.45rem 0.2rem;
 }
@@ -491,7 +491,7 @@
   border-radius: 999px;
   padding: 0.35rem 0.7rem;
   cursor: pointer;
-  font-weight: 650;
+  font-weight: 600;
 
   &.is-on {
     background: #0f172a;
@@ -505,7 +505,7 @@
   flex-direction: column;
   gap: 0.25rem;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
 
   input {
     border: 1px solid #e2e8f0;
@@ -518,7 +518,7 @@
 
 .pos-folios__abono-title {
   margin: 0;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .pos-folios__abono-person {

@@ -12,6 +12,10 @@ El menú ocupa toda la pantalla y tapa el header. El botón de cerrar queda visi
 
 ## Cambios
 
+### 2026-12-02 — Carrito del POS en la barra móvil
+
+Con **POS Ventas → tomar pedido** abierto, el hueco derecho de la barra (burger · logo · ‹derecha›) muestra un botón de carrito de 36px con el número de productos. Abre y cierra el carrito lateral del POS. Fuera del POS el hueco sigue vacío para que el logo quede centrado. Estado compartido en `core/services/pos-cart-drawer.service.ts` (`available`, `open`, `count`).
+
 ### 2026-10-26
 
 En celular se quitó el degradado del header y del menú. Quedan en `#1e1b4b` para unirse al fondo de la aplicación. En escritorio el sidebar conserva el degradado.

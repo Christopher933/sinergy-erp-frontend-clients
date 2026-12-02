@@ -1,5 +1,6 @@
 import { AfterViewInit, Component, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
+import { parseApiDateTime } from '../../../../core/utils/api-datetime.util';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -416,6 +417,34 @@ export class EmployeeListComponent implements OnInit, AfterViewInit, OnDestroy {
   fullName(item: { first_name?: string | null; last_name?: string | null; email?: string | null }): string {
     const name = `${item.first_name ?? ''} ${item.last_name ?? ''}`.trim();
     return name || item.email || 'Empleado';
+  }
+
+  /** Tono de lp-status (tarjeta móvil) para estados de empleado y solicitudes. */
+  statusTone(status: string | null | undefined): 'good' | 'warn' | 'bad' | 'info' | 'neutral' {
+    const tones: Record<string, 'good' | 'warn' | 'bad' | 'info' | 'neutral'> = {
+      active: 'good',
+      approved: 'good',
+      inactive: 'bad',
+      rejected: 'bad',
+      pending: 'warn',
+      paid: 'info',
+    };
+    return tones[status ?? ''] ?? 'neutral';
+  }
+
+  /** Fecha corta del estándar ('MMM d yy') sin desplazar fechas de calendario por UTC. */
+  shortDate(value: string | null | undefined): string {
+    const date = parseApiDateTime(value);
+    return date ? formatDate(date, 'MMM d yy', 'en-US') : '—';
+  }
+
+  /** Línea gris de la tarjeta de horas extras: horario · motivo · autorización · pago. */
+  overtimeCardMeta(req: OvertimeRequest): string {
+    const parts: string[] = [`${req.start_time} – ${req.end_time}`];
+    if (req.reason) parts.push(req.reason);
+    if (req.reviewer_name) parts.push(`Autorizó ${req.reviewer_name}`);
+    if (req.status === 'paid') parts.push(`Pagado ${this.formatOvertimeMoney(req.paid_amount)}`);
+    return parts.join(' · ');
   }
 
   initials(item: { first_name?: string; last_name?: string; email?: string }): string {

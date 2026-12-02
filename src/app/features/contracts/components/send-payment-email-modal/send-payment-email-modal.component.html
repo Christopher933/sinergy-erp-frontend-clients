@@ -38,7 +38,7 @@
       </div>
       <button type="button" class="link-button" (click)="openTemplate()">Editar plantilla</button>
     </div>
-    <iframe class="receipt-preview" title="Vista previa del recibo" [srcdoc]="preview()"></iframe>
+    <iframe data-allow-zoom class="receipt-preview" title="Vista previa del recibo" [srcdoc]="preview()"></iframe>
   </div>
 
   <div class="cdlg__body receipt-layout" *ngIf="showTemplate && template() as current">
@@ -56,7 +56,7 @@
         <span *ngFor="let variable of current.variables"> {{ '{{' + variable.key + '}}' }}</span>
       </p>
     </div>
-    <iframe class="receipt-preview" title="Vista previa de la plantilla" [srcdoc]="samplePreview()"></iframe>
+    <iframe data-allow-zoom class="receipt-preview" title="Vista previa de la plantilla" [srcdoc]="samplePreview()"></iframe>
   </div>
 
   <footer class="cdlg__foot">

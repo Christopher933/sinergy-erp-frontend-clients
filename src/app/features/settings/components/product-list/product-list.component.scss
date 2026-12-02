@@ -1,5 +1,5 @@
 // Vista con la estructura base (src/app/core/docs/UI_LIST_PAGE_STANDARD.md).
-// Aquí solo va lo propio de Productos: catálogos del header, miniatura, tipo y tarjetas.
+// Aquí solo va lo propio de Productos: catálogos del header, miniatura y tipo.
 :host {
   display: block;
 }
@@ -109,11 +109,11 @@
     }
   }
 
+  // Tarjeta móvil: cuadro de 40px a la izquierda de la fila 1.
   &--card {
-    flex-basis: 48px;
-    width: 48px;
-    height: 48px;
-    border-radius: 8px;
+    flex-basis: 40px;
+    width: 40px;
+    height: 40px;
   }
 }
 
@@ -125,84 +125,6 @@
 .lp-tag[data-kind='goods'] {
   background: #e0f2fe;
   color: #0369a1;
-}
-
-.product-tag--empty {
-  background: transparent;
-  padding-left: 0;
-  color: #94a3b8;
-  font-weight: 500;
-}
-
-// ---------- Tarjetas (< 1280px) ----------
-.product-feed {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.product-feed__state {
-  padding: 2rem 0;
-  text-align: center;
-  font-size: 0.8rem;
-  color: #94a3b8;
-}
-
-.product-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  width: 100%;
-  min-width: 0;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
-  text-align: left;
-  cursor: pointer;
-
-  &:active {
-    background: #f8fafc;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #2563eb;
-    outline-offset: 1px;
-  }
-}
-
-.product-card__body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 0.2rem;
-  min-width: 0;
-}
-
-.product-card__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.product-card__tags {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-width: 0;
-  margin-top: 0.1rem;
-}
-
-.product-feed__pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0;
-  font-size: 0.78rem;
-  color: #64748b;
 }
 
 // ---------- Responsive ----------

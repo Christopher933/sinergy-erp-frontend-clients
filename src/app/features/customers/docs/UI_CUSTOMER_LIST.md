@@ -1,5 +1,9 @@
 # UI — Listado de clientes
 
+## 2026-12-02 — Tarjeta móvil unificada
+
+Las tarjetas (<1280px) usan la forma global `.lp-card` de `_list-page.scss` (máx. 3 filas, borde fino, radio 10px, ~90px, 2 columnas desde 768px) para que todas las listas se vean iguales. Se borró el CSS propio de tarjetas. Filas: nombre · estado; teléfono · fecha de alta (`MMM d yy`); correo · grupo · razón social. Paginador con `.lp-cards__pager` y `lp-btn`.
+
 ## 2026-12-02 — Responsive móvil
 
 - Tarjetas sobrias (~64px): sin avatar, sombra ni etiquetas de color. Nombre 14px, línea gris de 12px con teléfono · correo · grupo, estado con punto a la derecha.

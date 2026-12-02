@@ -2,6 +2,10 @@
 
 Ruta `/inventory/audits`. Componentes: `components/audit-list/`, `components/create-audit-dialog/`, `components/audit-detail-dialog/`, `components/add-audit-line-dialog/`. Estilos del modal: `styles/_audit-modal.scss`.
 
+## 2026-12-02 — Tarjeta móvil unificada
+
+- Tarjetas (< 1280px) con `.lp-card`: folio + almacén + estado; contadas + diferencia (roja si es negativa); fecha · sucursal/razón social · producto. Se borró el CSS de `aud-card`.
+
 ## 2026-12-02 — Rediseño con la estructura base
 
 - Lista sobre `.list-page`: header "Auditorías" con regreso a Inventario (ícono), Transferencias y "Nueva auditoría"; tira de estados (Todas, Borrador, En revisión, Aplicada, Cancelada) que filtra. El API no da conteos por estado, así que solo la celda activa muestra el total (sin llamadas nuevas).

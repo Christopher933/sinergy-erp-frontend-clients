@@ -74,7 +74,7 @@ import { takeUntil } from 'rxjs/operators';
   background-color: #f9fafb;
   border-right: 1px solid #e5e7eb;
   padding: 1.5rem;
-  min-height: 100vh;
+  min-height: var(--app-h, 100vh);
   width: 100%;
   transition: all 0.3s ease;
 }
@@ -222,7 +222,7 @@ import { takeUntil } from 'rxjs/operators';
     position: fixed;
     left: 0;
     top: 0;
-    height: 100vh;
+    height: var(--app-h, 100vh);
     width: 70%;
     z-index: 1000;
     box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
@@ -241,7 +241,7 @@ import { takeUntil } from 'rxjs/operators';
 @media (min-width: 768px) and (max-width: 1023px) {
   .lead-group-filter-sidebar {
     width: 25%;
-    min-height: 100vh;
+    min-height: var(--app-h, 100vh);
     padding: 1.25rem;
   }
 }
@@ -249,7 +249,7 @@ import { takeUntil } from 'rxjs/operators';
 @media (min-width: 1024px) {
   .lead-group-filter-sidebar {
     width: 22%;
-    min-height: 100vh;
+    min-height: var(--app-h, 100vh);
     padding: 1.5rem;
   }
 }

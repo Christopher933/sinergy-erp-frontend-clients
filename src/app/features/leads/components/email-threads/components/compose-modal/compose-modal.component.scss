@@ -34,7 +34,7 @@
   h2 {
     margin: 0;
     font-size: 1.25rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #111827;
   }
 
@@ -210,7 +210,7 @@
 
   .modal-content {
     max-width: 100%;
-    max-height: 100vh;
+    max-height: var(--app-h, 100vh);
     border-radius: 0;
   }
 

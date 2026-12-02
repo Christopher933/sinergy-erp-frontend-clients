@@ -648,6 +648,22 @@ export class InventoryStockFlowComponent implements OnInit {
   }
 
   /** Movimientos distintos de cero (tarjetas en pantallas chicas). */
+  /** Línea gris de la tarjeta móvil: contexto · movimientos distintos de cero. */
+  flowMeta(row: FlowValues, context?: string | null): string {
+    const moves = this.movementsOf(row).map((m) => `${m.label} ${m.value}`);
+    const parts = [context?.trim() || '', ...(moves.length ? moves : ['Sin movimientos'])];
+    return parts.filter(Boolean).join(' · ');
+  }
+
+  /** Línea gris de la tarjeta del flujo: SKU · sucursal · descripción · costo. */
+  ledgerMeta(row: StockFlowLedgerRow): string {
+    const parts = [row.product_sku, row.billing_branch_name, row.description];
+    if (this.canViewMargin() && !this.isZero(row.cost_amount_mxn)) {
+      parts.push(`Costo ${this.formatMoney(row.cost_amount_mxn)}`);
+    }
+    return parts.filter(Boolean).join(' · ');
+  }
+
   movementsOf(row: FlowValues): FlowMovement[] {
     const items: FlowMovement[] = [];
     const push = (label: string, key: FlowValueKey, sign: 1 | -1) => {

@@ -397,9 +397,10 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
     return parts.join(' · ');
   }
 
-  /** Línea secundaria de la tarjeta (< 1280px): SKU · tipo · SKU externo. */
-  cardSubline(item: Product): string {
-    const parts = [item.sku || 'Sin SKU', this.itemKindLabel(item.item_kind)];
+  /** Línea gris de la tarjeta móvil: categoría · subcategoría · SKU externo. */
+  cardMeta(item: Product): string {
+    const parts = [item.category?.name || 'Sin categoría'];
+    if (item.subcategory?.name) parts.push(item.subcategory.name);
     if (item.external_sku) parts.push(`Ext ${item.external_sku}`);
     return parts.join(' · ');
   }

@@ -1,23 +1,33 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { LucideAngularModule, ArrowRight } from 'lucide-angular';
 import { ShippingListItem } from '../../models/shipping.model';
-import { buildTripCard } from '../../utils/trip-card.util';
+import { TripTone, buildTripCard } from '../../utils/trip-card.util';
+
+/** Tono del viaje → tono de .lp-status. */
+const STATUS_TONE: Record<TripTone, string> = {
+  info: 'info',
+  warning: 'warn',
+  success: 'good',
+  danger: 'bad',
+  neutral: 'neutral',
+};
 
 @Component({
   selector: 'app-trip-card',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [],
   templateUrl: './trip-card.component.html',
   styleUrl: './trip-card.component.scss',
 })
 export class TripCardComponent {
-  readonly ArrowRight = ArrowRight;
-
   @Input({ required: true }) shipping!: ShippingListItem;
   @Output() selected = new EventEmitter<ShippingListItem>();
 
   get card() {
     return buildTripCard(this.shipping);
+  }
+
+  get statusTone(): string {
+    return STATUS_TONE[this.card.tone] ?? 'neutral';
   }
 
   open(): void {

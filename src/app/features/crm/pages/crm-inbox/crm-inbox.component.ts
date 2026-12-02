@@ -1,4 +1,5 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
+import { parseApiDateTime } from '../../../../core/utils/api-datetime.util';
 import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -369,6 +370,33 @@ export class CrmInboxComponent implements OnInit, OnDestroy {
   getOutcomeLabel = getActivityOutcomeLabel;
   getStatusClass = getActivityStatusClass;
   getTypeClass = getActivityTypeClass;
+
+  /** Fecha de la API como Date local (sin desplazar fechas de calendario por UTC). */
+  toDate(value: string | null | undefined): Date | null {
+    return parseApiDateTime(value);
+  }
+
+  /** Tono de lp-status para el estado de la actividad. */
+  statusTone(status: string): 'good' | 'info' | 'warn' | 'neutral' {
+    const tones: Record<string, 'good' | 'info' | 'warn' | 'neutral'> = {
+      completed: 'good',
+      scheduled: 'info',
+      in_progress: 'warn',
+    };
+    return tones[status] ?? 'neutral';
+  }
+
+  /** Línea gris de la tarjeta móvil: fecha · vendedor · resultado · notas. */
+  activityCardMeta(activity: CrmActivity): string {
+    const date = parseApiDateTime(activity.activity_date);
+    const parts = [
+      date ? formatDate(date, 'MMM d yy', 'en-US') : '',
+      this.sellerName(activity),
+      activity.outcome ? this.getOutcomeLabel(activity.outcome) : '',
+      activity.notes || activity.description || '',
+    ].filter(Boolean);
+    return parts.join(' · ');
+  }
 
   sellerName(activity: CrmActivity): string {
     if (activity.seller) {

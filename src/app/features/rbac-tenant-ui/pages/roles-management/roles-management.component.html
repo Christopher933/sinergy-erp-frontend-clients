@@ -31,20 +31,12 @@
         </div>
       </div>
 
+      <!-- Lista de roles: forma única .lp-card (_list-page.scss); el seleccionado lleva --active -->
       <div class="flex-1 overflow-y-auto min-h-0 role-cards-panel">
         @if (isLoadingRoles$ | async) {
-          <div class="role-cards" aria-busy="true" aria-label="Cargando roles">
+          <div class="lp-cards" aria-busy="true" aria-label="Cargando roles">
             @for (slot of skeletonSlots; track slot) {
-              <div class="role-card role-card--skeleton" aria-hidden="true">
-                <div class="role-skel role-skel--avatar"></div>
-                <div class="role-card__body">
-                  <div class="role-card__top">
-                    <div class="role-skel role-skel--name"></div>
-                    <div class="role-skel role-skel--badge"></div>
-                  </div>
-                  <div class="role-skel role-skel--meta"></div>
-                </div>
-              </div>
+              <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
             }
           </div>
         } @else if (filteredRoles$ | async; as roles) {
@@ -55,30 +47,26 @@
               sub_message="No se encontraron roles">
             </app-empty-stage>
           } @else {
-            <div class="role-cards">
+            <div class="lp-cards">
               @for (role of roles; track role.id) {
                 <button
                   type="button"
                   (click)="onRoleSelected(role.id)"
-                  class="role-card"
-                  [class.role-card--selected]="(selectedRoleId$ | async) === role.id">
-                  <div class="role-card__avatar" aria-hidden="true">
-                    {{ getRoleInitials(role) }}
-                  </div>
-                  <div class="role-card__body">
-                    <div class="role-card__top">
-                      <p class="role-card__name">{{ role.name }}</p>
-                      <span [class]="getPermissionBadgeClass(role)">
-                        {{ getPermissionStatusText(role) }}
-                      </span>
-                    </div>
-                    <p class="role-card__meta">
-                      {{ getPermissionCount(role) }} permiso{{ getPermissionCount(role) !== 1 ? 's' : '' }}
-                    </p>
-                    @if (role.description) {
-                      <p class="role-card__desc">{{ role.description }}</p>
-                    }
-                  </div>
+                  class="lp-card"
+                  [class.lp-card--active]="(selectedRoleId$ | async) === role.id">
+                  <span class="lp-card__row">
+                    <span class="lp-card__title" [title]="role.name">{{ role.name }}</span>
+                    <span class="lp-status" [attr.data-tone]="getPermissionTone(role)">{{ getPermissionStatusText(role) }}</span>
+                  </span>
+                  <span class="lp-card__row">
+                    <span class="lp-card__amount">
+                      {{ getPermissionCount(role) }}
+                      <small class="lp-card__cur">permiso{{ getPermissionCount(role) !== 1 ? 's' : '' }}</small>
+                    </span>
+                  </span>
+                  @if (role.description) {
+                    <span class="lp-card__meta" [title]="role.description">{{ role.description }}</span>
+                  }
                 </button>
               }
             </div>

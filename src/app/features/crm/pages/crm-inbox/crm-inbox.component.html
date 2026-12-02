@@ -267,46 +267,38 @@
         </table>
       </div>
 
-      <!-- Tarjetas para iPad y celular (< 1280px) -->
-      <div class="crm-feed lp-mobile-only">
+      <!-- Tarjetas para iPad y celular (< 1280px): tarjeta móvil única (.lp-card) -->
+      <div class="lp-cards lp-mobile-only">
         @for (activity of activities(); track activity.id) {
-          <article
-            class="crm-card"
-            [class.crm-card--overdue]="activity.is_overdue_follow_up"
-            [class.crm-card--clickable]="canUpdate"
+          <button
+            type="button"
+            class="lp-card"
+            [class.lp-card--alert]="activity.is_overdue_follow_up"
             (click)="openEdit(activity)">
-            <div class="crm-card__top">
-              <span class="type-tag" [ngClass]="getTypeClass(activity.type)">{{ getTypeLabel(activity.type) }}</span>
-              <span class="row-status__name" [attr.data-status]="activity.status">{{ getStatusLabel(activity.status) }}</span>
-            </div>
-            <p class="crm-card__title">{{ activity.title }}</p>
-            <button
-              type="button"
-              class="quiet-link crm-card__customer"
-              (click)="openCustomer(activity); $event.stopPropagation()">
-              {{ activity.customer?.display_name || ('#' + activity.customer_id) }}
-            </button>
-            @if (activity.notes || activity.description) {
-              <p class="crm-card__notes">{{ activity.notes || activity.description }}</p>
-            }
-            <div class="crm-card__foot">
-              <span>{{ activity.activity_date | apiDate:'date' }}</span>
-              @if (sellerName(activity); as name) {
-                <span>· {{ name }}</span>
-              }
-              @if (activity.outcome) {
-                <span>· {{ getOutcomeLabel(activity.outcome) }}</span>
-              }
+            <!-- Fila 1: tipo + título · estado -->
+            <span class="lp-card__row">
+              <span class="lp-card__code">{{ getTypeLabel(activity.type) }}</span>
+              <span class="lp-card__title" [title]="activity.title">{{ activity.title }}</span>
+              <span class="lp-status" [attr.data-tone]="statusTone(activity.status)">{{ getStatusLabel(activity.status) }}</span>
+            </span>
+            <!-- Fila 2: cliente · seguimiento (o fecha de la actividad) -->
+            <span class="lp-card__row">
+              <span
+                class="lp-card__amount crm-card-customer"
+                (click)="openCustomer(activity); $event.stopPropagation()">
+                {{ activity.customer?.display_name || ('#' + activity.customer_id) }}
+              </span>
               @if (activity.follow_up_date) {
-                <span class="crm-card__follow" [class.is-late]="activity.is_overdue_follow_up">
-                  Seguimiento {{ activity.follow_up_date | apiDate:'date' }}
-                  @if (activity.is_overdue_follow_up) {
-                    <span class="overdue-pill">Vencido</span>
-                  }
+                <span class="lp-card__side" [class.lp-card__side--bad]="activity.is_overdue_follow_up" title="Seguimiento">
+                  Seg. {{ toDate(activity.follow_up_date) | date:'MMM d yy' }}
                 </span>
+              } @else {
+                <span class="lp-card__side">{{ toDate(activity.activity_date) | date:'MMM d yy' }}</span>
               }
-            </div>
-          </article>
+            </span>
+            <!-- Fila 3: fecha · vendedor · resultado · notas -->
+            <span class="lp-card__meta">{{ activityCardMeta(activity) }}</span>
+          </button>
         }
       </div>
 

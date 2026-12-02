@@ -139,7 +139,7 @@
 
   dt {
     font-size: 0.62rem;
-    font-weight: 650;
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--pos-muted);
@@ -149,7 +149,7 @@
   dd {
     margin: 0;
     font-size: 0.8rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #0f172a;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -198,7 +198,7 @@
   gap: 0.4rem;
   margin: 1.1rem 0 0.45rem;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #71717a;
@@ -273,7 +273,7 @@
   border-radius: 0;
   border-bottom: 2px solid transparent;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #64748b;
   cursor: pointer;
   display: inline-flex;
@@ -308,7 +308,7 @@
     background: #4f46e5;
     color: #fff;
     font-size: 0.65rem;
-    font-weight: 800;
+    font-weight: 600;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -341,7 +341,7 @@
     left: 58%;
     top: 0.15rem;
     font-size: 0.72rem;
-    font-weight: 800;
+    font-weight: 600;
     color: #047857;
     pointer-events: none;
     animation: cobranza-delta-up 1s ease forwards;
@@ -409,7 +409,7 @@
 
   strong {
     font-size: 0.9rem;
-    font-weight: 800;
+    font-weight: 600;
     color: #065f46;
     letter-spacing: -0.02em;
     line-height: 1.2;
@@ -425,7 +425,7 @@
 
 .cobranza-pay-chip {
   font-size: 0.65rem;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 0.12rem 0.45rem;
@@ -524,7 +524,7 @@
   h2 {
     margin: 0;
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #0f172a;
   }
 }
@@ -537,7 +537,7 @@
   h2 {
     margin: 0;
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 600;
   }
 }
 
@@ -552,7 +552,7 @@
   background: #4f46e5;
   color: #fff;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cobranza-refresh-btn {
@@ -828,7 +828,7 @@
     background: #eef2ff;
     color: #4338ca;
     font-size: 0.72rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
     cursor: pointer;
 
@@ -916,12 +916,12 @@
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    font-weight: 700;
+    font-weight: 600;
     color: #4f46e5;
 
     small {
       font-size: 0.62rem;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: 0.04em;
       text-transform: uppercase;
       color: #64748b;
@@ -966,7 +966,7 @@
     background: #312e81;
     color: #eef2ff;
     font-size: 0.68rem;
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.2;
     white-space: nowrap;
   }
@@ -1024,7 +1024,7 @@
   background: #fff;
   color: #475569;
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 
   &:hover:not(:disabled) {
@@ -1052,7 +1052,7 @@
   background: #fff;
   color: #475569;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 
   &--on {
@@ -1080,7 +1080,7 @@
 
 .cobranza-chip {
   font-size: 0.65rem;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 0.15rem 0.45rem;
@@ -1095,7 +1095,7 @@
   padding: 0.12rem 0.45rem;
   border-radius: 999px;
   font-size: 0.62rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   line-height: 1.2;
@@ -1179,7 +1179,7 @@
     background: transparent;
     color: #64748b;
     font-size: 0.72rem;
-    font-weight: 650;
+    font-weight: 600;
     padding: 0 0.55rem;
     cursor: pointer;
 
@@ -1204,7 +1204,7 @@
   background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.4rem center;
   color: #334155;
   font-size: 0.72rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 28px;
   padding: 0 1.35rem 0 0.5rem;
   max-width: 11rem;
@@ -1244,7 +1244,7 @@
 
     span {
       font-size: 0.68rem;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: 0.05em;
       text-transform: uppercase;
       color: #94a3b8;
@@ -1252,7 +1252,7 @@
 
     strong {
       font-size: 1.15rem;
-      font-weight: 750;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
       color: #0f172a;
       line-height: 1.2;
@@ -1260,7 +1260,7 @@
 
     small {
       font-size: 0.75rem;
-      font-weight: 650;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
       color: #64748b;
     }
@@ -1274,7 +1274,7 @@
     em {
       font-style: normal;
       font-size: 0.58rem;
-      font-weight: 800;
+      font-weight: 600;
       letter-spacing: 0.04em;
       line-height: 1;
       padding: 0.16rem 0.32rem;
@@ -1390,7 +1390,7 @@
   strong {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 1.05rem;
-    font-weight: 750;
+    font-weight: 600;
     color: #0f172a;
   }
 
@@ -1421,7 +1421,7 @@
   background: #fff;
   color: #64748b;
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
 
@@ -1448,7 +1448,7 @@
     background: #312e81;
     color: #eef2ff;
     font-size: 0.68rem;
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.2;
     white-space: nowrap;
   }
@@ -1560,7 +1560,7 @@
     flex-wrap: wrap;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.8rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #334155;
     letter-spacing: 0.02em;
   }
@@ -1586,7 +1586,7 @@
     color: var(--pos-muted);
 
     strong {
-      font-weight: 700;
+      font-weight: 600;
       color: #334155;
       font-variant-numeric: tabular-nums;
     }
@@ -1617,7 +1617,7 @@
 
     strong {
       font-size: 1.2rem;
-      font-weight: 800;
+      font-weight: 600;
       color: #0f172a;
       letter-spacing: -0.02em;
       line-height: 1.15;
@@ -1671,7 +1671,7 @@
 .cobranza-block__title {
   margin: 0 0 0.65rem;
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--pos-muted);
@@ -1732,7 +1732,7 @@
     background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
     color: #fff;
     font-size: 0.62rem;
-    font-weight: 700;
+    font-weight: 600;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1748,7 +1748,7 @@
 
   &__name {
     font-size: 0.8rem;
-    font-weight: 650;
+    font-weight: 600;
     color: #111827;
     line-height: 1.2;
     white-space: nowrap;
@@ -1786,7 +1786,7 @@
   background: #fff;
   color: #92400e;
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   box-shadow: 0 1px 2px rgba(146, 64, 14, 0.08);
@@ -1809,7 +1809,7 @@
   background: #fff;
   color: #4b3e8e;
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 
   &:hover:not(:disabled) {
@@ -1843,7 +1843,7 @@
   background: #fff;
   color: #334155;
   font-size: 0.8125rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -1856,7 +1856,7 @@
 .cobranza-currency-fixed {
   margin: 0.4rem 0 0;
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #0f172a;
 }
 
@@ -1913,7 +1913,7 @@
     background: #fff;
     color: #475569;
     font-size: 0.72rem;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
   }
 
@@ -1992,7 +1992,7 @@
 
   span {
     font-size: 0.68rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #64748b;
@@ -2000,7 +2000,7 @@
 
   strong {
     font-size: 1.05rem;
-    font-weight: 800;
+    font-weight: 600;
     color: #0f172a;
     letter-spacing: -0.02em;
   }
@@ -2036,7 +2036,7 @@
 .cobranza-mixed__pick-label {
   margin: 0;
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #334155;
 }
 
@@ -2058,7 +2058,7 @@
   background: #fff;
   color: #475569;
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s, color 0.15s, box-shadow 0.15s;
 
@@ -2146,7 +2146,7 @@
   h4 {
     margin: 0;
     font-size: 0.92rem;
-    font-weight: 800;
+    font-weight: 600;
     color: #0f172a;
   }
 
@@ -2158,7 +2158,7 @@
 .cobranza-mixed-card__index {
   flex-shrink: 0;
   font-size: 0.62rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #fff;
@@ -2169,7 +2169,7 @@
 
 .cobranza-mixed-card__badge {
   font-size: 0.62rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: #6d28d9;
@@ -2193,7 +2193,7 @@
   color: #5b21b6;
   font-family: inherit;
   font-size: 0.7rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
@@ -2243,7 +2243,7 @@
   color: #5b21b6;
   font-family: inherit;
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 600;
   cursor: pointer;
   transition: background 0.12s, border-color 0.12s;
 
@@ -2284,7 +2284,7 @@
   h4 {
     margin: 0;
     font-size: 0.8rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #4b3e8e;
   }
 
@@ -2303,7 +2303,7 @@
   padding: 0;
   color: #6b46c1;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 
   &:hover {
@@ -2335,7 +2335,7 @@
   padding: 0.3rem 0.45rem;
   border-radius: 8px;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #64748b;
   cursor: pointer;
   white-space: nowrap;
@@ -2444,7 +2444,7 @@
 
   strong {
     color: #334155;
-    font-weight: 700;
+    font-weight: 600;
   }
 }
 
@@ -2507,7 +2507,7 @@
 .cobranza-tc-badge {
   flex-shrink: 0;
   font-size: 0.6rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.15;
   padding: 0.08rem 0.4rem;
   border-radius: 999px;
@@ -2526,7 +2526,7 @@
 
   &__label {
     font-size: 0.65rem;
-    font-weight: 800;
+    font-weight: 600;
     color: #047857;
     white-space: nowrap;
     letter-spacing: 0.02em;
@@ -2544,7 +2544,7 @@
     border-radius: 6px;
     padding: 0.15rem 0.4rem;
     font-size: 0.78rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #047857;
     text-align: right;
     background: #fff;
@@ -2580,7 +2580,7 @@
   background: transparent;
   color: #475569;
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
   padding: 0.48rem 0.15rem;
   cursor: pointer;
   white-space: nowrap;
@@ -2626,7 +2626,7 @@
     background: #4338ca;
     color: #fff;
     font-size: 0.58rem;
-    font-weight: 800;
+    font-weight: 600;
     line-height: 0.9rem;
     text-align: center;
   }
@@ -2677,7 +2677,7 @@
     background: #fff;
     color: #64748b;
     font-size: 0.76rem;
-    font-weight: 700;
+    font-weight: 600;
     padding: 0.45rem 0.65rem;
     border-radius: 8px;
     cursor: pointer;
@@ -2713,7 +2713,7 @@
 
   &__title {
     font-size: 0.64rem;
-    font-weight: 800;
+    font-weight: 600;
     line-height: 1.15;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -2740,7 +2740,7 @@
 
     strong {
       font-size: 1rem;
-      font-weight: 800;
+      font-weight: 600;
       color: #0f172a;
       letter-spacing: -0.02em;
     }
@@ -2753,7 +2753,7 @@
       border-radius: 8px;
       padding: 0.35rem 0.5rem;
       font-size: 0.95rem;
-      font-weight: 800;
+      font-weight: 600;
       color: #0f172a;
       text-align: right;
       background: #fff;
@@ -2778,7 +2778,7 @@
 
   &__received-label {
     font-size: 0.72rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #475569;
   }
 
@@ -2808,7 +2808,7 @@
 
   span:first-child {
     font-size: 0.72rem;
-    font-weight: 800;
+    font-weight: 600;
     letter-spacing: 0.03em;
     text-transform: uppercase;
     color: #047857;
@@ -2830,7 +2830,7 @@
   background: #fff;
   color: #475569;
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   padding: 0.28rem 0.55rem;
   border-radius: 999px;
   cursor: pointer;
@@ -2940,14 +2940,14 @@
     justify-content: flex-end;
     gap: 0.35rem;
     font-size: 1rem;
-    font-weight: 800;
+    font-weight: 600;
     letter-spacing: -0.03em;
     line-height: 1.15;
     text-align: right;
 
     span {
       font-size: 0.68rem;
-      font-weight: 800;
+      font-weight: 600;
       letter-spacing: 0.04em;
     }
   }
@@ -2968,7 +2968,7 @@
   &--change &__item > span,
   &--change:not(.cobranza-cash-result--short) &__copy span {
     color: #065f46;
-    font-weight: 700;
+    font-weight: 600;
   }
 }
 
@@ -3017,7 +3017,7 @@
   dt {
     margin: 0 0 0.15rem;
     font-size: 0.62rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: #94a3b8;
@@ -3078,7 +3078,7 @@
       border-radius: 8px;
       padding: 0.3rem 0.65rem;
       font-size: 0.72rem;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
 
       &:hover {
@@ -3118,7 +3118,7 @@
   min-height: 46px;
   border-radius: 10px;
   font-size: 0.88rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, opacity 0.15s;
 
@@ -3165,7 +3165,7 @@
     border-radius: 6px;
     background: rgba(255, 255, 255, 0.18);
     font-size: 0.82rem;
-    font-weight: 800;
+    font-weight: 600;
   }
 }
 
@@ -3348,7 +3348,7 @@
       border-radius: 6px;
       background: #eef2ff;
       color: #3730a3;
-      font-weight: 750;
+      font-weight: 600;
       padding: 0.15rem 0.35rem;
     }
   }

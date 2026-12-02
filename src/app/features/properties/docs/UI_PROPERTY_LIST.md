@@ -1,5 +1,9 @@
 # UI — Listado de lotes
 
+## 2026-12-02 — Tarjeta móvil unificada
+
+Las tarjetas (<1280px) usan la forma global `.lp-card` de `_list-page.scss` (máx. 3 filas, borde fino, radio 10px, ~90px, 2 columnas desde 768px) para que todas las listas se vean iguales. Se borró el CSS propio de tarjetas. Filas: código + nombre · estado; precio + moneda · cliente (toca para ir a su ficha); manzana · grupo · área · clave catastral. Se quitaron `status-pill`, `code-badge` y `price-cell`.
+
 ## 2026-12-02 — Responsive móvil
 
 - Celular (≤720px): Importar y Crear lote como íconos de 34px junto al título. Táctil: botones del header a 34px.

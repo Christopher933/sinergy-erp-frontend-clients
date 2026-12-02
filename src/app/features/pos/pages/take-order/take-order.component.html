@@ -108,7 +108,7 @@
         </button>
         <button
           type="button"
-          class="pos-session-bar__icon-btn"
+          class="pos-session-bar__icon-btn pos-fullscreen-btn"
           (click)="toggleFullscreen()"
           [attr.aria-label]="isFullscreen() ? 'Salir de pantalla completa' : 'Pantalla completa'"
           [title]="isFullscreen() ? 'Salir de pantalla completa' : 'Pantalla completa'">
@@ -460,6 +460,29 @@
               <lucide-icon [img]="Package" class="pos-empty-grid__icon" />
               <p>No hay productos que coincidan con tu búsqueda.</p>
             </div>
+          } @else if (catalogCompact()) {
+            <!-- Móvil / iPad: tarjeta única (.lp-card) por producto y sucursal. -->
+            <div class="lp-cards pos-branch-cards">
+              @for (row of branchRows(); track row.key) {
+                <div class="lp-card pos-branch-card" [class.lp-card--active]="row.here" [class.pos-branch-card--zero]="row.quantity <= 0">
+                  <span class="lp-card__row">
+                    <span class="lp-card__code">{{ row.sku || '—' }}</span>
+                    <span class="lp-card__title">{{ row.product }}</span>
+                    <span class="lp-status" [attr.data-tone]="row.quantity > 0 ? 'good' : 'bad'">{{ formatStock(row.quantity) }}</span>
+                  </span>
+                  <span class="lp-card__row">
+                    <span class="pos-branch-card__branch">{{ row.branch }}@if (row.here) { · aquí}</span>
+                    <span class="lp-card__side">{{ row.quantity > 0 ? row.uom : '—' }}</span>
+                  </span>
+                  @if (row.city) {
+                    <span class="lp-card__meta">{{ row.city }}</span>
+                  }
+                </div>
+              }
+            </div>
+            @if (branchStock()?.has_more) {
+              <p class="pos-branch-table__more">Hay más productos. Afina la búsqueda.</p>
+            }
           } @else {
             <table class="pos-branch-table">
               <thead>
@@ -497,8 +520,10 @@
       <div
         #catalogList
         [class.pos-product-grid]="catalogView() === 'cards'"
-        [class.pos-product-list]="catalogView() === 'list'">
-        @if (catalogView() === 'list') {
+        [class.pos-product-list]="catalogView() === 'list' && !catalogCompact()"
+        [class.lp-cards]="catalogView() === 'list' && catalogCompact()"
+        [class.pos-product-cards]="catalogView() === 'list' && catalogCompact()">
+        @if (catalogView() === 'list' && !catalogCompact()) {
           <div class="pos-product-head" aria-hidden="true">
             <span>Producto</span>
             <span>Nº pieza</span>
@@ -508,7 +533,54 @@
           </div>
         }
         @for (product of filteredProducts(); track catalogCardTrack(product); let i = $index) {
-          @if (catalogView() === 'list') {
+          @if (catalogView() === 'list' && catalogCompact()) {
+            <!-- Móvil / iPad: tarjeta única. Fila 1 Nº pieza + nombre + stock; fila 2 precio + Agregar; fila 3 unidad · almacén · medidas. -->
+            <article
+              class="lp-card pos-list-card"
+              [class.lp-card--active]="markedCatalogIndex() === i"
+              [class.pos-list-card--locked]="!canAddToCart(product)"
+              [attr.data-catalog-index]="i"
+              [attr.aria-selected]="markedCatalogIndex() === i"
+              [attr.title]="getDisabledTooltip(product) || null"
+              (click)="onCatalogRow(i, product)">
+              <span class="lp-card__row">
+                <span class="lp-card__code">{{ product.sku || '—' }}</span>
+                <span class="lp-card__title">{{ product.name }}</span>
+                <span class="lp-status" [attr.data-tone]="catalogStockTone(product.total_available_quantity)">
+                  {{ product.total_available_quantity > 0 ? formatStock(product.total_available_quantity) : 'Sin stock' }}
+                </span>
+              </span>
+              <span class="lp-card__row">
+                @if (product.has_price) {
+                  <span class="lp-card__amount">
+                    {{ formatCatalogPrice(catalogPriceGross(product)) }}
+                    <small class="lp-card__cur">MXN</small>
+                    @if (hasApplicableDiscounts(product)) {
+                      <span class="pos-list-card__discount">Desc.</span>
+                    }
+                  </span>
+                } @else {
+                  <span class="lp-card__side lp-card__side--bad">Sin precio</span>
+                }
+                @if (!catalogIsReadOnly()) {
+                  <span class="lp-card__actions">
+                    <button
+                      type="button"
+                      class="pos-list-card__add"
+                      [attr.aria-label]="'Agregar ' + product.name"
+                      [disabled]="!canAddToCart(product)"
+                      (click)="onCatalogRow(i, product); $event.stopPropagation()">
+                      <lucide-icon [img]="Plus" [size]="16" />
+                      <span>Agregar</span>
+                    </button>
+                  </span>
+                }
+              </span>
+              @if (catalogCardMeta(product); as meta) {
+                <span class="lp-card__meta">{{ meta }}</span>
+              }
+            </article>
+          } @else if (catalogView() === 'list') {
             <button
               type="button"
               class="pos-product-row"
@@ -646,7 +718,18 @@
       </div>
     </div>
 
-    <aside class="pos-cart">
+    <!-- Móvil (<1024px): fondo oscuro del carrito lateral; un toque lo cierra. -->
+    <div
+      class="pos-cart-backdrop"
+      [class.pos-cart-backdrop--open]="cartDrawer.open()"
+      (click)="cartDrawer.close()"
+      aria-hidden="true"></div>
+
+    <aside
+      id="pos-cart-drawer"
+      class="pos-cart"
+      [class.pos-cart--open]="cartDrawer.open()"
+      aria-label="Carrito">
       <div class="pos-cart__head">
         <div class="pos-cart__head-title">
           <span class="pos-cart__mark">
@@ -673,6 +756,15 @@
             }
           </div>
         }
+        <!-- Solo en móvil (drawer): cerrar el carrito lateral. -->
+        <button
+          type="button"
+          class="pos-cart__close"
+          (click)="cartDrawer.close()"
+          title="Cerrar carrito"
+          aria-label="Cerrar carrito">
+          <lucide-icon [img]="X" [size]="18" />
+        </button>
       </div>
 
       @if (ticketSlotAsk(); as asked) {

@@ -1,5 +1,10 @@
 # UI — Catálogo de productos (/products)
 
+## 2026-12-02 — Tarjeta móvil unificada
+
+- Tarjetas (< 1280px) con la forma global `.lp-card` (`_list-page.scss`): foto de 40px + nombre + estado; SKU y tipo; categoría · subcategoría · SKU externo. Skeleton de tarjetas al cargar y paginador `.lp-cards__pager`.
+- Se borró el CSS propio de tarjetas (`product-card`, `product-feed`). Por qué: cada lista tenía su tarjeta y la app se veía dispareja.
+
 ## 2026-12-02 — Estructura base
 
 - Header "Productos" con "Nuevo producto o servicio" como botón principal. Unidades, Listas de precio y Categorías, y Descargar / Importar (según permiso), como botones de ícono de 28px con tooltip (`data-tip`).

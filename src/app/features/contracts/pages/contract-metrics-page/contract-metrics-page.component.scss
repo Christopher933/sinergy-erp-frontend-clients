@@ -18,7 +18,7 @@
   h2 {
     margin: 0;
     font-size: 1.2rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.02em;
     color: #0f172a;
   }
@@ -40,7 +40,7 @@
 
   .is-on {
     color: #4f46e5;
-    font-weight: 650;
+    font-weight: 600;
     border-bottom-color: #4f46e5;
   }
 }
@@ -83,7 +83,7 @@
     min-width: 9.5rem;
     text-align: center;
     font-size: 0.875rem;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   button {
@@ -112,7 +112,7 @@
   background: transparent;
   color: #0f766e;
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -138,7 +138,7 @@
     border-radius: 999px;
     background: #fff;
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
   }
 
@@ -174,7 +174,7 @@
   margin: 0;
   color: #94a3b8;
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -191,7 +191,7 @@
   margin: 0;
   max-width: 100%;
   font-size: clamp(1.6rem, 3cqi, 2rem);
-  font-weight: 750;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.05;
   overflow-wrap: anywhere;
@@ -217,7 +217,7 @@
   background: transparent;
   color: #4338ca;
   font: inherit;
-  font-weight: 650;
+  font-weight: 600;
   text-align: left;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -286,7 +286,7 @@
     display: block;
     margin-top: 0.1rem;
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 600;
     overflow-wrap: anywhere;
   }
 }
@@ -304,7 +304,7 @@
 .hero__prior-amount {
   margin: 0.35rem 0 0;
   font-size: clamp(1.05rem, 2cqi, 1.25rem);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -324,7 +324,7 @@
   background: transparent;
   color: #92400e;
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -347,7 +347,7 @@
     display: block;
     margin-top: 0.15rem;
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 600;
     overflow-wrap: anywhere;
   }
 
@@ -368,7 +368,7 @@
     background: transparent;
     color: #9a3412;
     font-size: 0.84rem;
-    font-weight: 650;
+    font-weight: 600;
     text-align: left;
     cursor: pointer;
   }
@@ -391,7 +391,7 @@
   width: 2.25rem;
   color: #64748b;
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .list__tools {
@@ -431,7 +431,7 @@
     cursor: pointer;
 
     b {
-      font-weight: 750;
+      font-weight: 600;
     }
   }
 
@@ -467,7 +467,7 @@ th {
   padding: 0.45rem 0.6rem;
   color: #64748b;
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-align: left;
   text-transform: uppercase;
@@ -499,7 +499,7 @@ td strong {
   background: #f1f5f9;
   color: #475569;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .status--paid { background: #ecfdf5; color: #047857; }
@@ -511,12 +511,12 @@ td strong {
 .late,
 .since {
   color: #e11d48;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .is-paid {
   color: #059669;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .since {
@@ -528,7 +528,7 @@ td strong {
 tfoot td {
   border-top: 1px solid #e7eaf0;
   background: #f8fafc;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .list__more {
@@ -548,7 +548,7 @@ tfoot td {
     background: #fff;
     color: #334155;
     font-size: 0.78rem;
-    font-weight: 650;
+    font-weight: 600;
     cursor: pointer;
   }
 }

@@ -176,7 +176,7 @@ interface CreditCardDraft {
     .fiscal-credits__head h4 {
       margin: 0;
       font-size: 0.92rem;
-      font-weight: 700;
+      font-weight: 600;
       color: #1e293b;
     }
 

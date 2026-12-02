@@ -374,6 +374,15 @@ export class VendorListComponent implements AfterViewInit, OnDestroy {
     return parts.join(' · ');
   }
 
+  /** Línea gris de la tarjeta móvil: tipo · ubicación · aviso de parecido. */
+  cardMeta(vendor: Vendor): string {
+    const parts = [this.getVendorTypeLabel(vendor.vendor_type)];
+    const location = this.getLocation(vendor);
+    if (location) parts.push(location);
+    if (vendor.looks_similar) parts.push('Parecido a otro');
+    return parts.join(' · ');
+  }
+
   similarLabel(vendor: Vendor): string {
     if (!vendor.looks_similar) {
       return '';

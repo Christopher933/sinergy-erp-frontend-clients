@@ -322,57 +322,46 @@
           </table>
         </div>
 
-        <!-- Tarjetas (< 1280px) -->
+        <!-- Tarjetas (< 1280px): forma única .lp-card (_list-page.scss) -->
         <div class="sr-feed lp-mobile-only" [class.is-dimmed]="loading()">
-          @for (item of visibleRows(); track item.billingBranchId + item.sellerId) {
-            <button type="button" class="sr-item" (click)="openSellerOrders(item)">
-              <span class="sr-item__top">
-                <span class="lp-cell__main sr-person">{{ item.sellerDisplayName }}</span>
-                <span class="sr-item__amount lp-num">{{ formatCurrency(item.totalSold) }}</span>
-              </span>
-              <span class="sr-item__sub">
-                <span class="sr-branch">
-                  <span class="sr-branch__avatar" aria-hidden="true">{{ item.branchInitials }}</span>
-                  <span class="sr-branch__name">{{ item.branchName || item.branchCode }}</span>
-                </span>
-                <span class="lp-num">{{ formatInt(item.salesCount) }} {{ item.salesCount === 1 ? 'orden' : 'órdenes' }}</span>
-              </span>
-              <span class="sr-item__line">
-                @if (isCommissions()) {
-                  <span>Comisión {{ formatRate(item.commissionRatePct) }}</span>
-                  <span class="lp-num sr-commission">{{ formatCurrency(item.commissionAmount) }}</span>
-                } @else {
-                  <span>Ticket promedio</span>
-                  <span class="lp-num">{{ formatCurrency(item.averageTicket) }}</span>
-                }
-              </span>
-              @if (item.hasGoal && item.goalTargetValue != null && item.goalProgressPct != null) {
-                <span class="sr-item__goal">
-                  <span class="sr-progress sr-progress--row" aria-hidden="true">
-                    <span
-                      class="sr-progress__fill sr-progress__fill--{{ progressColor(item.goalProgressPct) }}"
-                      [style.width.%]="progressWidth(item.goalProgressPct)">
+          <div class="lp-cards">
+            @for (item of visibleRows(); track item.billingBranchId + item.sellerId) {
+              <button type="button" class="lp-card" (click)="openSellerOrders(item)">
+                <span class="lp-card__row">
+                  <span class="lp-card__title" [title]="item.sellerDisplayName">{{ item.sellerDisplayName }}</span>
+                  @if (item.hasGoal && item.goalTargetValue != null && item.goalProgressPct != null) {
+                    <span class="lp-status" [attr.data-tone]="goalTone(item.goalProgressPct)">
+                      Meta {{ formatProgressPct(item.goalProgressPct) }}
                     </span>
-                  </span>
-                  <span class="lp-num sr-tone--{{ progressColor(item.goalProgressPct) }}">
-                    Meta {{ formatProgressPct(item.goalProgressPct) }}
-                  </span>
+                  }
                 </span>
-              }
-            </button>
-          }
-
-          <div class="sr-item sr-item--total">
-            <span class="sr-item__top">
-              <span class="lp-cell__main">Total · {{ formatInt(totals().orders) }} órdenes</span>
-              <span class="sr-item__amount lp-num">{{ formatCurrency(totals().amount) }}</span>
-            </span>
-            @if (isCommissions()) {
-              <span class="sr-item__line">
-                <span>Comisión {{ formatRate(kpis().rate) }}</span>
-                <span class="lp-num sr-commission">{{ formatCurrency(totals().commission) }}</span>
-              </span>
+                <span class="lp-card__row">
+                  <span class="lp-card__amount">{{ formatCurrency(item.totalSold) }}</span>
+                  <span class="lp-card__side">{{ formatInt(item.salesCount) }} {{ item.salesCount === 1 ? 'orden' : 'órdenes' }}</span>
+                </span>
+                <span class="lp-card__meta">
+                  {{ item.branchName || item.branchCode }} ·
+                  @if (isCommissions()) {
+                    Comisión {{ formatRate(item.commissionRatePct) }} {{ formatCurrency(item.commissionAmount) }}
+                  } @else {
+                    Ticket {{ formatCurrency(item.averageTicket) }}
+                  }
+                </span>
+              </button>
             }
+
+            <div class="lp-card sr-card--static">
+              <span class="lp-card__row">
+                <span class="lp-card__title">Total</span>
+              </span>
+              <span class="lp-card__row">
+                <span class="lp-card__amount">{{ formatCurrency(totals().amount) }}</span>
+                <span class="lp-card__side">{{ formatInt(totals().orders) }} órdenes</span>
+              </span>
+              @if (isCommissions()) {
+                <span class="lp-card__meta">Comisión {{ formatRate(kpis().rate) }} · {{ formatCurrency(totals().commission) }}</span>
+              }
+            </div>
           </div>
         </div>
       }

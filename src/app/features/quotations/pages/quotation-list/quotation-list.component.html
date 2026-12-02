@@ -111,42 +111,44 @@
     </app-datatable-wrapper>
 
     <!-- Tarjetas (< 1280px) -->
-    <div class="qt-feed lp-mobile-only">
+    <!-- Tarjetas (< 1280px): forma única .lp-card del estándar -->
+    <div class="lp-mobile-only">
       @if (loading() && !table_config().rows?.length) {
-        <p class="qt-feed__state">Cargando cotizaciones…</p>
+        <div class="lp-cards" aria-busy="true" aria-label="Cargando cotizaciones">
+          @for (slot of cardSkeletonSlots; track slot) {
+            <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
+          }
+        </div>
       } @else if (!table_config().rows?.length) {
         <app-empty-stage message="Sin resultados" sub_message="No se encontraron cotizaciones"></app-empty-stage>
       } @else {
-        @for (row of table_config().rows; track row.id) {
-          <button type="button" class="qt-card" (click)="openDetail(row)">
-            <span class="qt-card__top">
-              <span class="lp-cell__main" [title]="customerName(row)">{{ customerName(row) }}</span>
-              <span class="lp-num qt-card__total">{{ formatCurrency(getTotal(row)) }}</span>
-            </span>
-            <span class="qt-card__line">
-              <span class="lp-cell__sub">{{ folio(row) }} · {{ sellerLabel(row) }}</span>
-              <span class="lp-status" [attr.data-tone]="statusTone(row)">{{ statusLabel(row) }}</span>
-            </span>
-            <span class="qt-card__line">
-              <span class="lp-cell__sub">
-                {{ typeLabel(row.quotation_type) }} · {{ branchLabel(row) }}
-                @if (companyName(row)) {
-                  · {{ companyName(row) }}
-                }
+        <div class="lp-cards">
+          @for (row of table_config().rows; track row.id) {
+            <button type="button" class="lp-card" [class.lp-card--alert]="isExpired(row)" (click)="openDetail(row)">
+              <span class="lp-card__row">
+                <span class="lp-card__code">{{ folio(row) }}</span>
+                <span class="lp-card__title" [title]="customerName(row)">{{ customerName(row) }}</span>
+                <span class="lp-status" [attr.data-tone]="statusTone(row)">{{ statusLabel(row) }}</span>
               </span>
-              <span class="lp-cell__sub qt-card__date" [class.qt-late]="isExpired(row)">
+              <span class="lp-card__row">
+                <span class="lp-card__amount">{{ formatCurrency(getTotal(row)) }} <small class="lp-card__cur">MXN</small></span>
                 @if (row.expires_at && row.general_status === 'Creada') {
-                  {{ expiryLabel(row) }}
+                  <span class="lp-card__side" [class.lp-card__side--bad]="isExpired(row)">
+                    {{ isExpired(row) ? 'Venció' : 'Vence' }} {{ row.expires_at | localDate: 'MMM d yy' }}
+                  </span>
                 } @else {
-                  {{ formatDateHuman(row.created_at) }}
+                  <span class="lp-card__side">{{ row.created_at | localDate: 'MMM d yy' }}</span>
                 }
               </span>
-            </span>
-          </button>
-        }
+              <span class="lp-card__meta">
+                {{ sellerLabel(row) }} · {{ typeLabel(row.quotation_type) }} · {{ branchLabel(row) }}@if (companyName(row)) { · {{ companyName(row) }} }
+              </span>
+            </button>
+          }
+        </div>
 
         @if ((table_config().totalResults || 0) > (table_config().limit || 15)) {
-          <div class="qt-feed__pager">
+          <div class="lp-cards__pager">
             <button
               type="button"
               class="lp-btn"

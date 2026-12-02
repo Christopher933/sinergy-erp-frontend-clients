@@ -482,4 +482,29 @@ export class LeadsList implements OnDestroy {
   isStatusFilterActive(leadId: string): boolean {
     return this.activeStatusFilter !== null;
   }
+
+  /** Lugares del esqueleto de tarjetas móviles. */
+  readonly cardSkeletonSlots = [0, 1, 2, 3, 4];
+
+  /** Estado de comunicación del lead (misma lógica que app-status-badge). */
+  leadContactLabel(lead: any): string {
+    if (lead?.email_contacted && lead?.customer_answered) return 'Respondido';
+    if (lead?.email_contacted) return 'Contactado';
+    return 'No contactado';
+  }
+
+  /** Tono de lp-status para el estado de comunicación. */
+  leadContactTone(lead: any): 'good' | 'info' | 'neutral' {
+    if (lead?.email_contacted && lead?.customer_answered) return 'good';
+    if (lead?.email_contacted) return 'info';
+    return 'neutral';
+  }
+
+  /** Línea gris de la tarjeta móvil: correo · grupo · teléfono. */
+  leadCardMeta(lead: any): string {
+    const code = lead?.phone_code ? `+${String(lead.phone_code).replace(/^\+/, '')} ` : '';
+    const phone = lead?.phone ? `${code}${lead.phone}` : '';
+    const parts = [lead?.email || 'Sin correo', lead?.group?.name || 'Sin grupo', phone].filter(Boolean);
+    return parts.join(' · ');
+  }
 }

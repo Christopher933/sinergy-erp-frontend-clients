@@ -95,46 +95,40 @@
       (rowClick)="openTransferDetail($event.data)">
     </app-datatable-wrapper>
 
-    <!-- Tarjetas (< 1280px: iPad y celular) -->
-    <div class="trf-feed lp-mobile-only">
+    <!-- Tarjetas (< 1280px: iPad y celular): forma única .lp-card (_list-page.scss) -->
+    <div class="lp-mobile-only">
       @if (table_config().loading && !table_config().rows?.length) {
-        <div class="trf-feed__list" aria-busy="true">
+        <div class="lp-cards" aria-busy="true">
           @for (slot of cardSkeletonSlots; track slot) {
-            <div class="trf-card trf-card--skeleton" aria-hidden="true"></div>
+            <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
           }
         </div>
       } @else if (!table_config().rows?.length) {
         <app-empty-stage message="Sin transferencias" sub_message="No se encontraron transferencias de inventario"></app-empty-stage>
       } @else {
-        <div class="trf-feed__list">
+        <div class="lp-cards">
           @for (item of table_config().rows; track item.id) {
-            <button type="button" class="trf-card" (click)="openTransferDetail(item)">
-              <span class="trf-card__row">
-                <span class="trf-card__folio lp-num">{{ item.folio }}</span>
+            <button type="button" class="lp-card" (click)="openTransferDetail(item)">
+              <span class="lp-card__row">
+                <span class="lp-card__code">{{ item.folio }}</span>
+                <span
+                  class="lp-card__title"
+                  [title]="stopTitle(sourceView(item)) + ' → ' + stopTitle(destView(item))">
+                  {{ branchName(sourceView(item)) }} → {{ branchName(destView(item)) }}
+                </span>
                 <span class="lp-status" [attr.data-tone]="statusTone(item.status)">{{ statusLabel(item.status) }}</span>
               </span>
-              <span class="trf-card__route">
-                <span class="trf-card__stop" [title]="stopTitle(sourceView(item))">
-                  <strong>{{ branchName(sourceView(item)) }}</strong>
-                  <small>{{ stopSub(sourceView(item)) }}</small>
-                </span>
-                <lucide-icon [img]="ArrowRight" [size]="14" class="trf-card__arrow" aria-hidden="true"></lucide-icon>
-                <span class="trf-card__stop" [title]="stopTitle(destView(item))">
-                  <strong>{{ branchName(destView(item)) }}</strong>
-                  <small>{{ stopSub(destView(item)) }}</small>
-                </span>
+              <span class="lp-card__row">
+                <span class="lp-card__amount">{{ hasManyProducts(item) ? itemsLabel(item) : quantityLabel(item) }}</span>
+                <span class="lp-card__side">{{ formatDate(item.created_at) }}</span>
               </span>
-              <span class="lp-cell__sub trf-card__products">{{ productSummary(item) }}</span>
-              <span class="trf-card__row trf-card__foot">
-                <span class="lp-cell__sub">{{ itemsLabel(item) }}@if (!hasManyProducts(item)) { · {{ quantityLabel(item) }} }</span>
-                <span class="lp-cell__sub lp-num">{{ formatDate(item.created_at) }}</span>
-              </span>
+              <span class="lp-card__meta" [title]="productSummary(item)">{{ productSummary(item) }}</span>
             </button>
           }
         </div>
 
         @if ((table_config().totalResults || 0) > (table_config().limit || 20)) {
-          <div class="trf-feed__pager">
+          <div class="lp-cards__pager">
             <button
               type="button"
               class="lp-btn"

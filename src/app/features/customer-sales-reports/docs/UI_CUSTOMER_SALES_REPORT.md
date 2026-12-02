@@ -1,5 +1,9 @@
 # UI — Reporte de ventas clientes
 
+## 2026-12-02 — Tarjeta móvil unificada
+
+- Tarjetas (< 1280px) con `.lp-card` de solo lectura: #lugar + cliente; comprado + órdenes; RFC · ticket.
+
 ## 2026-12-02 — Tabla con scroll interno
 
 La tarjeta "Top de clientes" lleva `.sr-card--table`: en escritorio (≥1280px) la tabla toma el alto libre con scroll propio y la página no se desplaza (estilos compartidos de `zona-norte-reports/styles/_report-page.scss`).

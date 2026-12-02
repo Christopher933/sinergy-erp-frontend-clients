@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, signal, NO_ERRORS_SCHEMA } from '@angular/core';
+import { Component, ElementRef, OnInit, OnDestroy, effect, signal, untracked, viewChild, NO_ERRORS_SCHEMA } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ApiDatePipe } from '../../../../core/pipes/api-date.pipe';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -102,7 +102,7 @@ export class CustomerDetail implements OnInit, OnDestroy {
   statusUpdating = signal(false);
   private readonly infoTabs: TabItem[] = [
     { id: 'customer', title: 'Información del Cliente' },
-    { id: 'credit', title: 'Credito' },
+    { id: 'credit', title: 'Crédito' },
     { id: 'price-lists', title: 'Listas de precio' },
     { id: 'fiscal', title: 'Información Fiscal' },
     { id: 'route', title: 'Ruta' },
@@ -115,6 +115,20 @@ export class CustomerDetail implements OnInit, OnDestroy {
   routesEnabled = signal(false);
   routeOptions = signal<LogisticsRouteOption[]>([]);
   private destroy$ = new Subject<void>();
+
+  /** Celular (<768px): la información va en tarjetas deslizables en lugar de tabs. */
+  readonly isPhone = signal(false);
+  /** Tarjeta visible en el carrusel del celular. */
+  readonly infoSlideIndex = signal(0);
+  /** Tarjetas ya pintadas: se cargan al acercarse (actual ±1) para no pedir todo de golpe. */
+  private readonly renderedInfoSlides = signal<ReadonlySet<string>>(new Set());
+  private readonly infoTrack = viewChild<ElementRef<HTMLElement>>('infoTrack');
+  private phoneQuery: MediaQueryList | null = null;
+  private reducedMotionQuery: MediaQueryList | null = null;
+  private infoScrollFrame = 0;
+  /** Destino al tocar un punto: evita vibrar en cada tarjeta intermedia del recorrido. */
+  private infoSlideTarget: number | null = null;
+  private readonly onPhoneQueryChange = (event: MediaQueryListEvent) => this.isPhone.set(event.matches);
 
   readonly PencilIcon = Pencil;
   readonly ArrowLeftIcon = ArrowLeft;
@@ -204,7 +218,27 @@ export class CustomerDetail implements OnInit, OnDestroy {
     private authService: AuthService,
     private interceptorService: InterceptorService,
     private salesOrderService: SalesOrderService,
-  ) {}
+  ) {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      this.phoneQuery = window.matchMedia('(max-width: 767px)');
+      this.reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      this.isPhone.set(this.phoneQuery.matches);
+      this.phoneQuery.addEventListener('change', this.onPhoneQueryChange);
+    }
+
+    // Cuando aparece el carrusel (carga del cliente o cambio a celular) se coloca en
+    // la tab activa, sin animación, para respetar ?tab= y lo elegido en escritorio.
+    effect(() => {
+      const track = this.infoTrack()?.nativeElement;
+      if (!track) return;
+      untracked(() => {
+        const index = Math.max(0, this.visibleInfoTabs().findIndex((tab) => tab.id === this.activeInfoTab()));
+        this.infoSlideIndex.set(index);
+        this.markInfoSlidesAround(index);
+        requestAnimationFrame(() => this.scrollToInfoSlide(index, false));
+      });
+    });
+  }
 
   visibleInfoTabs(): TabItem[] {
     return this.infoTabs.filter((tab) => {
@@ -241,6 +275,8 @@ export class CustomerDetail implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.phoneQuery?.removeEventListener('change', this.onPhoneQueryChange);
+    if (this.infoScrollFrame) cancelAnimationFrame(this.infoScrollFrame);
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -459,6 +495,84 @@ export class CustomerDetail implements OnInit, OnDestroy {
     if (this.visibleInfoTabs().some((item) => item.id === tab)) {
       this.activeInfoTab.set(tab as 'customer' | 'credit' | 'price-lists' | 'fiscal' | 'route' | 'registration');
     }
+  }
+
+  // ---------- Carrusel de información (celular) ----------
+
+  infoSlideLabel(): string {
+    return this.visibleInfoTabs()[this.infoSlideIndex()]?.title ?? '';
+  }
+
+  isInfoSlideRendered(tabId: string): boolean {
+    return this.renderedInfoSlides().has(tabId);
+  }
+
+  /** Calcula la tarjeta activa por la posición del scroll (una vez por frame). */
+  onInfoTrackScroll(): void {
+    if (this.infoScrollFrame) return;
+    this.infoScrollFrame = requestAnimationFrame(() => {
+      this.infoScrollFrame = 0;
+      const track = this.infoTrack()?.nativeElement;
+      const step = track ? this.infoSlideStep(track) : 0;
+      if (!track || step <= 0) return;
+      const count = this.visibleInfoTabs().length;
+      const index = Math.min(count - 1, Math.max(0, Math.round(track.scrollLeft / step)));
+      this.setInfoSlide(index);
+    });
+  }
+
+  goToInfoSlide(index: number): void {
+    if (index === this.infoSlideIndex()) return;
+    this.infoSlideTarget = index;
+    // Si el usuario interrumpe el recorrido, se libera el destino.
+    setTimeout(() => (this.infoSlideTarget = null), 700);
+    this.markInfoSlidesAround(index);
+    this.scrollToInfoSlide(index, true);
+  }
+
+  private setInfoSlide(index: number): void {
+    if (index === this.infoSlideIndex()) return;
+    this.infoSlideIndex.set(index);
+    this.markInfoSlidesAround(index);
+    const tab = this.visibleInfoTabs()[index];
+    if (tab) {
+      // Mantiene la misma tab si la pantalla vuelve a tablet/escritorio.
+      this.activeInfoTab.set(tab.id as 'customer' | 'credit' | 'price-lists' | 'fiscal' | 'route' | 'registration');
+    }
+    if (this.infoSlideTarget !== null) {
+      if (index !== this.infoSlideTarget) return;
+      this.infoSlideTarget = null;
+    }
+    // Vibración ligera al cambiar de tarjeta (Android). iOS Safari no la soporta: se omite.
+    try {
+      navigator.vibrate?.(8);
+    } catch {
+      /* sin vibración */
+    }
+  }
+
+  private scrollToInfoSlide(index: number, animate: boolean): void {
+    const track = this.infoTrack()?.nativeElement;
+    const step = track ? this.infoSlideStep(track) : 0;
+    if (!track || step <= 0) return;
+    const smooth = animate && !this.reducedMotionQuery?.matches;
+    track.scrollTo({ left: index * step, behavior: smooth ? 'smooth' : 'instant' });
+  }
+
+  /** Ancho de una tarjeta + separación: distancia entre dos puntos de snap. */
+  private infoSlideStep(track: HTMLElement): number {
+    const first = track.firstElementChild as HTMLElement | null;
+    if (!first) return 0;
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    return first.getBoundingClientRect().width + gap;
+  }
+
+  private markInfoSlidesAround(index: number): void {
+    const tabs = this.visibleInfoTabs();
+    const ids = [tabs[index - 1], tabs[index], tabs[index + 1]].filter(Boolean).map((tab) => tab.id);
+    const current = this.renderedInfoSlides();
+    if (ids.every((id) => current.has(id))) return;
+    this.renderedInfoSlides.set(new Set([...current, ...ids]));
   }
 
   contractSummary() {

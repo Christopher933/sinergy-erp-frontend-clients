@@ -2,6 +2,10 @@
 
 Lista a la izquierda y detalle a la derecha en escritorio. En celular no se parten en dos columnas.
 
+## 2026-12-02 — Tarjeta móvil unificada
+
+- Lista de usuarios con `.lp-card` (seleccionado con `--active`): nombre + estado; correo + tipo de POS; código · sucursal. Sin avatar de iniciales. Una columna cuando la lista va al lado del detalle.
+
 ## Dónde
 
 `users-management` + `user-details`. Ruta `/settings/users`.

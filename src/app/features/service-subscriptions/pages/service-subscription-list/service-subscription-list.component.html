@@ -43,31 +43,24 @@
           [sub_message]="filteredEmpty ? 'Prueba con otro cliente, servicio o estado.' : 'Crea la primera para cobrar un servicio mes a mes.'">
         </app-empty-stage>
       } @else {
-        <div class="sub-cards">
+        <!-- Tarjetas (< 1280px): forma única .lp-card (_list-page.scss) -->
+        <div class="lp-cards lp-mobile-only">
           @for (item of items(); track item.id) {
-            <a class="sub-card" [routerLink]="item.id">
-              <div class="sub-card__top">
-                <div>
-                  <span class="sub-strong">{{ item.customer_name }}</span>
-                  <span class="sub-meta">{{ item.title }}</span>
-                  @if (item.fiscal_razon_social) {
-                    <span class="sub-meta">{{ item.fiscal_razon_social }}</span>
-                  }
-                </div>
-                <span class="sub-pill" [attr.data-status]="item.status">{{ statusLabel(item.status) }}</span>
-              </div>
-              <div class="sub-card__row">
-                <div>
-                  <span class="sub-meta">{{ item.start_label }} — {{ item.end_label }}</span>
-                  <div class="sub-progress" aria-hidden="true"><span [style.width.%]="coverage(item.months_covered, item.months_total)"></span></div>
-                </div>
-                <strong>{{ money(item.monthly_amount) }}</strong>
-              </div>
+            <a class="lp-card" [routerLink]="item.id">
+              <span class="lp-card__row">
+                <span class="lp-card__title" [title]="item.customer_name">{{ item.customer_name }}</span>
+                <span class="lp-status" [attr.data-tone]="statusTone(item.status)">{{ statusLabel(item.status) }}</span>
+              </span>
+              <span class="lp-card__row">
+                <span class="lp-card__amount">{{ money(item.monthly_amount) }} <small class="lp-card__cur">/ mes</small></span>
+                <span class="lp-card__side">{{ item.months_covered }} / {{ item.months_total }} meses</span>
+              </span>
+              <span class="lp-card__meta" [title]="cardMeta(item)">{{ cardMeta(item) }}</span>
             </a>
           }
         </div>
 
-        <div class="sub-panel sub-panel--desktop">
+        <div class="sub-panel sub-panel--desktop lp-desktop-only lp-flex">
           <div class="sub-table-wrap">
             <table class="sub-table sub-table--click">
               <thead>

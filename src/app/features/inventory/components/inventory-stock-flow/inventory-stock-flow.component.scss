@@ -347,7 +347,7 @@ $out: #be123c;
     background: #f8fafc;
     color: $muted;
     font-size: 0.64rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     border-bottom: 1px solid $border;
@@ -561,13 +561,13 @@ thead .sf-sticky {
   }
 
   &.is-strong {
-    font-weight: 650;
+    font-weight: 600;
   }
 }
 
 // Grupo "Final" resaltado.
 td.is-final {
-  font-weight: 650;
+  font-weight: 600;
 
   &.is-zero {
     font-weight: 500;
@@ -624,7 +624,7 @@ tbody tr:hover td.g-fin {
   background: #f8fafc;
   border-top: 1px solid $border;
   border-bottom: 0;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .sf-totals .sf-sticky {
@@ -645,172 +645,55 @@ tbody tr:hover td.g-fin {
 }
 
 // ---------- Tarjetas (< 1280px) ----------
-.sf-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 0.5rem;
+// La forma es la global .lp-card (_list-page.scss); aquí solo lo propio del flujo.
+// Tarjetas de solo lectura (totalizado y flujo): sin cursor de clic.
+.sf-card--static {
+  cursor: default;
 }
 
-.sf-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  min-width: 0;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid $border;
-  border-radius: 10px;
-  background: #fff;
+// Nombre o folio como botón dentro de la tarjeta: sin estilo de botón.
+.sf-card-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 
-  &--click {
-    cursor: pointer;
-
-    &:hover {
-      border-color: #cbd5e1;
-    }
+  &.lp-card__title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
   }
 
-  &--opening {
-    background: #fafbfc;
+  &:hover {
+    color: $accent;
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 
-  &--total {
-    background: #f8fafc;
-
-    .sf-product__name {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-  }
-}
-
-.sf-card__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.sf-card__go {
-  color: #d1d5db;
-  font-size: 1.1rem;
-  line-height: 1;
-}
-
-.sf-card__date {
-  flex-shrink: 0;
-  color: $muted;
-  font-size: 0.7rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.sf-card__desc {
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: $faint;
-  font-size: 0.7rem;
-}
-
-.sf-card__flow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.35rem 0.75rem;
-}
-
-.sf-card__qty,
-.sf-card__money {
-  display: flex;
-  flex-direction: column;
-  color: $ink;
-  font-size: 0.9rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-
-  small {
-    color: $faint;
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  &.is-zero {
-    color: $zero;
-  }
-
-  &.is-neg {
-    color: #dc2626;
-  }
-
-  &.is-in {
-    color: $in;
-  }
-
-  &.is-out {
-    color: $out;
-  }
-}
-
-.sf-card__qty--final {
-  font-weight: 750;
-}
-
-.sf-card__money {
-  margin-left: auto;
-  align-items: flex-end;
-  color: $body;
-  font-size: 0.8rem;
-}
-
-.sf-card__arrow {
-  padding-bottom: 0.1rem;
-  color: $zero;
-}
-
-.sf-card__folio {
-  margin-left: auto;
-}
-
-.sf-card__moves {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-}
-
-.sf-move {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  height: 22px;
-  padding: 0 0.45rem;
-  border-radius: 5px;
-  background: $soft;
-  color: $muted;
-  font-size: 0.7rem;
-
-  b {
-    font-weight: 650;
+  // Folio que abre su documento: 28px de alto para el dedo.
+  &--folio {
+    flex-shrink: 0;
+    min-height: 28px;
+    color: $accent;
+    font-size: 0.75rem;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-  }
-
-  &[data-tone='in'] b {
-    color: $in;
-  }
-
-  &[data-tone='out'] b {
-    color: $out;
+    white-space: nowrap;
   }
 }
 
-.sf-card__quiet {
-  margin: 0;
-  color: $faint;
-  font-size: 0.7rem;
+.sf-in {
+  color: $in;
+}
+
+.sf-out {
+  color: $out;
+}
+
+.sf-neg {
+  color: #dc2626;
 }
 
 // ---------- Responsive ----------
@@ -893,10 +776,6 @@ tbody tr:hover td.g-fin {
   .sf-search__input:not(#sf-none),
   .sf-vendor__input:not(#sf-none) {
     font-size: 16px !important;
-  }
-
-  .sf-cards {
-    grid-template-columns: 1fr;
   }
 }
 

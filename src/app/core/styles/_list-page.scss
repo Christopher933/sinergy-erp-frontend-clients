@@ -49,7 +49,7 @@ $lp-control-h: 28px;
     margin: 0;
     white-space: nowrap;
     font-size: 0.95rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.02em;
     color: $lp-ink;
   }
@@ -95,7 +95,7 @@ $lp-control-h: 28px;
 
   .is-on {
     color: $lp-accent;
-    font-weight: 650;
+    font-weight: 600;
     border-bottom-color: $lp-accent;
   }
 }
@@ -200,7 +200,7 @@ $lp-control-h: 28px;
 
 .list-strip__label {
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: $lp-faint;
@@ -208,14 +208,14 @@ $lp-control-h: 28px;
 
 .list-strip__count {
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 600;
   color: $lp-ink;
   font-variant-numeric: tabular-nums;
 }
 
 .list-strip__amount {
   font-size: 0.92rem;
-  font-weight: 700;
+  font-weight: 600;
   color: $lp-ink;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -280,7 +280,7 @@ $lp-control-h: 28px;
   background: transparent;
   color: #4f46e5;
   font-size: 0.78rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -417,7 +417,7 @@ $lp-control-h: 28px;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   color: $lp-ink;
 }
 
@@ -445,7 +445,7 @@ $lp-control-h: 28px;
   align-items: center;
   gap: 0.35rem;
   font-size: 0.78rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   color: #047857;
 
@@ -649,7 +649,7 @@ body .list-page .list-strip__card {
 
   .list-strip__count {
     font-size: 1.15rem;
-    font-weight: 750;
+    font-weight: 600;
     letter-spacing: -0.02em;
     color: color-mix(in srgb, var(--lp-tone) 78%, #0f172a);
   }
@@ -775,4 +775,216 @@ body .list-page [data-tip] {
   body .list-page [data-tip]::after {
     transition: none;
   }
+}
+
+// =============================================================================
+// Tarjeta móvil única (< 1280px: iPad y celular). Todas las listas usan esta misma
+// forma; cada vista solo cambia el contenido de las filas.
+//
+//   <div class="lp-cards lp-mobile-only">
+//     <button type="button" class="lp-card" [class.lp-card--alert]="vencido">
+//       <span class="lp-card__row">
+//         <span class="lp-card__title">Nombre o folio</span>
+//         <span class="lp-status" data-tone="good">Activo</span>
+//       </span>
+//       <span class="lp-card__row">
+//         <span class="lp-card__amount">$12,000.00 <small class="lp-card__cur">USD</small></span>
+//         <span class="lp-card__side">Aug 3 26</span>
+//       </span>
+//       <span class="lp-card__meta">dato · dato · dato</span>
+//     </button>
+//   </div>
+//
+// Reglas: 3 filas como máximo (título/estado · monto/dato · meta gris), sin
+// sombras, sin degradados, sin avatares grandes; borde fino, radio 10px.
+// Paginador debajo: .lp-cards__pager.
+// =============================================================================
+.lp-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+@media (min-width: 768px) {
+  .lp-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.lp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid $lp-border;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: none;
+  color: $lp-body;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+
+  &:hover {
+    border-color: #cbd5e1;
+  }
+
+  &:active {
+    background: #f8fafc;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 1px;
+  }
+
+  // Vencido / con problema: barra roja fina a la izquierda.
+  &--alert {
+    box-shadow: inset 3px 0 0 #f87171;
+  }
+
+  // Solo informa (no navega): sin cursor de mano ni efecto al tocar.
+  &--static {
+    cursor: default;
+
+    &:hover {
+      border-color: $lp-border;
+    }
+
+    &:active {
+      background: #fff;
+    }
+  }
+
+  // Seleccionada (p. ej. en listas con selección).
+  &--active {
+    border-color: #a5b4fc;
+    background: #f8faff;
+  }
+}
+
+.lp-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.lp-card__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: $lp-ink;
+}
+
+// Folio / código antes del título: tabular, gris.
+.lp-card__code {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: $lp-muted;
+}
+
+.lp-card__amount {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: $lp-ink;
+  white-space: nowrap;
+}
+
+.lp-card__cur {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: $lp-faint;
+}
+
+.lp-card__side {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: $lp-muted;
+  white-space: nowrap;
+
+  &--bad {
+    color: #e11d48;
+    font-weight: 600;
+  }
+}
+
+.lp-card__meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: $lp-muted;
+}
+
+// Acciones dentro de la tarjeta (iconos de 34px al dedo), alineadas a la derecha.
+// El margen negativo evita que los botones de 34px hagan más alta su fila.
+.lp-card__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  margin-block: -0.4rem;
+}
+
+.lp-card--skeleton {
+  height: 84px;
+  border-color: $lp-soft;
+  background: linear-gradient(90deg, #f8fafc 0%, #f1f5f9 50%, #f8fafc 100%);
+  background-size: 200% 100%;
+  animation: lp-pulse 1.2s ease-in-out infinite;
+  cursor: default;
+}
+
+.lp-cards__pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0 0.25rem;
+  font-size: 0.8rem;
+  color: $lp-muted;
+  font-variant-numeric: tabular-nums;
+
+  .lp-btn {
+    height: 34px;
+  }
+}
+
+// Título que también es botón (abre algo distinto a la tarjeta): se ve igual que el título.
+button.lp-card__title {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: $lp-accent;
+  }
+}
+
+// Lista en un panel angosto (junto a un detalle): siempre una columna.
+.lp-cards--single {
+  grid-template-columns: minmax(0, 1fr) !important;
 }

@@ -123,7 +123,7 @@
   h3 {
     margin: 0;
     font-size: 0.95rem;
-    font-weight: 650;
+    font-weight: 600;
     color: #0f172a;
   }
 }
@@ -229,12 +229,12 @@
 }
 
 .so-cell-name {
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .so-money {
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #0f172a;
 }
 
@@ -278,7 +278,7 @@
   justify-content: space-between;
   gap: 8px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: #111827;
 }
 
@@ -288,7 +288,7 @@
   border-radius: 999px;
   background: #f3f4f6;
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 600;
   color: #374151;
 }
 
@@ -327,129 +327,14 @@
   background: #4c1d95;
   color: #fff;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 
   &:hover { background: #5b21b6; }
 }
 
-// ---------- Tarjetas (< 1280px) -------------------------------------------------
-.so-feed__list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 0.5rem;
-}
-
-.so-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  width: 100%;
-  min-width: 0;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.12s ease, background-color 0.12s ease;
-
-  &:hover {
-    border-color: #c7d2fe;
-  }
-
-  &:active {
-    background: #f8fafc;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #a5b4fc;
-    outline-offset: 1px;
-  }
-
-  .lp-status {
-    font-size: 0.75rem;
-  }
-
-  &--skeleton {
-    height: 104px;
-    cursor: default;
-    background: linear-gradient(90deg, #f8fafc 0%, #eef2f7 50%, #f8fafc 100%);
-    background-size: 200% 100%;
-    animation: so-pulse 1.2s ease-in-out infinite;
-  }
-}
-
-.so-card__top,
-.so-card__row,
-.so-card__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.so-card__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: #334155;
-}
-
-.so-card__money {
-  flex-shrink: 0;
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.so-card__foot {
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  margin-top: 0.15rem;
-  padding-top: 0.3rem;
-  border-top: 1px solid #f1f5f9;
-}
-
-// Celular: una columna a todo lo ancho (minmax(300px) desbordaba en 320px).
-@media (max-width: 640px) {
-  .so-feed__list {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.4rem;
-  }
-}
-
-.so-card__go {
-  margin-left: auto;
-  color: #d1d5db;
-}
-
-.so-feed__pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  padding: 0.75rem 0 0.25rem;
-  font-size: 0.78rem;
-  color: #64748b;
-}
-
-@keyframes so-pulse {
-  0% { background-position: 100% 0; }
-  100% { background-position: -100% 0; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .so-spin,
-  .so-card--skeleton {
+  .so-spin {
     animation: none;
   }
 }

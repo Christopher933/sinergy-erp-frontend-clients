@@ -1,5 +1,9 @@
 # UI — Reporte de ventas (vendedor vs comisionado)
 
+## 2026-12-02 — Tarjeta móvil unificada
+
+- Tarjetas (< 1280px) con `.lp-card`: vendedor + meta como `.lp-status`; vendido + órdenes; sucursal · comisión o ticket. Total como tarjeta de solo lectura. Se quitó la barra de meta y el CSS `sr-item` de `styles/_report-page.scss`.
+
 ## 2026-12-02 — Tabla con scroll interno
 
 En escritorio (≥1280px) la página no se desplaza: header, filtros, stats y tarjetas de resumen fijos; la tarjeta de la tabla (`.sr-card--table`) toma el alto libre y la tabla se desplaza por dentro (encabezado fijo, barra horizontal visible). Estilos en `styles/_report-page.scss` (compartido con Reporte de ventas clientes) y regla en `main-layout.scss`.

@@ -1,5 +1,9 @@
 # UI — Listado de contratos: grupo de cliente y stats filtrados
 
+## 2026-12-02 — Tarjeta móvil unificada
+
+Las tarjetas (<1280px) usan la forma global `.lp-card` de `_list-page.scss` (máx. 3 filas, borde fino, radio 10px, ~90px, 2 columnas desde 768px) para que todas las listas se vean iguales. Se borró el CSS propio de tarjetas. Filas: número + cliente · estado (`lp-status`); saldo + moneda · siguiente pago / "N vencidos" en rojo; lote · grupo · precio. Vencido = `lp-card--alert`. Scroll infinito y esqueleto sin cambios.
+
 ## 2026-12-02 — Responsive móvil
 
 - Celular (≤720px): título y pestañas a la izquierda; Exportar y Crear contrato como íconos de 34px (`aria-label`, texto oculto para lectores). Antes el header se apilaba.

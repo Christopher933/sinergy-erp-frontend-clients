@@ -190,12 +190,10 @@ export class RolesManagementComponent implements OnInit {
     return 'Completo';
   }
 
-  getRoleInitials(role: Role): string {
-    const name = role.name?.trim() || '';
-    const parts = name.split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) {
-      return `${parts[0].charAt(0)}${parts[1].charAt(0)}`.toUpperCase();
-    }
-    return (name.slice(0, 2) || '?').toUpperCase();
+  /** Tono de .lp-status en la tarjeta: completo, básico o sin configurar. */
+  getPermissionTone(role: Role): 'good' | 'warn' | 'bad' {
+    const count = this.getPermissionCount(role);
+    if (count === 0) return 'bad';
+    return count <= 5 ? 'warn' : 'good';
   }
 }

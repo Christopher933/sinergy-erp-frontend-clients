@@ -31,7 +31,7 @@
     align-items: center;
     margin: 0;
     font-size: 0.95rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.02em;
     color: #0f172a;
   }
@@ -273,7 +273,7 @@
 
 .cell-primary {
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #0f172a;
 }
 
@@ -312,7 +312,7 @@
   align-items: center;
   gap: 0.35rem;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   color: #2563eb;
 
@@ -375,126 +375,6 @@
     height: 34px;
     padding: 0;
     border-radius: 8px;
-  }
-}
-
-/* Mobile feed (below xl): tarjeta plana y sobria (~64px) */
-.customers-feed__list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.customer-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 62px;
-  padding: 10px 12px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: none;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  transition: background-color 0.12s ease;
-
-  &:active {
-    background: #f9fafb;
-  }
-
-  &--skeleton {
-    pointer-events: none;
-
-    .customer-card__skel {
-      background: #f1f5f9;
-    }
-  }
-
-  &__main {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    flex: 1;
-    min-width: 0;
-  }
-
-  &__name {
-    min-width: 0;
-    font-size: 14px;
-    font-weight: 600;
-    color: #0f172a;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__meta {
-    min-width: 0;
-    font-size: 12px;
-    color: #64748b;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__status {
-    flex-shrink: 0;
-    font-size: 0.75rem;
-  }
-
-  &__skel {
-    display: block;
-    border-radius: 6px;
-
-    &--name {
-      width: 58%;
-      height: 13px;
-    }
-
-    &--meta {
-      width: 74%;
-      height: 11px;
-      margin-top: 6px;
-    }
-  }
-}
-
-.customers-feed__pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 14px;
-
-  button {
-    height: 34px;
-    padding: 0 14px;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    background: #fff;
-    color: #334155;
-    font: inherit;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    cursor: pointer;
-
-    &:disabled {
-      opacity: 0.45;
-      cursor: default;
-    }
-  }
-
-  span {
-    min-width: 3.5rem;
-    text-align: center;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: #64748b;
-    font-variant-numeric: tabular-nums;
   }
 }
 

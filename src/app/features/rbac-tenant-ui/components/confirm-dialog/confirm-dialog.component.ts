@@ -98,7 +98,7 @@ export interface ConfirmDialogData {
     .cfd-head__title {
       margin: 0;
       font-size: 1rem;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: -0.02em;
       color: #0f172a;
     }

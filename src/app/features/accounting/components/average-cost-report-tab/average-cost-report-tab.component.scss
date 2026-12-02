@@ -207,7 +207,7 @@
 
 .avg-cost-summary__label {
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #64748b;
@@ -248,7 +248,7 @@
  * que la barra horizontal siempre se vea, y el encabezado y el cliente quedan fijos.
  */
 :host ::ng-deep .datatable-wrapper .datatable-container .datatable-scroll {
-  max-height: max(24rem, calc(100vh - 16rem));
+  max-height: max(24rem, calc(var(--app-h, 100vh) - 16rem));
   overflow-x: auto !important;
   overflow-y: auto !important;
 }
@@ -398,7 +398,7 @@
 }
 
 .fx-badge__rate {
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
@@ -418,7 +418,7 @@
   padding: 0 0.45rem;
   border-radius: 999px;
   font-size: 0.6875rem;
-  font-weight: 750;
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   background: #f1f5f9;

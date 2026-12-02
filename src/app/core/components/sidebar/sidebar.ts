@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostBinding, HostListener, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, HostBinding, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { PwaInstallService } from '../../services/pwa-install.service';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import {
   LucideAngularModule,
@@ -9,6 +10,7 @@ import {
   Bell,
   Settings,
   LogOut,
+  Download,
   FileText,
   MapPin,
   FileCheck,
@@ -391,7 +393,19 @@ export class Sidebar implements OnInit, OnDestroy {
     },
   ];
 
-  icons = { Home, Users, CreditCard, Bell, Settings, LogOut, FileText, MapPin, FileCheck, DollarSign, Megaphone, LandPlot, ShoppingCart, Package, ShoppingBag, Monitor, ChevronLeft, ChevronRight, Pin, PinOff, X, Landmark, Banknote, UserCog, ClipboardCheck, Phone };
+  icons = { Home, Users, CreditCard, Bell, Settings, LogOut, FileText, MapPin, FileCheck, DollarSign, Megaphone, LandPlot, ShoppingCart, Package, ShoppingBag, Monitor, ChevronLeft, ChevronRight, Pin, PinOff, X, Landmark, Banknote, UserCog, ClipboardCheck, Phone, Download };
+
+  /** "Instalar app": diálogo nativo en Android/Chrome/Edge, instrucciones en iPhone. */
+  readonly pwa = inject(PwaInstallService);
+
+  async installApp(): Promise<void> {
+    if (this.pwa.platform() === 'native') {
+      await this.pwa.install();
+    } else {
+      this.pwa.showIosHelp.set(true);
+    }
+    this.closeMobileMenu();
+  }
 
   constructor(
     public auth_service: AuthService,

@@ -86,36 +86,35 @@
 
         <div class="people-feed lp-mobile-only">
           @if (loading() && mobileFeed().length === 0) {
-            <div class="people-feed__list" aria-busy="true">
+            <div class="lp-cards" aria-busy="true">
               @for (slot of cardSkeletonSlots; track slot) {
-                <div class="person-card person-card--skeleton" aria-hidden="true">
-                  <div class="person-skel person-skel--avatar"></div>
-                  <div class="person-skel person-skel--name"></div>
-                  <div class="person-skel person-skel--meta"></div>
-                </div>
+                <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
               }
             </div>
           } @else if (mobileFeed().length) {
-            <div class="people-feed__list">
+            <div class="lp-cards">
               @for (emp of mobileFeed(); track emp.id) {
-                <button type="button" class="person-card" (click)="openEmployee(emp)">
-                  <div class="person-card__body">
-                    <div class="person-card__top">
-                      <p class="person-card__name">{{ fullName(emp) }}</p>
-                      <span class="row-status__name" [attr.data-status]="emp.status || 'active'">
-                        {{ (emp.status || 'active') === 'active' ? 'Activo' : 'Inactivo' }}
-                      </span>
-                    </div>
-                    <p class="person-card__meta">{{ emp.email }}</p>
-                    <div class="person-card__foot">
-                      <span class="vac-days" [class.vac-days--none]="(emp.vacation?.available_days ?? 0) <= 0">
-                        {{ emp.vacation?.available_days ?? 0 }} días
-                      </span>
-                      <span class="req-pill" *ngIf="(emp.request_counts?.pending ?? 0) > 0">
-                        {{ emp.request_counts?.pending }} pendiente{{ emp.request_counts?.pending === 1 ? '' : 's' }}
-                      </span>
-                    </div>
-                  </div>
+                <button type="button" class="lp-card" (click)="openEmployee(emp)">
+                  <!-- Fila 1: nombre · estado -->
+                  <span class="lp-card__row">
+                    <span class="lp-card__title">{{ fullName(emp) }}</span>
+                    <span class="lp-status" [attr.data-tone]="statusTone(emp.status || 'active')">
+                      {{ (emp.status || 'active') === 'active' ? 'Activo' : 'Inactivo' }}
+                    </span>
+                  </span>
+                  <!-- Fila 2: días de vacaciones · solicitudes pendientes -->
+                  <span class="lp-card__row">
+                    <span class="lp-card__amount">{{ emp.vacation?.available_days ?? 0 }} <small class="lp-card__cur">días disp.</small></span>
+                    @if ((emp.request_counts?.pending ?? 0) > 0) {
+                      <span class="lp-card__side">{{ emp.request_counts?.pending }} pendiente{{ emp.request_counts?.pending === 1 ? '' : 's' }}</span>
+                    } @else {
+                      <span class="lp-card__side">Sin pendientes</span>
+                    }
+                  </span>
+                  <!-- Fila 3: correo · antigüedad · solicitudes -->
+                  <span class="lp-card__meta">
+                    {{ emp.email }} · {{ emp.vacation?.years_of_service ?? emp.years_of_service ?? 0 }} año(s) · {{ emp.request_counts?.total ?? 0 }} solicitud(es)
+                  </span>
                 </button>
               }
             </div>
@@ -249,34 +248,40 @@
           sub_message="No hay solicitudes que coincidan con los filtros.">
         </app-empty-stage>
 
-        <div class="people-feed lp-mobile-only" *ngIf="!leaveLoading() && leaveRequests().length > 0">
-          <div class="people-feed__list">
-            @for (req of leaveRequests(); track req.id) {
-              <div class="person-card person-card--static">
-                <div class="person-card__body">
-                  <div class="person-card__top">
-                    <p class="person-card__name">{{ fullName(req.employee || {}) }}</p>
-                    <span class="row-status__name" [attr.data-status]="req.status">
-                      {{ getLeaveStatusLabel(req.status) }}
-                    </span>
-                  </div>
-                  <p class="person-card__meta">{{ getLeaveTypeLabel(req.type) }} · {{ req.days }} días</p>
-                  <p class="person-card__meta">{{ req.start_date }} → {{ req.end_date }}</p>
-                  <div class="mini-proofs" *ngIf="req.documents?.length">
-                    <a *ngFor="let doc of req.documents" [attr.href]="doc.url || null" target="_blank" rel="noopener">{{ doc.file_name }}</a>
-                  </div>
-                  <div class="row-actions" *ngIf="req.status === 'pending' || (canUpdate && canCorrectLeaveRequest(req.status))">
+        <div class="lp-cards lp-mobile-only" *ngIf="!leaveLoading() && leaveRequests().length > 0">
+          @for (req of leaveRequests(); track req.id) {
+            <div class="lp-card person-card-static">
+              <!-- Fila 1: empleado · estado -->
+              <span class="lp-card__row">
+                <span class="lp-card__title">{{ fullName(req.employee || {}) }}</span>
+                <span class="lp-status" [attr.data-tone]="statusTone(req.status)">{{ getLeaveStatusLabel(req.status) }}</span>
+              </span>
+              <!-- Fila 2: días · periodo -->
+              <span class="lp-card__row">
+                <span class="lp-card__amount">{{ req.days }} <small class="lp-card__cur">días</small></span>
+                <span class="lp-card__side">{{ shortDate(req.start_date) }} → {{ shortDate(req.end_date) }}</span>
+              </span>
+              <!-- Fila 3: tipo · comprobantes + acciones -->
+              <span class="lp-card__row">
+                <span class="lp-card__meta">
+                  {{ getLeaveTypeLabel(req.type) }}
+                  @for (doc of req.documents || []; track $index) {
+                    · <a class="person-doc" [attr.href]="doc.url || null" target="_blank" rel="noopener">{{ doc.file_name }}</a>
+                  }
+                </span>
+                @if (req.status === 'pending' || (canUpdate && canCorrectLeaveRequest(req.status))) {
+                  <span class="lp-card__actions">
                     <button *ngIf="canUpdate && canCorrectLeaveRequest(req.status)" class="action-btn" (click)="correct(req)">Corregir</button>
                     <ng-container *ngIf="canManageLeave && req.status === 'pending'">
                       <button class="action-btn action-btn--approve" (click)="review(req, 'approved')">Aprobar</button>
                       <button class="action-btn action-btn--reject" (click)="review(req, 'rejected')">Rechazar</button>
                       <button class="action-btn" (click)="cancel(req)">Cancelar</button>
                     </ng-container>
-                  </div>
-                </div>
-              </div>
-            }
-          </div>
+                  </span>
+                }
+              </span>
+            </div>
+          }
         </div>
 
         <div *ngIf="!leaveLoading() && leaveRequests().length > 0" class="emp-table-wrap lp-desktop-only">
@@ -443,30 +448,24 @@
           sub_message="No hay solicitudes de horas extras con ese filtro.">
         </app-empty-stage>
 
-        <div class="people-feed lp-mobile-only" *ngIf="!overtimeLoading() && overtimeRequests().length > 0">
-          <div class="people-feed__list">
-            @for (req of overtimeRequests(); track req.id) {
-              <div class="person-card person-card--static">
-                <div class="person-card__body">
-                  <div class="person-card__top">
-                    <p class="person-card__name">{{ fullName(req.employee || {}) }}</p>
-                    <span class="row-status__name" [attr.data-status]="req.status">
-                      {{ getOvertimeStatusLabel(req.status) }}
-                    </span>
-                  </div>
-                  <p class="person-card__meta">
-                    {{ formatOvertimeDate(req.work_date) }} · {{ req.start_time }} – {{ req.end_time }}
-                  </p>
-                  <p class="person-card__meta">
-                    {{ formatOvertimeHours(req.requested_hours) }} · {{ req.reason }}
-                  </p>
-                  <p class="person-card__meta" *ngIf="req.reviewer_name">
-                    Autorizó {{ req.reviewer_name }} · {{ formatOvertimeWhen(req.reviewed_at) }}
-                  </p>
-                  <p class="person-card__meta" *ngIf="req.status === 'paid'">
-                    Pagado {{ formatOvertimeMoney(req.paid_amount) }}
-                  </p>
-                  <div class="row-actions" *ngIf="canManageLeave && req.status !== 'rejected' && req.status !== 'paid'">
+        <div class="lp-cards lp-mobile-only" *ngIf="!overtimeLoading() && overtimeRequests().length > 0">
+          @for (req of overtimeRequests(); track req.id) {
+            <div class="lp-card person-card-static">
+              <!-- Fila 1: empleado · estado -->
+              <span class="lp-card__row">
+                <span class="lp-card__title">{{ fullName(req.employee || {}) }}</span>
+                <span class="lp-status" [attr.data-tone]="statusTone(req.status)">{{ getOvertimeStatusLabel(req.status) }}</span>
+              </span>
+              <!-- Fila 2: horas · fecha -->
+              <span class="lp-card__row">
+                <span class="lp-card__amount">{{ formatOvertimeHours(req.requested_hours) }}</span>
+                <span class="lp-card__side">{{ shortDate(req.work_date) }}</span>
+              </span>
+              <!-- Fila 3: horario · motivo · autorización / pago + acciones -->
+              <span class="lp-card__row">
+                <span class="lp-card__meta">{{ overtimeCardMeta(req) }}</span>
+                @if (canManageLeave && req.status !== 'rejected' && req.status !== 'paid') {
+                  <span class="lp-card__actions">
                     <button class="action-btn action-btn--approve" (click)="reviewOvertime(req)">Revisar</button>
                     <ng-container *ngIf="req.status === 'approved'">
                       <button *ngIf="confirmingPayId !== req.id" class="action-btn" (click)="confirmingPayId = req.id">Marcar pagada</button>
@@ -475,11 +474,11 @@
                       </button>
                       <button *ngIf="confirmingPayId === req.id" class="action-btn" (click)="confirmingPayId = null">Cancelar</button>
                     </ng-container>
-                  </div>
-                </div>
-              </div>
-            }
-          </div>
+                  </span>
+                }
+              </span>
+            </div>
+          }
         </div>
 
         <div *ngIf="!overtimeLoading() && overtimeRequests().length > 0" class="emp-table-wrap lp-desktop-only">

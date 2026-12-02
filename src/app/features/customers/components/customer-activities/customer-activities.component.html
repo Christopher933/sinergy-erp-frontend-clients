@@ -15,7 +15,7 @@
         aria-label="Filtrar por tipo"
         [value]="selectedType()"
         (change)="selectedType.set($any($event.target).value); onFilterChange()">
-        <option value="">Todos los tipos</option>
+        <option value="">Tipo: todos</option>
         @for (type of activityTypes; track type) {
           <option [value]="type" [selected]="type === selectedType()">{{ getTypeLabel(type) }}</option>
         }
@@ -26,7 +26,7 @@
         aria-label="Filtrar por estado"
         [value]="selectedStatus()"
         (change)="selectedStatus.set($any($event.target).value); onFilterChange()">
-        <option value="">Todos los estados</option>
+        <option value="">Estado: todos</option>
         @for (status of activityStatuses; track status) {
           <option [value]="status" [selected]="status === selectedStatus()">{{ getStatusLabel(status) }}</option>
         }

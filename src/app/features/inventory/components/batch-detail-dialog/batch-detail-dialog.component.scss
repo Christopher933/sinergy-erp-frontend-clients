@@ -95,7 +95,7 @@ $mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
     margin: 0;
     font-family: $mono;
     font-size: 0.95rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.01em;
     font-variant-numeric: tabular-nums;
     color: $ink;
@@ -233,7 +233,7 @@ $mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
     background: $soft;
     color: $muted;
     font-size: 0.66rem;
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1rem;
     text-align: center;
   }
@@ -284,7 +284,7 @@ $mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
 // ---------- Piezas comunes ---------------------------------------------------
 .bd-kicker {
   font-size: 0.68rem;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: $muted;
@@ -307,7 +307,7 @@ $mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
   &__title {
     margin: 0;
     font-size: 0.84rem;
-    font-weight: 650;
+    font-weight: 600;
     color: $ink;
   }
 }
@@ -439,7 +439,7 @@ $mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
 
   &__num {
     font-size: 1.6rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.02em;
     line-height: 1.15;
     color: $ink;
@@ -508,7 +508,7 @@ $mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
       align-items: center;
       gap: 0.3rem;
       font-size: 0.86rem;
-      font-weight: 650;
+      font-weight: 600;
       color: $ink;
     }
   }
@@ -516,7 +516,7 @@ $mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
 
 .bd-cur {
   font-size: 0.62rem;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.03em;
   color: $faint;
 
@@ -605,7 +605,7 @@ $mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
 
   &__num {
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
     color: $ink;
   }
 
@@ -636,7 +636,7 @@ $mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
     padding: 0.4rem 0.6rem;
     border-bottom: 1px solid $line;
     font-size: 0.68rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     text-align: left;
@@ -670,12 +670,12 @@ $mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
 
   .is-up {
     color: $good;
-    font-weight: 650;
+    font-weight: 600;
   }
 
   .is-down {
     color: $bad;
-    font-weight: 650;
+    font-weight: 600;
   }
 
   .lp-cell {
@@ -748,7 +748,7 @@ $mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
   h3 {
     margin: 0;
     font-size: 0.9rem;
-    font-weight: 650;
+    font-weight: 600;
     color: $ink;
   }
 }

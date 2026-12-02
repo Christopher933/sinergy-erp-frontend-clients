@@ -4,7 +4,7 @@
 }
 
 .pos-hub {
-  min-height: calc(100vh - 3.5rem);
+  min-height: calc(var(--app-h, 100vh) - 3.5rem);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -35,7 +35,7 @@
   background: #eef2ff;
   color: #4338ca;
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -49,7 +49,7 @@
 .pos-hub__hero h1 {
   margin: 0;
   font-size: clamp(1.5rem, 3vw, 2rem);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.03em;
   color: #0f172a;
   line-height: 1.15;
@@ -96,7 +96,7 @@
   h3 {
     margin: 0.9rem 0 0.3rem;
     font-size: 1.15rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #0f172a;
   }
 
@@ -144,7 +144,7 @@
   background: #eef2ff;
   color: #4338ca;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
 
   &--amber {

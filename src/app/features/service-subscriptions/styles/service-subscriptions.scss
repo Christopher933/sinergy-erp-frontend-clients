@@ -165,38 +165,6 @@ a.page-create-btn {
   display: block;
 }
 
-.sub-cards {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.sub-card {
-  display: block;
-  padding: 0.95rem 1rem;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  text-decoration: none;
-  color: inherit;
-
-  &:hover {
-    border-color: #c7d2fe;
-  }
-}
-
-.sub-card__top,
-.sub-card__row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.sub-card__row {
-  margin-top: 0.75rem;
-  align-items: center;
-}
-
 .sub-table {
   width: 100%;
   border-collapse: collapse;
@@ -695,7 +663,7 @@ a.page-create-btn {
 .sub-total {
   margin: 0.2rem 0 0.15rem;
   font-size: 1.7rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.03em;
   color: #0f172a;
 }
@@ -763,7 +731,7 @@ a.page-create-btn {
 .sub-stat__value {
   margin-top: 0.35rem !important;
   font-size: 1.15rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: #0f172a;
 }
@@ -1047,7 +1015,7 @@ a.page-create-btn {
 
 .sub-dialog {
   width: min(32rem, 100%);
-  max-height: min(36rem, calc(100vh - 2rem));
+  max-height: min(36rem, calc(var(--app-h, 100vh) - 2rem));
   overflow: auto;
   background: #fff;
   border-radius: 16px;
@@ -1098,10 +1066,6 @@ a.page-create-btn {
 }
 
 @media (min-width: 800px) {
-  .sub-cards {
-    display: none;
-  }
-
   .sub-panel--desktop,
   .sub-table-wrap {
     display: block;

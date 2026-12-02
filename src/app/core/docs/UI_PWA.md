@@ -1,8 +1,16 @@
 # UI — App instalable (PWA)
 
+## 2026-12-02 — Instalar en Android sin perder el aviso
+
+- `beforeinstallprompt` (Android / Chrome / Edge) llega una sola vez y muchas veces antes de entrar (en el login), cuando el aviso todavía no existía: se perdía y nunca salía "Instalar". Ahora `main.ts` lo guarda desde el arranque y `PwaInstallService` (`core/services/pwa-install.service.ts`) lo usa: `platform()` = `native` (diálogo nativo) / `ios` (instrucciones) / `null`.
+- `app-install-app-hint` usa el servicio. Si el usuario lo cerró, puede instalar desde el menú: botón "Instalar app" arriba del usuario (solo si se puede instalar y aún no está instalada). En iPhone abre las instrucciones Compartir → Agregar a inicio (Apple no permite abrir la instalación desde código).
+- Manifiesto: `display_override` solo `standalone` (se quitó `window-controls-overlay`, que en escritorio cambiaba la barra de título).
+- Verificado en local: manifiesto `application/manifest+json`, íconos 192/512/maskable y `sw.js` responden 200.
+
 ## 2026-12-02 — Pantalla completa en la app instalada (iOS)
 
-- En la app instalada de iOS (barra de estado translúcida) `100vh`/`100dvh` no cuentan la barra de estado y dejaban una franja vacía abajo. Solo en modo app instalada (`display-mode: standalone` / `navigator.standalone`), `main.ts` guarda el alto real en `--app-h`; en Safari/Chrome normal no se define y queda `100dvh` (`window.innerHeight`, se actualiza al girar o redimensionar) y todos los estilos usan `var(--app-h, 100dvh)` (layout y modales a pantalla completa).
+- En la app instalada de iOS (barra de estado translúcida) `100vh`/`100dvh` no cuentan la barra de estado y dejaban una franja vacía abajo. Solo en modo app instalada (`display-mode: standalone` / `navigator.standalone`), `main.ts` guarda el alto real en `--app-h`; en Safari/Chrome normal no se define y queda `100dvh` (`window.innerHeight`, se actualiza al girar o redimensionar) y todos los estilos usan `var(--app-h, 100dvh)` (layout y modales a pantalla completa). Se extendió a toda la app: los 29 usos restantes de `100vh` (POS, Contabilidad, Usuarios, Leads, Mesa de control, modales de compra/venta, etc.) también usan `var(--app-h, 100vh)`; fuera de la app instalada el valor no cambia.
+- Respaldo: en la app instalada el marco principal (`.layout-shell`) va `position: fixed; inset: 0`, pegado a las 4 orillas; no depende de `100dvh` ni de `innerHeight` (en iPhone seguía viéndose la franja verde abajo).
 - Modales en celular: el panel deja libre la barra de estado (`env(safe-area-inset-top)`); antes el encabezado del detalle quedaba debajo del reloj. Solo paneles de diálogo; menús y autocompletes no se mueven. Los pies de modal ya libran la barra de inicio.
 
 ## 2026-12-02 — PWA ligera

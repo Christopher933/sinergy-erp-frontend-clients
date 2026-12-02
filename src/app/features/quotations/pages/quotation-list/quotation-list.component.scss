@@ -44,7 +44,7 @@
 
 .qt-cell__total {
   font-size: 0.82rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #0f172a;
 }
 
@@ -52,107 +52,9 @@
   color: #b45309 !important;
 }
 
-// ---------- Tarjetas (< 1280px) -------------------------------------------------
-.qt-feed {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.qt-feed__state {
-  padding: 2rem 0;
-  text-align: center;
-  font-size: 0.8rem;
-  color: #94a3b8;
-}
-
-// Tarjeta plana: línea fina, radio 10px, sin sombra; estado con `lp-status`.
-.qt-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: none;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  transition: background 0.12s ease, border-color 0.12s ease;
-
-  &:hover {
-    border-color: #d1d5db;
-  }
-
-  &:active {
-    background: #f8fafc;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #6366f1;
-    outline-offset: 1px;
-  }
-
-  // Textos largos (vendedor, sucursal, razón social) en una línea con "…".
-  .qt-card__line > .lp-cell__sub:first-child {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .lp-status {
-    flex-shrink: 0;
-  }
-}
-
-.qt-card__top,
-.qt-card__line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-width: 0;
-
-  > :first-child {
-    min-width: 0;
-  }
-}
-
-.qt-card__total {
-  flex-shrink: 0;
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.qt-card__date {
-  flex-shrink: 0;
-}
-
-.qt-feed__pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0;
-  font-size: 0.78rem;
-  color: #64748b;
-}
-
 @media (max-width: 1023px) {
   .qt-field--narrow,
   .qt-field--date {
     width: 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .qt-card {
-    transition: none;
   }
 }

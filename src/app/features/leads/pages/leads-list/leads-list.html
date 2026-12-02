@@ -48,34 +48,38 @@
       (rowClick)="onLeadClick($event)">
     </app-datatable-wrapper>
 
-    <!-- Tarjetas (< lg) -->
+    <!-- Tarjetas (< 1280px): tarjeta móvil única (.lp-card) -->
     <div class="lead-feed lp-mobile-only">
       @if (table_config().loading) {
-        <p class="lead-feed__state">Cargando leads…</p>
+        <div class="lp-cards" aria-busy="true" aria-label="Cargando leads">
+          @for (slot of cardSkeletonSlots; track slot) {
+            <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
+          }
+        </div>
       } @else if (!table_config().rows?.length) {
         <app-empty-stage message="Sin resultados" sub_message="No se encontraron leads"></app-empty-stage>
       } @else {
-        @for (item of table_config().rows; track item.id) {
-          <button type="button" class="lead-card" (click)="onLeadClick(item, $event)">
-            <span class="lead-card__top">
-              <span class="lp-cell__main">{{ item.name }}</span>
-              <span class="lp-tag">{{ item.status?.name || 'Sin etapa' }}</span>
-            </span>
-            <span class="lp-cell__sub">{{ item.email || 'Sin correo' }}</span>
-            <span class="lead-card__foot">
-              <app-status-badge
-                [lead]="item"
-                [isFilterActive]="isStatusFilterActive(item.id)"
-                (statusFilterChange)="onStatusFilterChange($event)"
-                (click)="$event.stopPropagation()">
-              </app-status-badge>
-              <span class="lp-cell__sub">{{ item.group?.name || 'Sin grupo' }} · {{ item.created_at | date:'d MMM yy' }}</span>
-            </span>
-          </button>
-        }
+        <div class="lp-cards">
+          @for (item of table_config().rows; track item.id) {
+            <button type="button" class="lp-card" (click)="onLeadClick(item, $event)">
+              <!-- Fila 1: nombre · estado de comunicación -->
+              <span class="lp-card__row">
+                <span class="lp-card__title" [title]="item.name">{{ item.name }}</span>
+                <span class="lp-status" [attr.data-tone]="leadContactTone(item)">{{ leadContactLabel(item) }}</span>
+              </span>
+              <!-- Fila 2: etapa · fecha de alta -->
+              <span class="lp-card__row">
+                <span class="lp-card__amount lead-stage">{{ item.status?.name || 'Sin etapa' }}</span>
+                <span class="lp-card__side">{{ item.created_at | date:'MMM d yy' }}</span>
+              </span>
+              <!-- Fila 3: correo · grupo · teléfono -->
+              <span class="lp-card__meta">{{ leadCardMeta(item) }}</span>
+            </button>
+          }
+        </div>
 
         @if ((table_config().totalResults ?? 0) > (table_config().limit ?? 20)) {
-          <div class="lead-feed__pager">
+          <div class="lp-cards__pager">
             <button
               type="button"
               class="lp-btn"

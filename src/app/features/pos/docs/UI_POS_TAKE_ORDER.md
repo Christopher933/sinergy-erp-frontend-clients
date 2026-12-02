@@ -1,5 +1,13 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-02 — POS móvil: carrito lateral y lista
+
+- **Carrito lateral** (<1024px): el catálogo ocupa toda la pantalla y el carrito es un drawer de `min(420px, 100%)` que entra desde la **derecha** (el botón está a la derecha de la barra), con fondo oscuro. Se abre con el carrito de la barra móvil del layout (con número de productos). Se cierra con el fondo, la ✕ del carrito, Esc, al cambiar de ruta y al terminar venta / cotización / anticipo. Lado configurable con `--pos-cart-drawer-dir` (1 derecha, -1 izquierda). Todo el carrito (cliente, renglones, totales, IVA, C1/C2/C3, anticipo/folio, Cancelar/Cotizar/Registrar venta) va dentro; la barra de acciones respeta el área segura. Escritorio igual.
+- **Pantalla completa**: el botón se oculta en móvil y en pantallas táctiles.
+- **Barra de sesión** (<1024px): una sola fila con scroll horizontal (sin barra visible): corte + terminal, sucursal, vendedor, Folios, Actualizar, En caja. Nada se parte en dos renglones; botones de 34px+ al dedo.
+- **Vista lista por defecto**: cada vez que se entra al POS el catálogo arranca en lista. Tarjetas o sucursales duran solo mientras la pantalla está abierta (ya no se guarda en `localStorage`).
+- **Lista y sucursales responsivas** (<1280px): tarjeta única `.lp-card`. Lista: Nº pieza + nombre + stock (`.lp-status`: verde, ámbar ≤5, rojo sin stock) · precio MXN + **Agregar** (34px) · unidad · almacén · medidas. Sucursales: Nº pieza + producto + existencia · sucursal (aquí resaltada) + unidad · ciudad. Escritorio ≥1280px conserva la tabla.
+
 ## 2026-12-02 — Carrito: cliente y totales
 
 - Cliente: una fila de 52px con ícono (o iniciales si hay cliente registrado), nombre arriba y nota corta abajo ("Agregar nombre o RFC al ticket" / "Cliente registrado"); botón "Buscar cliente" (Ctrl+I) con estilo de botón plano. Sin degradados.

@@ -7,7 +7,7 @@
     <p class="text-gray-500">No hay productos en inventario</p>
   </div>
 } @else {
-  <div class="summary-shell">
+  <div class="summary-shell lp-desktop-only lp-flex">
     <div class="summary-scroll">
     <table class="summary-table">
       <thead>
@@ -200,6 +200,59 @@
         <button type="button" [disabled]="page() >= totalPages" (click)="onPageChange(page() + 1)">Siguiente</button>
       </div>
     </div>
+  </div>
+
+  <!-- Tarjetas (< 1280px): forma única .lp-card (_list-page.scss). Tocar la tarjeta
+       muestra u oculta sus lotes, igual que la fila en escritorio. -->
+  <div class="lp-mobile-only">
+    <div class="lp-cards">
+      @for (item of items(); track item.product_id + item.warehouse_id) {
+        <div
+          class="lp-card"
+          role="button"
+          tabindex="0"
+          [class.lp-card--active]="isExpanded(item)"
+          [attr.aria-expanded]="isExpanded(item)"
+          (click)="toggleBatches(item)"
+          (keydown.enter)="$event.target === $event.currentTarget && toggleBatches(item)">
+          <span class="lp-card__row">
+            <span class="lp-card__code">{{ item.product_sku }}</span>
+            <span class="lp-card__title" [title]="item.product_name">{{ item.product_name }}</span>
+            <span class="lp-card__side">
+              {{ stockedBatches(item).length }} {{ stockedBatches(item).length === 1 ? 'lote' : 'lotes' }}
+            </span>
+          </span>
+          <span class="lp-card__row">
+            <span class="lp-card__amount">
+              {{ formatNumber(item.total_available_quantity) }} <small class="lp-card__cur">{{ item.uom_name }}</small>
+            </span>
+            @if (canViewMargin() && item.margin?.unit_price) {
+              <span class="lp-card__side">{{ unitMoney(item.margin?.unit_price) }} MXN</span>
+            }
+          </span>
+          <span class="lp-card__meta" [title]="cardMeta(item)">{{ cardMeta(item) }}</span>
+          @if (isExpanded(item)) {
+            <span class="summary-lots">
+              @for (batch of stockedBatches(item); track batch.batch_id) {
+                <button type="button" class="summary-lot" (click)="openBatchDetail(batch.batch_id); $event.stopPropagation()">
+                  <span class="lp-card__code">{{ batch.batch_number }}</span>
+                  <span class="lp-card__meta">{{ lotMeta(batch) }}</span>
+                  <span class="lp-card__side">{{ formatNumber(batch.available_quantity) }} {{ item.uom_name }}</span>
+                </button>
+              }
+            </span>
+          }
+        </div>
+      }
+    </div>
+
+    @if (totalPages > 1) {
+      <div class="lp-cards__pager">
+        <button type="button" class="lp-btn" [disabled]="page() === 1" (click)="onPageChange(page() - 1)">Anterior</button>
+        <span>{{ page() }} / {{ totalPages }}</span>
+        <button type="button" class="lp-btn" [disabled]="page() >= totalPages" (click)="onPageChange(page() + 1)">Siguiente</button>
+      </div>
+    }
   </div>
 
   @if (rowMenu(); as menu) {

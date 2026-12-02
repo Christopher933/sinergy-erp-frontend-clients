@@ -1,5 +1,10 @@
 # UI — Existencia de inventarios
 
+## 2026-12-02 — Tarjeta móvil unificada
+
+- Tarjetas (< 1280px) con `.lp-card` en las tres vistas. Resumen: SKU + producto (abre ficha); inicial → final + costo; sucursal · movimientos distintos de cero. Totalizado igual, más la tarjeta de total. Flujo: producto + concepto; entrada/salida y saldo + fecha; SKU · sucursal · descripción · costo, y el folio a la derecha.
+- Barra roja fina si el saldo final queda negativo. Se borró el CSS de `sf-card`/`sf-move`.
+
 ## 2026-12-02 — Tabla con scroll interno
 
 La regla de `main-layout.scss` (`&:has(> app-inventory-stock-flow)`, ≥1280px) vuelve flex a `.main-workspace`, así el `height: 100%` de la vista siempre resuelve y solo se desplaza la tabla (barra horizontal visible abajo).

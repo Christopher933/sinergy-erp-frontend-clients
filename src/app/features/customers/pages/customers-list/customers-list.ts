@@ -748,12 +748,19 @@ export class CustomersList implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** Línea secundaria de la tarjeta móvil: teléfono · correo · grupo (o empresa). */
+  /** Tono de lp-status para la tarjeta móvil (mapea el color de la píldora de la tabla). */
+  cardStatusTone(customer: Customer): string {
+    const tones: Record<string, string> = { sky: 'good', neutral: 'neutral', warning: 'warn', danger: 'bad' };
+    return tones[this.statusTone(customer)] ?? 'info';
+  }
+
+  /** Línea gris de la tarjeta móvil: correo · grupo/empresa · razón social. */
   customerCardMeta(customer: Customer): string {
-    const phone = customer.phone?.trim();
     const email = customer.email?.trim();
     const group = customer.group?.name?.trim() || customer.company_name?.trim();
-    const parts = [phone, email, group].filter((part): part is string => !!part);
-    return parts.length ? parts.join(' · ') : 'Sin contacto';
+    const fiscal = this.fiscalName(customer);
+    const parts = [email, group, fiscal !== '—' ? fiscal : ''].filter((part): part is string => !!part);
+    return parts.length ? parts.join(' · ') : 'Sin correo';
   }
 
   fiscalTitle(customer: Customer): string {

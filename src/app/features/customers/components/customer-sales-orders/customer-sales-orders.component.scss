@@ -1,7 +1,157 @@
 @use '../../../sales-orders/styles/payment-chips';
+@use '../../styles/cd-card';
 
 :host {
   display: block;
+  min-width: 0;
+}
+
+/* ---------- Tabla (≥1280px) con el ritmo de las tarjetas ---------- */
+.so-table-wrap {
+  overflow-x: auto;
+}
+
+.so-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  color: var(--cd-body);
+
+  th {
+    padding: 0.45rem 0.85rem;
+    border-bottom: 1px solid var(--cd-soft);
+    background: #f8fafc;
+    text-align: left;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--cd-faint);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 0.5rem 0.85rem;
+    border-top: 1px solid var(--cd-soft);
+    vertical-align: middle;
+  }
+
+  tbody tr {
+    cursor: pointer;
+    transition: background 0.12s ease;
+
+    &:hover {
+      background: #f8fafc;
+    }
+  }
+}
+
+.so-nowrap {
+  white-space: nowrap;
+}
+
+.so-num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.so-amount {
+  font-weight: 600;
+  color: var(--cd-ink);
+}
+
+.so-folio {
+  display: inline-flex;
+  padding: 0.1rem 0.45rem;
+  border-radius: 5px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Tarjetas (<1280px) ---------- */
+.so-cards {
+  padding: 0.75rem 0.85rem;
+}
+
+.so-card-files .order-files {
+  flex-wrap: nowrap;
+}
+
+/* ---------- Paginador (mismo que Actividades) ---------- */
+.so-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.85rem;
+  border-top: 1px solid var(--cd-soft);
+  font-size: 0.72rem;
+  color: var(--cd-faint);
+
+  strong {
+    color: var(--cd-body);
+  }
+}
+
+.so-pager__nav {
+  display: inline-flex;
+  align-items: stretch;
+  height: 26px;
+  border: 1px solid var(--cd-border);
+  border-radius: 6px;
+  overflow: hidden;
+
+  button {
+    width: 26px;
+    border: 0;
+    background: #fff;
+    color: var(--cd-body);
+    font-size: 0.95rem;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: #f1f5f9;
+      color: #4338ca;
+    }
+
+    &:disabled {
+      color: #cbd5e1;
+      cursor: not-allowed;
+    }
+  }
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 0.55rem;
+    border-inline: 1px solid var(--cd-border);
+    font-weight: 600;
+    color: var(--cd-body);
+
+    em {
+      margin-left: 3px;
+      font-style: normal;
+      font-weight: 500;
+      color: var(--cd-faint);
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  .so-cards {
+    padding: 0.75rem;
+  }
+
+  .so-pager__nav {
+    height: 36px;
+
+    button {
+      width: 40px;
+    }
+  }
 }
 
 .order-place {
@@ -111,7 +261,7 @@
 .invoice-tip__title {
   margin: 0 0 0.45rem;
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #312e81;
 }
 

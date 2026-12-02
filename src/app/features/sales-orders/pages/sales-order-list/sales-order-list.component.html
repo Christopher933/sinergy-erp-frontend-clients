@@ -107,12 +107,12 @@
       (rowClick)="navigateToDetail($event.data)">
     </app-datatable-wrapper>
 
-    <!-- Tarjetas (< 1280px) -->
-    <div class="so-feed lp-mobile-only">
+    <!-- Tarjetas (< 1280px): forma única .lp-card del estándar -->
+    <div class="lp-mobile-only">
       @if (loading() && !table_config().rows?.length) {
-        <div class="so-feed__list" aria-busy="true" aria-label="Cargando órdenes">
+        <div class="lp-cards" aria-busy="true" aria-label="Cargando órdenes">
           @for (slot of cardSkeletonSlots; track slot) {
-            <div class="so-card so-card--skeleton" aria-hidden="true"></div>
+            <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
           }
         </div>
       } @else if (!table_config().rows?.length) {
@@ -121,37 +121,30 @@
           sub_message="No se encontraron órdenes de venta">
         </app-empty-stage>
       } @else {
-        <div class="so-feed__list">
+        <div class="lp-cards">
           @for (order of table_config().rows; track order.id) {
-            <button type="button" class="so-card" (click)="navigateToDetail(order)">
-              <span class="so-card__top">
-                <span class="lp-cell__main lp-num">{{ order.folio || order.id.substring(0, 8) }}</span>
+            <button type="button" class="lp-card" (click)="navigateToDetail(order)">
+              <span class="lp-card__row">
+                <span class="lp-card__code">{{ order.folio || order.id.substring(0, 8) }}</span>
+                <span class="lp-card__title" [title]="getOrderCustomerName(order)">{{ getOrderCustomerName(order) }}</span>
                 <span class="lp-status" [attr.data-tone]="statusTone(getOrderStatus(order))">{{ getOrderStatus(order) }}</span>
               </span>
-              <span class="so-card__row">
-                <span class="so-card__name" [title]="getOrderCustomerName(order)">{{ getOrderCustomerName(order) }}</span>
-                <span class="so-card__money lp-num">{{ formatCurrency(getOrderTotal(order)) }}</span>
+              <span class="lp-card__row">
+                <span class="lp-card__amount">{{ formatCurrency(getOrderTotal(order)) }} <small class="lp-card__cur">{{ order.currency || 'MXN' }}</small></span>
+                <span class="lp-card__side">{{ order.created_at | date: 'MMM d yy' }}</span>
               </span>
-              <span class="lp-cell__sub">
-                {{ getSaleScopeLabel(order) }}
+              <span class="lp-card__meta">
+                {{ order.payment_status || 'Sin pago' }}
+                · @if (orderInvoice(order); as invoice) { {{ invoiceBadgeLabel(invoice) }} {{ invoiceStatusLabel(invoice) }} } @else { Sin factura }
+                · {{ getSaleScopeLabel(order) }}
                 @if (showBranchColumn()) { · {{ getBranchLabel(order) }} }
-                · {{ formatDateHuman(order.created_at) }}
-              </span>
-              <span class="so-card__foot">
-                <span class="lp-status" [attr.data-tone]="paymentTone(order.payment_status)">{{ order.payment_status || '—' }}</span>
-                @if (orderInvoice(order); as invoice) {
-                  <span class="lp-status" [attr.data-tone]="invoiceLpTone(invoice)">{{ invoiceBadgeLabel(invoice) }} · {{ invoiceStatusLabel(invoice) }}</span>
-                } @else {
-                  <span class="lp-cell__sub lp-muted">Sin factura</span>
-                }
-                <lucide-icon class="so-card__go" [img]="ChevronRight" [size]="16"></lucide-icon>
               </span>
             </button>
           }
         </div>
 
         @if ((table_config().totalResults || 0) > (table_config().limit || 15)) {
-          <div class="so-feed__pager">
+          <div class="lp-cards__pager">
             <button
               type="button"
               class="lp-btn"

@@ -98,7 +98,7 @@
           } @else if (invoiceError() && !pdfSafe()) {
             <p class="status-msg status-msg--error">{{ invoiceError() }}</p>
           } @else if (pdfSafe(); as src) {
-            <iframe class="pdf-frame is-fill" [src]="src" [title]="pdfName()"></iframe>
+            <iframe data-allow-zoom class="pdf-frame is-fill" [src]="src" [title]="pdfName()"></iframe>
           } @else {
             <p class="status-msg">No hay PDF de factura.</p>
           }
@@ -185,7 +185,7 @@
       } @else if (invoiceError() && !pdfSafe()) {
         <p class="status-msg status-msg--error">{{ invoiceError() }}</p>
       } @else if (pdfSafe(); as src) {
-        <iframe class="pdf-frame is-fill" [src]="src" [title]="pdfName()"></iframe>
+        <iframe data-allow-zoom class="pdf-frame is-fill" [src]="src" [title]="pdfName()"></iframe>
       } @else {
         <p class="status-msg">No hay PDF de factura.</p>
       }

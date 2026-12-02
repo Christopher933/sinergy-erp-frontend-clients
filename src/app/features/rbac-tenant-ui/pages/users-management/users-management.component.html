@@ -28,25 +28,12 @@
         <app-user-search-filter [statuses]="statuses" [roles]="(roles$ | async) || []"></app-user-search-filter>
       </div>
 
-      <!-- User List -->
+      <!-- User List: forma única .lp-card (_list-page.scss); la seleccionada lleva --active -->
       <div class="flex-1 overflow-y-auto min-h-0 user-cards-panel">
         @if (isLoadingUsers$ | async) {
-          <div class="user-cards" aria-busy="true" aria-label="Cargando usuarios">
+          <div class="lp-cards" aria-busy="true" aria-label="Cargando usuarios">
             @for (slot of skeletonSlots; track slot) {
-              <div class="user-card user-card--skeleton" aria-hidden="true">
-                <div class="user-skel user-skel--avatar"></div>
-                <div class="user-card__body">
-                  <div class="user-card__top">
-                    <div class="user-skel user-skel--name"></div>
-                    <div class="user-skel user-skel--badge"></div>
-                  </div>
-                  <div class="user-skel user-skel--email"></div>
-                  <div class="user-card__meta">
-                    <div class="user-skel user-skel--tag"></div>
-                    <div class="user-skel user-skel--tag user-skel--tag-wide"></div>
-                  </div>
-                </div>
-              </div>
+              <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
             }
           </div>
         } @else if (filteredUsers$ | async; as users) {
@@ -57,45 +44,26 @@
               sub_message="No se encontraron usuarios">
             </app-empty-stage>
           } @else {
-            <div class="user-cards">
+            <div class="lp-cards">
               @for (user of users; track user.id) {
                 <button
                   type="button"
                   (click)="onUserSelected(user.id)"
-                  class="user-card"
-                  [class.user-card--selected]="(selectedUserId$ | async) === user.id">
-                  <div class="user-card__avatar" aria-hidden="true">
-                    {{ getUserInitials(user) }}
-                  </div>
-                  <div class="user-card__body">
-                    <div class="user-card__top">
-                      <p class="user-card__name">{{ getUserDisplayName(user) }}</p>
-                      <span [class]="getStatusClass(user.status)">
-                        {{ getStatusLabel(user) }}
-                      </span>
-                    </div>
-                    <p class="user-card__email">{{ user.email }}</p>
-                    @if (user.is_pos_user || user.pos_user_code || getBillingBranchLabel(user)) {
-                      <div class="user-card__meta">
-                        @if (getPosTypeBadge(user); as posBadge) {
-                          <span
-                            class="user-card__tag user-card__tag--pos"
-                            [class.user-card__tag--pos-cobranza]="user.pos_user_type === 'COBRANZA'"
-                            [class.user-card__tag--pos-ambos]="user.pos_user_type === 'AMBOS'">
-                            {{ posBadge }}
-                          </span>
-                        }
-                        @if (user.pos_user_code) {
-                          <span class="user-card__tag user-card__tag--code">
-                            Código: {{ user.pos_user_code }}
-                          </span>
-                        }
-                        @if (getBillingBranchLabel(user); as branchLabel) {
-                          <span class="user-card__tag user-card__tag--branch">{{ branchLabel }}</span>
-                        }
-                      </div>
+                  class="lp-card"
+                  [class.lp-card--active]="(selectedUserId$ | async) === user.id">
+                  <span class="lp-card__row">
+                    <span class="lp-card__title" [title]="getUserDisplayName(user)">{{ getUserDisplayName(user) }}</span>
+                    <span class="lp-status" [attr.data-tone]="getStatusTone(user.status)">{{ getStatusLabel(user) }}</span>
+                  </span>
+                  <span class="lp-card__row">
+                    <span class="lp-card__meta" [title]="user.email">{{ user.email }}</span>
+                    @if (getPosTypeBadge(user); as posBadge) {
+                      <span class="lp-card__side">{{ posBadge }}</span>
                     }
-                  </div>
+                  </span>
+                  @if (getCardMeta(user); as meta) {
+                    <span class="lp-card__meta" [title]="meta">{{ meta }}</span>
+                  }
                 </button>
               }
             </div>

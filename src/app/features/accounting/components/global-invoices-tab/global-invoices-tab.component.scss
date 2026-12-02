@@ -94,7 +94,7 @@
   background: #eef2ff;
   color: #3730a3;
   font-size: 0.8125rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -127,7 +127,7 @@
 
 .gi-modal__card {
   width: min(28rem, 100%);
-  max-height: min(32rem, calc(100vh - 2rem));
+  max-height: min(32rem, calc(var(--app-h, 100vh) - 2rem));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -149,7 +149,7 @@
   margin: 0;
   color: #1e293b;
   font-size: 0.95rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .gi-modal__close {
@@ -241,7 +241,7 @@
 .gi-card__kicker {
   margin: 0 0 0.15rem;
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #64748b;
@@ -271,7 +271,7 @@
   padding: 0 0.9rem;
   border-radius: 10px;
   font-size: 0.8125rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -341,7 +341,7 @@
 
 .gi-table th {
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #64748b;
@@ -385,7 +385,7 @@
   background: #e2e8f0;
   color: #334155;
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.2;
 }

@@ -160,7 +160,7 @@ export interface AppUpdateDialogData {
     .px-upd__kicker {
       margin: 0 0 0.35rem;
       font-size: 0.6875rem;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       color: #6366f1;
@@ -170,7 +170,7 @@ export interface AppUpdateDialogData {
     .px-upd__title {
       margin: 0 0 0.7rem;
       font-size: 1.375rem;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: -0.038em;
       line-height: 1.2;
       color: #0f172a;
@@ -195,7 +195,7 @@ export interface AppUpdateDialogData {
       background: #eef2ff;
       border: 1px solid #c7d2fe;
       font-size: 0.8125rem;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: -0.01em;
       color: #4338ca;
       animation: px-upd-up 0.45s ease 0.24s both;
@@ -251,7 +251,7 @@ export interface AppUpdateDialogData {
     .px-upd__scope {
       margin-right: 0.3rem;
       font-size: 0.6875rem;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: 0.04em;
       text-transform: uppercase;
       color: #4f46e5;
@@ -271,7 +271,7 @@ export interface AppUpdateDialogData {
       background: #f5f3ff;
       color: #3730a3;
       font-size: 0.8125rem;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: -0.01em;
       cursor: pointer;
       transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
@@ -307,7 +307,7 @@ export interface AppUpdateDialogData {
       padding: 0.7rem 1rem;
       border-radius: 0.9rem;
       font-size: 0.875rem;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: -0.01em;
       cursor: pointer;
       transition:

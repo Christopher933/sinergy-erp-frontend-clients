@@ -36,7 +36,7 @@
   h2 {
     margin: 0;
     font-size: 1.05rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #1f2937;
   }
 
@@ -94,7 +94,7 @@
       }
 
       strong {
-        font-weight: 700;
+        font-weight: 600;
         color: #374151;
         font-size: 0.95rem;
       }
@@ -129,7 +129,7 @@
       display: block;
       margin-bottom: 0.35rem;
       font-size: 0.78rem;
-      font-weight: 700;
+      font-weight: 600;
       color: #4b5563;
 
       span {
@@ -187,7 +187,7 @@
     border: none;
     border-radius: 8px;
     font-size: 0.9rem;
-    font-weight: 700;
+    font-weight: 600;
     padding: 0.65rem 1.15rem;
     cursor: pointer;
 
@@ -226,7 +226,7 @@
 
   .dialog-container {
     max-width: 100%;
-    max-height: 100vh;
+    max-height: var(--app-h, 100vh);
     border-radius: 0;
   }
 

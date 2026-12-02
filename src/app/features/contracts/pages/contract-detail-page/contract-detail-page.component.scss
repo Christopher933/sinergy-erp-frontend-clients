@@ -74,7 +74,7 @@
     margin: 0;
     white-space: nowrap;
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.2;
     letter-spacing: -0.02em;
     color: var(--cdp-ink);
@@ -167,7 +167,7 @@
   background: transparent;
   color: var(--cdp-ink);
   font: inherit;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 
   &:hover {
@@ -226,7 +226,7 @@
   align-items: center;
   gap: 0.25rem;
   font-size: 0.66rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--cdp-faint);
@@ -241,14 +241,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--cdp-ink);
   font-variant-numeric: tabular-nums;
 
   &--text {
     font-size: 0.86rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: 0;
     color: var(--cdp-muted);
   }
@@ -270,7 +270,7 @@
 
 .cdp-cur {
   font-size: 0.6rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--cdp-faint);
 }
@@ -356,7 +356,7 @@
     &.is-on {
       border-bottom-color: var(--cdp-accent);
       color: var(--cdp-accent);
-      font-weight: 650;
+      font-weight: 600;
 
       .cdp-tabs__count {
         background: #dbeafe;
@@ -377,7 +377,7 @@
   background: var(--cdp-soft);
   color: var(--cdp-muted);
   font-size: 0.66rem;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -443,7 +443,7 @@
 .cdp-card__title {
   margin: 0 0 0.7rem;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--cdp-ink);
 }
 
@@ -588,7 +588,7 @@
     background: #f8fafc;
     color: var(--cdp-faint);
     font-size: 0.56rem;
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1.1;
     text-align: center;
   }
@@ -686,7 +686,7 @@
 }
 
 .cdp-inline-facts__title {
-  font-weight: 650;
+  font-weight: 600;
   color: var(--cdp-ink);
 }
 
@@ -703,7 +703,7 @@
   white-space: nowrap;
   color: var(--cdp-ink);
   font-size: 0.92rem;
-  font-weight: 700;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
 

@@ -32,7 +32,7 @@
     align-items: center;
     margin: 0;
     font-size: 0.95rem;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.02em;
     color: #0f172a;
   }
@@ -127,7 +127,7 @@
 
 .list-strip__label {
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #94a3b8;
@@ -138,7 +138,7 @@
 
 .list-strip__count {
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.03em;
   color: #0f172a;
@@ -147,7 +147,7 @@
 
 .list-strip__amount {
   font-size: 0.92rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: #0f172a;
   font-variant-numeric: tabular-nums;
@@ -331,7 +331,7 @@
 .quiet-link,
 .cell-money {
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #0f172a;
 }
 
@@ -403,7 +403,7 @@
   background: #ecfdf5;
   color: #047857;
   font-size: 0.74rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -412,7 +412,7 @@
   align-items: center;
   gap: 0.35rem;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #475569;
   white-space: nowrap;
 
@@ -453,32 +453,13 @@
 }
 
 /* ---------- Mobile cards (below xl) ---------- */
-.code-badge {
-  display: inline-flex;
-  align-items: center;
-  font-size: 0.75rem;
-  font-weight: 650;
-  color: #334155;
-  white-space: nowrap;
-}
-
-.price-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #334155;
-  white-space: nowrap;
-}
-
 .currency-badge {
   display: inline-flex;
   align-items: center;
   padding: 0.1rem 0.4rem;
   border-radius: 9999px;
   font-size: 0.625rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   background: #f1f5f9;
   color: #334155;
@@ -489,202 +470,17 @@
   }
 }
 
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  white-space: nowrap;
-  // Estado plano (punto + texto, como .lp-status): sin fondo de píldora.
-  background: transparent !important;
-
-  &__dot {
-    width: 0.375rem;
-    height: 0.375rem;
-    border-radius: 9999px;
-    flex-shrink: 0;
-  }
-
-  &--disponible {
-    background-color: #ecfdf5;
-    color: #047857;
-
-    .status-pill__dot {
-      background-color: #10b981;
-    }
-  }
-
-  &--vendido {
-    background-color: #eef2ff;
-    color: #4338ca;
-
-    .status-pill__dot {
-      background-color: #6366f1;
-    }
-  }
-
-  &--reservado {
-    background-color: #fff7ed;
-    color: #c2410c;
-
-    .status-pill__dot {
-      background-color: #f97316;
-    }
-  }
-
-  &--cancelado {
-    background-color: #fee2e2;
-    color: #b91c1c;
-
-    .status-pill__dot {
-      background-color: #ef4444;
-    }
-  }
-
-  &--default {
-    background-color: #f3f4f6;
-    color: #6b7280;
-
-    .status-pill__dot {
-      background-color: #9ca3af;
-    }
-  }
-}
-
 .lots-feed {
   padding-bottom: 1.5rem;
 }
 
-.lots-feed__list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-// Tarjeta plana (estándar de vistas): blanca, borde fino, radio 10px, sin sombra.
-.lot-card {
-  display: block;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
-  text-align: left;
-  cursor: pointer;
-  position: relative;
-  overflow: hidden;
-  transition: background-color 0.12s ease;
-
-  &:active {
-    background: #f9fafb;
-  }
-}
-
-.lot-card__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.lot-card__name {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: #0f172a;
-  line-height: 1.3;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.lot-card__title {
-  min-width: 0;
+// Cliente en la tarjeta móvil: texto lateral que lleva a su ficha.
+.lot-owner {
+  max-width: 50%;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #475569;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.lot-card__money {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 4px;
-  min-width: 0;
-}
-
-.lot-card__area {
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.lot-card__meta {
-  margin: 3px 0 0;
-  font-size: 12px;
-  color: #64748b;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lot-card__owner {
-  min-width: 0;
   color: #4f46e5;
-  font-size: 12px;
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lot-card__muted,
-.lot-card__key {
-  font-size: 12px;
-  color: #94a3b8;
-  white-space: nowrap;
-}
-
-.lot-card--skeleton {
-  pointer-events: none;
-  min-height: 76px;
-  box-shadow: none;
-}
-
-.lot-skel {
-  border-radius: 8px;
-  background: linear-gradient(90deg, #f1f5f9 0%, #e2e8f0 50%, #f1f5f9 100%);
-  background-size: 200% 100%;
-  animation: lot-skel-pulse 1.2s ease-in-out infinite;
-}
-
-.lot-skel--chip {
-  width: 36%;
-  height: 18px;
-}
-
-.lot-skel--name {
-  width: 70%;
-  height: 16px;
-  margin-top: 12px;
-}
-
-.lot-skel--meta {
-  width: 48%;
-  height: 12px;
-  margin-top: 8px;
-}
-
-.lot-skel--money {
-  height: 28px;
 }
 
 .lots-feed__sentinel {

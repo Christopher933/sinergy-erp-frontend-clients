@@ -117,6 +117,23 @@ export class InventorySummaryViewComponent {
     return stockedSummaryBatches(item.batches);
   }
 
+  /** Línea gris de la tarjeta móvil: sucursal · almacén · razón social · medidas. */
+  cardMeta(item: InventorySummaryItem): string {
+    const measures = (item.measure_totals ?? []).map(
+      (total) => `${this.formatNumber(total.total_available_quantity)} ${this.measureTotalLabel(total)}`,
+    );
+    return [this.locationLabel(item.sucursal), item.warehouse_name, this.locationLabel(item.razon_social), ...measures]
+      .filter((part) => part && part !== '—')
+      .join(' · ');
+  }
+
+  /** Línea de un lote dentro de la tarjeta: folio de compra · medida · fecha. */
+  lotMeta(batch: NonNullable<InventorySummaryItem['batches']>[number]): string {
+    return [batch.purchase_order_folio, this.measureLabel(batch), this.formatDate(batch.created_at)]
+      .filter((part) => part && part !== '—' && part !== '-')
+      .join(' · ');
+  }
+
   unitMoney(value: string | null | undefined): string {
     if (value == null || value === '') return '—';
     return formatUnitCurrency(value);

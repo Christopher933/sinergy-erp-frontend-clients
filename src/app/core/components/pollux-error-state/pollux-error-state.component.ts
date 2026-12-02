@@ -130,7 +130,7 @@ import {
     .px-error__title {
       margin: 0;
       font-size: 1.125rem;
-      font-weight: 700;
+      font-weight: 600;
       line-height: 1.3;
       letter-spacing: -0.02em;
       color: #1e293b;

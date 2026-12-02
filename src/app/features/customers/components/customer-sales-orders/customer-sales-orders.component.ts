@@ -14,20 +14,19 @@ import { SalesOrderDetailDialogComponent } from '../../../sales-orders/component
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { CreateSalesOrderModalComponent } from '../../../sales-orders/components/create-sales-order-modal/create-sales-order-modal.component';
 import { TaxCalculatorService } from '../../../purchase-orders/services/tax-calculator.service';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { AuthService } from '../../../../core/services/auth.service';
-import { Plus } from 'lucide-angular';
+import { LucideAngularModule, Plus } from 'lucide-angular';
 import { PERMISSIONS } from '../../../../core/config/permissions.config';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
-import { formatBusinessDateTime } from '../../../../core/utils/api-datetime.util';
+import { formatBusinessDateTime, formatCompactBusinessDate } from '../../../../core/utils/api-datetime.util';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 
 @Component({
   selector: 'app-customer-sales-orders',
   standalone: true,
-  imports: [CommonModule, ButtonComponent, HasPermissionDirective, SpinnerComponent],
+  imports: [CommonModule, LucideAngularModule, HasPermissionDirective, SpinnerComponent],
   templateUrl: './customer-sales-orders.component.html',
   styleUrl: './customer-sales-orders.component.scss'
 })
@@ -64,6 +63,33 @@ export class CustomerSalesOrdersComponent implements OnInit {
 
   orderWhen(value: string | Date | null | undefined): { date: string; time: string } | null {
     return formatBusinessDateTime(value);
+  }
+
+  /** Fecha corta para la tarjeta móvil: "Aug 3 26". */
+  compactDate(value: string | Date | null | undefined): string {
+    return formatCompactBusinessDate(value);
+  }
+
+  /** Tono del punto de estado (.lp-status) según el estado general de la orden. */
+  statusTone(status: string | undefined): 'good' | 'warn' | 'bad' | 'info' | 'neutral' {
+    switch (status) {
+      case 'Surtida':
+        return 'good';
+      case 'En Selección':
+      case 'Lista para entrega':
+        return 'warn';
+      case 'Cancelada':
+        return 'bad';
+      case 'Creada':
+      case 'En Camino':
+        return 'info';
+      default:
+        return 'neutral';
+    }
+  }
+
+  hasFiles(order: SalesOrder): boolean {
+    return !!(order.downloads?.invoice || order.downloads?.ticket || order.downloads?.order_document?.url);
   }
 
   whenLabel(value: string | null | undefined): string {
@@ -261,25 +287,6 @@ export class CustomerSalesOrdersComponent implements OnInit {
   goToNextPage(): void {
     if (this.hasNextPage) {
       this.loadOrders(this.page() + 1);
-    }
-  }
-
-  getStatusClass(status: string | undefined): string {
-    switch (status) {
-      case 'Creada':
-        return 'inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800';
-      case 'En Selección':
-        return 'inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-amber-100 text-amber-800';
-      case 'Lista para entrega':
-        return 'inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-teal-100 text-teal-800';
-      case 'Surtida':
-        return 'inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-800';
-      case 'En Camino':
-        return 'inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-indigo-100 text-indigo-800';
-      case 'Cancelada':
-        return 'inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-red-100 text-red-800';
-      default:
-        return 'inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-800';
     }
   }
 

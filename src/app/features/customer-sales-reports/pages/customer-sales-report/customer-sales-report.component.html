@@ -184,26 +184,23 @@
           </table>
         </div>
 
-        <!-- Tarjetas (< 1280px) -->
+        <!-- Tarjetas (< 1280px): forma única .lp-card (_list-page.scss); solo lectura -->
         <div class="sr-feed lp-mobile-only" [class.is-dimmed]="loading()">
-          @for (item of rows(); track $index) {
-            <div class="sr-item">
-              <span class="sr-item__top">
-                <span class="csr-card-name">
-                  <span class="csr-rank">{{ item.rank }}</span>
-                  <span class="lp-cell__main">{{ item.customerName }}</span>
+          <div class="lp-cards">
+            @for (item of rows(); track $index) {
+              <div class="lp-card sr-card--static">
+                <span class="lp-card__row">
+                  <span class="lp-card__code">#{{ item.rank }}</span>
+                  <span class="lp-card__title" [title]="item.customerName">{{ item.customerName }}</span>
                 </span>
-                <span class="sr-item__amount lp-num">{{ formatCurrency(item.totalPurchased) }}</span>
-              </span>
-              <span class="sr-item__sub">
-                <span class="csr-rfc">{{ item.customerRfc || 'Sin RFC' }}</span>
-                <span class="lp-num">
-                  {{ formatInt(item.salesCount) }} {{ item.salesCount === 1 ? 'orden' : 'órdenes' }}
-                  · ticket {{ formatCurrency(item.averageTicket) }}
+                <span class="lp-card__row">
+                  <span class="lp-card__amount">{{ formatCurrency(item.totalPurchased) }}</span>
+                  <span class="lp-card__side">{{ formatInt(item.salesCount) }} {{ item.salesCount === 1 ? 'orden' : 'órdenes' }}</span>
                 </span>
-              </span>
-            </div>
-          }
+                <span class="lp-card__meta">{{ item.customerRfc || 'Sin RFC' }} · ticket {{ formatCurrency(item.averageTicket) }}</span>
+              </div>
+            }
+          </div>
         </div>
       }
     </section>

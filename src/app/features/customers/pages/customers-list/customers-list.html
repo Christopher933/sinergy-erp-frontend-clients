@@ -109,14 +109,9 @@
 
   <div class="customers-feed lp-mobile-only">
     @if (table_config().loading) {
-      <div class="customers-feed__list" aria-busy="true">
+      <div class="lp-cards" aria-busy="true">
         @for (slot of cardSkeletonSlots; track slot) {
-          <div class="customer-card customer-card--skeleton" aria-hidden="true">
-            <span class="customer-card__main">
-              <span class="customer-card__skel customer-card__skel--name"></span>
-              <span class="customer-card__skel customer-card__skel--meta"></span>
-            </span>
-          </div>
+          <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
         }
       </div>
     } @else if (!table_config().rows?.length) {
@@ -125,24 +120,32 @@
         sub_message="No se encontraron clientes">
       </app-empty-stage>
     } @else {
-      <div class="customers-feed__list">
+      <div class="lp-cards">
         @for (item of table_config().rows; track item.id) {
-          <button type="button" class="customer-card" (click)="viewDetail(item)">
-            <span class="customer-card__main">
-              <span class="customer-card__name" [title]="getFullCustomerName(item)">
-                {{ formatCustomerName(item) }}
-              </span>
-              <span class="customer-card__meta">{{ customerCardMeta(item) }}</span>
+          <button type="button" class="lp-card" (click)="viewDetail(item)">
+            <!-- Fila 1: nombre · estado -->
+            <span class="lp-card__row">
+              <span class="lp-card__title" [title]="getFullCustomerName(item)">{{ formatCustomerName(item) }}</span>
+              <span class="lp-status" [attr.data-tone]="cardStatusTone(item)">{{ getStatusLabel(item) }}</span>
             </span>
-            <span class="row-status__name customer-card__status" [attr.data-tone]="statusTone(item)">{{ getStatusLabel(item) }}</span>
+            <!-- Fila 2: teléfono · fecha de alta -->
+            <span class="lp-card__row">
+              <span class="lp-card__amount">{{ item.phone?.trim() || 'Sin teléfono' }}</span>
+              @if (item.created_at) {
+                <span class="lp-card__side">{{ item.created_at | date:'MMM d yy' }}</span>
+              }
+            </span>
+            <!-- Fila 3: correo · grupo · razón social -->
+            <span class="lp-card__meta">{{ customerCardMeta(item) }}</span>
           </button>
         }
       </div>
 
       @if ((table_config().totalResults ?? 0) > (table_config().limit ?? 20)) {
-        <div class="customers-feed__pager">
+        <div class="lp-cards__pager">
           <button
             type="button"
+            class="lp-btn"
             [disabled]="table_config().page === 1"
             (click)="onPageChange({page: (table_config().page ?? 1) - 1, limit: table_config().limit ?? 20})">
             Anterior
@@ -152,6 +155,7 @@
           </span>
           <button
             type="button"
+            class="lp-btn"
             [disabled]="!table_config().hasNext"
             (click)="onPageChange({page: (table_config().page ?? 1) + 1, limit: table_config().limit ?? 20})">
             Siguiente

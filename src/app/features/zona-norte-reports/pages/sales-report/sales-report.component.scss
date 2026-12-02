@@ -23,7 +23,7 @@
 
 .sr-goal__current {
   font-size: 1.05rem;
-  font-weight: 750;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: #0f172a;
 }
@@ -36,7 +36,7 @@
 .sr-goal__pct {
   margin-left: auto;
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .sr-goal .sr-progress {
@@ -71,7 +71,7 @@
   background: #f1f5f9;
   color: #475569;
   font-size: 0.62rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .sr-branch__name {
@@ -82,7 +82,7 @@
 }
 
 .sr-commission {
-  font-weight: 700;
+  font-weight: 600;
   color: #047857;
 }
 
@@ -113,7 +113,7 @@
   flex-shrink: 0;
   min-width: 3.2rem;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   text-align: right;
 }
 
@@ -122,7 +122,7 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.72rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 @media (max-width: 1023px) {

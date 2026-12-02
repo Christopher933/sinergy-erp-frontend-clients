@@ -13,7 +13,24 @@
         <lucide-icon [img]="icons.Menu" class="w-5 h-5"></lucide-icon>
       </button>
       <app-pollux-brand-text class="mobile-header__brand" [useSystemLogo]="true" />
-      <span class="mobile-header__balance" aria-hidden="true"></span>
+      @if (posCartDrawer.available()) {
+        <!-- Carrito del POS (solo con tomar pedido abierto): abre el carrito lateral. -->
+        <button
+          type="button"
+          class="mobile-cart-btn"
+          [class.mobile-cart-btn--open]="posCartDrawer.open()"
+          (click)="posCartDrawer.toggle()"
+          [attr.aria-expanded]="posCartDrawer.open()"
+          aria-controls="pos-cart-drawer"
+          [attr.aria-label]="posCartDrawer.count() > 0 ? 'Carrito, ' + posCartDrawer.count() + ' productos' : 'Carrito'">
+          <lucide-icon [img]="icons.ShoppingCart" class="w-5 h-5"></lucide-icon>
+          @if (posCartDrawer.count() > 0) {
+            <span class="mobile-cart-btn__badge">{{ posCartDrawer.countLabel() }}</span>
+          }
+        </button>
+      } @else {
+        <span class="mobile-header__balance" aria-hidden="true"></span>
+      }
     </header>
 
     <main class="main-workspace flex-1 min-w-0 bg-gray-100">

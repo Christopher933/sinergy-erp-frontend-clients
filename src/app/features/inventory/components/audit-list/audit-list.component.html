@@ -113,49 +113,40 @@
       (rowClick)="openDetail($event.data)">
     </app-datatable-wrapper>
 
-    <!-- Tarjetas (< 1280px: iPad y celular) -->
-    <div class="aud-feed lp-mobile-only">
+    <!-- Tarjetas (< 1280px: iPad y celular): forma única .lp-card (_list-page.scss) -->
+    <div class="lp-mobile-only">
       @if (loading() && !rows().length) {
-        <div class="aud-feed__list" aria-busy="true">
+        <div class="lp-cards" aria-busy="true">
           @for (slot of cardSkeletonSlots; track slot) {
-            <div class="aud-card aud-card--skeleton" aria-hidden="true"></div>
+            <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
           }
         </div>
       } @else if (!rows().length) {
         <app-empty-stage message="Sin auditorías" sub_message="No se encontraron auditorías de inventario"></app-empty-stage>
       } @else {
-        <div class="aud-feed__list">
+        <div class="lp-cards">
           @for (audit of rows(); track audit.id) {
-            <button type="button" class="aud-card" (click)="openDetail(audit)">
-              <span class="aud-card__row">
-                <span class="aud-card__folio lp-num">{{ audit.folio }}</span>
+            <button type="button" class="lp-card" (click)="openDetail(audit)">
+              <span class="lp-card__row">
+                <span class="lp-card__code">{{ audit.folio }}</span>
+                <span class="lp-card__title" [title]="warehouseName(audit)">{{ warehouseName(audit) }}</span>
                 <span class="lp-status" [attr.data-tone]="statusTone(audit.status)">{{ statusLabel(audit.status) }}</span>
               </span>
-              <span class="aud-card__wh" [title]="warehouseName(audit)">{{ warehouseName(audit) }}</span>
-              @if (warehouseContext(audit)) {
-                <span class="lp-cell__sub">{{ warehouseContext(audit) }}</span>
-              }
-              <span class="lp-cell__sub">{{ productLabel(audit) }}</span>
-              <span class="aud-card__row aud-card__foot">
-                <span class="aud-card__stats">
-                  <span class="aud-progress" [attr.aria-label]="'Contados ' + countedLabel(audit)">
-                    <span class="aud-progress__bar"><span [style.width.%]="progressPercent(audit)"></span></span>
-                    <span class="lp-num">{{ countedLabel(audit) }}</span>
+              <span class="lp-card__row">
+                <span class="lp-card__amount">{{ countedLabel(audit) }} <small class="lp-card__cur">contadas</small></span>
+                @if (varianceValue(audit) !== null) {
+                  <span class="lp-card__side" [class.lp-card__side--bad]="varianceTone(audit) === 'neg'">
+                    Dif. {{ (varianceValue(audit) ?? 0) > 0 ? '+' : '' }}{{ audit.totals?.total_variance | removeTrailingZeros }}
                   </span>
-                  @if (varianceValue(audit) !== null) {
-                    <span class="aud-var lp-num" [attr.data-tone]="varianceTone(audit)">
-                      {{ (varianceValue(audit) ?? 0) > 0 ? '+' : '' }}{{ audit.totals?.total_variance | removeTrailingZeros }}
-                    </span>
-                  }
-                </span>
-                <span class="lp-cell__sub lp-num">{{ formatDate(audit.created_at) }}</span>
+                }
               </span>
+              <span class="lp-card__meta" [title]="cardMeta(audit)">{{ cardMeta(audit) }}</span>
             </button>
           }
         </div>
 
         @if ((table_config().totalResults || 0) > (table_config().limit || 20)) {
-          <div class="aud-feed__pager">
+          <div class="lp-cards__pager">
             <button
               type="button"
               class="lp-btn"

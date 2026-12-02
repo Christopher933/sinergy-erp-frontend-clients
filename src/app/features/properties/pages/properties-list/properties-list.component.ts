@@ -520,14 +520,27 @@ export class PropertiesListComponent implements AfterViewInit, OnDestroy {
     return `${this.formatCount(sold)} vendidos · ${this.formatCount(reserved)} reservados`;
   }
 
-  getStatusPillClass(status: string): string {
-    const statusMap: Record<string, string> = {
-      disponible: 'status-pill--disponible',
-      vendido: 'status-pill--vendido',
-      reservado: 'status-pill--reservado',
-      cancelado: 'status-pill--cancelado',
+  /** Tono del punto de estado (lp-status) en la tarjeta móvil. */
+  getStatusTone(status: string): 'good' | 'warn' | 'info' | 'neutral' | 'bad' {
+    const tones: Record<string, 'good' | 'warn' | 'info' | 'neutral' | 'bad'> = {
+      disponible: 'good',
+      reservado: 'warn',
+      vendido: 'info',
+      cancelado: 'bad',
     };
-    return statusMap[status] || 'status-pill--default';
+    return tones[status] || 'neutral';
+  }
+
+  /** Línea gris de la tarjeta móvil: manzana · grupo · área · clave catastral. */
+  lotMetaLine(item: Property): string {
+    const parts: string[] = [];
+    parts.push(item.block ? `Manzana ${item.block}` : 'Sin manzana');
+    const group = this.getGroupName(item);
+    if (group !== '—') parts.push(group);
+    parts.push(this.formatArea(item));
+    const key = this.displayCadastralKey(item.cadastral_key);
+    if (key !== '—') parts.push(key);
+    return parts.join(' · ');
   }
 
   viewDetail(row: Property) {

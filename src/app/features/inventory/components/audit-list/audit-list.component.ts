@@ -426,6 +426,13 @@ export class AuditListComponent implements OnInit, AfterViewInit, OnDestroy {
       .join(' · ');
   }
 
+  /** Línea gris de la tarjeta móvil: fecha · sucursal/razón social · producto. */
+  cardMeta(audit: InventoryAudit): string {
+    return [this.formatDate(audit.created_at), this.warehouseContext(audit), this.productLabel(audit)]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
   countedLabel(audit: InventoryAudit): string {
     const totals = audit.totals;
     if (!totals) return '—';

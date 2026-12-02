@@ -1,5 +1,9 @@
 # UI — Listado de empleados
 
+## 2026-12-02 — Tarjeta móvil unificada
+
+Las tarjetas (<1280px) usan la forma global `.lp-card` de `_list-page.scss` (máx. 3 filas, borde fino, radio 10px, ~90px, 2 columnas desde 768px) para que todas las listas se vean iguales. Se borró el CSS propio de tarjetas. Empleados: nombre · estado; días disponibles · pendientes; correo · antigüedad · solicitudes. Solicitudes: empleado · estado; días · periodo; tipo y comprobantes + acciones (Corregir/Aprobar/Rechazar/Cancelar) en la misma fila. Horas extras: empleado · estado; horas · fecha; horario · motivo · autorizó/pago + acciones.
+
 ## 2026-12-02 — Tabla con scroll interno
 
 En escritorio (≥1280px) la página no se desplaza: en las tres pestañas (empleados, solicitudes, horas extras) la tabla toma el alto libre con scroll propio, encabezado fijo y paginación visible debajo. Regla `&:has(> app-employee-list)` en `main-layout.scss`; tarjetas sin cambios.

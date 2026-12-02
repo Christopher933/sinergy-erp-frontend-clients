@@ -1,6 +1,6 @@
-import { Component, OnDestroy, OnInit, Signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, Signal, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { LucideAngularModule, Menu } from 'lucide-angular';
+import { LucideAngularModule, Menu, ShoppingCart } from 'lucide-angular';
 import { Sidebar } from '../../core/components/sidebar/sidebar';
 import { InstallAppHintComponent } from '../../core/components/install-app-hint/install-app-hint.component';
 import { PermissionSyncService } from '../../core/services/permission-sync.service';
@@ -9,6 +9,7 @@ import { PolluxBrandTextComponent } from '../../core/components/pollux-brand-tex
 import { SystemLogoService } from '../../core/services/system-logo.service';
 import { SystemBrandService } from '../../core/services/system-brand.service';
 import { AuthService } from '../../core/services/auth.service';
+import { PosCartDrawerService } from '../../core/services/pos-cart-drawer.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -19,7 +20,9 @@ import { AuthService } from '../../core/services/auth.service';
 export class MainLayout implements OnInit, OnDestroy {
   private static readonly chromeClass = 'has-app-chrome';
 
-  readonly icons = { Menu };
+  readonly icons = { Menu, ShoppingCart };
+  /** Botón del carrito del POS en la barra móvil (derecha). */
+  readonly posCartDrawer = inject(PosCartDrawerService);
   readonly isMobileMenuOpen: Signal<boolean>;
   private desktopNavQuery: MediaQueryList | null = null;
   private readonly onDesktopNavChange = (): void => {

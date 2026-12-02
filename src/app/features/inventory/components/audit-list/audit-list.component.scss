@@ -183,94 +183,11 @@ a.lp-btn {
 // Diferencia neta: sobrante verde, faltante rojo, cero gris.
 .aud-var {
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
 
   &[data-tone='pos'] { color: #047857; }
   &[data-tone='neg'] { color: #e11d48; }
   &[data-tone='zero'] { color: #94a3b8; font-weight: 600; }
-}
-
-// ---------- Tarjetas (< 1280px) ----------
-.aud-feed__list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.aud-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  width: 100%;
-  min-width: 0;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.12s ease;
-
-  &:active {
-    background: #f8fafc;
-  }
-
-  &--skeleton {
-    height: 96px;
-    cursor: default;
-    background: linear-gradient(90deg, #f8fafc 0%, #eef2f7 50%, #f8fafc 100%);
-    background-size: 200% 100%;
-    animation: aud-pulse 1.2s ease-in-out infinite;
-  }
-}
-
-.aud-card__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.aud-card__folio {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.aud-card__wh {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: #334155;
-}
-
-.aud-card__foot {
-  margin-top: 0.2rem;
-}
-
-.aud-card__stats {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.aud-feed__pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0;
-  font-size: 0.78rem;
-  color: #64748b;
-}
-
-@keyframes aud-pulse {
-  0% { background-position: 100% 0; }
-  100% { background-position: -100% 0; }
 }
 
 // ---------- Responsive ----------
@@ -328,12 +245,7 @@ a.lp-btn {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aud-back,
-  .aud-card {
+  .aud-back {
     transition: none;
-  }
-
-  .aud-card--skeleton {
-    animation: none;
   }
 }

@@ -351,7 +351,7 @@ const MONTH_LABELS = [
         font-weight: 500;
         color: #1e293b;
         cursor: pointer;
-        font-family: Inter, sans-serif !important;
+        font-family: var(--app-font) !important;
       }
       .zn-date-range__input:focus {
         outline: none;

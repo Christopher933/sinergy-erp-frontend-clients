@@ -114,7 +114,7 @@
     background: #eef2ff;
     color: #3730a3;
     font-size: 0.68rem;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.04em;
   }
 
@@ -225,7 +225,7 @@
   background: #dbeafe;
   color: #2563eb;
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 600;
   flex-shrink: 0;
   margin-top: 0.1rem;
 }
@@ -438,7 +438,7 @@
 
   &--total {
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #2563eb;
   }
 }
@@ -509,21 +509,21 @@
     color: #be123c;
     border-color: #fecaca;
     background: #fef2f2;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   &--email {
     color: #4338ca;
     border-color: #c7d2fe;
     background: #eef2ff;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   &--whatsapp {
     color: #15803d;
     border-color: #bbf7d0;
     background: #f0fdf4;
-    font-weight: 700;
+    font-weight: 600;
 
     &:hover:not(:disabled) {
       background: #dcfce7;

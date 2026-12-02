@@ -29,7 +29,7 @@
 .info__label,
 .trace dt {
   font-size: 0.66rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: #94a3b8;
@@ -82,7 +82,7 @@
   color: #334155;
 
   strong {
-    font-weight: 650;
+    font-weight: 600;
     color: #0f172a;
   }
 
@@ -120,7 +120,7 @@
 
 .summary__label {
   font-size: 0.66rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: #94a3b8;
@@ -128,7 +128,7 @@
 
 .summary__value {
   font-size: 1.05rem;
-  font-weight: 750;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: #0f172a;
   font-variant-numeric: tabular-nums;
@@ -205,7 +205,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 650;
+  font-weight: 600;
   color: #0f172a;
 }
 
@@ -258,7 +258,7 @@
 
 // Diferencia: sobrante verde, faltante rojo, cero y sin contar en gris.
 .var {
-  font-weight: 700;
+  font-weight: 600;
 
   &[data-tone='pos'] { color: #047857; }
   &[data-tone='neg'] { color: #e11d48; }
@@ -273,7 +273,7 @@
   display: inline-block;
   margin-top: 3px;
   font-size: 0.68rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #c2410c;
 }
 
@@ -326,7 +326,7 @@
 
 .line-card__label {
   font-size: 0.66rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: #94a3b8;
@@ -334,7 +334,7 @@
 
 .line-card__num {
   font-size: 0.95rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #0f172a;
   font-variant-numeric: tabular-nums;
 }

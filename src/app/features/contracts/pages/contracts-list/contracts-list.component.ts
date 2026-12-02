@@ -577,6 +577,13 @@ export class ContractsListComponent implements AfterViewInit, OnDestroy {
     return `inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${statusMap[status] || 'bg-gray-100 text-gray-800'}`;
   }
 
+  /** Tono del punto de estado (lp-status) en la tarjeta móvil. */
+  getStatusTone(status: string): 'good' | 'warn' | 'neutral' {
+    if (status === 'activo') return 'good';
+    if (status === 'completado') return 'neutral';
+    return 'warn';
+  }
+
   getStatusLabel(status: string): string {
     const labels: Record<string, string> = {
       'activo': 'Activo',

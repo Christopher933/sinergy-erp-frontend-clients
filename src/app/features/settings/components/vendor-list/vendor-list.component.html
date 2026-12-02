@@ -60,53 +60,56 @@
       (rowClick)="viewDetail($event)">
     </app-datatable-wrapper>
 
-    <!-- Tarjetas (< 1280px) -->
-    <div class="vendor-feed lp-mobile-only">
+    <!-- Tarjetas (< 1280px): forma única .lp-card (_list-page.scss). Es div con
+         role=button porque lleva el botón Eliminar dentro (no se anidan botones). -->
+    <div class="lp-mobile-only">
       @if (table_config().loading && !table_config().rows.length) {
-        <p class="vendor-feed__state">Cargando proveedores…</p>
+        <div class="lp-cards" aria-busy="true">
+          @for (n of [1, 2, 3, 4]; track n) {
+            <div class="lp-card lp-card--skeleton"></div>
+          }
+        </div>
       } @else if (!table_config().rows.length) {
         <app-empty-stage message="Sin resultados" sub_message="No se encontraron proveedores"></app-empty-stage>
       } @else {
-        @for (item of table_config().rows; track item.id) {
-          <div
-            class="vendor-card"
-            role="button"
-            tabindex="0"
-            (click)="viewDetail({ data: item })"
-            (keydown.enter)="viewDetail({ data: item })">
-            <div class="vendor-card__top">
-              <span class="lp-cell__main" [title]="vendorCompanyName(item) || ''">{{ vendorCompanyName(item) || '—' }}</span>
-              <span class="lp-status" [attr.data-tone]="statusTone(item.status)">{{ getStatusLabel(item.status) }}</span>
-            </div>
-            <span class="lp-cell__sub vendor-mono">
-              {{ getVendorTypeLabel(item.vendor_type) }} · {{ getFiscalId(item) === '—' ? 'Sin ID fiscal' : getFiscalId(item) }}
-            </span>
-            @if (getLocation(item); as location) {
-              <span class="lp-cell__sub">{{ location }}</span>
-            }
-            <div class="vendor-card__foot">
-              <span class="vendor-completeness" [attr.data-level]="completenessLevel(item.profile_completeness)">
-                <span class="vendor-completeness__bar" aria-hidden="true">
-                  <span [style.width.%]="item.profile_completeness || 0"></span>
-                </span>
-                <span class="vendor-completeness__value">Ficha {{ item.profile_completeness || 0 }}%</span>
+        <div class="lp-cards">
+          @for (item of table_config().rows; track item.id) {
+            <div
+              class="lp-card"
+              role="button"
+              tabindex="0"
+              (click)="viewDetail({ data: item })"
+              (keydown.enter)="$event.target === $event.currentTarget && viewDetail({ data: item })">
+              <span class="lp-card__row">
+                <span class="lp-card__title" [title]="vendorCompanyName(item) || ''">{{ vendorCompanyName(item) || '—' }}</span>
+                <span class="lp-status" [attr.data-tone]="statusTone(item.status)">{{ getStatusLabel(item.status) }}</span>
               </span>
-              @if (item.looks_similar) {
-                <span class="lp-status" data-tone="warn" [title]="similarLabel(item)">Parecido</span>
-              }
-              <button
-                *hasPermission="vendorDeletePermission"
-                type="button"
-                class="vendor-delete"
-                (click)="deleteVendor(item, $event)">
-                Eliminar
-              </button>
+              <span class="lp-card__row">
+                <span class="lp-card__code">{{ getFiscalId(item) === '—' ? 'Sin ID fiscal' : getFiscalId(item) }}</span>
+                <span
+                  class="lp-card__side"
+                  [class.lp-card__side--bad]="completenessLevel(item.profile_completeness) === 'low'">
+                  Ficha {{ item.profile_completeness || 0 }}%
+                </span>
+              </span>
+              <span class="lp-card__row">
+                <span class="lp-card__meta" [title]="cardMeta(item)">{{ cardMeta(item) }}</span>
+                <span class="lp-card__actions">
+                  <button
+                    *hasPermission="vendorDeletePermission"
+                    type="button"
+                    class="vendor-delete"
+                    (click)="deleteVendor(item, $event)">
+                    Eliminar
+                  </button>
+                </span>
+              </span>
             </div>
-          </div>
-        }
+          }
+        </div>
 
         @if ((table_config().totalResults ?? 0) > (table_config().limit ?? 20)) {
-          <div class="vendor-feed__pager">
+          <div class="lp-cards__pager">
             <button
               type="button"
               class="lp-btn"

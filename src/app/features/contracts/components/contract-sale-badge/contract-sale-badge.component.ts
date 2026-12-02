@@ -31,7 +31,7 @@ import { contractSaleBadge, ContractSaleType } from '../../utils/contract-sale-t
       background: #e0e7ff;
       color: #3730a3;
       font-size: 0.625rem;
-      font-weight: 700;
+      font-weight: 600;
       letter-spacing: 0.02em;
       line-height: 1.3;
       white-space: nowrap;
@@ -49,7 +49,7 @@ import { contractSaleBadge, ContractSaleType } from '../../utils/contract-sale-t
       padding: 0 0.28rem;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.72);
-      font-weight: 800;
+      font-weight: 600;
     }
   `],
 })

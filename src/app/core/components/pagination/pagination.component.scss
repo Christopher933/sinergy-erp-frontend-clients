@@ -47,7 +47,7 @@ input[type='number']::-webkit-outer-spin-button {
     color: $color-secondary-600;
   }
   &__input {
-    font-weight: 700;
+    font-weight: 600;
     width: 50px;
     max-width: 80px;
     padding: $space-xs;
@@ -66,7 +66,7 @@ input[type='number']::-webkit-outer-spin-button {
     font-size: $text-regular;
     color: $color-secondary-800;
     &__next {
-      font-weight: 700;
+      font-weight: 600;
     }
     & > .icon {
       padding-top: 3px;

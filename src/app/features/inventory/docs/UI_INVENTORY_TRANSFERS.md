@@ -2,6 +2,10 @@
 
 Vista `/transfers` (`components/transfer-list/`) y sus modales `create-transfer-dialog/` y `transfer-detail-dialog/`. Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`.
 
+## 2026-12-02 — Tarjeta móvil unificada
+
+- Tarjetas (< 1280px) con `.lp-card`: folio + ruta (sucursal → sucursal) + estado; cantidad o "N productos" + fecha; productos en gris. Se borró el CSS de `trf-card`.
+
 ## 2026-12-02 — Rediseño con la estructura base y modales nuevos
 
 - **Listado:** `.list-page` con `app-page-header` ("Nueva transferencia"), `app-stat-strip` por estado (filtra con `status`; solo la celda activa muestra el total, porque no hay endpoint de conteos y no se agregan llamadas), filtros en línea de 28/34px sin etiquetas, chips y botón de limpiar.

@@ -70,7 +70,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #94a3b8;
@@ -79,7 +79,7 @@
 .list-strip__count {
   flex-shrink: 0;
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.03em;
   color: #0f172a;
@@ -117,7 +117,7 @@
 
   &.is-on {
     color: #2563eb;
-    font-weight: 650;
+    font-weight: 600;
   }
 
   &:focus-visible {
