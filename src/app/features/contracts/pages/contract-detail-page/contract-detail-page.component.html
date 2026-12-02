@@ -1,8 +1,28 @@
 <div class="contract-detail-page" *ngIf="contract() as current">
+  <div class="detail-top">
+    <nav class="detail-crumb" aria-label="Ruta">
+      <a routerLink="/contracts">Contratos</a>
+      <span>/</span>
+      <a routerLink="/contracts/detail/{{ current.id }}">{{ current.contract_number }}</a>
+      <span>/</span>
+      <strong>{{ sectionLabel }}</strong>
+    </nav>
+    <div class="detail-top__actions">
+      <button type="button" class="detail-tool" (click)="printPage()">
+        <lucide-icon [img]="PrinterIcon" [size]="14"></lucide-icon>
+        Imprimir
+      </button>
+      <button type="button" class="detail-tool" (click)="exportContract()">
+        <lucide-icon [img]="DownloadIcon" [size]="14"></lucide-icon>
+        Exportar
+      </button>
+    </div>
+  </div>
+
   <div class="page-shell" [class.page-shell--wide]="activeTab() === 'payments'">
     <div class="page-header">
       <div class="flex-1">
-        <div class="page-header-top flex flex-wrap items-center gap-2 mb-2">
+        <div class="page-header-top flex flex-wrap items-center gap-2">
           <app-button
             [icon]="ArrowLeft"
             [fullWidth]="false"
@@ -12,123 +32,77 @@
           </app-button>
           <h2 class="text-base sm:text-lg">Contrato {{ current.contract_number }}</h2>
           <span
-            class="inline-flex items-center px-2 py-1 rounded text-xs font-medium"
-            [ngClass]="{
-              'bg-emerald-50 text-emerald-700': badgeStatus === 'activo',
-              'bg-indigo-50 text-indigo-700': badgeStatus === 'completado',
-              'bg-rose-50 text-rose-700': badgeStatus === 'cancelado',
-              'bg-amber-50 text-amber-800': badgeStatus === 'suspendido'
-            }">
+            class="status-pill"
+            [attr.data-status]="badgeStatus">
             {{ badgeStatus | titlecase }}
-          </span>
-          <span *ngIf="current.customer" class="text-slate-300">·</span>
-          <span
-            *ngIf="current.customer"
-            (click)="navigateToCustomer()"
-            class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-indigo-50 text-indigo-700 cursor-pointer hover:bg-indigo-100 transition-colors">
-            {{ getCustomerName() }}
-          </span>
-          <span
-            *ngIf="current.property"
-            class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-emerald-50 text-emerald-700">
-            {{ current.property.code }}
           </span>
           <app-contract-sale-badge
             [saleType]="current.sale_type"
             [downPaymentFinanced]="!!current.down_payment_financed">
           </app-contract-sale-badge>
         </div>
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3 text-xs text-slate-500">
-          <span>Creado {{ current.created_at | date:'medium' }}</span>
-          <span class="text-slate-300">·</span>
-          <span>Actualizado {{ current.updated_at | date:'medium' }}</span>
-        </div>
+        <p class="detail-meta">
+          <span *ngIf="current.customer">
+            Cliente:
+            <button type="button" class="detail-meta__link" (click)="navigateToCustomer()">{{ getCustomerName() }}</button>
+          </span>
+          <span *ngIf="current.property">Lote: {{ current.property.code }}</span>
+          <span>Creado: {{ current.created_at | date:'MMM dd yy · h:mm a' }}</span>
+          <span>Actualizado: {{ current.updated_at | date:'MMM dd yy · h:mm a' }}</span>
+        </p>
 
         <div class="page-header-stats" [class.page-header-stats--cash]="isCashContract(current)">
-          <article class="fact" data-tone="slate">
-            <div class="fact__top">
-              <span class="fact__icon"><lucide-icon [img]="CalendarIcon" [size]="15"></lucide-icon></span>
-              <span class="fact__label">Fecha contrato</span>
-            </div>
-            <span class="fact__value">{{ current.contract_date | localDate:'mediumDate' }}</span>
+          <article class="fact">
+            <span class="fact__label">Fecha contrato</span>
+            <span class="fact__value">{{ current.contract_date | localDate:'MMM dd yy' }}</span>
           </article>
-          <article class="fact" data-tone="indigo">
-            <div class="fact__top">
-              <span class="fact__icon"><lucide-icon [img]="PriceIcon" [size]="15"></lucide-icon></span>
-              <span class="fact__label">Precio total</span>
-            </div>
+          <article class="fact">
+            <span class="fact__label">Precio total</span>
             <span class="fact__value">{{ current.total_price | currency:current.currency }}</span>
-            <div class="fact__meter" aria-hidden="true"><span [style.width.%]="100"></span></div>
-            <span class="fact__share">100%</span>
           </article>
-          <article class="fact" data-tone="sky">
-            <div class="fact__top">
-              <span class="fact__icon"><lucide-icon [img]="DownPaymentIcon" [size]="15"></lucide-icon></span>
-              <span class="fact__label">Enganche</span>
-            </div>
+          <article class="fact" data-tone="emerald">
+            <span class="fact__label">Enganche (abonado / meta)</span>
             @if (headerDownPaymentTarget(current); as target) {
-              <span class="fact__value">{{ current.down_payment | currency:current.currency }}</span>
-              <div class="fact__meter" aria-hidden="true"><span [style.width.%]="moneyShare(current.down_payment, target)"></span></div>
-              <span class="fact__share">{{ moneyShare(current.down_payment, target) }}%</span>
-              <span class="fact__meta">Meta {{ target | currency:current.currency }}</span>
+              <span class="fact__value">{{ current.down_payment | currency:current.currency }} / {{ target | currency:current.currency }}</span>
             } @else {
               <span class="fact__value">{{ current.down_payment | currency:current.currency }}</span>
-              <div class="fact__meter" aria-hidden="true"><span [style.width.%]="moneyShare(current.down_payment, current.total_price)"></span></div>
-              <span class="fact__share">{{ moneyShare(current.down_payment, current.total_price) }}%</span>
             }
           </article>
           <article class="fact" data-tone="emerald">
-            <div class="fact__top">
-              <span class="fact__icon"><lucide-icon [img]="PaidIcon" [size]="15"></lucide-icon></span>
-              <span class="fact__label">Total pagado</span>
-            </div>
+            <span class="fact__label">Total pagado</span>
             <span class="fact__value">{{ (current.total_price - current.remaining_balance) | currency:current.currency }}</span>
-            <div class="fact__meter" aria-hidden="true"><span [style.width.%]="moneyShare(current.total_price - current.remaining_balance, current.total_price)"></span></div>
-            <span class="fact__share">{{ moneyShare(current.total_price - current.remaining_balance, current.total_price) }}%</span>
           </article>
           <article class="fact" data-tone="rose">
-            <div class="fact__top">
-              <span class="fact__icon"><lucide-icon [img]="BalanceIcon" [size]="15"></lucide-icon></span>
-              <span class="fact__label">
-                Saldo pendiente
-                <button
-                  type="button"
-                  class="fact__info"
-                  [matTooltip]="getPendingBreakdown()"
-                  matTooltipClass="contract-pending-tooltip"
-                  matTooltipPosition="above"
-                  matTooltipShowDelay="100"
-                  aria-label="Desglose del saldo">
-                  <lucide-icon [img]="InfoIcon" [size]="13"></lucide-icon>
-                </button>
-              </span>
-            </div>
-            <span class="fact__value">{{ current.remaining_balance | currency:current.currency }}</span>
-            <div class="fact__meter" aria-hidden="true"><span [style.width.%]="moneyShare(current.remaining_balance, current.total_price)"></span></div>
-            <span class="fact__share">{{ moneyShare(current.remaining_balance, current.total_price) }}%</span>
-            <span class="fact__meta">+ {{ pendingInterestAmount | currency:current.currency }} de intereses</span>
+            <span class="fact__label">
+              Saldo pendiente
+              <button
+                type="button"
+                class="fact__info"
+                [matTooltip]="getPendingBreakdown()"
+                matTooltipClass="contract-pending-tooltip"
+                matTooltipPosition="above"
+                matTooltipShowDelay="100"
+                aria-label="Desglose del saldo">
+                <lucide-icon [img]="InfoIcon" [size]="13"></lucide-icon>
+              </button>
+            </span>
+            <span class="fact__value">
+              {{ current.remaining_balance | currency:current.currency }}
+              <small>+ {{ pendingInterestAmount | currency:current.currency }} int.</small>
+            </span>
           </article>
           @if (!isCashContract(current)) {
-            <article class="fact" data-tone="amber">
-              <div class="fact__top">
-                <span class="fact__icon"><lucide-icon [img]="MonthsIcon" [size]="15"></lucide-icon></span>
-                <span class="fact__label">Meses de pago</span>
-              </div>
+            <article class="fact">
+              <span class="fact__label">Meses de pago</span>
               <span class="fact__value">{{ current.payment_months }} meses</span>
             </article>
-            <article class="fact" data-tone="violet">
-              <div class="fact__top">
-                <span class="fact__icon"><lucide-icon [img]="MonthlyIcon" [size]="15"></lucide-icon></span>
-                <span class="fact__label">Pago mensual</span>
-              </div>
+            <article class="fact">
+              <span class="fact__label">Pago mensual</span>
               <span class="fact__value">{{ current.monthly_payment | currency:current.currency }}</span>
             </article>
           } @else {
-            <article class="fact" data-tone="violet">
-              <div class="fact__top">
-                <span class="fact__icon"><lucide-icon [img]="MonthlyIcon" [size]="15"></lucide-icon></span>
-                <span class="fact__label">Pago mensual</span>
-              </div>
+            <article class="fact">
+              <span class="fact__label">Pago mensual</span>
               <span class="fact__value">Sin mensualidad</span>
             </article>
           }
@@ -139,10 +113,10 @@
     <div class="tabs px-3 sm:px-6 pt-2 overflow-x-auto">
       <button class="tab" [class.active]="activeTab() === 'edit'" (click)="setActiveTab('edit')">Editar</button>
       <button class="tab" [class.active]="activeTab() === 'payments'" (click)="setActiveTab('payments')">Pagos</button>
-      <button class="tab" [class.active]="activeTab() === 'down_payments'" (click)="setActiveTab('down_payments')">Enganche en Pagos</button>
+      <button class="tab" [class.active]="activeTab() === 'down_payments'" (click)="setActiveTab('down_payments')">Enganche en pagos</button>
       <button class="tab" [class.active]="activeTab() === 'hoa'" (click)="setActiveTab('hoa')">HOA</button>
       <button class="tab" [class.active]="activeTab() === 'documents'" (click)="setActiveTab('documents')">Documentos</button>
-      <button class="tab" [class.active]="activeTab() === 'statement'" (click)="setActiveTab('statement')">Estado de Cuenta</button>
+      <button class="tab" [class.active]="activeTab() === 'statement'" (click)="setActiveTab('statement')">Estado de cuenta</button>
     </div>
 
     <div class="page-body">
@@ -301,21 +275,39 @@
         <app-contract-documents [contractId]="current.id"></app-contract-documents>
       </div>
 
-      <div class="tab-content" [class.active]="activeTab() === 'statement'">
-        <div class="p-6 text-center">
-          <div class="mb-4">
-            <p class="text-gray-600 mb-4">Descarga el estado de cuenta en formato PDF</p>
-            <button
-              (click)="downloadStatement()"
-              class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
-              📥 Descargar Estado de Cuenta
-            </button>
+      <div class="tab-content statement-tab" [class.active]="activeTab() === 'statement'">
+        <section class="sheet-row">
+          <div>
+            <h3>Estado de cuenta en PDF</h3>
+            <p>Descarga el estado de cuenta del contrato en formato PDF.</p>
           </div>
-        </div>
+          <app-button
+            text="Descargar estado de cuenta"
+            [customClass]="'btn_primary'"
+            size="sm"
+            [icon]="DownloadIcon"
+            (clicked)="downloadStatement()">
+          </app-button>
+        </section>
+
+        <section class="danger-row">
+          <div>
+            <h3>Eliminar contrato</h3>
+            <p>Esta acción no se puede deshacer.</p>
+          </div>
+          <app-button
+            text="Eliminar contrato"
+            variant="danger"
+            [customClass]="'btn-outline-danger'"
+            size="sm"
+            [loading]="deleting()"
+            (clicked)="deleteContract()">
+          </app-button>
+        </section>
       </div>
     </div>
 
-    <div class="page-footer">
+    <div class="page-footer" *ngIf="activeTab() !== 'statement'">
       <div class="flex flex-col-reverse sm:flex-row sm:justify-between gap-3 w-full">
         <app-button
           text="Eliminar Contrato"

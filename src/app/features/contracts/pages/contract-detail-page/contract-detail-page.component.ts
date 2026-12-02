@@ -1,13 +1,13 @@
 import { Component, OnInit, ViewChild, signal, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, DatePipe, Location } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatAutocompleteModule, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
-import { LucideAngularModule, ArrowLeft, Info, Calendar, BadgeDollarSign, HandCoins, CircleCheck, AlertCircle, CalendarRange, Receipt } from 'lucide-angular';
+import { LucideAngularModule, ArrowLeft, Info, Calendar, BadgeDollarSign, HandCoins, CircleCheck, AlertCircle, CalendarRange, Receipt, Download, Printer } from 'lucide-angular';
 import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InputComponent } from '../../../../core/components/input/input.component';
 import { SelectComponent, ISelect } from '../../../../core/components/select/select.component';
@@ -40,6 +40,7 @@ import {
   standalone: true,
   imports: [
     CommonModule,
+    RouterLink,
     ReactiveFormsModule,
     ButtonComponent,
     InputComponent,
@@ -61,6 +62,8 @@ import {
 })
 export class ContractDetailPageComponent implements OnInit {
   readonly ArrowLeft = ArrowLeft;
+  readonly DownloadIcon = Download;
+  readonly PrinterIcon = Printer;
   readonly InfoIcon = Info;
   readonly CalendarIcon = Calendar;
   readonly PriceIcon = BadgeDollarSign;
@@ -358,6 +361,43 @@ export class ContractDetailPageComponent implements OnInit {
       suspended: 'suspendido'
     };
     return map[key] ?? 'activo';
+  }
+
+  get sectionLabel(): string {
+    switch (this.activeTab()) {
+      case 'payments': return 'Pagos';
+      case 'down_payments': return 'Enganche en pagos';
+      case 'hoa': return 'HOA';
+      case 'documents': return 'Documentos';
+      case 'statement': return 'Estado de cuenta';
+      default: return 'Editar';
+    }
+  }
+
+  printPage(): void {
+    window.print();
+  }
+
+  exportContract(): void {
+    const current = this.contract();
+    if (!current) return;
+    this.contractService.exportToExcel({ search: current.contract_number }).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${current.contract_number}.xlsx`;
+        link.click();
+        window.URL.revokeObjectURL(url);
+      },
+      error: () => {
+        this.interceptorService.openSnackbar({
+          type: 'error',
+          title: 'Error',
+          message: 'No se pudo exportar el contrato'
+        });
+      }
+    });
   }
 
   downloadStatement(): void {

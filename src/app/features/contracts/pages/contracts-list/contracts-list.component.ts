@@ -1,6 +1,6 @@
 import { Component, ElementRef, OnDestroy, signal, TemplateRef, ViewChild } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -21,9 +21,8 @@ import { ButtonComponent } from '../../../../core/components/button/button.compo
 import { PropertyService } from '../../../properties/services/property.service';
 import { PropertyEditModalComponent } from '../../../properties/components/property-edit-modal/property-edit-modal.component';
 import { ContractCreateModalComponent } from '../../components/contract-create-modal/contract-create-modal.component';
-import { ContractSaleBadgeComponent } from '../../components/contract-sale-badge/contract-sale-badge.component';
+import { contractSaleBadge } from '../../utils/contract-sale-type';
 import { CONTRACT_CREATE_DIALOG_CONFIG, PROPERTY_FORM_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
-import { ContractFilterIndicatorComponent } from '../../components/contract-filter-indicator/contract-filter-indicator.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
@@ -32,34 +31,29 @@ import {
   formatPolluxMoney,
   resolvePolluxCurrency,
 } from '../../../../core/utils/pollux-money.util';
-import { AlertCircle, ArrowRight, CircleCheck, Clock, Download, Files } from 'lucide-angular';
+import { AlertCircle, ChevronRight, Download } from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
-import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
 import { CustomerGroupDropdownComponent } from '../../../customers/components/customer-group-dropdown/customer-group-dropdown.component';
 import { CustomerGroupFetchService } from '../../../customers/services/customer-group-fetch.service';
 import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
 import { LocalDatePipe } from '../../../../core/pipes/local-date.pipe';
 import { MobileFilterSheetComponent } from '../../../../core/components/mobile-filter-sheet/mobile-filter-sheet.component';
-import { ContractSectionNavComponent } from '../../components/contract-section-nav/contract-section-nav.component';
 
 @Component({
   selector: 'app-contracts-list',
   standalone: true,
   imports: [
     CommonModule,
+    RouterLink,
     DatatableWrapperComponent,
     SearchComponent,
     ButtonComponent,
-    ContractFilterIndicatorComponent,
-    ContractSaleBadgeComponent,
     LucideAngularModule,
     MatTooltipModule,
-    FilterClearButtonComponent,
     CustomerGroupDropdownComponent,
     EmptyStageComponent,
     LocalDatePipe,
     MobileFilterSheetComponent,
-    ContractSectionNavComponent,
   ],
   providers: [DatePipe],
   templateUrl: './contracts-list.component.html',
@@ -74,16 +68,14 @@ export class ContractsListComponent implements OnDestroy {
   table_config = signal<IDatatableConfig>({
     rows: [],
     columns: [
-      { name: 'Número', prop: 'contract_number', sortable: true, canAutoResize: true, width: 168 },
-      { name: 'Cliente', prop: 'customer', sortable: false, canAutoResize: false, width: 180 },
-      { name: 'Grupo', prop: 'customer_group', sortable: false, canAutoResize: true, width: 120 },
-      { name: 'Lote', prop: 'property', sortable: false, canAutoResize: true, width: 120 },
-      { name: 'Fecha Inicio', prop: 'contract_date', sortable: true, canAutoResize: true, width: 120 },
-      { name: 'Precio Total', prop: 'total_price', sortable: true, canAutoResize: true, width: 120 },
-      { name: 'Saldo Pendiente', prop: 'remaining_balance', sortable: true, canAutoResize: true, width: 130 },
-      { name: 'Siguiente Pago', prop: 'first_payment_date', sortable: true, canAutoResize: true, width: 200 },
-      { name: 'Estado', prop: 'status', sortable: true, canAutoResize: true, width: 100 },
-      { name: 'Acciones', prop: 'actions', sortable: false, canAutoResize: true, width: 120 },
+      { name: 'Contrato', prop: 'contract_number', sortable: true, canAutoResize: true, width: 190 },
+      { name: 'Cliente · lote', prop: 'customer', sortable: false, canAutoResize: true, width: 240 },
+      { name: 'Inicio', prop: 'contract_date', sortable: true, canAutoResize: true, width: 110 },
+      { name: 'Precio', prop: 'total_price', sortable: true, canAutoResize: true, width: 130 },
+      { name: 'Avance de pago', prop: 'remaining_balance', sortable: true, canAutoResize: true, width: 210 },
+      { name: 'Siguiente pago', prop: 'next_payment_date', sortable: true, canAutoResize: true, width: 170 },
+      { name: 'Estado', prop: 'status', sortable: true, canAutoResize: true, width: 130 },
+      { name: '', prop: 'actions', sortable: false, canAutoResize: false, width: 36 },
     ],
     externalPaging: true,
     externalSorting: true,
@@ -96,11 +88,8 @@ export class ContractsListComponent implements OnDestroy {
     reorderable: false,
   });
 
-  ArrowRight = ArrowRight;
   AlertCircle = AlertCircle;
-  readonly FilesIcon = Files;
-  readonly CircleCheckIcon = CircleCheck;
-  readonly ClockIcon = Clock;
+  readonly ChevronRight = ChevronRight;
   Download = Download;
   readonly Math = Math;
   readonly formatRowAmount = formatPolluxAmount;
@@ -222,7 +211,9 @@ export class ContractsListComponent implements OnDestroy {
         if (requestId !== this.statsRequestId) {
           return;
         }
-        this.stats.set(this.normalizeStats(stats));
+        const normalized = this.normalizeStats(stats);
+        this.stats.set(normalized);
+        this.syncPriceColumn(normalized.currency);
         this.statsLoading.set(false);
       },
       error: (error) => {
@@ -427,6 +418,10 @@ export class ContractsListComponent implements OnDestroy {
     });
   }
 
+  get activeFilterCount(): number {
+    return Number(!!this.search.trim()) + this.sheetFilterCount;
+  }
+
   get sheetFilterCount(): number {
     const query = this.route.snapshot.queryParams;
     return Number(!!this.selectedGroupId)
@@ -545,6 +540,43 @@ export class ContractsListComponent implements OnDestroy {
     const total = Number(this.stats().total?.count ?? 0);
     if (!total) return 0;
     return Math.round((Number(count || 0) / total) * 100);
+  }
+
+  paymentProgress(item: Contract): number {
+    const total = Number(item.total_price) || 0;
+    if (total <= 0) return 0;
+    const paid = Math.max(0, total - Number(item.remaining_balance || 0));
+    return Math.min(100, Math.round((paid / total) * 100));
+  }
+
+  saleLine(item: Contract): string {
+    const badge = contractSaleBadge(item);
+    return badge.mark ? `${badge.name} · ${badge.mark}` : badge.name;
+  }
+
+  lotLine(item: Contract): string {
+    const lot = item.property?.code?.trim();
+    const group = this.getCustomerGroupName(item);
+    const groupName = group === '—' ? '' : group;
+    if (lot && groupName) return `${lot} · ${groupName}`;
+    return lot || groupName || 'Sin lote';
+  }
+
+  nextKindLabel(item: Contract): string {
+    if (this.isNextPaymentDownPayment(item)) {
+      return this.isLastDownPayment(item) ? 'Último enganche' : 'Enganche';
+    }
+    return this.getNextPaymentKind(item) === 'contract' ? 'Contrato' : '';
+  }
+
+  private syncPriceColumn(currency: string | null): void {
+    const name = currency ? `Precio (${currency})` : 'Precio';
+    this.table_config.update((config) => ({
+      ...config,
+      columns: config.columns.map((column) =>
+        column.prop === 'total_price' ? { ...column, name } : column
+      ),
+    }));
   }
 
   getCustomerName(contract: Contract): string {

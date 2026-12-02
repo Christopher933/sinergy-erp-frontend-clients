@@ -1,14 +1,64 @@
-<div class="px-0 sm:px-4">
-  <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between mb-4">
-    <div class="flex items-baseline gap-3 min-w-0">
-      <h2 class="text-base font-semibold text-gray-800">Contratos</h2>
-      <app-contract-section-nav></app-contract-section-nav>
+<div class="list-page">
+  <header class="list-head">
+    <div class="list-head__lead">
+      <h2>Contratos</h2>
+      <nav class="list-tabs" aria-label="Secciones de contratos">
+        <span class="is-on">Lista</span>
+        <a routerLink="/contracts/metrics">Métricas</a>
+      </nav>
     </div>
+    <div class="list-head__actions">
+      <button type="button" class="btn-export" (click)="downloadGeneralReport()">
+        <lucide-icon [img]="Download" [size]="15"></lucide-icon>
+        Exportar
+      </button>
+      <app-button
+        text="Crear contrato"
+        custom_class="btn_primary"
+        (clicked)="openCreateContractModal()">
+      </app-button>
+    </div>
+  </header>
 
-    <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full md:w-auto">
-      <div class="app-filter-row">
+  @if (statsLoading()) {
+    <div class="list-strip" aria-busy="true">
+      @for (slot of skeletonSlots; track slot) {
+        <div class="list-strip__card list-strip__card--skeleton" aria-hidden="true"></div>
+      }
+    </div>
+  } @else {
+    <div class="list-strip">
+      <button type="button" class="list-strip__card" [class.is-on]="activeFilter() === 'total'" (click)="applyFilter('total')">
+        <span class="list-strip__label">Todos</span>
+        <span class="list-strip__count">{{ stats().total.count }}</span>
+        <span class="list-strip__meta">{{ formatCardMoney(stats().total.value) }}</span>
+      </button>
+      <button type="button" class="list-strip__card" [class.is-on]="activeFilter() === 'completed'" (click)="applyFilter('completed')">
+        <span class="list-strip__label">Completados</span>
+        <span class="list-strip__count">{{ stats().completed.count }}</span>
+        <span class="list-strip__meta">{{ formatCardMoney(stats().completed.value) }}</span>
+      </button>
+      <button type="button" class="list-strip__card" [class.is-on]="activeFilter() === 'pending'" (click)="applyFilter('pending')">
+        <span class="list-strip__label">Activos</span>
+        <span class="list-strip__count">{{ stats().pending.count }}</span>
+        <span class="list-strip__meta">Pagado {{ formatCardMoney(stats().pending.paid) }} · Pendiente {{ formatCardMoney(stats().pending.remaining) }}</span>
+      </button>
+      <button type="button" class="list-strip__card list-strip__card--late" [class.is-on]="activeFilter() === 'overdue'" (click)="applyFilter('overdue')">
+        <span class="list-strip__label">Vencidos</span>
+        <span class="list-strip__count">{{ stats().overdue.contracts_count }}</span>
+        <span class="list-strip__meta">
+          {{ formatCardMoney(stats().overdue.value) }}
+          · Enganche {{ formatCardMoney(stats().overdue.down_payment.value) }} ({{ stats().overdue.down_payment.payments_count }})
+          · Contrato {{ formatCardMoney(stats().overdue.contract.value) }} ({{ stats().overdue.contract.payments_count }})
+        </span>
+      </button>
+    </div>
+  }
+
+  <div class="list-filters">
+    <div class="list-filters__fields">
       <app-search
-        class="w-full sm:w-64"
+        class="list-search"
         [param_activate]="true"
         param_name="search"
         (searchChange)="onSearchChange($event)">
@@ -18,7 +68,7 @@
         [activeCount]="sheetFilterCount"
         (cleared)="clearFilters()">
         <app-customer-group-dropdown
-          class="w-full sm:w-56"
+          class="list-group"
           [selectedGroupId]="selectedGroupId"
           placeholder="Grupo de cliente"
           allMessage="Todos los grupos"
@@ -27,138 +77,21 @@
 
         <button
           type="button"
-          class="h-8 px-2.5 rounded-lg border text-xs font-medium whitespace-nowrap"
-          [class.bg-white]="!downPaymentFinanced"
-          [class.text-gray-700]="!downPaymentFinanced"
-          [class.border-gray-300]="!downPaymentFinanced"
-          [class.bg-indigo-600]="downPaymentFinanced"
-          [class.text-white]="downPaymentFinanced"
-          [class.border-indigo-600]="downPaymentFinanced"
+          class="enganche-chip"
+          [class.is-on]="downPaymentFinanced"
           (click)="toggleDownPaymentFinanced()">
           Enganche financiado
         </button>
-
-        <app-filter-clear-button
-          [active]="hasActiveFilters"
-          (clear)="clearFilters()">
-        </app-filter-clear-button>
       </app-mobile-filter-sheet>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <app-button
-          text="Crear"
-          custom_class="btn_primary flex-1 sm:flex-none"
-          (clicked)="openCreateContractModal()">
-        </app-button>
-
-        <app-button
-          custom_class="btn_primary shrink-0"
-          [icon]="Download"
-          size="md"
-          (clicked)="downloadGeneralReport()"
-          matTooltip="Reporte general"
-          matTooltipPosition="above">
-        </app-button>
-      </div>
     </div>
+
+    @if (activeFilterCount > 0) {
+      <div class="list-filters__meta">
+        <span>{{ activeFilterCount }} filtro{{ activeFilterCount === 1 ? '' : 's' }} activo{{ activeFilterCount === 1 ? '' : 's' }}</span>
+        <button type="button" (click)="clearFilters()">Limpiar</button>
+      </div>
+    }
   </div>
-
-  <!-- Filter Indicator -->
-  <app-contract-filter-indicator
-    [activeSearchTerm]="search"
-    [activeStatusFilter]="getActiveStatusFilter()"
-    [activeGroupId]="selectedGroupId"
-    [activeGroupName]="selectedGroupName"
-    [activeDownPaymentFinanced]="downPaymentFinanced"
-    (filterClear)="onFilterClear($event)">
-  </app-contract-filter-indicator>
-
-  @if (statsLoading()) {
-    <div class="stats-v2-grid" aria-busy="true">
-      @for (slot of skeletonSlots; track slot) {
-        <div class="stats-v2-card stats-v2-card--skeleton" aria-hidden="true"></div>
-      }
-    </div>
-  } @else {
-    <div class="stats-v2-grid">
-      <button
-        type="button"
-        (click)="applyFilter('total')"
-        class="stats-v2-card"
-        data-tone="slate"
-        [class.is-on]="activeFilter() === 'total'">
-        <span class="stats-v2-card__top">
-          <span class="stats-v2-card__icon"><lucide-icon [img]="FilesIcon" [size]="15"></lucide-icon></span>
-          <span class="stats-v2-card__label">Total</span>
-        </span>
-        <span class="stats-v2-card__value">{{ formatCardMoney(stats().total.value) }}</span>
-        <span class="stats-v2-card__meter" aria-hidden="true"><span [style.width.%]="statShare(stats().total.count)"></span></span>
-        <span class="stats-v2-card__share">{{ statShare(stats().total.count) }}%</span>
-        <span class="stats-v2-card__hint">{{ stats().total.count }} contratos</span>
-      </button>
-
-      <button
-        type="button"
-        (click)="applyFilter('completed')"
-        class="stats-v2-card"
-        data-tone="emerald"
-        [class.is-on]="activeFilter() === 'completed'">
-        <span class="stats-v2-card__top">
-          <span class="stats-v2-card__icon"><lucide-icon [img]="CircleCheckIcon" [size]="15"></lucide-icon></span>
-          <span class="stats-v2-card__label">Completados</span>
-        </span>
-        <span class="stats-v2-card__value">{{ formatCardMoney(stats().completed.value) }}</span>
-        <span class="stats-v2-card__meter" aria-hidden="true"><span [style.width.%]="statShare(stats().completed.count)"></span></span>
-        <span class="stats-v2-card__share">{{ statShare(stats().completed.count) }}%</span>
-        <span class="stats-v2-card__hint">{{ stats().completed.count }} pagados</span>
-      </button>
-
-      <button
-        type="button"
-        (click)="applyFilter('pending')"
-        class="stats-v2-card"
-        data-tone="sky"
-        [class.is-on]="activeFilter() === 'pending'">
-        <span class="stats-v2-card__top">
-          <span class="stats-v2-card__icon"><lucide-icon [img]="ClockIcon" [size]="15"></lucide-icon></span>
-          <span class="stats-v2-card__label">Activos</span>
-        </span>
-        <span class="stats-v2-card__value">{{ formatCardMoney(stats().pending.value) }}</span>
-        <span class="stats-v2-card__meter" aria-hidden="true"><span [style.width.%]="statShare(stats().pending.count)"></span></span>
-        <span class="stats-v2-card__share">{{ statShare(stats().pending.count) }}%</span>
-        <span class="stats-v2-card__hint">Pagado {{ formatCardMoney(stats().pending.paid) }}</span>
-        <span class="stats-v2-card__pill">
-          <span>Pendiente</span>
-          <strong>{{ formatCardMoney(stats().pending.remaining) }}</strong>
-        </span>
-      </button>
-
-      <button
-        type="button"
-        (click)="applyFilter('overdue')"
-        class="stats-v2-card"
-        data-tone="rose"
-        [class.is-on]="activeFilter() === 'overdue'">
-        <span class="stats-v2-card__top">
-          <span class="stats-v2-card__icon"><lucide-icon [img]="AlertCircle" [size]="15"></lucide-icon></span>
-          <span class="stats-v2-card__label">Vencidos</span>
-        </span>
-        <span class="stats-v2-card__value">{{ formatCardMoney(stats().overdue.value) }}</span>
-        <span class="stats-v2-card__meter" aria-hidden="true"><span [style.width.%]="statShare(stats().overdue.contracts_count)"></span></span>
-        <span class="stats-v2-card__share">{{ statShare(stats().overdue.contracts_count) }}%</span>
-        <span class="stats-v2-card__hint">{{ stats().overdue.contracts_count }} contratos · {{ stats().overdue.payments_count }} pagos</span>
-        <span class="stats-v2-card__pill">
-          <span>Contrato</span>
-          <strong>{{ formatCardMoney(stats().overdue.contract.value) }}</strong>
-        </span>
-        <span class="stats-v2-card__pill">
-          <span>Enganche</span>
-          <strong>{{ formatCardMoney(stats().overdue.down_payment.value) }}</strong>
-        </span>
-      </button>
-    </div>
-  }
 
   <app-datatable-wrapper
     class="hidden lg:block"
@@ -202,10 +135,7 @@
             <div class="contract-card__top">
               <div class="contract-card__chips">
                 <span class="contract-card__number">{{ item.contract_number }}</span>
-                <app-contract-sale-badge
-                  [saleType]="item.sale_type"
-                  [downPaymentFinanced]="!!item.down_payment_financed">
-                </app-contract-sale-badge>
+                <span class="contract-card__sale">{{ saleLine(item) }}</span>
               </div>
               <span [class]="getStatusClass(item.status)">
                 {{ getStatusLabel(item.status) }}
@@ -244,7 +174,7 @@
                     @if (item.next_payment_amount != null) {
                       <span class="next-payment__amount">{{ formatRowAmount(item.next_payment_amount) }}</span>
                     }
-                    <span class="next-payment__date">{{ item.next_payment_date | localDate:'dd/MM/yyyy' }}</span>
+                    <span class="next-payment__date">{{ item.next_payment_date | localDate:'MMM d yy' }}</span>
                   </span>
                 } @else {
                   <span class="contract-card__muted">—</span>
@@ -287,94 +217,60 @@
 </div>
 
 <ng-template #tableTemplate let-item="$implicit">
-  <td>
-    <div class="flex flex-col items-start gap-1">
-      <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-purple-100 text-purple-800 whitespace-nowrap">
-        {{ item.contract_number }}
-      </span>
-      <app-contract-sale-badge
-        [saleType]="item.sale_type"
-        [downPaymentFinanced]="!!item.down_payment_financed">
-      </app-contract-sale-badge>
+  <td [class.is-late]="item.has_overdue">
+    <div class="cell-contract">
+      <span class="cell-contract__number">{{ item.contract_number }}</span>
+      <span class="cell-contract__sale">{{ saleLine(item) }}</span>
     </div>
   </td>
   <td>
-    <span 
-      *ngIf="item.customer"
-      (click)="navigateToCustomer(item.customer.id); $event.stopPropagation()"
-      class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800 cursor-pointer hover:bg-blue-200 transition-colors max-w-[200px] truncate"
-      [title]="getCustomerName(item)">
-      {{ getCustomerName(item) }}
-    </span>
-    <span *ngIf="!item.customer" class="text-sm text-gray-400">—</span>
+    <div class="cell-who">
+      <button
+        *ngIf="item.customer"
+        type="button"
+        class="quiet-link"
+        [title]="getCustomerName(item)"
+        (click)="navigateToCustomer(item.customer.id); $event.stopPropagation()">
+        {{ getCustomerName(item) }}
+      </button>
+      <span *ngIf="!item.customer" class="cell-muted">—</span>
+      <button
+        *ngIf="item.property"
+        type="button"
+        class="cell-who__lot quiet-link"
+        (click)="navigateToProperty(item.property.id); $event.stopPropagation()">
+        {{ lotLine(item) }}
+      </button>
+      <span *ngIf="!item.property" class="cell-who__lot">{{ lotLine(item) }}</span>
+    </div>
   </td>
-  <td class="text-sm text-gray-600">{{ getCustomerGroupName(item) }}</td>
+  <td class="cell-date">{{ item.contract_date | localDate:'MMM d yy' }}</td>
+  <td class="cell-money">{{ formatRowAmount(item.total_price) }}</td>
   <td>
-    <span 
-      *ngIf="item.property"
-      (click)="navigateToProperty(item.property.id); $event.stopPropagation()"
-      class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-800 whitespace-nowrap cursor-pointer hover:bg-green-200 transition-colors">
-      {{ item.property.code }}
-    </span>
-    <span *ngIf="!item.property" class="text-sm text-gray-400">—</span>
-  </td>
-  <td>{{ item.contract_date | localDate:'dd/MM/yyyy' }}</td>
-  <td>
-    <span class="money-cell">
-      {{ formatRowAmount(item.total_price) }}
-      <span class="currency-badge" [class.currency-badge--usd]="resolveCurrency(item.currency) === 'USD'">
-        {{ resolveCurrency(item.currency) }}
+    <div class="pay-progress">
+      <span class="pay-progress__track" aria-hidden="true">
+        <span [style.width.%]="paymentProgress(item)"></span>
       </span>
-    </span>
-  </td>
-  <td>
-    <span class="money-cell">
-      {{ formatRowAmount(item.remaining_balance) }}
-      <span class="currency-badge" [class.currency-badge--usd]="resolveCurrency(item.currency) === 'USD'">
-        {{ resolveCurrency(item.currency) }}
-      </span>
-    </span>
-  </td>
-  <td>
-    <div class="flex items-center gap-2 flex-wrap">
-      <span
-        *ngIf="item.next_payment_date"
-        class="next-payment"
-        [class.next-payment--enganche]="isNextPaymentDownPayment(item)"
-        [class.next-payment--contract]="getNextPaymentKind(item) === 'contract'">
-        <span *ngIf="item.next_payment_amount != null" class="next-payment__amount">
-          {{ formatRowAmount(item.next_payment_amount) }}
-        </span>
-        <span class="next-payment__date">{{ item.next_payment_date | localDate:'dd/MM/yyyy' }}</span>
-      </span>
-      <span *ngIf="!item.next_payment_date" class="text-gray-400">—</span>
-      <span *ngIf="isNextPaymentDownPayment(item)" class="next-payment-badge">
-        {{ isLastDownPayment(item) ? 'Último enganche' : 'Enganche' }}
-      </span>
-      <span *ngIf="getNextPaymentKind(item) === 'contract'" class="next-payment-badge next-payment-badge--contract">
-        Contrato
-      </span>
-      <div *ngIf="item.has_overdue" class="flex items-center gap-1" [title]="getOverdueTooltip(item)">
-        <lucide-icon [img]="AlertCircle" class="w-5 h-5 text-red-500"></lucide-icon>
-        <span *ngIf="getOverdueCount(item) > 1" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-red-500 text-white">
-          {{ getOverdueCount(item) }}
-        </span>
-      </div>
+      <span class="pay-progress__label">{{ paymentProgress(item) }}% · saldo {{ formatRowAmount(item.remaining_balance) }}</span>
     </div>
   </td>
   <td>
-    <span [class]="getStatusClass(item.status)">
-      {{ getStatusLabel(item.status) }}
-    </span>
+    <div *ngIf="item.next_payment_date" class="next-pay" [class.is-late]="item.has_overdue" [title]="item.has_overdue ? getOverdueTooltip(item) : ''">
+      <span *ngIf="item.next_payment_amount != null" class="next-pay__amount">{{ formatRowAmount(item.next_payment_amount) }}</span>
+      <span class="next-pay__when">
+        {{ item.next_payment_date | localDate:'MMM d yy' }}
+        <ng-container *ngIf="nextKindLabel(item)"> · {{ nextKindLabel(item) }}</ng-container>
+      </span>
+    </div>
+    <span *ngIf="!item.next_payment_date" class="cell-muted">—</span>
   </td>
-  <td (click)="$event.stopPropagation()">
-    <app-button
-      text="Detalle"
-      size="sm"
-      [fullWidth]="false"
-      custom_class="btn_primary"
-      (clicked)="viewDetail(item)"
-      [icon]="ArrowRight">
-    </app-button>
+  <td>
+    <div class="row-status">
+      <span class="row-status__name" [attr.data-status]="item.status">{{ getStatusLabel(item.status) }}</span>
+      <span *ngIf="item.has_overdue" class="row-status__late" [title]="getOverdueTooltip(item)">Pago vencido</span>
+    </div>
+  </td>
+  <td class="row-go" aria-hidden="true">
+    <lucide-icon [img]="ChevronRight" [size]="16"></lucide-icon>
   </td>
 </ng-template>

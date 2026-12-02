@@ -45,32 +45,30 @@
     display: flex;
     align-items: flex-start;
     gap: 0.45rem;
-    min-height: 2.1rem;
+    min-height: 0;
   }
 
-  &__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.7rem;
-    height: 1.7rem;
-    border-radius: 8px;
-    flex-shrink: 0;
+  &__icon,
+  &__meter,
+  &__share {
+    display: none;
   }
 
   &__label {
     display: block;
     margin: 0;
-    font-size: 0.75rem;
-    font-weight: 600;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
     line-height: 1.25;
-    color: #64748b;
+    text-transform: uppercase;
+    color: #94a3b8;
   }
 
   &__value {
     display: block;
-    margin-top: 0.55rem;
-    font-size: 1.45rem;
+    margin-top: 0.28rem;
+    font-size: 1.35rem;
     font-weight: 700;
     letter-spacing: -0.04em;
     line-height: 1.1;
@@ -79,42 +77,40 @@
   }
 
   &--money &__value {
-    font-size: 1.02rem;
+    font-size: 1.15rem;
     letter-spacing: -0.03em;
   }
 
-  &__meter {
-    display: block;
-    margin-top: 0.7rem;
-    height: 4px;
-    border-radius: 999px;
-    background: #f1f5f9;
-    overflow: hidden;
-
-    span {
-      display: block;
-      height: 100%;
-      border-radius: inherit;
-      width: 0;
-    }
-  }
-
+  &__meter,
   &__share {
-    display: block;
-    margin-top: 0.28rem;
-    font-size: 0.68rem;
-    font-weight: 700;
-    color: #94a3b8;
-    font-variant-numeric: tabular-nums;
+    display: none;
   }
 
   &__meta {
     display: block;
-    margin-top: 0.45rem;
-    font-size: 0.7rem;
-    font-weight: 600;
+    margin-top: 0.2rem;
+    font-size: 0.75rem;
+    font-weight: 650;
     line-height: 1.35;
-    color: #94a3b8;
+    color: #64748b;
+  }
+
+  &[data-tone='emerald'] &__value,
+  &[data-tone='emerald'] &__meta {
+    color: #059669;
+  }
+
+  &[data-tone='amber'] &__value {
+    color: #d97706;
+  }
+
+  &[data-tone='sky'] &__value {
+    color: #c2410c;
+  }
+
+  &[data-tone='rose'] &__value,
+  &[data-tone='rose'] &__meta {
+    color: #e11d48;
   }
 
   &[data-tone='slate'] &__icon { background: #f1f5f9; color: #475569; }
