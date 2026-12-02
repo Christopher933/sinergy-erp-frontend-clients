@@ -154,16 +154,19 @@
 }
 
 .pay-band {
-  padding: 0.45rem 0.55rem 0.45rem 0.45rem;
-  border: 1px solid #e7eaf0;
-  border-radius: 16px;
+  margin: -1rem -1.15rem 0.45rem;
+  padding: 0.2rem 1.15rem;
+  border: 0;
+  border-bottom: 1px solid #e5e7eb;
+  border-radius: 0;
   background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: none;
 
   .calendar-kpis {
     border: 0;
-    border-radius: 12px;
+    border-radius: 0;
     box-shadow: none;
+    background: transparent;
   }
 }
 
@@ -213,12 +216,36 @@
   border-top: 1px solid #e7eaf0;
 }
 
+.payments-table td.is-paid,
 .payments-total .is-paid {
   color: #047857;
+  font-weight: 700;
 }
 
+.payments-table td.is-pending,
 .payments-total .is-pending {
   color: #be123c;
+  font-weight: 700;
+}
+
+.payments-table tbody tr[data-line='pagado'] td:first-child {
+  box-shadow: inset 3px 0 0 #059669;
+}
+
+.payments-table tbody tr[data-line='parcial'] td:first-child {
+  box-shadow: inset 3px 0 0 #d97706;
+}
+
+.payments-table tbody tr[data-line='pendiente'] td:first-child {
+  box-shadow: inset 3px 0 0 #64748b;
+}
+
+.payments-table tbody tr[data-line='overdue'] td:first-child {
+  box-shadow: inset 3px 0 0 #e11d48;
+}
+
+.payments-table tbody tr[data-line='cancelado'] td:first-child {
+  box-shadow: inset 3px 0 0 #cbd5e1;
 }
 
 .calendar-kpis {
@@ -234,9 +261,9 @@
 
 .calendar-kpi {
   min-width: 0;
-  padding: 0.7rem 0.85rem;
-  border-right: 1px solid #f1f5f9;
-  background: #fff;
+  padding: 0.28rem 0.85rem 0.28rem 0;
+  border-right: 0;
+  background: transparent;
 
   &:last-child {
     border-right: 0;
@@ -251,11 +278,11 @@
 
   &__value {
     display: block;
-    margin-top: 0.25rem;
-    font-size: 0.95rem;
+    margin-top: 0.05rem;
+    font-size: 0.82rem;
     font-weight: 700;
-    letter-spacing: -0.03em;
-    color: #0f172a;
+    letter-spacing: -0.02em;
+    color: #111827;
     font-variant-numeric: tabular-nums;
   }
 }
@@ -278,6 +305,14 @@
 
   .stat-card:last-child:nth-child(odd) {
     grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 639px) {
+  .pay-band {
+    margin: -0.9rem -0.75rem 0.4rem;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
   }
 }
 
@@ -397,40 +432,41 @@
 .status-pill {
   display: inline-flex;
   align-items: center;
-  padding: 0.15rem 0.55rem;
-  border-radius: 9999px;
-  font-size: 0.7rem;
-  font-weight: 600;
+  padding: 0.08rem 0.38rem;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.35;
   border: 1px solid transparent;
 
   &--pending {
-    background: #fffbeb;
+    background: #fef3c7;
     color: #92400e;
-    border-color: #fde68a;
+    border-color: #fcd34d;
   }
 
   &--paid {
-    background: #ecfdf5;
-    color: #047857;
-    border-color: #a7f3d0;
+    background: #d1fae5;
+    color: #065f46;
+    border-color: #6ee7b7;
   }
 
   &--partial {
-    background: #eef2ff;
-    color: #4338ca;
-    border-color: #c7d2fe;
+    background: #e0e7ff;
+    color: #312e81;
+    border-color: #a5b4fc;
   }
 
   &--overdue {
-    background: #fef2f2;
-    color: #b91c1c;
-    border-color: #fecaca;
+    background: #ffe4e6;
+    color: #9f1239;
+    border-color: #fda4af;
   }
 
   &--cancelled {
-    background: #f8fafc;
-    color: #475569;
-    border-color: #e2e8f0;
+    background: #f3f4f6;
+    color: #374151;
+    border-color: #d1d5db;
   }
 }
 
@@ -486,8 +522,8 @@
   }
 
   td {
-    padding: 0.55rem 0.75rem;
-    color: #475569;
+    padding: 0.45rem 0.7rem;
+    color: #1f2937;
     border-bottom: 1px solid #f1f5f9;
     vertical-align: middle;
   }
@@ -502,8 +538,8 @@
 }
 
 .cell-strong {
-  color: #334155;
-  font-weight: 600;
+  color: #111827;
+  font-weight: 650;
 }
 
 .interest-cell {

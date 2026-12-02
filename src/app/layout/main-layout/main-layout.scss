@@ -109,6 +109,26 @@
     }
   }
 
+  &:has(app-contracts-list) {
+    padding: 0;
+    background: #f3f4f6;
+  }
+
+  &:has(app-contract-detail-page) {
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: #f3f4f6;
+
+    > app-contract-detail-page {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+  }
+
   &:has(app-logistics-shell) {
     padding: 0;
     overflow: hidden;

@@ -8,13 +8,8 @@
       <strong>{{ sectionLabel }}</strong>
     </nav>
     <div class="detail-top__actions">
-      <button type="button" class="detail-tool" (click)="printPage()">
-        <lucide-icon [img]="PrinterIcon" [size]="14"></lucide-icon>
-        Imprimir
-      </button>
-      <button type="button" class="detail-tool" (click)="exportContract()">
-        <lucide-icon [img]="DownloadIcon" [size]="14"></lucide-icon>
-        Exportar
+      <button type="button" class="detail-tool" (click)="downloadStatement()">
+        Estado de cuenta
       </button>
     </div>
   </div>
@@ -112,7 +107,6 @@
       <button class="tab" [class.active]="activeTab() === 'down_payments'" (click)="setActiveTab('down_payments')">Enganche en pagos</button>
       <button class="tab" [class.active]="activeTab() === 'hoa'" (click)="setActiveTab('hoa')">HOA</button>
       <button class="tab" [class.active]="activeTab() === 'documents'" (click)="setActiveTab('documents')">Documentos</button>
-      <button class="tab" [class.active]="activeTab() === 'statement'" (click)="setActiveTab('statement')">Estado de cuenta</button>
     </div>
   </div>
 
@@ -148,88 +142,110 @@
         <div class="edit-layout">
         <div class="edit-form" [formGroup]="form">
           <section class="edit-panel">
-            <h3 class="edit-panel__title">Contrato</h3>
-            <div class="edit-panel__number">
-              <span>Número</span>
-              <strong>{{ current.contract_number }}</strong>
+            <div class="edit-panel__head">
+              <h3 class="edit-panel__title">Contrato</h3>
             </div>
-            <div class="edit-grid">
-              <div class="edit-field edit-field--wide">
-                <label for="seller-search">Vendido por</label>
-                <div class="seller-field">
-                  <input
-                    #sellerAutocompleteTrigger="matAutocompleteTrigger"
-                    id="seller-search"
-                    type="text"
-                    formControlName="seller_search"
-                    [placeholder]="current.seller ? 'Buscar nuevo vendedor...' : 'Buscar por nombre o email'"
-                    (focus)="onSellerSearchFocus()"
-                    (blur)="onSellerSearchBlur()"
-                    [matAutocomplete]="autoSeller"
-                    aria-label="Buscar vendedor">
-                  <button
-                    type="button"
-                    *ngIf="current.seller && form.get('seller_search')?.value"
-                    (click)="clearSeller()"
-                    aria-label="Quitar vendedor">
-                    ×
-                  </button>
+            <div class="edit-panel__body">
+              <div class="edit-grid edit-grid--3">
+                <div class="edit-field">
+                  <label for="contract-number">Número</label>
+                  <input id="contract-number" class="plain-input" type="text" readonly [value]="current.contract_number">
                 </div>
-                <mat-autocomplete #autoSeller="matAutocomplete">
-                  <mat-option *ngFor="let seller of filteredVendors()" [value]="seller" (click)="onSellerSelected(seller)">
-                    {{ displaySeller(seller) }}
-                  </mat-option>
-                  <mat-option *ngIf="filteredVendors().length === 0" disabled>
-                    <span class="text-sm text-gray-500">No se encontraron vendedores</span>
-                  </mat-option>
-                </mat-autocomplete>
+                <div class="edit-field">
+                  <label for="seller-search">Vendido por</label>
+                  <div class="seller-field">
+                    <input
+                      #sellerAutocompleteTrigger="matAutocompleteTrigger"
+                      id="seller-search"
+                      type="text"
+                      formControlName="seller_search"
+                      [placeholder]="current.seller ? 'Buscar nuevo vendedor...' : 'Buscar por nombre o email'"
+                      (focus)="onSellerSearchFocus()"
+                      (blur)="onSellerSearchBlur()"
+                      [matAutocomplete]="autoSeller"
+                      aria-label="Buscar vendedor">
+                    <button
+                      type="button"
+                      *ngIf="current.seller && form.get('seller_search')?.value"
+                      (click)="clearSeller()"
+                      aria-label="Quitar vendedor">
+                      ×
+                    </button>
+                  </div>
+                  <mat-autocomplete #autoSeller="matAutocomplete">
+                    <mat-option *ngFor="let seller of filteredVendors()" [value]="seller" (click)="onSellerSelected(seller)">
+                      {{ displaySeller(seller) }}
+                    </mat-option>
+                    <mat-option *ngIf="filteredVendors().length === 0" disabled>
+                      <span class="text-sm text-gray-500">No se encontraron vendedores</span>
+                    </mat-option>
+                  </mat-autocomplete>
+                </div>
+                <app-input label="Fecha del contrato" type="date" [form_control]="form.controls['contract_date']"></app-input>
+                <app-select [label]="'Estado *'" [config]="statusSelectConfig"></app-select>
               </div>
-              <app-input label="Fecha del Contrato" type="date" [form_control]="form.controls['contract_date']"></app-input>
-              <app-select [label]="'Estado *'" [config]="statusSelectConfig"></app-select>
             </div>
           </section>
 
-          <section class="edit-panel">
+          <section class="edit-panel edit-panel--money">
             <div class="edit-panel__head">
               <h3 class="edit-panel__title">Montos</h3>
-              <span *ngIf="isCashContract(current)" class="edit-panel__lock">Solo lectura</span>
+              <span *ngIf="isCashContract(current)" class="edit-panel__lock">
+                <lucide-icon [img]="LockIcon" [size]="13"></lucide-icon>
+                Solo lectura
+              </span>
             </div>
-            <div class="edit-grid">
-              <app-input label="Precio Total" type="number" disabled="true" [form_control]="form.controls['total_price']"></app-input>
-              <app-input label="Enganche" type="number" disabled="true" [form_control]="form.controls['down_payment']"></app-input>
-              <app-input label="Saldo Pendiente" type="number" [disabled]="isCashContract(current) ? 'true' : ''" [form_control]="form.controls['remaining_balance']"></app-input>
-              @if (!isCashContract(current)) {
-                <app-input label="Meses de Pago" type="number" [form_control]="form.controls['payment_months']"></app-input>
-                <app-input label="Pago Mensual" type="number" [form_control]="form.controls['monthly_payment']"></app-input>
-                <app-input label="Fecha Primer Pago" type="date" [form_control]="form.controls['first_payment_date']"></app-input>
-              }
+            <div class="edit-panel__body">
+              <div class="edit-grid edit-grid--3">
+                <app-input [label]="'Precio total (' + current.currency + ')'" type="number" disabled="true" [form_control]="form.controls['total_price']"></app-input>
+                <app-input [label]="'Enganche (' + current.currency + ')'" type="number" disabled="true" [form_control]="form.controls['down_payment']"></app-input>
+                <app-input [label]="'Saldo pendiente (' + current.currency + ')'" type="number" [disabled]="isCashContract(current) ? 'true' : ''" [form_control]="form.controls['remaining_balance']"></app-input>
+                @if (!isCashContract(current)) {
+                  <app-input label="Meses de pago" type="number" [form_control]="form.controls['payment_months']"></app-input>
+                  <app-input [label]="'Pago mensual (' + current.currency + ')'" type="number" [form_control]="form.controls['monthly_payment']"></app-input>
+                  <app-input label="Fecha primer pago" type="date" [form_control]="form.controls['first_payment_date']"></app-input>
+                }
+              </div>
             </div>
           </section>
 
           @if (!isCashContract(current)) {
             <section class="edit-panel">
-              <h3 class="edit-panel__title">Intereses de morosos</h3>
-              <p class="edit-panel__note">
-                Si una cuota pasa estos días, se sugiere el porcentaje sobre el monto. En Pagos se puede quitar o cambiar.
-              </p>
-              <div class="edit-grid">
-                <app-input label="Porcentaje (%)" type="number" [form_control]="form.controls['interest_rate']"></app-input>
-                <app-input label="A partir de (días)" type="number" [form_control]="form.controls['payment_due_day']"></app-input>
+              <div class="edit-panel__head">
+                <h3 class="edit-panel__title">Intereses de morosos</h3>
+              </div>
+              <div class="edit-panel__body">
+                <p class="edit-panel__note">
+                  Si una cuota pasa estos días, se sugiere el porcentaje sobre el monto. En Pagos se puede quitar o cambiar.
+                </p>
+                <div class="edit-grid">
+                  <app-input label="Porcentaje (%)" type="number" [form_control]="form.controls['interest_rate']"></app-input>
+                  <app-input label="A partir de (días)" type="number" [form_control]="form.controls['payment_due_day']"></app-input>
+                </div>
               </div>
             </section>
           }
 
           <section class="edit-panel">
-            <h3 class="edit-panel__title">Fiscal y notas</h3>
-            <div class="edit-grid">
-              <div class="edit-field edit-field--wide">
+            <div class="edit-panel__head">
+              <h3 class="edit-panel__title">Fiscal y notas</h3>
+            </div>
+            <div class="edit-panel__body">
+              <div class="edit-grid">
                 <app-select [label]="'Razón social *'" [config]="fiscalSelectConfig"></app-select>
-                <button type="button" class="receipt-link" (click)="openReceiptBranding()">
-                  Logo del recibo
-                </button>
-              </div>
-              <div class="edit-field edit-field--wide">
-                <app-input label="Notas" type="textarea" [form_control]="form.controls['notes']"></app-input>
+                <div class="edit-field">
+                  <span class="edit-field__label">Logo del recibo</span>
+                  <div class="logo-row">
+                    <button type="button" class="logo-upload" (click)="openReceiptBranding()">
+                      <lucide-icon [img]="UploadIcon" [size]="14"></lucide-icon>
+                      Subir imagen
+                    </button>
+                    <span>Sin archivo</span>
+                  </div>
+                </div>
+                <div class="edit-field edit-field--wide">
+                  <app-input label="Notas" type="textarea" [form_control]="form.controls['notes']"></app-input>
+                </div>
               </div>
             </div>
           </section>
@@ -276,30 +292,13 @@
         <app-contract-documents [contractId]="current.id"></app-contract-documents>
       </div>
 
-      <div class="tab-content" [class.active]="activeTab() === 'statement'">
-        <section class="sheet-row">
-          <div>
-            <h3>Estado de cuenta en PDF</h3>
-            <p>Descarga el estado de cuenta del contrato en formato PDF.</p>
-          </div>
-          <app-button
-            class="sheet-row__action"
-            text="Descargar estado de cuenta"
-            [fullWidth]="false"
-            size="sm"
-            [icon]="DownloadIcon"
-            (clicked)="downloadStatement()">
-          </app-button>
-        </section>
-      </div>
     </div>
 
   <div class="page-footer">
     <app-button
       class="footer-delete"
       text="Eliminar contrato"
-      variant="danger"
-      [customClass]="'btn-outline-danger'"
+      variant="danger-outline"
       [fullWidth]="false"
       size="sm"
       [loading]="deleting()"

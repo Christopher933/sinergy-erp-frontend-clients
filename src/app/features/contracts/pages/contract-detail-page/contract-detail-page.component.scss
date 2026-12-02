@@ -1,29 +1,24 @@
 :host {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
 }
 
 .contract-detail-page {
   display: flex;
   flex-direction: column;
   flex: 1;
-  width: auto;
-  min-height: 100%;
-  margin: -0.5rem;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
   padding: 0;
   background: #f3f4f6;
-
-  @media (max-width: 1023px) {
-    margin: -0.5rem -0.75rem -1rem;
-  }
-
-  @media (min-width: 1024px) {
-    margin: -1rem;
-  }
 }
 
 .detail-top {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -109,12 +104,17 @@
 .status-pill {
   display: inline-flex;
   align-items: center;
-  padding: 0.12rem 0.45rem;
-  border-radius: 999px;
-  background: #ecfdf5;
-  color: #047857;
+  padding: 0.08rem 0.4rem;
+  border-radius: 4px;
+  background: #e8eeff;
+  color: #2f4ad7;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
+
+  &[data-status='activo'] {
+    background: #e8eeff;
+    color: #2f4ad7;
+  }
 
   &[data-status='completado'] {
     background: #eef2ff;
@@ -152,6 +152,7 @@
 }
 
 .page-shell {
+  flex-shrink: 0;
   width: 100%;
   margin: 0;
   background: #fff;
@@ -406,6 +407,8 @@
 .page-body {
   display: flex;
   flex: 1;
+  min-height: 0;
+  overflow: auto;
   flex-direction: column;
   padding: 1rem 1.15rem 1.25rem;
   background: #f3f4f6;
@@ -424,14 +427,13 @@
 }
 
 .page-footer {
-  position: sticky;
-  bottom: 0;
+  flex-shrink: 0;
   z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-top: auto;
+  margin: 0;
   padding: 0.7rem 1.15rem;
   background: #fff;
   border-top: 1px solid #e5e7eb;
@@ -439,25 +441,6 @@
   @media (max-width: 639px) {
     align-items: stretch;
     flex-direction: column;
-    padding: 0;
-  }
-
-  :global(.btn-outline-danger) {
-    background: transparent !important;
-    color: #dc2626 !important;
-    border: 2px solid #dc2626 !important;
-
-    &:hover {
-      background: #fef2f2 !important;
-      border-color: #b91c1c !important;
-      color: #b91c1c !important;
-    }
-
-    &:disabled {
-      background: transparent !important;
-      color: #fca5a5 !important;
-      border-color: #fca5a5 !important;
-    }
   }
 }
 
@@ -507,8 +490,8 @@
   }
 
   &.active {
-    color: #2563eb;
-    border-bottom-color: #2563eb;
+    color: #2f4ad7;
+    border-bottom-color: #2f4ad7;
   }
 }
 
@@ -588,7 +571,7 @@
 
 .edit-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 36%);
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
   gap: 0.85rem;
   align-items: start;
 }
@@ -600,17 +583,13 @@
   min-width: 0;
 }
 
-.edit-panel__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
 .edit-panel__lock {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #6b7280;
 }
 
 .page-footer__save {
@@ -626,38 +605,67 @@
 :host ::ng-deep .footer-save button,
 :host ::ng-deep .sheet-row__action button {
   width: auto !important;
-  height: 36px !important;
-  min-height: 36px !important;
-  padding: 0 0.9rem !important;
-  border-radius: 10px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 0.85rem !important;
+  border-radius: 6px !important;
   font-size: 0.82rem !important;
   line-height: 1 !important;
   box-shadow: none !important;
 }
 
+:host ::ng-deep .footer-delete button {
+  background: #fff !important;
+  color: #dc2626 !important;
+  border: 1px solid #fca5a5 !important;
+}
+
+:host ::ng-deep .footer-delete button:hover {
+  background: #fef2f2 !important;
+  border-color: #f87171 !important;
+}
+
+:host ::ng-deep .footer-save button,
+:host ::ng-deep .footer-save button:hover,
+:host ::ng-deep button.brand-btn,
+:host ::ng-deep button.brand-btn:hover {
+  background: #2f4ad7 !important;
+  background-image: none !important;
+  border-color: #2f4ad7 !important;
+  color: #fff !important;
+}
+
 .edit-panel {
   background: #fff;
-  border: 1px solid #e7eaf0;
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
-  padding: 0.95rem 1rem 0.4rem;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.edit-panel__title {
-  margin: 0 0 0.7rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #64748b;
-}
-
-.edit-panel__head .edit-panel__title {
-  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: none;
 }
 
 .edit-panel__head {
-  margin-bottom: 0.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.62rem 1rem;
+  background: #f3f4f6;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.edit-panel__title {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.edit-panel__body {
+  padding: 0.85rem 1rem 0.45rem;
 }
 
 @media (max-width: 960px) {
@@ -667,53 +675,51 @@
 }
 
 .edit-panel__note {
-  margin: -0.35rem 0 0.55rem;
+  margin: 0 0 0.55rem;
   font-size: 0.75rem;
   line-height: 1.4;
   color: #64748b;
 }
 
-.edit-panel__number {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin: 0 0 0.35rem;
-  padding: 0.45rem 0.7rem;
-  border-radius: 10px;
-  background: #f8fafc;
-
-  span {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: #64748b;
-  }
-
-  strong {
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: #4338ca;
-    font-variant-numeric: tabular-nums;
-  }
-}
-
 .edit-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.15rem 0.75rem;
+  gap: 0.35rem 0.85rem;
+  align-items: start;
+
+  > app-input,
+  > app-select {
+    display: block;
+    min-width: 0;
+  }
+}
+
+.edit-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .edit-field--wide {
   grid-column: 1 / -1;
 }
 
-.edit-field label {
+.edit-field label,
+.edit-field__label {
   display: block;
-  margin: 0 0 0.25rem;
-  padding-left: 0.25rem;
-  font-size: 0.875rem;
+  margin: 0 0 0.3rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: #374151;
+}
+
+.plain-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 0.875rem;
 }
 
 .seller-field {
@@ -721,13 +727,13 @@
 
   input {
     width: 100%;
-    height: 40px;
-    padding: 0 2rem 0 0.85rem;
-    border: 1px solid #e7eaf0;
-    border-radius: 10px;
+    height: 36px;
+    padding: 0 2rem 0 0.75rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
     background: #fff;
     font-size: 0.875rem;
-    color: #0f172a;
+    color: #111827;
 
     &:focus {
       outline: none;
@@ -758,23 +764,86 @@
   }
 }
 
-.receipt-link {
-  margin: 0 0 0.35rem 0.25rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #4338ca;
-  font-size: 0.78rem;
-  font-weight: 600;
+.logo-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 36px;
+  color: #6b7280;
+  font-size: 0.8125rem;
+}
+
+.logo-upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 34px;
+  padding: 0 0.7rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+  color: #374151;
+  font-size: 0.8125rem;
+  font-weight: 500;
   cursor: pointer;
 
   &:hover {
-    color: #3730a3;
+    background: #f9fafb;
+    border-color: #d1d5db;
   }
 }
 
+:host ::ng-deep .edit-panel__body app-input > div,
+:host ::ng-deep .edit-panel__body app-select .container {
+  padding: 0 !important;
+}
+
+:host ::ng-deep .edit-panel__body app-input label,
+:host ::ng-deep .edit-panel__body app-select label {
+  margin-bottom: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #374151;
+}
+
+:host ::ng-deep .edit-panel__body app-input input,
+:host ::ng-deep .edit-panel__body app-select select {
+  height: 36px !important;
+  min-height: 36px !important;
+  border-radius: 6px !important;
+  border-color: #e5e7eb !important;
+  font-size: 0.875rem !important;
+}
+
+:host ::ng-deep .edit-panel__body app-input textarea {
+  border-radius: 6px !important;
+  border-color: #e5e7eb !important;
+  min-height: 5.5rem;
+}
+
+:host ::ng-deep .edit-panel__body app-input input:disabled {
+  background: #f3f4f6 !important;
+  color: #4b5563 !important;
+}
+
+:host ::ng-deep .edit-panel--money app-input input {
+  text-align: right;
+}
+
+:host ::ng-deep .page-header .sale-badge,
+:host ::ng-deep .page-header .sale-badge--cash,
+:host ::ng-deep .page-header .sale-badge--mix {
+  border-radius: 4px !important;
+}
+
+:host ::ng-deep .page-header .sale-badge--cash {
+  background: #f3f4f6 !important;
+  color: #374151 !important;
+}
+
 @media (max-width: 720px) {
-  .edit-grid {
+  .edit-grid,
+  .edit-grid--3 {
     grid-template-columns: 1fr;
   }
 }

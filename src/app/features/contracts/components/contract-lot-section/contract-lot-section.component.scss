@@ -3,15 +3,17 @@
 }
 
 .lot-strip {
-  border: 1px solid #e7eaf0;
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
   background: #fff;
-  padding: 0.9rem 1rem 0.75rem;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  padding: 0;
+  overflow: hidden;
+  box-shadow: none;
 }
 
 .lot-strip__loading {
   margin: 0;
+  padding: 0.9rem 1rem;
   font-size: 0.8125rem;
   color: #64748b;
 }
@@ -21,14 +23,17 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  padding: 0.55rem 1rem;
+  background: #f3f4f6;
+  border-bottom: 1px solid #e5e7eb;
 
   h3 {
     margin: 0;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #64748b;
+    color: #6b7280;
   }
 }
 
@@ -49,26 +54,26 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #0f172a;
-  font-size: 0.84rem;
-  font-weight: 650;
+  color: #111827;
+  font-size: 0.8125rem;
+  font-weight: 600;
   cursor: pointer;
 
   &:hover {
-    color: #4f46e5;
+    color: #1d4ed8;
   }
 }
 
 .lot-strip__edit {
   flex-shrink: 0;
-  height: 1.85rem;
-  padding: 0 0.7rem;
-  border-radius: 0.45rem;
-  border: 1px solid #e2e8f0;
+  height: 1.7rem;
+  padding: 0 0.6rem;
+  border-radius: 6px;
+  border: 1px solid #e5e7eb;
   background: #fff;
-  color: #475569;
+  color: #374151;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 
   &:hover {
@@ -81,18 +86,17 @@
 .lot-strip__facts {
   display: flex;
   flex-direction: column;
-  margin: 0.65rem 0 0;
-  border-top: 1px solid #f1f5f9;
+  margin: 0;
 }
 
 .lot-strip__fact {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   margin: 0;
-  padding: 0.55rem 0;
-  border-bottom: 1px solid #f8fafc;
+  padding: 0.62rem 1rem;
+  border-bottom: 1px solid #eef2f6;
 
   &:last-child {
     border-bottom: 0;
@@ -101,16 +105,17 @@
 
 .lot-strip__fact dt {
   margin: 0;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  color: #94a3b8;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: #6b7280;
 }
 
 .lot-strip__fact dd {
   margin: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #1e293b;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #111827;
+  text-align: right;
 }
 
 .lot-strip__cadastral {

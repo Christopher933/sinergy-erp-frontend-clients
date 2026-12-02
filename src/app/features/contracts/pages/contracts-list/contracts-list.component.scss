@@ -1,18 +1,19 @@
 .list-page {
-  padding: 0 0.25rem;
+  padding: 0;
+  background: #f3f4f6;
 }
 
 .list-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.75rem;
-  padding: 0.7rem 1rem;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.4rem 0.9rem 0;
   background: #fff;
-  border: 1px solid #e7eaf0;
-  border-radius: 16px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .list-head__lead {
@@ -23,7 +24,7 @@
 
   h2 {
     margin: 0;
-    font-size: 1.2rem;
+    font-size: 0.95rem;
     font-weight: 650;
     letter-spacing: -0.02em;
     color: #0f172a;
@@ -33,22 +34,22 @@
 .list-tabs {
   display: flex;
   align-items: flex-end;
-  gap: 1.1rem;
+  gap: 0.85rem;
   height: 100%;
-  font-size: 0.92rem;
+  font-size: 0.78rem;
 
   span,
   a {
-    padding: 0.15rem 0 0.4rem;
+    padding: 0.35rem 0 0.45rem;
     border-bottom: 2px solid transparent;
     color: #64748b;
     text-decoration: none;
   }
 
   .is-on {
-    color: #4f46e5;
+    color: #2563eb;
     font-weight: 650;
-    border-bottom-color: #4f46e5;
+    border-bottom-color: #2563eb;
   }
 }
 
@@ -59,48 +60,49 @@
   flex-shrink: 0;
 }
 
-.btn-export {
+.btn-export,
+.btn-create {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  height: 36px;
-  padding: 0 0.8rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: #fff;
-  color: #334155;
-  font-size: 0.82rem;
+  gap: 0.3rem;
+  height: 28px;
+  padding: 0 0.65rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.btn-export {
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  color: #374151;
 
   &:hover {
-    background: #f8fafc;
+    background: #f9fafb;
   }
 }
 
-.list-create {
-  display: inline-flex;
-}
+.btn-create {
+  border: 1px solid #2563eb;
+  background: #2563eb;
+  color: #fff;
 
-:host ::ng-deep .list-create button {
-  width: auto !important;
-  height: 36px !important;
-  min-height: 36px !important;
-  padding: 0 0.9rem !important;
-  border-radius: 10px !important;
-  font-size: 0.82rem !important;
-  line-height: 1 !important;
-  box-shadow: none !important;
+  &:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+  }
 }
 
 .list-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-bottom: 0.85rem;
+  margin: 0;
   background: #fff;
-  border: 1px solid #e7eaf0;
-  border-radius: 16px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  border: 0;
+  border-bottom: 1px solid #e5e7eb;
+  border-radius: 0;
+  box-shadow: none;
   overflow: hidden;
 }
 
@@ -108,22 +110,17 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.15rem;
+  gap: 0.05rem;
   min-width: 0;
-  padding: 0.75rem 1rem 0.7rem;
+  padding: 0.35rem 0.9rem 0.4rem;
   border: 0;
-  border-right: 1px solid #f1f5f9;
   background: #fff;
   text-align: left;
   cursor: pointer;
 
-  &:last-child {
-    border-right: 0;
-  }
-
   &.is-on {
-    box-shadow: inset 0 -2px 0 #6366f1;
-    background: #fafaff;
+    box-shadow: inset 0 -2px 0 #2563eb;
+    background: #eff6ff;
   }
 }
 
@@ -136,7 +133,7 @@
 }
 
 .list-strip__count {
-  font-size: 1.45rem;
+  font-size: 1.15rem;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.03em;
@@ -164,12 +161,16 @@
   animation: stats-v2-pulse 1.2s ease-in-out infinite;
 }
 
+.list-body {
+  padding: 0.45rem 0.75rem 0.6rem;
+}
+
 .list-filters {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.85rem;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
 }
 
 .list-filters__fields {
@@ -191,14 +192,14 @@
 }
 
 .enganche-chip {
-  height: 36px;
-  padding: 0 0.7rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  height: 28px;
+  padding: 0 0.6rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
   background: #fff;
-  color: #334155;
-  font-size: 0.8rem;
-  font-weight: 600;
+  color: #374151;
+  font-size: 0.75rem;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
 
@@ -341,11 +342,73 @@
 }
 
 .row-go {
-  color: #94a3b8;
+  color: #d1d5db;
 }
 
 .cell-muted {
   color: #94a3b8;
+}
+
+:host ::ng-deep .list-search .search-input-wrap {
+  height: 28px;
+  border-radius: 6px;
+  padding: 0 0.45rem 0 0.4rem;
+  gap: 0.3rem;
+}
+
+:host ::ng-deep .list-search .search-input {
+  font-size: 0.78rem;
+}
+
+:host ::ng-deep .list-group .container {
+  padding: 0 !important;
+}
+
+:host ::ng-deep .list-group label {
+  display: none;
+}
+
+:host ::ng-deep .list-group select {
+  height: 28px !important;
+  min-height: 28px !important;
+  border-radius: 6px !important;
+  font-size: 0.75rem !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+:host ::ng-deep .pagination-controls {
+  padding: 4px 8px 6px !important;
+}
+
+:host ::ng-deep .pagination-per-page__select {
+  width: 42px !important;
+  min-width: 42px !important;
+  max-width: 42px !important;
+  height: 22px !important;
+  line-height: 22px !important;
+  padding: 0 16px 0 6px !important;
+  font-size: 12px !important;
+  border-radius: 4px !important;
+}
+
+:host ::ng-deep .pagination-nav__btn {
+  width: 22px !important;
+  height: 22px !important;
+  font-size: 13px !important;
+  border-radius: 4px !important;
+}
+
+:host ::ng-deep .pagination-nav__indicator,
+:host ::ng-deep .pagination-summary,
+:host ::ng-deep .pagination-per-page__label {
+  font-size: 11px !important;
+}
+
+:host ::ng-deep .datatable-row td,
+:host ::ng-deep thead th {
+  padding-top: 5px !important;
+  padding-bottom: 5px !important;
 }
 
 :host ::ng-deep .datatable-table thead th {
@@ -368,11 +431,7 @@
   }
 
   .list-strip__card {
-    border-bottom: 1px solid #f1f5f9;
-
-    &:nth-child(2n) {
-      border-right: 0;
-    }
+    border-bottom: 1px solid #f3f4f6;
   }
 }
 
@@ -388,7 +447,7 @@
   }
 
   .list-strip__card {
-    border-right: 0;
+    border-bottom: 1px solid #f3f4f6;
   }
 
   .list-search,

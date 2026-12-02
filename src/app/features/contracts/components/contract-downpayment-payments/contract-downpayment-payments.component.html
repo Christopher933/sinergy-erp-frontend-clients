@@ -182,11 +182,11 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let payment of paginatedPayments">
+        <tr *ngFor="let payment of paginatedPayments" [attr.data-line]="payment.is_overdue && (payment.status === 'pendiente' || payment.status === 'parcial') ? 'overdue' : payment.status">
           <td class="cell-strong" data-label="#">{{ payment.payment_number }}</td>
           <td class="cell-strong" data-label="Monto">{{ payment.amount | currency:currency }}</td>
-          <td data-label="Pagado">{{ payment.amount_paid | currency:currency }}</td>
-          <td data-label="Pendiente">{{ payment.amount_pending | currency:currency }}</td>
+          <td [class.is-paid]="(payment.amount_paid || 0) > 0" data-label="Pagado">{{ payment.amount_paid | currency:currency }}</td>
+          <td [class.is-pending]="(payment.amount_pending || 0) > 0" data-label="Pendiente">{{ payment.amount_pending | currency:currency }}</td>
           <td data-label="Vencimiento">{{ payment.due_date | localDate:'MMM d yy' }}</td>
           <td data-label="Fecha pago">{{ payment.paid_date ? (payment.paid_date | localDate:'MMM d yy') : '—' }}</td>
           <td data-label="Estado">

@@ -12,13 +12,10 @@
         <lucide-icon [img]="Download" [size]="15"></lucide-icon>
         Exportar
       </button>
-      <app-button
-        class="list-create"
-        text="Crear contrato"
-        [fullWidth]="false"
-        size="sm"
-        (clicked)="openCreateContractModal()">
-      </app-button>
+      <button type="button" class="btn-create" (click)="openCreateContractModal()">
+        <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+        Crear contrato
+      </button>
     </div>
   </header>
 
@@ -57,10 +54,13 @@
     </div>
   }
 
+  <div class="list-body">
   <div class="list-filters">
     <div class="list-filters__fields">
       <app-search
         class="list-search"
+        [showSearchIcon]="true"
+        placeholder="Buscar"
         [param_activate]="true"
         param_name="search"
         (searchChange)="onSearchChange($event)">
@@ -216,6 +216,7 @@
       }
     }
   </div>
+  </div>
 </div>
 
 <ng-template #tableTemplate let-item="$implicit">
@@ -273,6 +274,6 @@
     </div>
   </td>
   <td class="row-go" aria-hidden="true">
-    <lucide-icon [img]="ChevronRight" [size]="16"></lucide-icon>
+    <lucide-icon [img]="ChevronRight" [size]="14"></lucide-icon>
   </td>
 </ng-template>

@@ -17,7 +17,6 @@ import {
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IDatatableConfig, IPaginationEvent, ISortEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { SearchComponent } from '../../../../core/components/search/search.component';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { PropertyService } from '../../../properties/services/property.service';
 import { PropertyEditModalComponent } from '../../../properties/components/property-edit-modal/property-edit-modal.component';
 import { ContractCreateModalComponent } from '../../components/contract-create-modal/contract-create-modal.component';
@@ -31,7 +30,7 @@ import {
   formatPolluxMoney,
   resolvePolluxCurrency,
 } from '../../../../core/utils/pollux-money.util';
-import { AlertCircle, ChevronRight, Download } from 'lucide-angular';
+import { AlertCircle, ChevronRight, Download, Plus } from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
 import { CustomerGroupDropdownComponent } from '../../../customers/components/customer-group-dropdown/customer-group-dropdown.component';
 import { CustomerGroupFetchService } from '../../../customers/services/customer-group-fetch.service';
@@ -47,7 +46,6 @@ import { MobileFilterSheetComponent } from '../../../../core/components/mobile-f
     RouterLink,
     DatatableWrapperComponent,
     SearchComponent,
-    ButtonComponent,
     LucideAngularModule,
     MatTooltipModule,
     CustomerGroupDropdownComponent,
@@ -90,6 +88,7 @@ export class ContractsListComponent implements OnDestroy {
 
   AlertCircle = AlertCircle;
   readonly ChevronRight = ChevronRight;
+  readonly Plus = Plus;
   Download = Download;
   readonly Math = Math;
   readonly formatRowAmount = formatPolluxAmount;

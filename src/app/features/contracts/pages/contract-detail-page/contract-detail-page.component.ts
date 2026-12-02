@@ -7,7 +7,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
-import { LucideAngularModule, ArrowLeft, Info, Calendar, BadgeDollarSign, HandCoins, CircleCheck, AlertCircle, CalendarRange, Receipt, Download, Printer } from 'lucide-angular';
+import { LucideAngularModule, ArrowLeft, Info, Calendar, BadgeDollarSign, HandCoins, CircleCheck, AlertCircle, CalendarRange, Receipt, Download, Printer, Lock, Upload } from 'lucide-angular';
 import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InputComponent } from '../../../../core/components/input/input.component';
 import { SelectComponent, ISelect } from '../../../../core/components/select/select.component';
@@ -64,6 +64,8 @@ export class ContractDetailPageComponent implements OnInit {
   readonly ArrowLeft = ArrowLeft;
   readonly DownloadIcon = Download;
   readonly PrinterIcon = Printer;
+  readonly LockIcon = Lock;
+  readonly UploadIcon = Upload;
   readonly InfoIcon = Info;
   readonly CalendarIcon = Calendar;
   readonly PriceIcon = BadgeDollarSign;
