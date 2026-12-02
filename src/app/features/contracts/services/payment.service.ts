@@ -36,6 +36,8 @@ export interface PaymentReceiptWhatsappResult {
   message_id: string;
   sent_to: string;
   status: string;
+  /** true si se envió la imagen del recibo antes del PDF. */
+  image_sent?: boolean;
 }
 
 export interface PaymentReceiptFiscalOption {

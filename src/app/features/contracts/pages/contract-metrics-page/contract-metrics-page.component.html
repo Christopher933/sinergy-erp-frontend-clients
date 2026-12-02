@@ -213,12 +213,6 @@
               </tfoot>
             </table>
           </div>
-          <div class="list__more">
-            <span>Mostrando {{ visibleRows().length }} de {{ rows().length }}</span>
-            @if (!showAll() && rows().length > previewSize) {
-              <button type="button" (click)="revealAll()">Ver todos</button>
-            }
-          </div>
         }
       </section>
 

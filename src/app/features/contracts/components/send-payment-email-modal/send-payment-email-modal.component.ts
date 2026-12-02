@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Inject, OnInit, signal } from '@angular/core';
+import { Component, Inject, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule, X } from 'lucide-angular';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -60,13 +60,15 @@ export class SendPaymentEmailModalComponent implements OnInit {
     });
   }
 
-  preview(): SafeHtml {
-    return this.sanitizer.bypassSecurityTrustHtml(this.compose()?.preview_html || '');
-  }
+  // computed (no método): un SafeHtml nuevo en cada detección de cambios recargaba el
+  // iframe una y otra vez, y el modal parpadeaba al abrir.
+  readonly preview = computed<SafeHtml>(() =>
+    this.sanitizer.bypassSecurityTrustHtml(this.compose()?.preview_html || ''),
+  );
 
-  samplePreview(): SafeHtml {
-    return this.sanitizer.bypassSecurityTrustHtml(this.template()?.sample_html || '');
-  }
+  readonly samplePreview = computed<SafeHtml>(() =>
+    this.sanitizer.bypassSecurityTrustHtml(this.template()?.sample_html || ''),
+  );
 
   openTemplate() {
     this.showTemplate = true;

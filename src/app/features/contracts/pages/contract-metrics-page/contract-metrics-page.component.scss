@@ -116,9 +116,27 @@
   cursor: pointer;
 }
 
+// Grupo en la misma fila que el mes (antes bajaba a otra línea).
+.metrics__tools-main {
+  flex-wrap: nowrap;
+}
+
 .metrics__group {
-  width: min(14rem, 100%);
+  display: block;
+  flex: 0 0 14rem;
+  width: 14rem;
   min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .metrics__tools-main {
+    flex-wrap: wrap;
+  }
+
+  .metrics__group {
+    flex: 1 1 100%;
+    width: 100%;
+  }
 }
 
 .metrics__body.is-loading {
@@ -452,8 +470,25 @@
   text-align: center;
 }
 
+// Todos los contratos con scroll propio: encabezado y totales fijos (siempre visibles).
 .list__table {
+  max-height: min(560px, calc(var(--app-h, 100dvh) - 220px));
   overflow: auto;
+  overscroll-behavior: contain;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
+  box-shadow: inset 0 -1px 0 #e7eaf0;
+}
+
+tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
 }
 
 table {

@@ -53,8 +53,6 @@ export class ContractMetricsPageComponent implements OnInit, OnDestroy {
   readonly currency = signal('USD');
   readonly listFilter = signal<ListFilter>('all');
   readonly search = signal('');
-  readonly showAll = signal(false);
-  readonly previewSize = 7;
   readonly showUnscheduled = signal(false);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -86,10 +84,8 @@ export class ContractMetricsPageComponent implements OnInit, OnDestroy {
     });
   });
 
-  readonly visibleRows = computed(() => {
-    const rows = this.rows();
-    return this.showAll() ? rows : rows.slice(0, this.previewSize);
-  });
+  // Todos los contratos del filtro: la tabla tiene su propio scroll y los totales fijos abajo.
+  readonly visibleRows = computed(() => this.rows());
 
   readonly tableTotals = computed(() => {
     return this.rows().reduce(
@@ -197,21 +193,14 @@ export class ContractMetricsPageComponent implements OnInit, OnDestroy {
 
   setListFilter(filter: ListFilter): void {
     this.listFilter.set(filter);
-    this.showAll.set(false);
   }
 
   onSearch(value: string): void {
     this.search.set(value);
-    this.showAll.set(false);
-  }
-
-  revealAll(): void {
-    this.showAll.set(true);
   }
 
   focusList(filter: ListFilter): void {
     this.listFilter.set(filter);
-    this.showAll.set(false);
     this.search.set('');
     queueMicrotask(() => {
       document.getElementById('metrics-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });

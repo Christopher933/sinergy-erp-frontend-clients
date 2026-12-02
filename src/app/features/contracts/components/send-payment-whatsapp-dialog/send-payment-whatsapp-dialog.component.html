@@ -2,7 +2,7 @@
   <header class="cdlg__head">
     <div class="cdlg__heading">
       <h2 class="cdlg__title">{{ title }}</h2>
-      <p class="cdlg__sub">Se envía el PDF del recibo por WhatsApp.</p>
+      <p class="cdlg__sub">Se envía una imagen del recibo con este mensaje y después el PDF.</p>
     </div>
     <button type="button" class="cdlg__close" aria-label="Cerrar" [disabled]="sending()" (click)="close()">
       <lucide-icon [img]="X" [size]="16"></lucide-icon>
@@ -30,15 +30,16 @@
           }
         </div>
         <div class="cdlg__field cdlg__field--wide">
-          <label for="wa-receipt-message">Mensaje (opcional)</label>
+          <label for="wa-receipt-message">Mensaje</label>
           <textarea
             id="wa-receipt-message"
-            rows="3"
+            class="wa-receipt__message"
+            rows="9"
             maxlength="1024"
             [value]="message()"
             (input)="message.set($any($event.target).value)"></textarea>
           @if (attachmentName()) {
-            <small class="cdlg__hint">Adjunto: {{ attachmentName() }}</small>
+            <small class="cdlg__hint">Imagen del recibo + PDF ({{ attachmentName() }}). Si dejas el mensaje vacío se usa el sugerido.</small>
           }
         </div>
       </div>

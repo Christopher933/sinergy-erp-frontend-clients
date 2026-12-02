@@ -1,5 +1,13 @@
 # UI — Ficha de contrato (Editar, Pagos, Enganche, HOA, Documentos)
 
+## 2026-12-02 — Recibo por WhatsApp: imagen + PDF
+
+El backend ahora manda una imagen del recibo con un mensaje amable (saludo, monto, fecha, razón social) y después el PDF. En el diálogo: subtítulo "Se envía una imagen del recibo con este mensaje y después el PDF.", textarea "Mensaje" más alta (9 renglones, mín. 180px) para el texto de varias líneas, aviso "Imagen del recibo + PDF (…)" y 16px en celular. El mensaje sigue prellenado y editable.
+
+## 2026-12-02 — "Enviar recibo" ya no parpadea
+
+La vista previa usaba un método que creaba un HTML nuevo en cada detección de cambios: el iframe se recargaba sin parar (y con el ajuste de alto al cargar, en ciclo) y el modal parpadeaba al abrir. Ahora `preview` y `samplePreview` son `computed`.
+
 ## 2026-12-02 — Enviar recibo por WhatsApp
 
 Pagos y Enganche en pagos (fila y tarjeta) tienen un ícono "Enviar por WhatsApp" junto a descargar/correo. Solo aparece con permiso `whatsapp:Create` y la sesión de WhatsApp conectada: `ContractWhatsappService` (provisto en la página y el modal de detalle) consulta `GET /tenant/whatsapp/session` una vez; ante 403 o sin configurar se oculta sin aviso. Abre `SendPaymentWhatsappDialogComponent` (spec de modal, pantalla completa bajo 640px): teléfono del cliente editable (`type="tel"`, 16px en celular) y mensaje opcional prellenado. Éxito: "Recibo enviado por WhatsApp"; error: mensaje del backend.
