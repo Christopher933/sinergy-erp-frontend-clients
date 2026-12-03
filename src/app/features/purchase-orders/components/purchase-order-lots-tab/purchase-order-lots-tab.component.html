@@ -1,158 +1,61 @@
 @if (receivedLots().length === 0) {
-  <div class="empty-state">
-    <i class="fi fi-rr-layers"></i>
-    <p>No hay lotes registrados</p>
+  <div class="pl-empty">
+    <i class="fi fi-rr-layers" aria-hidden="true"></i>
+    <strong>Sin lotes todavía</strong>
+    <span>Los lotes aparecen al recibir mercancía de esta orden.</span>
   </div>
 } @else {
+  <!-- Resumen -->
   @if (summary) {
-    <p class="lots-caption">
-      <span>{{ summary.received_lots }} recibidos</span>
-      <span>{{ summary.received_quantity | removeTrailingZeros }} {{ summaryUom() }}</span>
-      <span>Origen {{ summary.remaining_on_received_lots | removeTrailingZeros }} {{ summaryUom() }}</span>
-      <span>Almacenes {{ summary.remaining_total | removeTrailingZeros }} {{ summaryUom() }}</span>
-      <span>Migrados {{ summary.migrated_quantity | removeTrailingZeros }} {{ summaryUom() }}</span>
+    <div class="pl-stats">
+      <div class="pl-stat">
+        <span>Lotes</span>
+        <strong>{{ summary.received_lots }}</strong>
+      </div>
+      <div class="pl-stat">
+        <span>Llegaron</span>
+        <strong>{{ summary.received_quantity | removeTrailingZeros }}<small>{{ summaryUom() }}</small></strong>
+      </div>
+      <div class="pl-stat" data-tone="ok">
+        <span>Quedan en origen</span>
+        <strong>{{ summary.remaining_on_received_lots | removeTrailingZeros }}<small>{{ summaryUom() }}</small></strong>
+      </div>
+      <div class="pl-stat">
+        <span>En almacenes</span>
+        <strong>{{ summary.remaining_total | removeTrailingZeros }}<small>{{ summaryUom() }}</small></strong>
+      </div>
+      <div class="pl-stat" data-tone="moved">
+        <span>Migrados</span>
+        <strong>{{ summary.migrated_quantity | removeTrailingZeros }}<small>{{ summaryUom() }}</small></strong>
+      </div>
       @if (canViewCost) {
-        <span class="lots-caption__amount">
-          <span class="currency-badge" [class.currency-badge--usd]="currency === 'USD'">{{ currency }}</span>
-          {{ formatAmount(summary.amount_total) }}
-        </span>
+        <div class="pl-stat">
+          <span>Importe · {{ currency }}</span>
+          <strong>{{ formatAmount(summary.amount_total) }}</strong>
+        </div>
       }
-    </p>
+    </div>
   }
 
-  <!-- Táctil (< 1024px): una tarjeta por lote; las migraciones cuelgan del lote origen. -->
-  <ul class="lot-cards">
-    @for (row of visibleRows(); track lotKey(row.lot) + '-' + row.depth) {
-      <li
-        class="lot-card"
-        [class.is-child]="row.isMigration"
-        [style.margin-left.px]="row.depth * 12">
-        <div class="lot-card__head">
-          @if (hasChildren(row.lot)) {
-            <button
-              type="button"
-              class="lot-toggle lot-card__toggle"
-              [class.is-open]="isExpanded(row.lot)"
-              (click)="toggle(row.lot, $event)"
-              [attr.aria-expanded]="isExpanded(row.lot)"
-              aria-label="Ver destino">
-              <i class="fi fi-rr-angle-small-right"></i>
-            </button>
-          }
-          <div class="lot-id__text">
-            @if (row.isMigration) {
-              <span class="migrated-tag">Migrado a</span>
-            }
-            <button type="button" class="lot-link" (click)="onOpenBatch(row.lot, $event)">
-              {{ row.lot.batch_number }}
-            </button>
-          </div>
-        </div>
-
-        <div class="cell-stack">
-          @if (!row.isMigration) {
-            <strong class="lot-card__name">{{ productName(row.lot) }}</strong>
-            <small>
-              {{ productSku(row.lot) }}
-              @if (hasMeasure(row.lot)) {
-                · {{ measureLabel(row.lot) }}
-              }
-            </small>
-            @if (showConsumed(row.lot)) {
-              <small class="cell-note">
-                Otras salidas {{ row.lot.consumed_quantity | removeTrailingZeros }} {{ uomName(row.lot) }}
-              </small>
-            }
-            <small>{{ branchName(row.lot) }} · {{ warehouseName(row.lot) }}</small>
-          } @else {
-            <strong>{{ transferFolio(row.lot) || 'Migración' }}</strong>
-            <small>{{ transferWhen(row.lot) }}</small>
-            <small>{{ destinationBranch(row.lot) }} · {{ destinationWarehouse(row.lot) }}</small>
-          }
-        </div>
-
-        <dl class="lot-card__grid">
-          <div>
-            <dt>Llegaron</dt>
-            <dd>
-              <span class="qty-cell" [class.qty-cell--soft]="row.isMigration">
-                <span class="qty-cell__amount">
-                  {{ (row.isMigration ? movedQuantity(row.lot) : row.lot.received_quantity) | removeTrailingZeros }}
-                </span>
-                <span class="uom-badge">{{ uomName(row.lot) }}</span>
-              </span>
-            </dd>
-          </div>
-          <div>
-            <dt>Quedan</dt>
-            <dd>
-              <span class="qty-cell qty-cell--remain">
-                <span class="qty-cell__amount">{{ row.lot.remaining_quantity | removeTrailingZeros }}</span>
-                <span class="uom-badge">{{ uomName(row.lot) }}</span>
-              </span>
-            </dd>
-          </div>
-          <div>
-            <dt>Migrados</dt>
-            <dd>
-              @if (hasMigrated(row.lot)) {
-                <span class="qty-cell qty-cell--moved">
-                  <span class="qty-cell__amount">{{ row.lot.migrated_quantity | removeTrailingZeros }}</span>
-                  <span class="uom-badge">{{ uomName(row.lot) }}</span>
-                </span>
-              } @else {
-                <span class="qty-empty">—</span>
-              }
-            </dd>
-          </div>
-          @if (canViewCost && !row.isMigration) {
-            <div>
-              <dt>Costo</dt>
-              <dd class="money-cell">
-                <span class="currency-badge" [class.currency-badge--usd]="currency === 'USD'">{{ currency }}</span>
-                {{ formatUnitCost(row.lot.unit_cost) }}
-              </dd>
-            </div>
-            <div>
-              <dt>Importe</dt>
-              <dd class="money-cell">
-                <span class="currency-badge" [class.currency-badge--usd]="currency === 'USD'">{{ currency }}</span>
-                {{ formatAmount(row.lot.amount) }}
-              </dd>
-            </div>
-            @if (hasRealCostColumns()) {
-              <div>
-                <dt>Real USD / MXN</dt>
-                <dd class="lot-card__real">
-                  <span class="money-cell--usd">{{ formatOptionalUnitCost(row.lot.real_unit_cost_usd) }}</span>
-                  <span class="money-cell--mxn">{{ formatOptionalUnitCost(row.lot.real_unit_cost_mxn) }}</span>
-                </dd>
-              </div>
-            }
-          }
-        </dl>
-      </li>
-    }
-  </ul>
-
-  <div class="lots-table-wrap">
-    <table class="lots-table">
+  <!-- Escritorio (≥1024px): tabla -->
+  <div class="pl-table-wrap">
+    <table class="pl-table">
       <thead>
         <tr>
-          <th class="col-lot">Lote</th>
-          <th class="col-product">Producto</th>
-          <th class="col-place">Almacén</th>
+          <th class="c-lot">Lote</th>
+          <th class="c-product">Producto</th>
+          <th class="c-place">Sucursal · almacén</th>
+          <th class="c-num">Llegaron</th>
+          <th class="c-num">Quedan</th>
+          <th class="c-num">Migrados</th>
           @if (canViewCost) {
-            <th class="col-money">Costo</th>
+            <th class="c-num">Costo {{ currency }}</th>
             @if (hasRealCostColumns()) {
-              <th class="col-money">Real USD</th>
-              <th class="col-money">Real MXN</th>
+              <th class="c-num">Real USD</th>
+              <th class="c-num">Real MXN</th>
             }
-            <th class="col-money">Importe</th>
+            <th class="c-num">Importe {{ currency }}</th>
           }
-          <th class="col-qty">Llegaron</th>
-          <th class="col-qty">Quedan</th>
-          <th class="col-qty">Migrados</th>
         </tr>
       </thead>
       <tbody>
@@ -161,161 +64,173 @@
             [class.is-child]="row.isMigration"
             [class.is-expandable]="hasChildren(row.lot)"
             (click)="hasChildren(row.lot) && toggle(row.lot)">
-            <td class="col-lot" [style.padding-left.px]="12 + row.depth * 20">
-              <div class="lot-id">
+            <td class="c-lot">
+              <div class="pl-lot" [style.padding-left.px]="row.depth * 18">
                 @if (hasChildren(row.lot)) {
                   <button
                     type="button"
-                    class="lot-toggle"
+                    class="pl-toggle"
                     [class.is-open]="isExpanded(row.lot)"
                     (click)="toggle(row.lot, $event)"
                     [attr.aria-expanded]="isExpanded(row.lot)"
-                    aria-label="Ver destino">
-                    <i class="fi fi-rr-angle-small-right"></i>
+                    [attr.aria-label]="isExpanded(row.lot) ? 'Ocultar a dónde se migró' : 'Ver a dónde se migró'">
+                    <i class="fi fi-rr-angle-small-right" aria-hidden="true"></i>
                   </button>
+                } @else if (row.isMigration) {
+                  <span class="pl-branch" aria-hidden="true"></span>
                 } @else {
-                  <span class="lot-toggle lot-toggle--empty"></span>
+                  <span class="pl-toggle pl-toggle--empty" aria-hidden="true"></span>
                 }
-                <div class="lot-id__text">
+                <div class="pl-lot__text">
                   @if (row.isMigration) {
-                    <span class="migrated-tag">Migrado a</span>
+                    <span class="pl-tag">Migrado a</span>
                   }
-                  <button type="button" class="lot-link" (click)="onOpenBatch(row.lot, $event)">
-                    {{ row.lot.batch_number }}
-                  </button>
+                  <button type="button" class="pl-link" (click)="onOpenBatch(row.lot, $event)">{{ row.lot.batch_number }}</button>
                 </div>
               </div>
             </td>
-            <td class="col-product">
+            <td class="c-product">
               @if (!row.isMigration) {
-                <div class="cell-stack">
-                  <strong>{{ productName(row.lot) }}</strong>
-                  <small>
-                    {{ productSku(row.lot) }}
-                    @if (hasMeasure(row.lot)) {
-                      · {{ measureLabel(row.lot) }}
-                    }
-                  </small>
-                  @if (showConsumed(row.lot)) {
-                    <small class="cell-note">
-                      Otras salidas {{ row.lot.consumed_quantity | removeTrailingZeros }} {{ uomName(row.lot) }}
-                    </small>
+                <strong class="pl-name">{{ productName(row.lot) }}</strong>
+                <span class="pl-sub">
+                  {{ productSku(row.lot) }}
+                  @if (hasMeasure(row.lot)) {
+                    · {{ measureLabel(row.lot) }}
                   }
-                </div>
+                </span>
+                @if (showConsumed(row.lot)) {
+                  <span class="pl-note">Otras salidas {{ row.lot.consumed_quantity | removeTrailingZeros }} {{ uomName(row.lot) }}</span>
+                }
               } @else {
-                <div class="cell-stack">
-                  <strong>{{ transferFolio(row.lot) || 'Migración' }}</strong>
-                  <small>{{ transferWhen(row.lot) }}</small>
-                </div>
+                <strong class="pl-name">{{ transferFolio(row.lot) || 'Migración' }}</strong>
+                <span class="pl-sub">{{ transferWhen(row.lot) }}</span>
               }
             </td>
-            <td class="col-place">
-              <div class="cell-stack">
-                @if (!row.isMigration) {
-                  <span>{{ branchName(row.lot) }}</span>
-                  <small>{{ warehouseName(row.lot) }}</small>
-                } @else {
-                  <span>{{ destinationBranch(row.lot) }}</span>
-                  <small>{{ destinationWarehouse(row.lot) }}</small>
-                }
-              </div>
+            <td class="c-place">
+              <span class="pl-place">{{ row.isMigration ? destinationBranch(row.lot) : branchName(row.lot) }}</span>
+              <span class="pl-sub">{{ row.isMigration ? destinationWarehouse(row.lot) : warehouseName(row.lot) }}</span>
+            </td>
+            <td class="c-num">
+              <span class="pl-qty">{{ (row.isMigration ? movedQuantity(row.lot) : row.lot.received_quantity) | removeTrailingZeros }}</span>
+              <span class="pl-uom">{{ uomName(row.lot) }}</span>
+            </td>
+            <td class="c-num">
+              <span class="pl-qty pl-qty--ok">{{ row.lot.remaining_quantity | removeTrailingZeros }}</span>
+              <span class="pl-uom">{{ uomName(row.lot) }}</span>
+            </td>
+            <td class="c-num">
+              @if (hasMigrated(row.lot)) {
+                <span class="pl-qty pl-qty--moved">{{ row.lot.migrated_quantity | removeTrailingZeros }}</span>
+                <span class="pl-uom">{{ uomName(row.lot) }}</span>
+              } @else {
+                <span class="pl-dash">—</span>
+              }
             </td>
             @if (canViewCost) {
-              <td class="col-money">
+              <td class="c-num">
                 @if (!row.isMigration) {
-                  <span class="money-cell">
-                    <span class="currency-badge" [class.currency-badge--usd]="currency === 'USD'">{{ currency }}</span>
-                    {{ formatUnitCost(row.lot.unit_cost) }}
-                  </span>
+                  <span class="pl-money">{{ formatUnitCost(row.lot.unit_cost) }}</span>
                 }
               </td>
               @if (hasRealCostColumns()) {
-                <td class="col-money">
+                <td class="c-num">
                   @if (!row.isMigration) {
-                    <span class="money-cell money-cell--usd">
-                      <span class="currency-badge currency-badge--real-usd">USD</span>
-                      {{ formatOptionalUnitCost(row.lot.real_unit_cost_usd) }}
-                    </span>
+                    <span class="pl-money">{{ formatOptionalUnitCost(row.lot.real_unit_cost_usd) }}</span>
                   }
                 </td>
-                <td class="col-money">
+                <td class="c-num">
                   @if (!row.isMigration) {
-                    <span class="money-cell money-cell--mxn">
-                      <span class="currency-badge currency-badge--real-mxn">MXN</span>
-                      {{ formatOptionalUnitCost(row.lot.real_unit_cost_mxn) }}
-                    </span>
+                    <span class="pl-money">{{ formatOptionalUnitCost(row.lot.real_unit_cost_mxn) }}</span>
                   }
                 </td>
               }
-              <td class="col-money">
+              <td class="c-num">
                 @if (!row.isMigration) {
-                  <span class="money-cell">
-                    <span class="currency-badge" [class.currency-badge--usd]="currency === 'USD'">{{ currency }}</span>
-                    {{ formatAmount(row.lot.amount) }}
-                  </span>
+                  <span class="pl-money pl-money--strong">{{ formatAmount(row.lot.amount) }}</span>
                 }
               </td>
             }
-            <td class="col-qty">
-              <span class="qty-cell" [class.qty-cell--soft]="row.isMigration">
-                <span class="qty-cell__amount">
-                  {{ (row.isMigration ? movedQuantity(row.lot) : row.lot.received_quantity) | removeTrailingZeros }}
-                </span>
-                <span class="uom-badge">{{ uomName(row.lot) }}</span>
-              </span>
-            </td>
-            <td class="col-qty">
-              <span class="qty-cell qty-cell--remain">
-                <span class="qty-cell__amount">{{ row.lot.remaining_quantity | removeTrailingZeros }}</span>
-                <span class="uom-badge">{{ uomName(row.lot) }}</span>
-              </span>
-            </td>
-            <td class="col-qty">
-              @if (hasMigrated(row.lot)) {
-                <span class="qty-cell qty-cell--moved">
-                  <span class="qty-cell__amount">{{ row.lot.migrated_quantity | removeTrailingZeros }}</span>
-                  <span class="uom-badge">{{ uomName(row.lot) }}</span>
-                </span>
-              } @else {
-                <span class="qty-empty">—</span>
-              }
-            </td>
           </tr>
         }
       </tbody>
-      @if (summary) {
-        <tfoot>
-          <tr>
-            <td [attr.colspan]="footerLabelColspan()" class="lots-foot-label">Totales</td>
-            @if (canViewCost) {
-              <td class="col-money">
-                <span class="money-cell">
-                  <span class="currency-badge" [class.currency-badge--usd]="currency === 'USD'">{{ currency }}</span>
-                  {{ formatAmount(summary.amount_total) }}
-                </span>
-              </td>
-            }
-            <td class="col-qty">
-              <span class="qty-cell">
-                <span class="qty-cell__amount">{{ summary.received_quantity | removeTrailingZeros }}</span>
-                <span class="uom-badge">{{ summaryUom() }}</span>
-              </span>
-            </td>
-            <td class="col-qty">
-              <span class="qty-cell qty-cell--remain">
-                <span class="qty-cell__amount">{{ summary.remaining_on_received_lots | removeTrailingZeros }}</span>
-                <span class="uom-badge">{{ summaryUom() }}</span>
-              </span>
-            </td>
-            <td class="col-qty">
-              <span class="qty-cell qty-cell--moved">
-                <span class="qty-cell__amount">{{ summary.migrated_quantity | removeTrailingZeros }}</span>
-                <span class="uom-badge">{{ summaryUom() }}</span>
-              </span>
-            </td>
-          </tr>
-        </tfoot>
-      }
     </table>
   </div>
+
+  <!-- Táctil (<1024px): una tarjeta por lote; las migraciones cuelgan del lote origen -->
+  <ul class="pl-cards">
+    @for (row of visibleRows(); track lotKey(row.lot) + '-' + row.depth) {
+      <li class="pl-card" [class.is-child]="row.isMigration" [style.margin-left.px]="row.depth * 14">
+        <div class="pl-card__head">
+          <div class="pl-lot__text">
+            @if (row.isMigration) {
+              <span class="pl-tag">Migrado a</span>
+            }
+            <button type="button" class="pl-link" (click)="onOpenBatch(row.lot, $event)">{{ row.lot.batch_number }}</button>
+          </div>
+          @if (hasChildren(row.lot)) {
+            <button
+              type="button"
+              class="pl-card__more"
+              [class.is-open]="isExpanded(row.lot)"
+              (click)="toggle(row.lot, $event)"
+              [attr.aria-expanded]="isExpanded(row.lot)">
+              {{ isExpanded(row.lot) ? 'Ocultar migraciones' : 'Ver migraciones' }}
+              <i class="fi fi-rr-angle-small-down" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+
+        @if (!row.isMigration) {
+          <strong class="pl-name">{{ productName(row.lot) }}</strong>
+          <span class="pl-sub">
+            {{ productSku(row.lot) }}
+            @if (hasMeasure(row.lot)) {
+              · {{ measureLabel(row.lot) }}
+            }
+          </span>
+          <span class="pl-sub">{{ branchName(row.lot) }} · {{ warehouseName(row.lot) }}</span>
+          @if (showConsumed(row.lot)) {
+            <span class="pl-note">Otras salidas {{ row.lot.consumed_quantity | removeTrailingZeros }} {{ uomName(row.lot) }}</span>
+          }
+        } @else {
+          <strong class="pl-name">{{ transferFolio(row.lot) || 'Migración' }}</strong>
+          <span class="pl-sub">{{ destinationBranch(row.lot) }} · {{ destinationWarehouse(row.lot) }}</span>
+          @if (transferWhen(row.lot)) {
+            <span class="pl-sub">{{ transferWhen(row.lot) }}</span>
+          }
+        }
+
+        <dl class="pl-card__nums">
+          <div>
+            <dt>Llegaron</dt>
+            <dd>{{ (row.isMigration ? movedQuantity(row.lot) : row.lot.received_quantity) | removeTrailingZeros }} <small>{{ uomName(row.lot) }}</small></dd>
+          </div>
+          <div>
+            <dt>Quedan</dt>
+            <dd class="pl-qty--ok">{{ row.lot.remaining_quantity | removeTrailingZeros }} <small>{{ uomName(row.lot) }}</small></dd>
+          </div>
+          <div>
+            <dt>Migrados</dt>
+            <dd [class.pl-qty--moved]="hasMigrated(row.lot)">
+              @if (hasMigrated(row.lot)) {
+                {{ row.lot.migrated_quantity | removeTrailingZeros }} <small>{{ uomName(row.lot) }}</small>
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+        </dl>
+
+        @if (canViewCost && !row.isMigration) {
+          <div class="pl-card__money">
+            <span>Costo <strong>{{ formatUnitCost(row.lot.unit_cost) }}</strong></span>
+            @if (hasRealCostColumns()) {
+              <span>Real <strong>{{ formatOptionalUnitCost(row.lot.real_unit_cost_usd) }} USD · {{ formatOptionalUnitCost(row.lot.real_unit_cost_mxn) }} MXN</strong></span>
+            }
+            <span>Importe <strong>{{ currency }} {{ formatAmount(row.lot.amount) }}</strong></span>
+          </div>
+        }
+      </li>
+    }
+  </ul>
 }

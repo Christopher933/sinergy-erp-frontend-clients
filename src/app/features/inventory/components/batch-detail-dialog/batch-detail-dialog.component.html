@@ -94,6 +94,16 @@
             </p>
           </div>
 
+          @if (priceUomMismatch(); as mismatch) {
+            <div class="bd-uom-alert" role="note">
+              <i class="fi fi-rr-exclamation" aria-hidden="true"></i>
+              <div>
+                <strong>Precio en otra unidad</strong>
+                <span>El precio de este producto está en <b>{{ mismatch.price }}</b> y este lote en <b>{{ mismatch.lot }}</b>. Por eso no hay precio sugerido ni margen.</span>
+              </div>
+            </div>
+          }
+
           @if (costRows.length) {
             <dl class="bd-costs">
               @for (row of costRows; track $index) {

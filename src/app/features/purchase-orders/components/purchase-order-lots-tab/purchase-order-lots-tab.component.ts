@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { AuthService } from '../../../../core/services/auth.service';
 import { canViewInventoryMargin } from '../../../inventory/utils/inventory-margin-access.util';
 import { canViewPurchaseOrderRealCost } from '../../utils/purchase-order-real-cost-access.util';
@@ -37,7 +37,8 @@ export class PurchaseOrderLotsTabComponent {
   @Input() currency: PaymentCurrency = 'MXN';
   @Output() openBatch = new EventEmitter<string>();
 
-  collapsedIds = new Set<string>();
+  /** Lotes con sus migraciones ocultas. Signal: la app no usa zone.js y un Set normal no repinta. */
+  readonly collapsedIds = signal<ReadonlySet<string>>(new Set());
 
   get canViewCost(): boolean {
     return canViewInventoryMargin(this.authService);
@@ -74,7 +75,7 @@ export class PurchaseOrderLotsTabComponent {
   }
 
   isExpanded(lot: PurchaseOrderLotNode): boolean {
-    return this.hasChildren(lot) && !this.collapsedIds.has(this.lotKey(lot));
+    return this.hasChildren(lot) && !this.collapsedIds().has(this.lotKey(lot));
   }
 
   toggle(lot: PurchaseOrderLotNode, event?: Event): void {
@@ -83,11 +84,15 @@ export class PurchaseOrderLotsTabComponent {
       return;
     }
     const key = this.lotKey(lot);
-    if (this.collapsedIds.has(key)) {
-      this.collapsedIds.delete(key);
-    } else {
-      this.collapsedIds.add(key);
-    }
+    this.collapsedIds.update((current) => {
+      const next = new Set(current);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
   }
 
   lotKey(lot: PurchaseOrderLotNode): string {

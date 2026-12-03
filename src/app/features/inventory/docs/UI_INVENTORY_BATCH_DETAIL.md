@@ -1,5 +1,9 @@
 # UI — Detalle de lote (modal)
 
+## 2026-12-02 — Aviso de precio en otra unidad
+
+- Si el producto tiene precio pero en otra unidad que el lote (p. ej. precio en Pie Tabla y lote en Pieza), el detalle muestra un aviso ámbar "Precio en otra unidad" en vez de dejar el precio sugerido y el margen vacíos sin explicación. El backend manda `price_uom_names` y la nota del margen lo explica.
+
 Componente: `features/inventory/components/batch-detail-dialog/` (+ `inventory-batch-movements-tab/`, `inventory-margin-panel/`).
 Formato compartido: `features/inventory/utils/batch-detail-format.util.ts` (fechas `MMM d yy`, cantidades es-MX).
 

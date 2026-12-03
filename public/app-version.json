@@ -1,20 +1,20 @@
 {
-  "version": "0.0.266",
-  "buildId": "0.0.266-1796269842654",
-  "builtAt": "2026-12-03T03:50:42.654Z",
+  "version": "0.0.267",
+  "buildId": "0.0.267-1796271413814",
+  "builtAt": "2026-12-03T04:16:53.814Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "En iPad y celular los PDF (tickets, órdenes, recibos) se ven ajustados a la pantalla, con zoom.",
-      "module": "platform",
-      "moduleLabel": "Plataforma"
+      "message": "Aviso cuando el precio del producto está en otra unidad que el lote (por eso no hay margen).",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
     },
     {
       "scope": "frontend",
-      "message": "En celular la barra del catálogo ya no se aprieta: la sucursal pasó a Filtros.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
+      "message": "Pestaña Lotes de la orden de compra más clara y adaptada a iPad y celular.",
+      "module": "purchase-orders",
+      "moduleLabel": "Órdenes de compra"
     }
   ]
 }

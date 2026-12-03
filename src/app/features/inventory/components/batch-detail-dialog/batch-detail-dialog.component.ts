@@ -1021,6 +1021,14 @@ export class BatchDetailDialogComponent implements OnInit {
     return null;
   }
 
+  /** El producto tiene precio, pero en otra unidad que la del lote (sin precio sugerido ni margen). */
+  priceUomMismatch(): { price: string; lot: string } | null {
+    const b = this.batch();
+    const names = (b?.price_uom_names ?? []).filter(Boolean);
+    if (!b || !names.length || !this.canViewMargin) return null;
+    return { price: names.join(' / '), lot: b.uom_name || 'otra unidad' };
+  }
+
   /** Costos del lote; vacío sin permiso (mismas reglas que la card COSTOS anterior). */
   get costRows(): BatchCostRow[] {
     const b = this.batch();

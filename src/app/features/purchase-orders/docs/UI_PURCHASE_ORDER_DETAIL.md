@@ -1,5 +1,11 @@
 # UI — Detalle de orden de compra
 
+## 2026-12-02 — Pestaña Lotes rediseñada
+
+- Resumen en celdas (Lotes, Llegaron, Quedan en origen, En almacenes, Migrados, Importe) en vez de una línea de texto.
+- Tabla limpia (≥1024px): moneda en el encabezado ("Costo USD") y unidad en gris junto al número, sin pastillas en cada celda; migraciones colgadas del lote origen con un conector. Abajo de 1024px, tarjetas con Llegaron / Quedan / Migrados y botón "Ver migraciones".
+- Corrección: abrir/cerrar las migraciones no repintaba (la app no usa zone.js y el estado era un `Set`); ahora es signal.
+
 Modal `OrderDetailDialogComponent` (se abre desde el listado, inventario y contabilidad) y página `/purchase-orders/:id`.
 
 ## 2026-12-02 — Detalle responsive

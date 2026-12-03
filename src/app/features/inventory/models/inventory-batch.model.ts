@@ -101,6 +101,8 @@ export interface InventoryBatch {
   customs_exchange_rate?: number | string | null;
   suggested_unit_price?: number | string | null;
   suggested_price_currency?: string | null;
+  /** Unidades en las que el producto tiene precio cuando el lote está en otra (vacío si coinciden). */
+  price_uom_names?: string[];
   created_by: string;
   created_at: string;
   can_edit_tag?: boolean;
