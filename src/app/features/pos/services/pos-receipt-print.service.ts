@@ -29,7 +29,10 @@ type QzSecurityApi = {
 };
 
 type QzApi = {
-  websocket: { isActive: () => boolean; connect: () => Promise<void> };
+  websocket: {
+    isActive: () => boolean;
+    connect: (options?: { retries?: number; delay?: number }) => Promise<void>;
+  };
   configs: { create: (printer: string, options?: { jobName?: string }) => unknown };
   printers: { find: () => Promise<string[]> };
   print: (config: unknown, data: unknown[]) => Promise<void>;
@@ -90,6 +93,25 @@ export class PosReceiptPrintService {
 
   hasPrintableReceipt(receipt: PosSaleReceipt | null | undefined): boolean {
     return !!receipt?.escpos_base64?.trim();
+  }
+
+  /**
+   * Revisa si QZ Tray está instalado y abierto en esta computadora, sin imprimir nada.
+   * Lo usa el menú para pedir instalarlo. Si no responde a tiempo, cuenta como no instalado.
+   */
+  async checkConnector(timeoutMs = 6000): Promise<boolean> {
+    try {
+      const qz = await this.ensureQz();
+      if (qz.websocket.isActive()) return true;
+      this.setupQzSecurity(qz);
+      await Promise.race([
+        qz.websocket.connect({ retries: 0, delay: 0 }),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs)),
+      ]);
+      return qz.websocket.isActive();
+    } catch {
+      return false;
+    }
   }
 
   async listPrinters(): Promise<string[]> {
@@ -237,7 +259,11 @@ export class PosReceiptPrintService {
 
   private async ensureQz(): Promise<QzApi> {
     if (!this.qzLoadPromise) {
-      this.qzLoadPromise = this.loadQz();
+      // Si el script no carga (sin internet), se vuelve a intentar la próxima vez.
+      this.qzLoadPromise = this.loadQz().catch((error) => {
+        this.qzLoadPromise = null;
+        throw error;
+      });
     }
     return this.qzLoadPromise;
   }

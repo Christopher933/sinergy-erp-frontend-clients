@@ -2,6 +2,11 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-03 — Instalar la impresora desde Pólux y ojo en anticipos
+
+- **Impresora de tickets (QZ Tray):** en el menú, arriba del tipo de cambio, un indicador para usuarios de POS en computadoras Windows/Mac: verde "Impresora lista" o ámbar "Instalar impresora". Al tocarlo abre una ventana con la descarga del instalador oficial de QZ Tray 2.2.4 (Windows .exe; Mac .pkg Intel o Apple) y 3 pasos. "Ya lo instalé" vuelve a revisar, y también revisa solo al regresar a la ventana. La revisión usa `PosReceiptPrintService.checkConnector()` (conecta sin imprimir, 6 s máximo). En iPad/celular no aparece (QZ no existe ahí).
+- **Ojo en anticipos (COT):** las tarjetas, la tabla y el panel de cobro muestran el ojo también en anticipos; abre la cotización (`QuotationDetailDialogComponent`) en lugar de la orden.
+
 ## 2026-12-03 — Ver detalle desde el cobro
 
 En el panel de cobro, junto a "Para envío", el botón **Detalle** (ojito) abre la orden completa (`SalesOrderDetailDialogComponent`) sin cerrar el cobro. No aparece en anticipos.

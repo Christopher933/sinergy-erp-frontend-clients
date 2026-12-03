@@ -11,6 +11,7 @@ import {
   Settings,
   LogOut,
   Download,
+  Printer,
   FileText,
   MapPin,
   FileCheck,
@@ -53,6 +54,14 @@ import { DIVINO_RESERVATION_FORMAT_PERMISSIONS } from '../../../features/divino-
 import { AuthService } from '../../services/auth.service';
 import { SidebarService } from '../../services/sidebar.service';
 import { PERMISSIONS } from '../../config/permissions.config';
+import { PosReceiptPrintService } from '../../../features/pos/services/pos-receipt-print.service';
+
+/** Instaladores oficiales de QZ Tray, misma versión que usa el POS (2.2.4). */
+const QZ_DOWNLOADS = {
+  windows: 'https://github.com/qzind/tray/releases/download/v2.2.4/qz-tray-2.2.4-x86_64.exe',
+  macIntel: 'https://github.com/qzind/tray/releases/download/v2.2.4/qz-tray-2.2.4%2B3-x86_64.pkg',
+  macArm: 'https://github.com/qzind/tray/releases/download/v2.2.4/qz-tray-2.2.4%2B3-arm64.pkg',
+} as const;
 import { canShowSettings } from '../../../features/settings/guards/settings-access.guard';
 import { ExchangeRateService } from '../../services/exchange-rate.service';
 import { PolluxBrandTextComponent } from '../pollux-brand-text/pollux-brand-text.component';
@@ -144,6 +153,11 @@ export class Sidebar implements OnInit, OnDestroy {
   /** Abierto temporalmente por hover/foco, flotando sobre el contenido. */
   isPeeking = signal(false);
   todayUsdMxnRate = signal<number | null>(null);
+  /** Impresora de tickets (QZ Tray): solo usuarios de POS en computadora Windows/Mac. */
+  readonly showPrinterConnector = signal(false);
+  readonly printerState = signal<'checking' | 'ready' | 'missing'>('checking');
+  readonly printerHelpOpen = signal(false);
+  readonly printerOs = detectDesktopOs();
   visibleMenuSections = signal<VisibleMenuSection[]>([]);
 
   private permissionsSubscription?: Subscription;
@@ -393,7 +407,7 @@ export class Sidebar implements OnInit, OnDestroy {
     },
   ];
 
-  icons = { Home, Users, CreditCard, Bell, Settings, LogOut, FileText, MapPin, FileCheck, DollarSign, Megaphone, LandPlot, ShoppingCart, Package, ShoppingBag, Monitor, ChevronLeft, ChevronRight, Pin, PinOff, X, Landmark, Banknote, UserCog, ClipboardCheck, Phone, Download };
+  icons = { Home, Users, CreditCard, Bell, Settings, LogOut, FileText, MapPin, FileCheck, DollarSign, Megaphone, LandPlot, ShoppingCart, Package, ShoppingBag, Monitor, ChevronLeft, ChevronRight, Pin, PinOff, X, Landmark, Banknote, UserCog, ClipboardCheck, Phone, Download, Printer };
 
   /** "Instalar app": diálogo nativo en Android/Chrome/Edge, instrucciones en iPhone. */
   readonly pwa = inject(PwaInstallService);
@@ -412,6 +426,7 @@ export class Sidebar implements OnInit, OnDestroy {
     private sidebarService: SidebarService,
     private exchangeRateService: ExchangeRateService,
     private router: Router,
+    private receiptPrint: PosReceiptPrintService,
   ) {
     this.isCollapsed = this.sidebarService.isCollapsed;
     this.isMobileOpen = this.sidebarService.isMobileOpen;
@@ -420,7 +435,9 @@ export class Sidebar implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.permissionsSubscription = this.auth_service.permissions$.subscribe(() => {
       this.updateVisibleMenuSections();
+      this.syncPrinterConnector();
     });
+    window.addEventListener('focus', this.onWindowFocus);
 
     this.auth_service.ensurePosProfile().subscribe(() => {
       this.updateVisibleMenuSections();
@@ -527,7 +544,55 @@ export class Sidebar implements OnInit, OnDestroy {
     this.isPeeking.set(false);
   }
 
+  // ── Impresora de tickets (QZ Tray) ─────────────────────────────────────────
+  private printerChecked = false;
+
+  private readonly onWindowFocus = () => {
+    // Al regresar de instalar QZ Tray se vuelve a revisar solo.
+    if (this.showPrinterConnector() && this.printerState() === 'missing') {
+      void this.checkPrinterConnector();
+    }
+  };
+
+  private syncPrinterConnector(): void {
+    const canPrint = ['pos:Update', 'pos:Read', 'pos:ViewMenu', PERMISSIONS.pos.viewMenu]
+      .some((p) => this.auth_service.hasPermission(p));
+    const show = canPrint && this.printerOs !== null;
+    this.showPrinterConnector.set(show);
+    if (show && !this.printerChecked) {
+      this.printerChecked = true;
+      void this.checkPrinterConnector();
+    }
+  }
+
+  async checkPrinterConnector(): Promise<void> {
+    this.printerState.set('checking');
+    const ready = await this.receiptPrint.checkConnector();
+    this.printerState.set(ready ? 'ready' : 'missing');
+    if (ready) this.printerHelpOpen.set(false);
+  }
+
+  get printerDownloadUrl(): string {
+    if (this.printerOs === 'mac') {
+      return isAppleSilicon() ? QZ_DOWNLOADS.macArm : QZ_DOWNLOADS.macIntel;
+    }
+    return QZ_DOWNLOADS.windows;
+  }
+
+  get printerTipLabel(): string {
+    const state = this.printerState();
+    if (state === 'ready') return 'Impresora de tickets lista';
+    if (state === 'checking') return 'Revisando impresora…';
+    return 'Instalar impresora de tickets';
+  }
+
+  onPrinterChipClick(): void {
+    if (this.printerState() === 'ready') return;
+    this.printerHelpOpen.set(true);
+  }
+
   ngOnDestroy(): void {
+    window.removeEventListener('focus', this.onWindowFocus);
     window.clearTimeout(this.peekOpenTimer);
     window.clearTimeout(this.peekCloseTimer);
     this.hideRailTip();
@@ -780,4 +845,25 @@ export class Sidebar implements OnInit, OnDestroy {
     return namePart.substring(0, 2).toUpperCase();
   }
 
+}
+
+/** Windows o Mac de escritorio (QZ Tray no existe para iPad ni celular). */
+function detectDesktopOs(): 'windows' | 'mac' | null {
+  const ua = navigator.userAgent || '';
+  const touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1; // iPad que se presenta como Mac
+  if (/Windows/i.test(ua)) return 'windows';
+  if (/Macintosh/.test(ua) && !touchMac) return 'mac';
+  return null;
+}
+
+/** Mac con chip Apple (M1…): el navegador no lo dice directo; se intenta con WebGL. */
+function isAppleSilicon(): boolean {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    const info = gl?.getExtension('WEBGL_debug_renderer_info');
+    const renderer = info && gl ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+    return /Apple Md|Apple GPU/i.test(renderer);
+  } catch {
+    return false;
+  }
 }

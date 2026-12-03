@@ -160,6 +160,7 @@ import {
   PosCollectPrintDialogData,
 } from '../../components/pos-collect-print-dialog/pos-collect-print-dialog.component';
 import { SalesOrderDetailDialogComponent } from '../../../sales-orders/components/sales-order-detail-dialog/sales-order-detail-dialog.component';
+import { QuotationDetailDialogComponent } from '../../../quotations/components/quotation-detail-dialog/quotation-detail-dialog.component';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import {
   SalesOrderInvoiceStampDialogComponent,
@@ -1305,6 +1306,21 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     this.collectForm.set(this.buildCollectFormForTotal(total));
     this.initCustomerFromSale(sale);
     this.startCajaWatch(sale);
+  }
+
+  /** Ojo de la cola de caja: en ventas abre la orden; en anticipos, la cotización (su id es el de la cotización). */
+  openPendingDetail(event: Event, sale: PendingSale): void {
+    if (sale.kind !== 'advance') {
+      this.openSaleDetail(event, sale.id);
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (!sale.id) return;
+    this.dialog.open(QuotationDetailDialogComponent, {
+      ...ORDER_DETAIL_DIALOG_OPTIONS,
+      data: { quotationId: sale.id },
+    });
   }
 
   openSaleDetail(event: Event, orderId?: string | null): void {

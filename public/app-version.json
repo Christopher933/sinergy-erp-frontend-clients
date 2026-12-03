@@ -1,14 +1,14 @@
 {
-  "version": "0.0.278",
-  "buildId": "0.0.278-1796334666895",
-  "builtAt": "2026-12-03T21:51:06.895Z",
+  "version": "0.0.279",
+  "buildId": "0.0.279-1796336580754",
+  "builtAt": "2026-12-03T22:23:00.754Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Usuarios queda igual que Clientes: header pegado a los bordes y filtros compactos.",
-      "module": "settings",
-      "moduleLabel": "Configuración"
+      "message": "El menú avisa si falta instalar la impresora de tickets (QZ Tray) y la descarga desde Pólux; en caja, los anticipos también tienen el ojo para ver la cotización.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     }
   ]
 }

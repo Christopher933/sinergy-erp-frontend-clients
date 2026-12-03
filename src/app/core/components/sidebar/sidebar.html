@@ -88,6 +88,39 @@
     </div>
 
     <div [class]="'user-section py-4 transition-all duration-300 shrink-0 ' + (isRailCompact() ? 'px-2' : 'px-6')">
+        @if (showPrinterConnector()) {
+            <!-- Impresora de tickets (QZ Tray): verde si está lista; si no, pide instalarla. -->
+            <button
+                type="button"
+                class="printer-chip"
+                [class.printer-chip--compact]="isRailCompact()"
+                [class.is-ready]="printerState() === 'ready'"
+                [class.is-missing]="printerState() === 'missing'"
+                [attr.aria-label]="printerTipLabel"
+                (click)="onPrinterChipClick()"
+                (mouseenter)="showRailTip($event, printerTipLabel)"
+                (mouseleave)="scheduleHideRailTip()"
+                (focus)="showRailTip($event, printerTipLabel)"
+                (blur)="scheduleHideRailTip()">
+                <span class="printer-chip__icon" aria-hidden="true">
+                    <lucide-icon [img]="icons.Printer" class="w-3.5 h-3.5"></lucide-icon>
+                    <span class="printer-chip__dot"></span>
+                </span>
+                @if (!isRailCompact()) {
+                    <span class="printer-chip__text">
+                        @switch (printerState()) {
+                            @case ('ready') { Impresora lista }
+                            @case ('checking') { Revisando impresora… }
+                            @default { Instalar impresora }
+                        }
+                    </span>
+                    @if (printerState() === 'missing') {
+                        <lucide-icon [img]="icons.Download" class="printer-chip__go w-3.5 h-3.5" aria-hidden="true"></lucide-icon>
+                    }
+                }
+            </button>
+        }
+
         @if (todayUsdMxnRate() !== null) {
             <a
                 routerLink="/settings/exchange-rates"
@@ -158,3 +191,43 @@
         }
     </div>
 </aside>
+
+@if (printerHelpOpen()) {
+    <!-- Instalar el conector de impresora (QZ Tray) desde Pólux, sin ir a la sucursal. -->
+    <div class="printer-help-backdrop" (click)="printerHelpOpen.set(false)">
+        <div class="printer-help" role="dialog" aria-modal="true" aria-labelledby="printer-help-title" (click)="$event.stopPropagation()">
+            <header class="printer-help__head">
+                <span class="printer-help__badge" aria-hidden="true">
+                    <lucide-icon [img]="icons.Printer" class="w-5 h-5"></lucide-icon>
+                </span>
+                <div>
+                    <h2 id="printer-help-title">Instala la impresora de tickets</h2>
+                    <p>Para imprimir tickets en la impresora térmica, esta computadora necesita QZ Tray (gratis, una sola vez).</p>
+                </div>
+                <button type="button" class="printer-help__close" (click)="printerHelpOpen.set(false)" aria-label="Cerrar">
+                    <lucide-icon [img]="icons.X" class="w-4 h-4"></lucide-icon>
+                </button>
+            </header>
+
+            <ol class="printer-help__steps">
+                <li><strong>Descarga</strong> el instalador para {{ printerOs === 'mac' ? 'Mac' : 'Windows' }}.</li>
+                <li><strong>Ábrelo e instala</strong> con las opciones que trae. Puede pedir la contraseña de administrador.</li>
+                <li><strong>Regresa a Pólux</strong>: se conecta solo. Elige la impresora en POS Caja.</li>
+            </ol>
+
+            <div class="printer-help__actions">
+                <button type="button" class="printer-help__btn" [disabled]="printerState() === 'checking'" (click)="checkPrinterConnector()">
+                    {{ printerState() === 'checking' ? 'Revisando…' : 'Ya lo instalé' }}
+                </button>
+                <a class="printer-help__btn printer-help__btn--primary" [href]="printerDownloadUrl" target="_blank" rel="noopener">
+                    <lucide-icon [img]="icons.Download" class="w-4 h-4"></lucide-icon>
+                    Descargar QZ Tray
+                </a>
+            </div>
+            @if (printerState() === 'missing') {
+                <p class="printer-help__note">Si ya está instalado, ábrelo desde el menú Inicio (QZ Tray) y toca "Ya lo instalé".</p>
+            }
+        </div>
+    </div>
+}
+

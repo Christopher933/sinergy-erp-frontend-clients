@@ -507,10 +507,10 @@
                             <lucide-icon [img]="Undo2" [size]="16" />
                           </button>
                         }
+                        <button type="button" class="cobranza-card-btn" (click)="openPendingDetail($event, sale)" aria-label="Ver detalle">
+                          <lucide-icon [img]="Eye" [size]="16" />
+                        </button>
                         @if (sale.kind !== 'advance') {
-                          <button type="button" class="cobranza-card-btn" (click)="openSaleDetail($event, sale.id)" aria-label="Ver detalle">
-                            <lucide-icon [img]="Eye" [size]="16" />
-                          </button>
                           <button
                             type="button"
                             class="cobranza-card-btn"
@@ -582,15 +582,15 @@
                           <lucide-icon [img]="Undo2" [size]="15" />
                         </button>
                       }
+                      <button
+                        type="button"
+                        class="cobranza-icon-btn"
+                        data-tip="Ver detalle"
+                        (click)="openPendingDetail($event, sale)"
+                        aria-label="Ver detalle">
+                        <lucide-icon [img]="Eye" [size]="15" />
+                      </button>
                       @if (sale.kind !== 'advance') {
-                        <button
-                          type="button"
-                          class="cobranza-icon-btn"
-                          data-tip="Ver detalle"
-                          (click)="openSaleDetail($event, sale.id)"
-                          aria-label="Ver detalle">
-                          <lucide-icon [img]="Eye" [size]="15" />
-                        </button>
                         <button
                           type="button"
                           class="cobranza-icon-btn"
@@ -821,17 +821,17 @@
               <small>{{ sellerLabel(sale) }}</small>
             </div>
             <div class="cobranza-drawer__tools">
+              <!-- Ver la orden (o la cotización del anticipo) completa sin salir del cobro. -->
+              <button
+                type="button"
+                class="cobranza-drawer__ship"
+                [attr.data-tip]="isAdvanceSale(sale) ? 'Ver la cotización' : 'Ver detalle de la orden'"
+                [attr.aria-label]="isAdvanceSale(sale) ? 'Ver la cotización' : 'Ver detalle de la orden'"
+                (click)="openPendingDetail($event, sale)">
+                <lucide-icon [img]="Eye" [size]="13" />
+                Detalle
+              </button>
               @if (!isAdvanceSale(sale)) {
-                <!-- Ver la orden completa (productos, cliente, notas) sin salir del cobro. -->
-                <button
-                  type="button"
-                  class="cobranza-drawer__ship"
-                  data-tip="Ver detalle de la orden"
-                  aria-label="Ver detalle de la orden"
-                  (click)="openSaleDetail($event, sale.id)">
-                  <lucide-icon [img]="Eye" [size]="13" />
-                  Detalle
-                </button>
                 <button
                   type="button"
                   class="cobranza-drawer__ship"
