@@ -28,6 +28,7 @@
         @for (item of items(); track item.product_id + item.warehouse_id) {
           <tr
             class="summary-row"
+            [attr.data-inv-key]="itemKey(item)"
             [class.summary-row--menu]="isRowMenu(item)"
             (click)="onRowClick($event, item)">
             <td>
@@ -49,9 +50,14 @@
               <div class="qty-stack">
                 <span class="qty-stack__num">{{ formatNumber(item.total_available_quantity) }}</span>
                 <span class="uom-pill">{{ item.uom_name }}</span>
-                @for (total of item.measure_totals ?? []; track total.measure_label + (total.measure_uom_id || '')) {
-                  <span class="qty-stack__num qty-stack__num--measure">{{ formatNumber(total.total_available_quantity) }}</span>
-                  <span class="qty-stack__unit qty-stack__unit--measure">{{ measureTotalLabel(total) }}</span>
+                @if ((item.measure_totals ?? []).length === 1) {
+                  @for (total of item.measure_totals ?? []; track total.measure_label + (total.measure_uom_id || '')) {
+                    <span class="qty-stack__num qty-stack__num--measure">{{ formatNumber(total.total_available_quantity) }}</span>
+                    <span class="qty-stack__unit qty-stack__unit--measure">{{ measureTotalLabel(total) }}</span>
+                  }
+                } @else if ((item.measure_totals ?? []).length > 1) {
+                  <!-- Varias medidas: se resumen; el detalle está en los lotes -->
+                  <span class="measures-count" [title]="measuresTitle(item)">{{ item.measure_totals!.length }} medidas</span>
                 }
               </div>
             </td>
@@ -211,6 +217,7 @@
           class="lp-card"
           role="button"
           tabindex="0"
+          [attr.data-inv-key]="itemKey(item)"
           [class.lp-card--active]="isExpanded(item)"
           [attr.aria-expanded]="isExpanded(item)"
           (click)="toggleBatches(item)"

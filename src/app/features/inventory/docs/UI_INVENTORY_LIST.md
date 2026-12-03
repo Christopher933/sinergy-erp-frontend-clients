@@ -1,5 +1,10 @@
 # UI — Inventario
 
+## 2026-12-02 — Medidas resumidas y lotes a la vista
+
+- Producto con lotes de varias medidas: en vez de listar todas (ahogaba la fila, p. ej. pino), dice "4 medidas" con el detalle en tooltip; cada medida se ve al expandir los lotes. Con una sola medida se ve igual que antes. En tarjetas pasa lo mismo en la línea gris.
+- Al expandir los lotes de un producto que está abajo, la lista sube lo necesario para que se vean (sin que la fila se salga por arriba ni quede bajo el encabezado fijo). Aplica a la tabla (computadora) y a las tarjetas (iPad y celular).
+
 ## 2026-12-02 — Tarjeta móvil unificada
 
 - Resumen y Lotes ahora muestran tarjetas `.lp-card` abajo de 1280px (antes la tabla se desplazaba de lado en iPad/celular).

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, HostListener, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -54,6 +54,7 @@ export class InventorySummaryViewComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly state = inject(InventoryListState);
+  private readonly hostRef = inject(ElementRef);
   private booted = false;
 
   readonly ChevronRight = ChevronRight;
@@ -117,11 +118,20 @@ export class InventorySummaryViewComponent {
     return stockedSummaryBatches(item.batches);
   }
 
-  /** Línea gris de la tarjeta móvil: sucursal · almacén · razón social · medidas. */
+  /** Detalle de las medidas en el tooltip de "N medidas". */
+  measuresTitle(item: InventorySummaryItem): string {
+    return (item.measure_totals ?? [])
+      .map((total) => `${this.formatNumber(total.total_available_quantity)} ${this.measureTotalLabel(total)}`)
+      .join('\n');
+  }
+
+  /** Línea gris de la tarjeta móvil: sucursal · almacén · razón social · medidas (o "N medidas"). */
   cardMeta(item: InventorySummaryItem): string {
-    const measures = (item.measure_totals ?? []).map(
-      (total) => `${this.formatNumber(total.total_available_quantity)} ${this.measureTotalLabel(total)}`,
-    );
+    const totals = item.measure_totals ?? [];
+    const measures =
+      totals.length > 1
+        ? [`${totals.length} medidas`]
+        : totals.map((total) => `${this.formatNumber(total.total_available_quantity)} ${this.measureTotalLabel(total)}`);
     return [this.locationLabel(item.sucursal), item.warehouse_name, this.locationLabel(item.razon_social), ...measures]
       .filter((part) => part && part !== '—')
       .join(' · ');
@@ -156,8 +166,56 @@ export class InventorySummaryViewComponent {
       expanded.delete(key);
     } else {
       expanded.add(key);
+      // Al abrir, los lotes deben quedar a la vista aunque la fila esté hasta abajo.
+      setTimeout(() => this.revealExpanded(key), 60);
     }
     this.expandedItems.set(new Set(expanded));
+  }
+
+  /**
+   * Sube la lista lo necesario para ver los lotes recién abiertos (tabla en escritorio/iPad
+   * o tarjeta en celular), sin que la fila del producto se salga por arriba.
+   */
+  private revealExpanded(key: string): void {
+    const host = this.hostRef.nativeElement as HTMLElement;
+    const candidates = Array.from(host.querySelectorAll<HTMLElement>(`[data-inv-key="${CSS.escape(key)}"]`));
+    const row = candidates.find((el) => el.offsetParent !== null);
+    if (!row) return;
+    // En la tabla los lotes van en la fila siguiente; en la tarjeta, dentro de ella.
+    const lots = row.tagName === 'TR' ? (row.nextElementSibling as HTMLElement | null) : row;
+    const scroller = this.scrollParent(row);
+    const view = scroller
+      ? scroller.getBoundingClientRect()
+      : { top: 0, bottom: window.innerHeight };
+    const rowTop = row.getBoundingClientRect().top;
+    const lotsBottom = (lots ?? row).getBoundingClientRect().bottom;
+    const margin = 12;
+    const overflow = lotsBottom - (view.bottom - margin);
+    if (overflow <= 0) return;
+    // Lo que falta para ver los lotes, sin pasar de dejar la fila arriba.
+    const delta = Math.min(overflow, rowTop - (view.top + margin + this.stickyHeaderOffset(scroller)));
+    if (delta <= 0) return;
+    if (scroller) {
+      scroller.scrollBy({ top: delta, behavior: 'smooth' });
+    } else {
+      window.scrollBy({ top: delta, behavior: 'smooth' });
+    }
+  }
+
+  private scrollParent(el: HTMLElement): HTMLElement | null {
+    let node = el.parentElement;
+    while (node && node !== document.body) {
+      const style = getComputedStyle(node);
+      if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight) return node;
+      node = node.parentElement;
+    }
+    return null;
+  }
+
+  /** Alto del encabezado fijo de la tabla (thead sticky) para no tapar la fila. */
+  private stickyHeaderOffset(scroller: HTMLElement | null): number {
+    const head = scroller?.querySelector('thead');
+    return head ? head.getBoundingClientRect().height : 0;
   }
 
   isExpanded(item: InventorySummaryItem): boolean {
