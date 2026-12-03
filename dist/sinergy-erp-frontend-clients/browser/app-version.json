@@ -1,12 +1,12 @@
 {
-  "version": "0.0.277",
-  "buildId": "0.0.277-1796333625221",
-  "builtAt": "2026-12-03T21:33:45.221Z",
+  "version": "0.0.278",
+  "buildId": "0.0.278-1796334666895",
+  "builtAt": "2026-12-03T21:51:06.895Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Usuarios tiene el header nuevo: flecha a Configuración, título con subtítulo y botón Nuevo usuario.",
+      "message": "Usuarios queda igual que Clientes: header pegado a los bordes y filtros compactos.",
       "module": "settings",
       "moduleLabel": "Configuración"
     }

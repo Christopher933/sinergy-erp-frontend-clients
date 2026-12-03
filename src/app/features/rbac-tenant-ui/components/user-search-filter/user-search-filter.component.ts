@@ -11,23 +11,25 @@ import { CatalogStatus, Role, UserStatus } from '../../models';
   standalone: true,
   imports: [CommonModule, SearchComponent, SelectComponent],
   template: `
-    <div class="space-y-3 w-full">
+    <!-- Filtros compactos del estándar de vistas (lp-search / lp-field: 28px, 34px en táctil). -->
+    <div class="user-filters">
       <div class="w-full overflow-hidden">
         <app-search
-          placeholder="Buscar por email..."
+          class="lp-search user-filters__search"
+          placeholder="Buscar por nombre o email"
           [default_value]="initialSearch"
           (searchChange)="onSearchChange($event)"
         ></app-search>
       </div>
 
       <div class="filter-row">
-        <div class="filter-row__item">
+        <div class="filter-row__item lp-field">
           <app-select
             [config]="statusFilterConfig"
             (changeOption)="onStatusFilterChange($event)"
           ></app-select>
         </div>
-        <div class="filter-row__item">
+        <div class="filter-row__item lp-field">
           <app-select
             [config]="roleFilterConfig"
             (changeOption)="onRoleFilterChange($event)"
@@ -42,10 +44,25 @@ import { CatalogStatus, Role, UserStatus } from '../../models';
       width: 100%;
     }
 
+    .user-filters {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .user-filters__search {
+      width: 100%;
+    }
+
     .filter-row {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       width: 100%;
+    }
+
+    .filter-row__item.lp-field {
+      width: auto;
     }
 
     .filter-row__item {

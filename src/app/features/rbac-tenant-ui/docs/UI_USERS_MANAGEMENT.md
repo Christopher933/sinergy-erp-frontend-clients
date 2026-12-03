@@ -6,6 +6,8 @@ Lista a la izquierda y detalle a la derecha en escritorio. En celular no se part
 
 El header pasa a `app-page-header` como las vistas nuevas: flecha a Configuración (`.set-back`), título "Usuarios" con subtítulo y botón compacto "Nuevo usuario" (`.lp-btn--primary`). Se quitó el título "Usuarios" repetido arriba de la lista.
 
+Ajuste: la vista lleva `.list-page` (pegada a los bordes como Clientes, sin margen alrededor del header) y los filtros de la lista usan `lp-search` / `lp-field` (28px, 34px en táctil). La búsqueda dice "Buscar por nombre o email" (ya buscaba por nombre).
+
 ## 2026-12-02 — Modales con el formato nuevo
 
 - Crear rol (capa propia, 480px), crear usuario y editar usuario usan el partial `settings/styles/_settings-modal.scss`: header 56px con cierre de 32px, campos 34px (40px/16px en celular), 2 columnas (1 en celular), footer fijo con spinner, pantalla completa abajo de 640px. Estado de plantilla en signals. Por qué: igual que el modal "Crear cliente". Crear/editar usuario hoy no tienen quien los abra.
