@@ -1,13 +1,16 @@
-<div class="create-shipping" [class.create-shipping--preview]="step() === 'preview'">
+<div class="lgm create-shipping" [class.create-shipping--preview]="step() === 'preview'">
   @if (step() !== 'preview') {
-    <div class="create-shipping__header">
-      <div>
-        <h2>Nuevo viaje</h2>
-        <p>La carta porte se genera después, cuando el viaje ya está creado.</p>
+    <div class="lgm__header">
+      <div class="lgm__heading">
+        <h2 class="lgm__title">Nuevo viaje</h2>
+        <p class="lgm__sub">La carta porte se genera después, cuando el viaje ya está creado.</p>
       </div>
-      <lucide-icon [img]="X" class="cursor-pointer w-5 h-5 text-gray-500" (click)="close()"></lucide-icon>
+      <button type="button" class="lgm__close" aria-label="Cerrar" (click)="close()">
+        <lucide-icon [img]="X" [size]="18"></lucide-icon>
+      </button>
     </div>
 
+    <!-- Pasos fijos bajo el encabezado: el scroll vive solo en el cuerpo -->
     <ol class="wizard">
       @for (item of wizardSteps(); track item.id) {
         <li [class.is-on]="step() === item.id" [class.is-done]="isStepDone(item.id)">
@@ -17,11 +20,11 @@
       }
     </ol>
 
-    <div class="create-shipping__stage">
+    <div class="lgm__body create-shipping__stage">
       @if (step() === 'info') {
-      <form [formGroup]="form" class="create-shipping__form">
-        <div class="create-shipping__full">
-          <label>Qué lleva el viaje</label>
+      <form [formGroup]="form" class="lgm-grid create-shipping__form">
+        <div class="lgm-grid__full">
+          <label class="lgm-label">Qué lleva el viaje</label>
           <div class="cargo-cards">
             <button type="button" [class.is-on]="cargoKind() === 'order_delivery'" (click)="setCargo('order_delivery')">
               <strong>Órdenes</strong>
@@ -38,7 +41,7 @@
           </div>
         </div>
         <div>
-          <label>Razón social *</label>
+          <label class="lgm-label">Razón social *</label>
           <select formControlName="fiscal_configuration_id">
             <option value="">Selecciona una razón social</option>
             @for (fc of fiscalConfigurations(); track fc.id) {
@@ -47,7 +50,7 @@
           </select>
         </div>
         <div>
-          <label>Sucursal *</label>
+          <label class="lgm-label">Sucursal *</label>
           <select formControlName="billing_branch_id">
             <option value="">Selecciona una sucursal</option>
             @for (b of branches(); track b.id) {
@@ -56,12 +59,12 @@
           </select>
         </div>
         <div>
-          <label>Fecha *</label>
+          <label class="lgm-label">Fecha *</label>
           <input type="date" formControlName="shipping_date" />
         </div>
         <div>
           <div class="field-label">
-            <label>Camión *</label>
+            <label class="lgm-label">Camión *</label>
             <span class="field-actions">
               @if (selectedTruck(); as truck) {
                 <span
@@ -94,7 +97,7 @@
         </div>
         <div>
           <div class="field-label">
-            <label>Chofer *</label>
+            <label class="lgm-label">Chofer *</label>
             <span class="field-actions">
               @if (selectedDriver(); as driver) {
                 <span
@@ -118,12 +121,12 @@
             }
           </select>
         </div>
-        <div class="create-shipping__full">
-          <label>Notas</label>
+        <div class="lgm-grid__full">
+          <label class="lgm-label">Notas</label>
           <textarea formControlName="notes" rows="2" placeholder="Ruta matutina…"></textarea>
         </div>
         @if (infoTried() && form.invalid) {
-          <p class="cp-warn create-shipping__full">Completa razón social, sucursal, fecha, camión y chofer.</p>
+          <p class="cp-warn lgm-grid__full">Completa razón social, sucursal, fecha, camión y chofer.</p>
         }
       </form>
       }
@@ -232,25 +235,29 @@
       }
     </div>
 
-    <div class="create-shipping__footer">
+    <div class="lgm__footer">
       @if (step() === 'info') {
-        <app-button text="Cancelar" custom_class="btn_secondary" [fullWidth]="false" (clicked)="close()"></app-button>
+        <button type="button" class="lgm__btn lgm__btn--ghost" [disabled]="creating()" (click)="close()">Cancelar</button>
       } @else {
-        <app-button text="Atrás" custom_class="btn_secondary" [fullWidth]="false" (clicked)="goBack()"></app-button>
+        <button type="button" class="lgm__btn lgm__btn--ghost" [disabled]="creating()" (click)="goBack()">Atrás</button>
       }
-      <app-button
-        [text]="creating() ? 'Creando…' : primaryLabel()"
-        variant="primary"
-        [fullWidth]="false"
+      <button
+        type="button"
+        class="lgm__btn lgm__btn--primary"
         [disabled]="previewing() || creating()"
-        (clicked)="continueWizard()"
-      ></app-button>
+        [attr.aria-busy]="previewing() || creating()"
+        (click)="continueWizard()">
+        @if (creating() || previewing()) {
+          <span class="lgm__spinner" aria-hidden="true"></span>
+        }
+        {{ creating() ? 'Creando…' : primaryLabel() }}
+      </button>
     </div>
   } @else if (preview(); as p) {
-    <div class="create-shipping__header create-shipping__header--preview">
+    <div class="lgm__header">
       <div class="preview-title">
-        <h2>Vista previa del viaje</h2>
-        <span class="preview-date">{{ form.get('shipping_date')?.value }}</span>
+        <h2 class="lgm__title">Vista previa del viaje</h2>
+        <span class="preview-date">{{ form.get('shipping_date')?.value | date: 'MMM d yy' }}</span>
         <span class="preview-badge">Borrador</span>
         <span class="preview-km">
           {{
@@ -260,7 +267,9 @@
           }}
         </span>
       </div>
-      <lucide-icon [img]="X" class="cursor-pointer w-5 h-5 text-gray-500" (click)="close()"></lucide-icon>
+      <button type="button" class="lgm__close" aria-label="Cerrar" (click)="close()">
+        <lucide-icon [img]="X" [size]="18"></lucide-icon>
+      </button>
     </div>
 
     <div class="preview-meta">
@@ -364,22 +373,28 @@
       </div>
     </div>
 
-    <div class="create-shipping__footer">
-      <app-button text="Volver" custom_class="btn_secondary" [fullWidth]="false" (clicked)="backToForm()"></app-button>
-      <app-button
-        text="Actualizar preview"
-        custom_class="btn_secondary"
-        [fullWidth]="false"
+    <div class="lgm__footer create-shipping__footer--preview">
+      <button type="button" class="lgm__btn lgm__btn--ghost" [disabled]="creating()" (click)="backToForm()">Volver</button>
+      <button
+        type="button"
+        class="lgm__btn lgm__btn--secondary"
         [disabled]="previewing()"
-        (clicked)="refreshPreview()"
-      ></app-button>
-      <app-button
-        text="Crear viaje"
-        variant="primary"
-        [fullWidth]="false"
+        (click)="refreshPreview()">
+        Actualizar preview
+      </button>
+      <button
+        type="button"
+        class="lgm__btn lgm__btn--primary"
         [disabled]="creating() || previewing()"
-        (clicked)="create()"
-      ></app-button>
+        [attr.aria-busy]="creating()"
+        (click)="create()">
+        @if (creating()) {
+          <span class="lgm__spinner" aria-hidden="true"></span>
+          Creando…
+        } @else {
+          Crear viaje
+        }
+      </button>
     </div>
   }
 </div>

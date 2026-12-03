@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { LucideAngularModule, ArrowLeft, Edit2, Plus, Trash2 } from 'lucide-angular';
 import { Subject, takeUntil } from 'rxjs';
 import {
@@ -15,7 +14,6 @@ import {
 } from '../../../../core/components/list-page';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IDatatableConfig } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { ConfirmDialogComponent } from '../../../rbac-tenant-ui/components/confirm-dialog/confirm-dialog.component';
 import { BranchService } from '../../../settings/services/branch.service';
@@ -26,6 +24,7 @@ import { GoalFormDialogComponent } from '../../components/goal-form-dialog/goal-
 import { GOAL_PERMISSIONS } from '../../config/permissions.config';
 import { Goal, GoalListParams, GoalSettings } from '../../models/goal.model';
 import { GoalService } from '../../services/goal.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-goals-list',
@@ -205,7 +204,7 @@ export class GoalsListComponent implements OnInit, OnDestroy {
     private branchService: BranchService,
     private roleService: RoleService,
     private dialog: MatDialog,
-    private snackBar: MatSnackBar
+    private toast: ToastService
   ) {
     const now = new Date();
     const currentYear = now.getFullYear();
@@ -264,19 +263,18 @@ export class GoalsListComponent implements OnInit, OnDestroy {
         this.applySettings(settings);
         this.settingsSaving.set(false);
         this.setCommissionControlEnabled(true);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Comisión guardada correctamente', type: 'success' },
+        this.toast.notify({
+          message: 'Comisión guardada correctamente',
+          type: 'success',
           duration: 3000,
         });
       },
       error: (error) => {
         this.settingsSaving.set(false);
         this.setCommissionControlEnabled(true);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: error?.error?.message || 'Error al guardar la comisión',
-            type: 'error',
-          },
+        this.toast.notify({
+          message: error?.error?.message || 'Error al guardar la comisión',
+          type: 'error',
           duration: 5000,
         });
       },
@@ -346,18 +344,17 @@ export class GoalsListComponent implements OnInit, OnDestroy {
 
       this.goalService.deleteGoal(goal.id).subscribe({
         next: () => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: 'Meta eliminada correctamente', type: 'success' },
+          this.toast.notify({
+            message: 'Meta eliminada correctamente',
+            type: 'success',
             duration: 3000,
           });
           this.loadGoals();
         },
         error: (error) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: {
-              message: error?.error?.message || 'Error al eliminar la meta',
-              type: 'error',
-            },
+          this.toast.notify({
+            message: error?.error?.message || 'Error al eliminar la meta',
+            type: 'error',
             duration: 5000,
           });
         },
@@ -435,11 +432,9 @@ export class GoalsListComponent implements OnInit, OnDestroy {
         this.savedCommissionRate.set(1);
         this.settingsIsDefault.set(true);
         this.setCommissionControlEnabled(true);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: error?.error?.message || 'Error al cargar la comisión activa',
-            type: 'error',
-          },
+        this.toast.notify({
+          message: error?.error?.message || 'Error al cargar la comisión activa',
+          type: 'error',
           duration: 5000,
         });
       },
@@ -538,11 +533,9 @@ export class GoalsListComponent implements OnInit, OnDestroy {
       error: (error) => {
         console.error('Error loading goals:', error);
         this.table_config.update((config) => ({ ...config, loading: false, rows: [], totalResults: 0 }));
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: error?.error?.message || 'Error al cargar las metas',
-            type: 'error',
-          },
+        this.toast.notify({
+          message: error?.error?.message || 'Error al cargar las metas',
+          type: 'error',
           duration: 5000,
         });
       },

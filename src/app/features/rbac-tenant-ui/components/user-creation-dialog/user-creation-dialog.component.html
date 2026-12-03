@@ -1,128 +1,83 @@
-<div class="bg-white rounded-lg w-full">
-  <!-- Header -->
-  <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-    <h2 class="text-lg font-semibold text-gray-900">Crear Usuario</h2>
-    <button 
-      (click)="closeDialog()"
-      class="text-gray-400 hover:text-gray-600 transition-colors">
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-      </svg>
+<div class="stm-modal">
+  <div class="stm-modal__head">
+    <h2 class="stm-modal__title">Crear usuario</h2>
+    <button type="button" class="stm-modal__close" aria-label="Cerrar" (click)="closeDialog()">
+      <lucide-icon [img]="XIcon" [size]="18"></lucide-icon>
     </button>
   </div>
 
-  <!-- Body -->
-  <div class="px-6 py-6">
-    <form [formGroup]="form" class="space-y-5">
-      <!-- First Name and Last Name Row -->
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">Nombre *</label>
-          <input
-            type="text"
-            formControlName="first_name"
-            placeholder="Juan"
-            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-          <p *ngIf="form.get('first_name')?.invalid && form.get('first_name')?.touched" class="text-red-500 text-xs mt-1">Este campo es obligatorio</p>
+  <div class="stm-modal__body">
+    <form [formGroup]="form" class="stm-grid" novalidate>
+      <label class="stm-field">
+        <span class="stm-field__label">Nombre *</span>
+        <input type="text" class="stm-input" formControlName="first_name" placeholder="Juan"
+          [class.stm-input--invalid]="form.get('first_name')?.invalid && form.get('first_name')?.touched">
+        @if (form.get('first_name')?.invalid && form.get('first_name')?.touched) {
+          <p class="stm-field__error">Este campo es obligatorio</p>
+        }
+      </label>
+
+      <label class="stm-field">
+        <span class="stm-field__label">Apellido *</span>
+        <input type="text" class="stm-input" formControlName="last_name" placeholder="Pérez"
+          [class.stm-input--invalid]="form.get('last_name')?.invalid && form.get('last_name')?.touched">
+        @if (form.get('last_name')?.invalid && form.get('last_name')?.touched) {
+          <p class="stm-field__error">Este campo es obligatorio</p>
+        }
+      </label>
+
+      <label class="stm-field">
+        <span class="stm-field__label">Correo electrónico *</span>
+        <input type="email" class="stm-input" formControlName="email" placeholder="juan@example.com"
+          [class.stm-input--invalid]="form.get('email')?.invalid && form.get('email')?.touched">
+        @if (form.get('email')?.invalid && form.get('email')?.touched) {
+          <p class="stm-field__error">Este campo es obligatorio</p>
+        }
+      </label>
+
+      <label class="stm-field">
+        <span class="stm-field__label">Teléfono</span>
+        <input type="tel" class="stm-input" formControlName="phone" placeholder="+52 1234567890">
+      </label>
+
+      <div class="stm-field">
+        <label class="stm-field__label" for="ucd-password">Contraseña *</label>
+        <div class="stm-affix">
+          <input id="ucd-password" class="stm-input" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
+            placeholder="Ingresa una contraseña" autocomplete="new-password"
+            [class.stm-input--invalid]="form.get('password')?.invalid && form.get('password')?.touched">
+            <button type="button" class="stm-affix__btn" [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'" (click)="togglePasswordVisibility()">
+              <lucide-icon [img]="showPassword() ? EyeOffIcon : EyeIcon" [size]="16"></lucide-icon>
+            </button>
         </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2">Apellido *</label>
-          <input
-            type="text"
-            formControlName="last_name"
-            placeholder="Pérez"
-            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-          <p *ngIf="form.get('last_name')?.invalid && form.get('last_name')?.touched" class="text-red-500 text-xs mt-1">Este campo es obligatorio</p>
-        </div>
+        @if (form.get('password')?.invalid && form.get('password')?.touched) {
+          <p class="stm-field__error">Este campo es obligatorio</p>
+        }
       </div>
 
-      <!-- Email -->
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-2">Correo Electrónico *</label>
-        <input
-          type="email"
-          formControlName="email"
-          placeholder="juan@example.com"
-          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-        <p *ngIf="form.get('email')?.invalid && form.get('email')?.touched" class="text-red-500 text-xs mt-1">Este campo es obligatorio</p>
-      </div>
-
-      <!-- Phone -->
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-2">Teléfono</label>
-        <input
-          type="tel"
-          formControlName="phone"
-          placeholder="+52 1234567890"
-          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-      </div>
-
-      <!-- Password -->
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-2">Contraseña *</label>
-        <div class="relative">
-          <input
-            [type]="showPassword() ? 'text' : 'password'"
-            formControlName="password"
-            placeholder="Ingresa una contraseña"
-            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent pr-10">
-          <button
-            type="button"
-            (click)="togglePasswordVisibility()"
-            class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600">
-            <svg *ngIf="!showPassword()" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-            </svg>
-            <svg *ngIf="showPassword()" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-4.803m5.596-3.856a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-            </svg>
-          </button>
+      <div class="stm-field">
+        <label class="stm-field__label" for="ucd-confirm">Confirmar contraseña *</label>
+        <div class="stm-affix">
+          <input id="ucd-confirm" class="stm-input" [type]="showConfirmPassword() ? 'text' : 'password'" formControlName="confirm_password"
+            placeholder="Confirma tu contraseña" autocomplete="new-password"
+            [class.stm-input--invalid]="form.get('confirm_password')?.touched && form.get('confirm_password')?.value !== form.get('password')?.value">
+            <button type="button" class="stm-affix__btn" [attr.aria-label]="showConfirmPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'" (click)="toggleConfirmPasswordVisibility()">
+              <lucide-icon [img]="showConfirmPassword() ? EyeOffIcon : EyeIcon" [size]="16"></lucide-icon>
+            </button>
         </div>
-        <p *ngIf="form.get('password')?.invalid && form.get('password')?.touched" class="text-red-500 text-xs mt-1">Este campo es obligatorio</p>
-      </div>
-
-      <!-- Confirm Password -->
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-2">Confirmar Contraseña *</label>
-        <div class="relative">
-          <input
-            [type]="showConfirmPassword() ? 'text' : 'password'"
-            formControlName="confirm_password"
-            placeholder="Confirma tu contraseña"
-            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent pr-10"
-            [class.border-red-500]="form.get('confirm_password')?.touched && form.get('confirm_password')?.value !== form.get('password')?.value">
-          <button
-            type="button"
-            (click)="toggleConfirmPasswordVisibility()"
-            class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600">
-            <svg *ngIf="!showConfirmPassword()" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-            </svg>
-            <svg *ngIf="showConfirmPassword()" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-4.803m5.596-3.856a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-            </svg>
-          </button>
-        </div>
-        <p *ngIf="form.get('confirm_password')?.touched && form.get('confirm_password')?.value !== form.get('password')?.value" class="text-red-500 text-xs mt-1">Las contraseñas no coinciden</p>
+        @if (form.get('confirm_password')?.touched && form.get('confirm_password')?.value !== form.get('password')?.value) {
+          <p class="stm-field__error">Las contraseñas no coinciden</p>
+        }
       </div>
     </form>
   </div>
 
-  <!-- Footer -->
-  <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex justify-end gap-3 rounded-b-lg">
-    <button
-      (click)="closeDialog()"
-      class="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium">
-      Cancelar
-    </button>
-    <button
-      (click)="submit()"
-      [disabled]="loading() || form.invalid || (form.get('password')?.value !== form.get('confirm_password')?.value)"
-      class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium">
-      <span *ngIf="!loading()">Crear</span>
-      <span *ngIf="loading()">Creando...</span>
+  <div class="stm-modal__foot">
+    <button type="button" class="stm-btn stm-btn--ghost" (click)="closeDialog()">Cancelar</button>
+    <button type="button" class="stm-btn stm-btn--primary" (click)="submit()"
+      [disabled]="loading() || form.invalid || (form.get('password')?.value !== form.get('confirm_password')?.value)">
+      @if (loading()) { <span class="stm-spinner" aria-hidden="true"></span> }
+      {{ loading() ? 'Creando...' : 'Crear' }}
     </button>
   </div>
 </div>

@@ -1,129 +1,233 @@
-.dialog {
-  width: 90vw;
-  max-width: 1400px;
-  height: 90vh;
-  max-height: 95vh;
-  margin: 0.5rem auto;
-  display: flex;
-  flex-direction: column;
-  transition: max-width 0.3s ease;
+@use '../../styles/contract-dialog';
 
-  &.dialog--wide {
-    max-width: 1400px;
+// Detalle de contrato: mismo formato que "Crear cliente" con pestañas.
+// Alto fijo (no salta al cambiar de pestaña); 880px y se ensancha en las pestañas con tablas.
+.cdm {
+  height: 90dvh;
+  transition: width 0.2s ease;
+
+  &--tables {
+    width: min(1200px, 96vw);
   }
 }
 
-.dialog__header {
-  padding: 0.9rem 1rem;
+.cdm__chips {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  flex-shrink: 0;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
 
-  h2 {
-    margin: 0;
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: #111827;
+.cdm__chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+
+  &--activo {
+    background: #dcfce7;
+    color: #166534;
   }
 
-  .close {
+  &--completado {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+
+  &--cancelado {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  &--suspendido {
+    background: #fef9c3;
+    color: #854d0e;
+  }
+
+  &--link {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: #eef2ff;
+    color: #4338ca;
     cursor: pointer;
-    color: #6b7280;
-    transition: color 0.2s;
 
     &:hover {
-      color: #111827;
+      background: #e0e7ff;
     }
+
+    &:focus-visible {
+      outline: 2px solid #6366f1;
+      outline-offset: 1px;
+    }
+  }
+
+  &--lot {
+    background: #ecfdf5;
+    color: #047857;
   }
 }
 
-.dialog__body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 1.15rem 1rem;
-  min-height: 0;
-}
+.cdm__summary {
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
 
-.dialog__footer {
-  padding: 0.625rem 1rem;
-  border-top: 1px solid #e5e7eb;
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.625rem;
-  flex-shrink: 0;
-
-  // Estilo especial para el botón de eliminar outline
-  :global(.btn-outline-danger) {
-    background: transparent !important;
-    color: #dc2626 !important;
-    border: 2px solid #dc2626 !important;
-    
-    &:hover {
-      background: #fef2f2 !important;
-      border-color: #b91c1c !important;
-      color: #b91c1c !important;
-    }
-
-    &:disabled {
-      background: transparent !important;
-      color: #fca5a5 !important;
-      border-color: #fca5a5 !important;
-    }
+  strong {
+    white-space: normal;
   }
 }
 
-// Tabs
-.tabs {
-  display: flex;
-  border-bottom: 2px solid #e5e7eb;
-  margin-bottom: 0;
-  gap: 0.25rem;
-  flex-shrink: 0;
-}
-
-.tab {
-  padding: 0.375rem 0.75rem;
-  font-size: 0.875rem;
+.cdm__sep {
+  margin: 0 2px;
+  font-style: normal;
   font-weight: 500;
-  color: #6b7280;
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -2px;
-  cursor: pointer;
-  transition: all 0.2s;
-
-  &:hover {
-    color: #111827;
-  }
-
-  &.active {
-    color: #6366f1;
-    border-bottom-color: #6366f1;
-  }
+  color: #94a3b8;
 }
 
-.tab-content {
-  display: none;
-
-  &.active {
-    display: flex;
-    flex-direction: column;
-    gap: 1.15rem;
-  }
+.cdm__caption {
+  font-size: 10px;
+  color: #94a3b8;
 }
 
-.chip-financed {
+.cdm__ok {
+  color: #047857 !important;
+}
+
+.cdm__due {
+  color: #dc2626 !important;
+}
+
+.cdm__label-tip {
   display: inline-flex;
   align-items: center;
-  padding: 0.2rem 0.55rem;
-  border-radius: 0.35rem;
-  border: 1px solid #e4d4bc;
-  background: #f6f0e7;
-  color: #7a4e22;
-  font-size: 0.75rem;
+  gap: 4px;
+}
+
+.cdm__tip {
+  color: #94a3b8;
+  cursor: help;
+
+  &:hover {
+    color: #475569;
+  }
+}
+
+// Contenido de cada pestaña: se conserva montado (solo se oculta) como antes.
+.cdm__pane {
+  display: none;
+
+  &.is-active {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
+.cdm__search {
+  position: relative;
+
+  input:not(#x-none) {
+    padding-right: 34px !important;
+  }
+}
+
+.cdm__clear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  transform: translateY(-50%);
+
+  &:hover {
+    background: #fef2f2;
+    color: #dc2626;
+  }
+}
+
+.cdm__leads {
+  max-height: 208px;
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  list-style: none;
+
+  button {
+    display: block;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: #f1f5f9;
+    }
+  }
+}
+
+.cdm__lead-name {
+  display: block;
+  font-size: 13px;
   font-weight: 600;
+  color: #0f172a;
+}
+
+.cdm__lead-meta {
+  display: block;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.cdm__readonly {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+
+.cdm__statement {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 16px;
+  text-align: center;
+
+  p {
+    margin: 0;
+    font-size: 13px;
+    color: #64748b;
+  }
 }
 
 .financed-panel {
@@ -188,4 +292,37 @@
   font-size: 0.75rem;
   font-weight: 500;
   color: #8b6b45;
+}
+
+@media (max-width: 639.98px) {
+  .cdm,
+  .cdm--tables {
+    width: 100vw;
+    height: var(--app-h, 100dvh);
+  }
+
+  .cdm__readonly {
+    height: 40px;
+    font-size: 16px;
+  }
+
+  .cdm__summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  // Footer en celular: eliminar ocupa su propia fila arriba de Cancelar / Guardar.
+  .cdlg__foot {
+    flex-wrap: wrap;
+  }
+
+  .cdlg__foot-start {
+    flex-basis: 100%;
+    margin-right: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cdm {
+    transition: none;
+  }
 }

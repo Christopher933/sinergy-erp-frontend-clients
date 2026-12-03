@@ -467,6 +467,7 @@ export class CustomerDetail implements OnInit, OnDestroy {
   openContractModal(contract: any) {
     this.dialog
       .open(ContractDetailModalComponent, {
+        maxWidth: '96vw',
         data: { contract }
       })
       .afterClosed()

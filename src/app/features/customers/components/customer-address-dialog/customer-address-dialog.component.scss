@@ -1,120 +1,46 @@
-.cdk-overlay-pane.customer-address-dialog,
-.mat-mdc-dialog-panel.customer-address-dialog {
+// Nueva / editar dirección del cliente (incluye mapa; ancho de CUSTOMER_ADDRESS_DIALOG_CONFIG)
+// con el formato de modal compartido (ver ../../styles/_modal.scss).
+@use '../../styles/modal' as modal;
+
+@include modal.shell('app-customer-address-dialog');
+
+.cdk-overlay-pane.customer-address-dialog:has(app-customer-address-dialog) {
   max-width: min(960px, 95vw) !important;
 }
 
-.cdk-overlay-pane.customer-address-dialog .mat-mdc-dialog-container,
-.mat-mdc-dialog-panel.customer-address-dialog .mat-mdc-dialog-container,
-.cdk-overlay-pane.customer-address-dialog .mat-mdc-dialog-surface,
-.mat-mdc-dialog-panel.customer-address-dialog .mat-mdc-dialog-surface {
-  padding: 0 !important;
-  overflow: hidden !important;
-  box-sizing: border-box;
-  max-width: 100%;
-}
-
-app-customer-address-dialog {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-}
-
-.addr-dialog {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-width: 100%;
-  max-height: 90vh;
-  min-width: 0;
-  box-sizing: border-box;
-  overflow: hidden;
-  background: #fff;
-}
-
-.addr-dialog__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-shrink: 0;
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid #e5e7eb;
-
-  h2 {
-    margin: 0;
-    font-size: 1.125rem;
-    font-weight: 600;
+app-customer-address-dialog .addr-modal {
+  &__primary {
+    display: flex;
+    align-items: flex-end;
+    min-width: 0;
   }
-}
 
-.addr-dialog__body {
-  padding: 1.25rem 1.5rem;
-  overflow-x: hidden;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  min-width: 0;
-  box-sizing: border-box;
+  &__check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #334155;
+    cursor: pointer;
 
-  > * {
+    input {
+      width: 16px;
+      height: 16px;
+      accent-color: #4f46e5;
+    }
+  }
+
+  app-location-map-fields {
+    display: block;
     min-width: 0;
     max-width: 100%;
   }
 }
 
-.addr-dialog__extras {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.75rem;
-  min-width: 0;
-
-  label {
-    display: block;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #4b5563;
-    margin-bottom: 0.25rem;
-  }
-
-  select {
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-    border: 1px solid #d1d5db;
-    border-radius: 0.375rem;
-    padding: 0.5rem 0.65rem;
-    font-size: 0.875rem;
-  }
-}
-
-.addr-dialog__primary {
-  display: flex;
-  align-items: flex-end;
-  padding-bottom: 0.15rem;
-  min-width: 0;
-}
-
-.addr-dialog__footer {
-  display: flex;
-  justify-content: flex-end;
-  flex-shrink: 0;
-  gap: 0.75rem;
-  padding: 1rem 1.5rem;
-  border-top: 1px solid #e5e7eb;
-  box-sizing: border-box;
-}
-
-@media (max-width: 720px) {
-  .addr-dialog__extras {
-    grid-template-columns: 1fr;
-  }
-
-  .addr-dialog__header,
-  .addr-dialog__body,
-  .addr-dialog__footer {
-    padding-left: 1.25rem;
-    padding-right: 1.25rem;
+@media (max-width: 639.98px) {
+  app-customer-address-dialog .addr-modal__primary {
+    align-items: center;
   }
 }

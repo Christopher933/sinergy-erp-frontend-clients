@@ -4,8 +4,6 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
 import { User } from '../../models';
 import { UserService } from '../../services/user.service';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
-import { InputComponent } from '../../../../core/components/input/input.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { LucideAngularModule, X } from 'lucide-angular';
 
@@ -16,8 +14,6 @@ import { LucideAngularModule, X } from 'lucide-angular';
     CommonModule,
     ReactiveFormsModule,
     MatDialogModule,
-    ButtonComponent,
-    InputComponent,
     LucideAngularModule
   ],
   templateUrl: './user-edit-dialog.component.html',
@@ -35,6 +31,7 @@ export class UserEditDialogComponent {
     private userService: UserService,
     private interceptorService: InterceptorService
   ) {
+    this.dialogRef.addPanelClass('stm-modal-panel');
     this.form = this.fb.group({
       first_name: [this.data.user.first_name || '', Validators.required],
       last_name: [this.data.user.last_name || '', Validators.required],
@@ -45,6 +42,7 @@ export class UserEditDialogComponent {
 
   saveUser() {
     if (this.form.invalid) {
+      this.form.markAllAsTouched();
       this.interceptorService.openSnackbar({
         type: 'warning',
         title: 'Advertencia',

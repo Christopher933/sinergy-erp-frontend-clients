@@ -1,0 +1,38 @@
+<div class="plm-modal">
+  <div class="plm-modal__head">
+    <div class="plm-modal__heading">
+      <h2 class="plm-modal__title">Semana siguiente</h2>
+      <p class="plm-modal__sub">{{ rangeLabel }}</p>
+    </div>
+    <button type="button" class="plm-modal__close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </div>
+
+  <div class="plm-modal__body">
+    <p class="move-week__lead">
+      Elige el día para la orden <strong>{{ data.folio }}</strong> de {{ data.customerName }}.
+    </p>
+    <div class="move-week__cal" role="grid" aria-label="Días de la semana siguiente">
+      @for (day of days; track day.iso) {
+        <button
+          type="button"
+          class="move-week__day"
+          role="gridcell"
+          [class.is-selected]="day.iso === selected()"
+          [attr.aria-pressed]="day.iso === selected()"
+          (click)="selected.set(day.iso)">
+          <span>{{ day.label }}</span>
+          <strong>{{ day.day }}</strong>
+          <small>{{ day.month }}</small>
+        </button>
+      }
+    </div>
+    <p class="move-week__choice">Queda el {{ choiceLabel() }}.</p>
+  </div>
+
+  <div class="plm-modal__foot">
+    <button type="button" class="plm-btn plm-btn--ghost" (click)="close()">Cancelar</button>
+    <button type="button" class="plm-btn plm-btn--primary" (click)="confirm()">Mover</button>
+  </div>
+</div>

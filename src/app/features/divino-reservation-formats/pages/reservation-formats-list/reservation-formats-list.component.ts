@@ -260,7 +260,7 @@ export class ReservationFormatsListComponent implements AfterViewInit, OnDestroy
   createFormat(): void {
     this.dialog
       .open(ReservationFormatModalComponent, {
-        width: '820px',
+        width: '880px',
         maxWidth: '95vw',
         maxHeight: '90vh',
         panelClass: 'reservation-format-dialog',
@@ -277,7 +277,7 @@ export class ReservationFormatsListComponent implements AfterViewInit, OnDestroy
   editFormat(format: DivinoReservationFormat): void {
     this.dialog
       .open(ReservationFormatModalComponent, {
-        width: '820px',
+        width: '880px',
         maxWidth: '95vw',
         maxHeight: '90vh',
         panelClass: 'reservation-format-dialog',
@@ -333,7 +333,7 @@ export class ReservationFormatsListComponent implements AfterViewInit, OnDestroy
   deleteFormat(format: DivinoReservationFormat): void {
     this.dialog
       .open(DeleteReservationFormatModalComponent, {
-        width: '440px',
+        width: '420px',
         maxWidth: '92vw',
         autoFocus: false,
         ariaLabel: 'Eliminar formato',

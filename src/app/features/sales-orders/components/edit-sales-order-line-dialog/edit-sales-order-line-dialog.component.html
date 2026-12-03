@@ -1,12 +1,12 @@
-<div class="line-dialog">
-  <div class="line-dialog__header">
-    <div>
-      <h3 class="line-dialog__title">{{ dialogTitle }}</h3>
-      <p class="line-dialog__product">{{ productName }}</p>
+<div class="so-modal">
+  <div class="so-modal__header">
+    <div class="so-modal__heading">
+      <h2 class="so-modal__title">{{ dialogTitle }}</h2>
+      <p class="so-modal__subtitle">{{ productName }}</p>
     </div>
     <button
       type="button"
-      class="line-dialog__close"
+      class="so-modal__close"
       aria-label="Cerrar"
       [disabled]="saving()"
       (click)="cancel()">
@@ -14,141 +14,140 @@
     </button>
   </div>
 
-  <div class="line-dialog__body">
-    <div class="line-dialog__grid">
-      <div class="field">
-        <label for="so-line-qty">Cantidad</label>
-        <input
-          id="so-line-qty"
-          type="number"
-          class="form-input"
-          min="0.001"
-          step="any"
-          [(ngModel)]="quantity"
-          [disabled]="saving()">
-      </div>
-
-      <div class="field">
-        <label for="so-line-price">Precio sin IVA</label>
-        <div class="field__with-badge">
+  <div class="so-modal__body">
+    <div class="so-modal__stack">
+      <div class="so-modal__grid">
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="so-line-qty">Cantidad</label>
           <input
-            id="so-line-price"
+            id="so-line-qty"
             type="number"
-            class="form-input"
-            min="0"
+            min="0.001"
             step="any"
-            [(ngModel)]="unitPrice"
+            [(ngModel)]="quantity"
             [disabled]="saving()">
-          <span class="currency-badge" [class.currency-badge--usd]="data.currency === 'USD'">
-            {{ data.currency }}
-          </span>
+        </div>
+
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="so-line-price">Precio sin IVA</label>
+          <div class="field-with-badge">
+            <input
+              id="so-line-price"
+              type="number"
+              min="0"
+              step="any"
+              [(ngModel)]="unitPrice"
+              [disabled]="saving()">
+            <span class="currency-badge" [class.currency-badge--usd]="data.currency === 'USD'">
+              {{ data.currency }}
+            </span>
+          </div>
+        </div>
+
+        @if (showIva) {
+          <div class="so-modal__field so-modal__field--full">
+            <label class="so-modal__label" for="so-line-iva">IVA %</label>
+            <div class="tax-row">
+              @for (preset of taxPresets; track preset) {
+                <button
+                  type="button"
+                  class="tax-chip"
+                  [class.is-active]="isTaxPreset(ivaPercentage, preset)"
+                  [disabled]="saving()"
+                  (click)="setIva(preset)">
+                  {{ preset }}%
+                </button>
+              }
+              <input
+                id="so-line-iva"
+                type="number"
+                class="tax-row__input"
+                min="0"
+                max="100"
+                step="0.01"
+                [(ngModel)]="ivaPercentage"
+                [disabled]="saving()">
+            </div>
+          </div>
+        }
+
+        @if (showIeps) {
+          <div class="so-modal__field so-modal__field--full">
+            <label class="so-modal__label" for="so-line-ieps">IEPS %</label>
+            <div class="tax-row">
+              @for (preset of taxPresets; track preset) {
+                <button
+                  type="button"
+                  class="tax-chip"
+                  [class.is-active]="isTaxPreset(iepsPercentage, preset)"
+                  [disabled]="saving()"
+                  (click)="setIeps(preset)">
+                  {{ preset }}%
+                </button>
+              }
+              <input
+                id="so-line-ieps"
+                type="number"
+                class="tax-row__input"
+                min="0"
+                max="100"
+                step="0.01"
+                [(ngModel)]="iepsPercentage"
+                [disabled]="saving()">
+            </div>
+          </div>
+        }
+
+        @if (showLineNote) {
+          <div class="so-modal__field so-modal__field--full">
+            <label class="so-modal__label" for="so-line-note">Nota de la línea</label>
+            <textarea
+              id="so-line-note"
+              rows="2"
+              maxlength="500"
+              [(ngModel)]="notes"
+              [disabled]="saving()"
+              placeholder="Opcional. Sale debajo del producto y en el PDF."></textarea>
+          </div>
+        }
+      </div>
+
+      <div class="so-modal__summary">
+        <div class="so-modal__summary-row">
+          <span>Sin IVA</span>
+          <strong>{{ lineNet | number:'1.2-2' }} {{ data.currency }}</strong>
+        </div>
+        @if (showIva) {
+          <div class="so-modal__summary-row">
+            <span>IVA {{ ivaPercentage || 0 }}%</span>
+            <strong>{{ lineIvaAmount | number:'1.2-2' }} {{ data.currency }}</strong>
+          </div>
+        }
+        @if (showIeps && lineIepsAmount > 0) {
+          <div class="so-modal__summary-row">
+            <span>IEPS {{ iepsPercentage || 0 }}%</span>
+            <strong>{{ lineIepsAmount | number:'1.2-2' }} {{ data.currency }}</strong>
+          </div>
+        }
+        <div class="so-modal__summary-row line-total">
+          <span>Total con IVA</span>
+          <strong>{{ lineTotal | number:'1.2-2' }} {{ data.currency }}</strong>
         </div>
       </div>
 
-      @if (showIva) {
-      <div class="field field--full">
-        <label for="so-line-iva">IVA %</label>
-        <div class="tax-row">
-          @for (preset of taxPresets; track preset) {
-            <button
-              type="button"
-              class="tax-chip"
-              [class.is-active]="isTaxPreset(ivaPercentage, preset)"
-              [disabled]="saving()"
-              (click)="setIva(preset)">
-              {{ preset }}%
-            </button>
-          }
-          <input
-            id="so-line-iva"
-            type="number"
-            class="form-input tax-row__input"
-            min="0"
-            max="100"
-            step="0.01"
-            [(ngModel)]="ivaPercentage"
-            [disabled]="saving()">
-        </div>
-      </div>
-      }
-
-      @if (showIeps) {
-      <div class="field field--full">
-        <label for="so-line-ieps">IEPS %</label>
-        <div class="tax-row">
-          @for (preset of taxPresets; track preset) {
-            <button
-              type="button"
-              class="tax-chip"
-              [class.is-active]="isTaxPreset(iepsPercentage, preset)"
-              [disabled]="saving()"
-              (click)="setIeps(preset)">
-              {{ preset }}%
-            </button>
-          }
-          <input
-            id="so-line-ieps"
-            type="number"
-            class="form-input tax-row__input"
-            min="0"
-            max="100"
-            step="0.01"
-            [(ngModel)]="iepsPercentage"
-            [disabled]="saving()">
-        </div>
-      </div>
+      @if (errorMessage()) {
+        <p class="so-modal__alert" role="alert">{{ errorMessage() }}</p>
       }
     </div>
-
-    @if (showLineNote) {
-      <div class="field field--full line-note-field">
-        <label for="so-line-note">Nota de la línea</label>
-        <textarea
-          id="so-line-note"
-          class="form-input"
-          rows="2"
-          maxlength="500"
-          [(ngModel)]="notes"
-          [disabled]="saving()"
-          placeholder="Opcional. Sale debajo del producto y en el PDF."></textarea>
-      </div>
-    }
-
-    <div class="line-dialog__totals">
-      <div>
-        <span>Sin IVA</span>
-        <strong>{{ lineNet | number:'1.2-2' }} {{ data.currency }}</strong>
-      </div>
-      @if (showIva) {
-      <div>
-        <span>IVA {{ ivaPercentage || 0 }}%</span>
-        <strong>{{ lineIvaAmount | number:'1.2-2' }} {{ data.currency }}</strong>
-      </div>
-      }
-      @if (showIeps && lineIepsAmount > 0) {
-        <div>
-          <span>IEPS {{ iepsPercentage || 0 }}%</span>
-          <strong>{{ lineIepsAmount | number:'1.2-2' }} {{ data.currency }}</strong>
-        </div>
-      }
-      <div class="line-dialog__totals-total">
-        <span>Total con IVA</span>
-        <strong>{{ lineTotal | number:'1.2-2' }} {{ data.currency }}</strong>
-      </div>
-    </div>
-
-    @if (errorMessage()) {
-      <p class="line-dialog__error" role="alert">{{ errorMessage() }}</p>
-    }
   </div>
 
-  <div class="line-dialog__footer">
-    <button type="button" class="line-dialog__btn line-dialog__btn--cancel" [disabled]="saving()" (click)="cancel()">
+  <div class="so-modal__footer">
+    <button type="button" class="so-modal__btn so-modal__btn--ghost" [disabled]="saving()" (click)="cancel()">
       Cancelar
     </button>
-    <button type="button" class="line-dialog__btn line-dialog__btn--save" [disabled]="saving()" (click)="save()">
+    <button type="button" class="so-modal__btn so-modal__btn--primary" [disabled]="saving()" (click)="save()">
       @if (saving()) {
-        <i class="fi fi-rr-spinner animate-spin" aria-hidden="true"></i>
+        <span class="so-modal__spinner" aria-hidden="true"></span>
         Guardando...
       } @else {
         Guardar

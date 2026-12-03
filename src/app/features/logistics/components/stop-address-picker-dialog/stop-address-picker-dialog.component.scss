@@ -1,70 +1,24 @@
-.picker {
-  display: flex;
-  flex-direction: column;
-  max-height: 86vh;
-  background: #fff;
-}
+@use '../../styles/logistics-modal' as lgm;
 
-.picker__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem 0.65rem;
-  border-bottom: 1px solid #e5e7eb;
-
-  h2 {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
-    color: #111827;
-  }
-
-  p {
-    margin: 0.15rem 0 0;
-    font-size: 0.78rem;
-    color: #6b7280;
-  }
-}
-
-.picker__close {
-  display: inline-flex;
-  padding: 0.2rem;
-  border: 0;
-  background: transparent;
-  color: #6b7280;
-  cursor: pointer;
-}
-
-.picker__body {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 0.55rem 0.75rem;
-}
-
-.picker__empty {
-  margin: 0.5rem 0.25rem;
-  color: #6b7280;
-  font-size: 0.85rem;
-}
+// Selector de dirección con el formato de modal de Logística (chico, ~480px).
+@include lgm.modal('app-stop-address-picker-dialog');
 
 .picker__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .picker__item {
   display: flex;
   align-items: stretch;
-  gap: 0.35rem;
-  padding: 0.35rem 0.35rem 0.35rem 0.55rem;
+  gap: 6px;
+  padding: 6px 6px 6px 10px;
   border: 1px solid #e5e7eb;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff;
 
   &.is-on {
@@ -75,14 +29,14 @@
 
 .picker__row {
   display: grid;
+  flex: 1;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas:
     'type meta'
     'summary summary';
-  gap: 0.1rem 0.45rem;
-  flex: 1;
+  gap: 2px 8px;
   min-width: 0;
-  padding: 0.15rem 0.2rem;
+  padding: 2px;
   border: 0;
   background: transparent;
   text-align: left;
@@ -91,13 +45,13 @@
 
 .picker__edit {
   align-self: center;
-  height: 26px;
-  padding: 0 0.5rem;
+  height: 28px;
+  padding: 0 10px;
   border: 1px solid #e5e7eb;
-  border-radius: 6px;
+  border-radius: 8px;
   background: #fff;
-  color: #374151;
-  font-size: 0.72rem;
+  color: #334155;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 
@@ -109,7 +63,7 @@
 
 .picker__type {
   grid-area: type;
-  font-size: 0.72rem;
+  font-size: 12px;
   font-weight: 600;
   color: #3730a3;
 }
@@ -118,21 +72,21 @@
   grid-area: summary;
   min-width: 0;
   overflow: hidden;
-  color: #111827;
-  font-size: 0.82rem;
+  font-size: 13px;
+  color: #0f172a;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .picker__meta {
+  display: inline-flex;
   grid-area: meta;
   justify-self: end;
-  display: inline-flex;
-  gap: 0.35rem;
+  gap: 6px;
 
   em {
+    font-size: 11px;
     font-style: normal;
-    font-size: 0.65rem;
     font-weight: 600;
     color: #1e40af;
   }
@@ -146,45 +100,14 @@
   }
 }
 
-.picker__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.65rem 0.75rem;
-  border-top: 1px solid #e5e7eb;
-}
+// Celular: "Agregar dirección" ocupa su propia fila arriba de Cancelar / Usar.
+@media (max-width: 639.98px) {
+  .lgm__footer {
+    flex-wrap: wrap;
+  }
 
-.picker__actions {
-  display: flex;
-  gap: 0.4rem;
-}
-
-.picker__add,
-.picker__cancel,
-.picker__use {
-  height: 32px;
-  padding: 0 0.75rem;
-  border-radius: 8px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.picker__add,
-.picker__cancel {
-  border: 1px solid #e5e7eb;
-  background: #fff;
-  color: #374151;
-}
-
-.picker__use {
-  border: 0;
-  background: #4f46e5;
-  color: #fff;
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: default;
+  .lgm__footer-start {
+    flex: 1 1 100%;
+    margin-right: 0;
   }
 }

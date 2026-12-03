@@ -1,82 +1,101 @@
-.recv {
-  padding: 1.25rem 1.35rem 1.1rem;
-  color: #1f2937;
-}
+// Recepción de transferencia con el formato de modales de Transferencias
+// (src/app/features/inventory/styles/_transfer-modal.scss), igual a "Crear cliente".
+@use '../../styles/transfer-modal' as modal;
 
-.recv__header {
+@include modal.panel;
+@include modal.chrome;
+
+:host {
   display: flex;
-  justify-content: space-between;
-  gap: 1rem;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 90vh;
 }
 
-.recv__kicker {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #6366f1;
+.recv {
+  max-height: 90vh;
 }
 
-h2 {
-  margin: 0.15rem 0 0;
-  font-size: 1.35rem;
-}
-
-.recv__close {
-  border: 0;
-  background: transparent;
-  color: #6b7280;
-  cursor: pointer;
+.recv__titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .recv__lead {
-  margin: 0.75rem 0 1rem;
-  color: #4b5563;
-  font-size: 0.92rem;
+  margin: 0 0 14px;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.45;
 }
 
+// Tabla de conteo: rejilla en escritorio, tarjetas en celular.
 .recv__table {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .recv__head,
 .recv__row {
   display: grid;
-  grid-template-columns: 1.4fr 0.9fr 0.6fr 0.8fr 0.7fr;
-  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.9fr) minmax(0, 0.6fr) minmax(0, 0.8fr) minmax(0, 0.7fr);
+  gap: 10px;
   align-items: center;
+  padding: 8px 12px;
 }
 
 .recv__head {
-  font-size: 0.75rem;
+  background: #f8fafc;
+  border-bottom: 1px solid #e5e7eb;
+  color: #64748b;
+  font-size: 11px;
   font-weight: 600;
-  color: #6b7280;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .recv__row {
-  padding: 0.45rem 0;
-  border-top: 1px solid #e5e7eb;
-  font-size: 0.9rem;
+  font-size: 13px;
+  color: #334155;
+
+  & + & {
+    border-top: 1px solid #f1f5f9;
+  }
+}
+
+.recv__product {
+  min-width: 0;
 
   strong,
   small {
     display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    font-weight: 600;
+    color: #0f172a;
   }
 
   small {
-    color: #6b7280;
+    color: #64748b;
+    font-size: 12px;
   }
+}
 
-  input {
-    width: 100%;
-    border: 1px solid #d1d5db;
-    border-radius: 0.45rem;
-    padding: 0.35rem 0.5rem;
-  }
+.recv__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.recv__status {
+  font-size: 12px;
+  text-align: right;
 }
 
 .is-ok {
@@ -89,55 +108,103 @@ h2 {
   font-weight: 600;
 }
 
-.recv__notes {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  margin-top: 0.9rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-
-  textarea {
-    font: inherit;
-    font-weight: 400;
-    border: 1px solid #d1d5db;
-    border-radius: 0.5rem;
-    padding: 0.5rem 0.65rem;
-  }
+// Etiqueta arriba como en "Crear cliente".
+.recv__label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
 }
 
 .recv__summary {
-  margin: 0.75rem 0 0;
-  font-size: 0.9rem;
+  margin: 14px 0 0;
+  font-size: 13px;
 }
 
-.recv__footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 1rem;
+.recv__ghost {
+  border-color: transparent;
+  background: transparent;
+  color: #334155;
+
+  &:hover:not(:disabled) {
+    background: #f1f5f9;
+  }
 }
 
-.recv__secondary,
-.recv__primary {
-  border-radius: 0.5rem;
-  padding: 0.5rem 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
+.recv__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: recv-spin 0.7s linear infinite;
 }
 
-.recv__secondary {
-  border: 1px solid #d1d5db;
-  background: #fff;
+@keyframes recv-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-.recv__primary {
-  border: 0;
-  background: #4338ca;
-  color: #fff;
+@media (max-width: 639px) {
+  :host,
+  .recv {
+    max-height: var(--app-h, 100dvh);
+  }
 
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+  .recv__table {
+    gap: 8px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .recv__head {
+    display: none;
+  }
+
+  .recv__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    padding: 10px 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+
+    & + & {
+      border-top: 1px solid #e5e7eb;
+    }
+  }
+
+  .recv__cell {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: right;
+
+    &::before {
+      content: attr(data-label);
+      flex-shrink: 0;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .trf-input {
+      max-width: 160px;
+      text-align: right;
+    }
+  }
+
+  .recv__status {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .trf-modal__foot-actions {
+    flex: 1 1 auto;
+
+    .trf-btn {
+      flex: 1 1 0;
+    }
   }
 }

@@ -1,6 +1,7 @@
 import { Component, Inject, OnInit, TemplateRef, ViewChild, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import {
   IDatatableConfig,
@@ -25,12 +26,14 @@ export interface PosTerminalSalesDialogData {
 @Component({
   selector: 'app-pos-terminal-sales-dialog',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, DatatableWrapperComponent],
+  imports: [CommonModule, MatDialogModule, LucideAngularModule, DatatableWrapperComponent],
   templateUrl: './pos-terminal-sales-dialog.component.html',
   styleUrl: './pos-terminal-sales-dialog.component.scss',
 })
 export class PosTerminalSalesDialogComponent implements OnInit {
   @ViewChild('tableTemplate') tableTemplate: TemplateRef<unknown>;
+
+  readonly X = X;
 
   tableConfig = signal<IDatatableConfig>({
     rows: [] as PosTerminalSaleRow[],
@@ -59,7 +62,10 @@ export class PosTerminalSalesDialogComponent implements OnInit {
     private dialog: MatDialog,
     private accountingService: AccountingService,
     private taxCalculator: TaxCalculatorService
-  ) {}
+  ) {
+    // Formato de modal de Contabilidad (header 56px, cuerpo con scroll, pantalla completa en celular).
+    this.dialogRef.addPanelClass('acc-modal-panel');
+  }
 
   ngOnInit(): void {
     this.loadPage(1);

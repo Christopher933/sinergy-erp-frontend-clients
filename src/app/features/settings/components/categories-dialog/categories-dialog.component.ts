@@ -1,9 +1,8 @@
 import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { ProductService } from '../../services/product.service';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
+import { ToastService } from '../../../../core/services/toast.service';
 
 type CatalogKind = 'category' | 'subcategory';
 
@@ -39,7 +38,7 @@ interface CategoryNode {
 })
 export class CategoriesDialogComponent implements OnInit {
   private readonly productService = inject(ProductService);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly host = inject(ElementRef<HTMLElement>);
   readonly dialogRef = inject(MatDialogRef<CategoriesDialogComponent>);
 
@@ -354,9 +353,6 @@ export class CategoriesDialogComponent implements OnInit {
   }
 
   private notify(message: string, type: 'success' | 'error'): void {
-    this.snackBar.openFromComponent(CustomSnackbarComponent, {
-      data: { message, type },
-      duration: 3000
-    });
+    this.toast.notify({ message, type, duration: 3000 });
   }
 }

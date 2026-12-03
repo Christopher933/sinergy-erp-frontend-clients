@@ -15,10 +15,8 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Subject, merge } from 'rxjs';
 import { debounceTime, takeUntil } from 'rxjs/operators';
-import { CustomSnackbarComponent } from '../custom-snackbar/custom-snackbar.component';
 import {
   GoogleGeocoder,
   GoogleMap,
@@ -26,6 +24,7 @@ import {
   GoogleMapsModules,
   GoogleMarker,
 } from '../../services/google-maps-loader.service';
+import { ToastService } from '../../services/toast.service';
 
 const DEFAULT_CENTER = { lat: 23.6345, lng: -102.5528 };
 const DEFAULT_ZOOM = 5;
@@ -90,7 +89,7 @@ export class LocationMapFieldsComponent implements AfterViewInit, OnChanges, OnD
 
   private mapsLoader = inject(GoogleMapsLoaderService);
   private ngZone = inject(NgZone);
-  private snackBar = inject(MatSnackBar);
+  private toast = inject(ToastService);
 
   ngAfterViewInit(): void {
     this.bindLatLngWatch();
@@ -134,8 +133,9 @@ export class LocationMapFieldsComponent implements AfterViewInit, OnChanges, OnD
 
   useBrowserLocation(): void {
     if (!navigator.geolocation) {
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: { message: 'Geolocalización no disponible en este navegador', type: 'error' },
+      this.toast.notify({
+        message: 'Geolocalización no disponible en este navegador',
+        type: 'error',
         duration: 4000,
       });
       return;
@@ -143,8 +143,9 @@ export class LocationMapFieldsComponent implements AfterViewInit, OnChanges, OnD
     navigator.geolocation.getCurrentPosition(
       (pos) => this.patchCoords(pos.coords.latitude, pos.coords.longitude, true),
       () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'No se pudo obtener la ubicación', type: 'error' },
+        this.toast.notify({
+          message: 'No se pudo obtener la ubicación',
+          type: 'error',
           duration: 4000,
         });
       },
@@ -154,17 +155,15 @@ export class LocationMapFieldsComponent implements AfterViewInit, OnChanges, OnD
 
   locateOnMap(): void {
     if (!this.geocoder) {
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: { message: 'El mapa aún no está listo', type: 'error' },
-        duration: 4000,
-      });
+      this.toast.notify({ message: 'El mapa aún no está listo', type: 'error', duration: 4000 });
       return;
     }
 
     const query = this.buildAddressQuery();
     if (!query) {
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: { message: 'Ingresa al menos calle y ciudad para ubicar', type: 'error' },
+      this.toast.notify({
+        message: 'Ingresa al menos calle y ciudad para ubicar',
+        type: 'error',
         duration: 4000,
       });
       return;
@@ -175,8 +174,9 @@ export class LocationMapFieldsComponent implements AfterViewInit, OnChanges, OnD
       this.ngZone.run(() => {
         this.geocoding.set(false);
         if (status !== 'OK' || !results?.[0]) {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: 'No se encontró esa dirección en el mapa', type: 'error' },
+          this.toast.notify({
+            message: 'No se encontró esa dirección en el mapa',
+            type: 'error',
             duration: 5000,
           });
           return;

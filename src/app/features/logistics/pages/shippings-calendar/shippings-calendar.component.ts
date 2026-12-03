@@ -3,10 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Subject, takeUntil } from 'rxjs';
 import { LucideAngularModule, ChevronLeft, ChevronRight, Plus } from 'lucide-angular';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { SHIPPING_PERMISSIONS } from '../../config/permissions.config';
@@ -19,6 +17,7 @@ import { ShippingService } from '../../services/shipping.service';
 import { buildTripCard } from '../../utils/trip-card.util';
 import { CreateShippingDialogComponent } from '../../components/create-shipping-dialog/create-shipping-dialog.component';
 import { ShippingDetailDialogComponent } from '../../components/shipping-detail-dialog/shipping-detail-dialog.component';
+import { ToastService } from '../../../../core/services/toast.service';
 
 interface CalendarDay {
   date: Date;
@@ -73,7 +72,7 @@ export class ShippingsCalendarComponent implements OnInit, OnChanges, OnDestroy 
     private route: ActivatedRoute,
     private router: Router,
     private dialog: MatDialog,
-    private snackBar: MatSnackBar
+    private toast: ToastService
   ) {}
 
   ngOnInit(): void {
@@ -161,8 +160,9 @@ export class ShippingsCalendarComponent implements OnInit, OnChanges, OnDestroy 
         error: () => {
           this.shippings.set([]);
           this.loading.set(false);
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: 'No se pudo cargar los viajes', type: 'error' },
+          this.toast.notify({
+            message: 'No se pudo cargar los viajes',
+            type: 'error',
             duration: 5000,
           });
         },

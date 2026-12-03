@@ -114,6 +114,9 @@ export class AppUpdateService {
       .map((change) => ({
         scope: change?.scope === 'backend' ? 'backend' as const : 'frontend' as const,
         message: String(change?.message ?? '').replace(/\s+/g, ' ').trim(),
+        // Módulo de cada cambio ("Contratos", "POS Ventas"…) para la etiqueta del aviso.
+        module: change?.module ? String(change.module) : undefined,
+        moduleLabel: change?.moduleLabel ? String(change.moduleLabel) : undefined,
       }))
       .filter((change) => change.message);
   }

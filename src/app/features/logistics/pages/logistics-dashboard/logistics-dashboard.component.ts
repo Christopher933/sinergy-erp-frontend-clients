@@ -2,7 +2,6 @@ import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   LucideAngularModule,
   ChevronLeft,
@@ -13,7 +12,6 @@ import {
   Truck,
 } from 'lucide-angular';
 import { Subject, forkJoin, takeUntil } from 'rxjs';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { TripCardComponent } from '../../components/trip-card/trip-card.component';
@@ -22,6 +20,7 @@ import { ShippingDetailDialogComponent } from '../../components/shipping-detail-
 import { SHIPPING_PERMISSIONS } from '../../config/permissions.config';
 import { ShippingListItem } from '../../models/shipping.model';
 import { ShippingService } from '../../services/shipping.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-logistics-dashboard',
@@ -76,7 +75,7 @@ export class LogisticsDashboardComponent implements OnInit, OnDestroy {
   constructor(
     private shippingService: ShippingService,
     private dialog: MatDialog,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
   ) {}
 
   ngOnInit(): void {
@@ -235,9 +234,6 @@ export class LogisticsDashboardComponent implements OnInit, OnDestroy {
   }
 
   private notify(message: string): void {
-    this.snackBar.openFromComponent(CustomSnackbarComponent, {
-      data: { message, type: 'error' },
-      duration: 5000,
-    });
+    this.toast.notify({ message, type: 'error', duration: 5000 });
   }
 }

@@ -1,83 +1,82 @@
-<div class="modal-backdrop" (click)="closeOnBackdropClick($event)">
-  <div class="modal-content">
-    <!-- Modal Header -->
-    <div class="modal-header">
-      <h2>Compose Email</h2>
-      <button (click)="cancel()" class="close-btn" [disabled]="isSending">
+<div class="compose-backdrop" (click)="closeOnBackdropClick($event)">
+  <div class="sx-modal compose-panel" role="dialog" aria-modal="true" aria-labelledby="compose-title">
+    <div class="sx-modal__header">
+      <h2 id="compose-title">Nuevo correo</h2>
+      <button type="button" class="sx-modal__close close-btn" aria-label="Cerrar" (click)="cancel()" [disabled]="isSending">
         <i class="pi pi-times"></i>
       </button>
     </div>
 
-    <!-- Modal Body -->
-    <div class="modal-body">
-      <!-- Error Message -->
-      <div *ngIf="error" class="error-message">
-        <i class="pi pi-exclamation-circle"></i>
-        <span>{{ error.message }}</span>
-      </div>
+    <div class="sx-modal__body">
+      <div class="sx-modal__stack">
+        @if (error) {
+          <div class="sx-modal__alert error-message" role="alert">
+            <i class="pi pi-exclamation-circle"></i>
+            <span>{{ error.message }}</span>
+          </div>
+        }
 
-      <!-- Recipient Field -->
-      <div class="form-group">
-        <label for="recipient">To:</label>
-        <input
-          id="recipient"
-          type="email"
-          [(ngModel)]="formData().recipientEmail"
-          placeholder="Recipient email"
-          disabled
-          class="form-input"
-        />
-      </div>
+        <!-- Destinatario -->
+        <div class="sx-modal__field">
+          <label class="sx-modal__label" for="recipient">Para</label>
+          <input
+            id="recipient"
+            type="email"
+            [(ngModel)]="formData().recipientEmail"
+            placeholder="Correo del destinatario"
+            disabled
+            class="sx-modal__control"
+          />
+        </div>
 
-      <!-- Subject Field -->
-      <div class="form-group">
-        <label for="subject">Subject:</label>
-        <input
-          id="subject"
-          type="text"
-          [(ngModel)]="formData().subject"
-          placeholder="Email subject"
-          [disabled]="isSending"
-          class="form-input"
-          [class.error]="validationErrors()['subject']"
-        />
-        <span *ngIf="validationErrors()['subject']" class="error-text">
-          {{ validationErrors()['subject'] }}
-        </span>
-      </div>
+        <!-- Asunto -->
+        <div class="sx-modal__field">
+          <label class="sx-modal__label" for="subject">Asunto *</label>
+          <input
+            id="subject"
+            type="text"
+            [(ngModel)]="formData().subject"
+            placeholder="Asunto del correo"
+            [disabled]="isSending"
+            class="sx-modal__control"
+            [class.is-invalid]="validationErrors()['subject']"
+          />
+          @if (validationErrors()['subject']) {
+            <span class="sx-modal__error error-text">{{ validationErrors()['subject'] }}</span>
+          }
+        </div>
 
-      <!-- Message Body Field -->
-      <div class="form-group">
-        <label for="body">Message:</label>
-        <textarea
-          id="body"
-          [(ngModel)]="formData().body"
-          placeholder="Write your message here..."
-          [disabled]="isSending"
-          class="form-textarea"
-          [class.error]="validationErrors()['body']"
-          rows="8"
-        ></textarea>
-        <span *ngIf="validationErrors()['body']" class="error-text">
-          {{ validationErrors()['body'] }}
-        </span>
+        <!-- Mensaje -->
+        <div class="sx-modal__field">
+          <label class="sx-modal__label" for="body">Mensaje *</label>
+          <textarea
+            id="body"
+            [(ngModel)]="formData().body"
+            placeholder="Escribe tu mensaje…"
+            [disabled]="isSending"
+            class="sx-modal__control compose-panel__body-input"
+            [class.is-invalid]="validationErrors()['body']"
+            rows="8"
+          ></textarea>
+          @if (validationErrors()['body']) {
+            <span class="sx-modal__error error-text">{{ validationErrors()['body'] }}</span>
+          }
+        </div>
       </div>
     </div>
 
-    <!-- Modal Footer -->
-    <div class="modal-footer">
-      <button (click)="cancel()" class="cancel-btn" [disabled]="isSending">
-        Cancel
+    <div class="sx-modal__footer">
+      <button type="button" (click)="cancel()" class="sx-modal__btn sx-modal__btn--ghost cancel-btn" [disabled]="isSending">
+        Cancelar
       </button>
-      <button (click)="submit()" class="send-btn" [disabled]="isSending">
-        <span *ngIf="!isSending">
-          <i class="pi pi-send"></i>
-          Send
-        </span>
-        <span *ngIf="isSending">
+      <button type="button" (click)="submit()" class="sx-modal__btn sx-modal__btn--primary send-btn" [disabled]="isSending">
+        @if (isSending) {
           <i class="pi pi-spin pi-spinner"></i>
-          Sending...
-        </span>
+          Enviando…
+        } @else {
+          <i class="pi pi-send"></i>
+          Enviar
+        }
       </button>
     </div>
   </div>

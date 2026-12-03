@@ -9,6 +9,7 @@ import { ChevronRight, Download, LucideAngularModule, Plus, X } from 'lucide-ang
 import { CustomerService } from '../../../../core/services/customer.service';
 import { MatDialog } from '@angular/material/dialog';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
+import { rememberedAutoFitLimit } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IDatatableConfig, IColumn, IPaginationEvent, ISortEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { SearchComponent } from '../../../../core/components/search/search.component';
 import { SelectComponent, ISelect } from '../../../../core/components/select/select.component';
@@ -186,9 +187,19 @@ export class CustomersList implements OnInit, AfterViewInit, OnDestroy {
     private authService: AuthService,
   ) {
     this.route.queryParams.pipe(takeUntil(this.destroy$)).subscribe((query) => {
-      const queryString = JSON.stringify(query);
-      
-      // Only process if query params actually changed
+      // Clave con los valores por defecto ya aplicados: agregar "page=1", "limit" o
+      // "search=" vacío a la URL no cambia la lista y no debe recargarla (doble carga).
+      const queryString = JSON.stringify({
+        search: (query?.search ?? '').trim(),
+        group_id: query?.group_id ?? null,
+        status_id: query?.status_id ?? null,
+        location_scope: query?.location_scope ?? null,
+        fiscal: query?.registered_fiscal_configuration_id ?? null,
+        branch: query?.registered_billing_branch_id ?? null,
+        insight: query?.insight ?? null,
+        page: Number(query?.page) || 1,
+        limit: Number(query?.limit) || rememberedAutoFitLimit(20),
+      });
       if (queryString === this.lastQueryParams) {
         return;
       }
@@ -211,7 +222,8 @@ export class CustomersList implements OnInit, AfterViewInit, OnDestroy {
       this.selectedInsight = this.canViewStats && isCustomerListInsight(insight) ? insight : null;
 
       const page = query?.page ? Number(query.page) : 1;
-      const limit = query?.limit ? Number(query.limit) : 20;
+      // Sin límite en la URL: las filas que cupieron la última vez (evita recargar al ajustar).
+      const limit = query?.limit ? Number(query.limit) : rememberedAutoFitLimit(20);
 
       this.table_config.update(c => ({
         ...c,
@@ -677,6 +689,10 @@ export class CustomersList implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onSearchChange(searchTerm: string) {
+    // app-search emite su valor inicial ('' o el de la URL) al arrancar: si no cambió,
+    // no se vuelve a cargar (antes la lista cargaba dos veces al abrir Clientes).
+    const next = (searchTerm ?? '').trim();
+    if (next === (this.search ?? '').trim()) return;
     this.search = searchTerm;
     this.navigateList(1);
   }
@@ -772,7 +788,7 @@ export class CustomersList implements OnInit, AfterViewInit, OnDestroy {
   openExportModal(): void {
     this.dialog
       .open(CustomerExportDialogComponent, {
-        width: '440px',
+        width: '420px',
         maxWidth: '95vw',
         autoFocus: false,
         data: {

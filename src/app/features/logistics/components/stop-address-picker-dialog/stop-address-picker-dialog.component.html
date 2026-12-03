@@ -1,19 +1,19 @@
-<div class="picker">
-  <header class="picker__header">
-    <div>
-      <h2>Dirección de entrega</h2>
-      <p>{{ data.customerName }}</p>
+<div class="lgm">
+  <div class="lgm__header">
+    <div class="lgm__heading">
+      <h2 class="lgm__title">Dirección de entrega</h2>
+      <p class="lgm__sub">{{ data.customerName }}</p>
     </div>
-    <button type="button" class="picker__close" aria-label="Cerrar" (click)="close()">
+    <button type="button" class="lgm__close" aria-label="Cerrar" (click)="close()">
       <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
-  </header>
+  </div>
 
-  <div class="picker__body">
+  <div class="lgm__body">
     @if (loading() && !addresses().length) {
-      <p class="picker__empty">Cargando direcciones…</p>
+      <p class="lgm__empty">Cargando direcciones…</p>
     } @else if (!addresses().length) {
-      <p class="picker__empty">Este cliente no tiene direcciones. Agrega una para usarla en el viaje.</p>
+      <p class="lgm__empty">Este cliente no tiene direcciones. Agrega una para usarla en el viaje.</p>
     } @else {
       <ul class="picker__list">
         @for (addr of addresses(); track addr.id) {
@@ -39,15 +39,19 @@
     }
   </div>
 
-  <footer class="picker__footer">
-    <button type="button" class="picker__add" (click)="addNew()">Agregar dirección</button>
-    <div class="picker__actions">
-      <button type="button" class="picker__cancel" (click)="close()">Cancelar</button>
-      @if (canAssign()) {
-        <button type="button" class="picker__use" [disabled]="selectedId() == null" (click)="useSelected()">
-          Usar dirección
-        </button>
-      }
-    </div>
-  </footer>
+  <div class="lgm__footer">
+    <button type="button" class="lgm__btn lgm__btn--secondary lgm__footer-start" (click)="addNew()">
+      Agregar dirección
+    </button>
+    <button type="button" class="lgm__btn lgm__btn--ghost" (click)="close()">Cancelar</button>
+    @if (canAssign()) {
+      <button
+        type="button"
+        class="lgm__btn lgm__btn--primary"
+        [disabled]="selectedId() == null"
+        (click)="useSelected()">
+        Usar dirección
+      </button>
+    }
+  </div>
 </div>

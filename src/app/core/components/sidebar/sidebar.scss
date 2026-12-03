@@ -570,3 +570,35 @@
     padding: 0;
   }
 }
+
+// Tableta: pestaña redonda en el borde del menú para abrirlo/cerrarlo (no hay hover).
+.rail-toggle-btn {
+  position: absolute;
+  // Dentro del menú (el panel recorta lo que sale por el borde): pegado al lado derecho.
+  top: 66px; // Sobre la línea bajo el logo: no tapa el logo ni el primer ícono.
+  right: 6px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+  cursor: pointer;
+
+  // Área táctil de 40px aunque el círculo mida 28px.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+
+  &:active {
+    background: #f1f5f9;
+  }
+}

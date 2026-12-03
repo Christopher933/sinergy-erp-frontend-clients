@@ -9,7 +9,7 @@ import {
   ValidationErrors,
   ValidatorFn,
 } from '@angular/forms';
-import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { MatDialog, MatDialogConfig, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { ToastService } from '../../../../core/services/toast.service';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { Subject, takeUntil } from 'rxjs';
@@ -52,6 +52,14 @@ type VendorTabId = 'general' | 'fiscal' | 'direccion' | 'bancaria' | 'cuentas';
 
 /** RFC persona física (13) o moral (12): 3-4 letras + 6 dígitos + 3 homoclave */
 const MEXICAN_RFC_PATTERN = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/i;
+
+// Tamaño estándar del modal de proveedor (normal, como el de cliente). Lo usan todos los que lo abren.
+export const VENDOR_FORM_DIALOG_CONFIG: MatDialogConfig = {
+  width: '700px',
+  maxWidth: '100vw',
+  panelClass: 'stm-modal-panel',
+  autoFocus: false,
+};
 
 @Component({
   selector: 'app-vendor-detail-modal',
@@ -115,6 +123,7 @@ export class VendorDetailModalComponent implements OnDestroy {
     public dialogRef: MatDialogRef<VendorDetailModalComponent>,
     @Inject(MAT_DIALOG_DATA) public data: { vendor: Vendor | null },
   ) {
+    this.dialogRef.addPanelClass('stm-modal-panel');
     this.isNew = !data.vendor;
     this.form = this.createForm();
 
@@ -506,6 +515,10 @@ export class VendorDetailModalComponent implements OnDestroy {
     this.dialog
       .open(VendorDuplicateWarningDialogComponent, {
         ...VENDOR_DUPLICATE_DIALOG_CONFIG,
+        // Aviso compacto con el formato estándar de modales.
+        width: '420px',
+        maxWidth: '100vw',
+        panelClass: ['vendor-duplicate-dialog', 'stm-modal-panel', 'stm-modal-panel--compact'],
         data: { matches: matches ?? [] },
       })
       .afterClosed()
@@ -519,8 +532,7 @@ export class VendorDetailModalComponent implements OnDestroy {
           this.vendorService.getVendor(result.vendorId).subscribe({
             next: (vendor) => {
               this.dialog.open(VendorDetailModalComponent, {
-                width: '80vw',
-                maxWidth: '1000px',
+                ...VENDOR_FORM_DIALOG_CONFIG,
                 data: { vendor },
               });
             },

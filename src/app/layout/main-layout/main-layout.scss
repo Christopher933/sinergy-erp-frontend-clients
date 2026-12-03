@@ -28,6 +28,13 @@
 @media (min-width: 1024px) {
   .layout-shell {
     flex-direction: row;
+    // iPad / tablet con la app instalada: la barra de estado (hora, señal, batería) se
+    // dibuja encima. Se deja libre ese espacio (y los laterales en horizontal). En
+    // computadora env() vale 0, así que no cambia nada. En celular lo hace la barra móvil.
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
   }
 
   .layout-sidebar {

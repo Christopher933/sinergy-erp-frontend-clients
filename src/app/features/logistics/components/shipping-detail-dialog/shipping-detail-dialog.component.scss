@@ -1,0 +1,26 @@
+@use '../../styles/logistics-modal' as lgm;
+
+// Detalle de viaje (ancho). El encabezado y las pestañas los pinta app-shipping-view;
+// aquí solo va el panel con el formato nuevo (radio 14px, sombra, pantalla completa en celular).
+@include lgm.panel('app-shipping-detail-dialog');
+
+.shipping-detail-dialog {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 92vh;
+  max-height: 94vh;
+  min-height: 0;
+  padding: 12px 20px 14px;
+  box-sizing: border-box;
+  background: #fff;
+}
+
+@media (max-width: 639.98px) {
+  .shipping-detail-dialog {
+    height: 100%;
+    max-height: none;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+}

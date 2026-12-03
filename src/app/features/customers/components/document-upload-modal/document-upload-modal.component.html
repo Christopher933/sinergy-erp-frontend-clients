@@ -1,77 +1,76 @@
-<div class="dialog-container">
-  <div class="dialog-header">
-    <h2 class="dialog-title">Subir Documento</h2>
-    <button (click)="close()" class="close-button">
-      <lucide-icon [img]="X" [size]="20"></lucide-icon>
+<div class="sx-modal doc-upload">
+  <div class="sx-modal__header">
+    <h2>Subir documento</h2>
+    <button type="button" class="sx-modal__close" aria-label="Cerrar" [disabled]="uploading()" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
   </div>
 
-  <div class="dialog-content">
-    <div class="form-grid">
-      <div class="form-field">
-        <label class="field-label">Tipo de Documento</label>
-        <select 
-          [(ngModel)]="selectedTypeId"
-          class="field-input">
-          <option value="" disabled selected>Selecciona un tipo de documento</option>
-          <option *ngFor="let type of documentTypes()" [value]="type.id">
-            {{ type.name }}
-          </option>
+  <div class="sx-modal__body">
+    <div class="sx-modal__grid">
+      <div class="sx-modal__field">
+        <label class="sx-modal__label" for="doc-upload-type">Tipo de documento *</label>
+        <select id="doc-upload-type" class="sx-modal__control" [(ngModel)]="selectedTypeId">
+          <option value="" disabled>Selecciona un tipo</option>
+          @for (type of documentTypes(); track type.id) {
+            <option [value]="type.id">{{ type.name }}</option>
+          }
         </select>
       </div>
 
-      <div class="form-field">
-        <label class="field-label">Archivo</label>
-        <div class="file-input-wrapper">
-          <input 
+      <div class="sx-modal__field">
+        <label class="sx-modal__label" for="doc-upload-expiration">Fecha de expiración</label>
+        <input id="doc-upload-expiration" type="date" class="sx-modal__control" [(ngModel)]="expirationDate">
+      </div>
+
+      <div class="sx-modal__field sx-modal__full">
+        <span class="sx-modal__label">Archivo *</span>
+        <label class="doc-upload__file" for="fileInput">
+          <input
             type="file"
             (change)="onFileSelected($event)"
             accept=".jpg,.jpeg,.png,.pdf,.doc,.docx"
-            class="field-input file-input"
             id="fileInput">
-        </div>
-        <p *ngIf="selectedFile" class="file-info">
-          ✓ {{ selectedFile.name }} ({{ formatFileSize(selectedFile.size) }})
-        </p>
+          <lucide-icon [img]="Upload" [size]="16"></lucide-icon>
+          <span class="doc-upload__file-name">
+            @if (selectedFile) {
+              {{ selectedFile.name }} ({{ formatFileSize(selectedFile.size) }})
+            } @else {
+              Seleccionar archivo
+            }
+          </span>
+        </label>
+        <p class="sx-modal__hint">Formatos permitidos: JPG, PNG, PDF, DOC, DOCX (máx. 10MB)</p>
       </div>
 
-      <div class="form-field">
-        <label class="field-label">Fecha de Expiración (Opcional)</label>
-        <input 
-          type="date"
-          [(ngModel)]="expirationDate"
-          class="field-input">
-      </div>
-
-      <div class="form-field full-width">
-        <label class="field-label">Notas (Opcional)</label>
-        <textarea 
+      <div class="sx-modal__field sx-modal__full">
+        <label class="sx-modal__label" for="doc-upload-notes">Notas</label>
+        <textarea
+          id="doc-upload-notes"
+          class="sx-modal__control"
           [(ngModel)]="notes"
-          placeholder="Notas adicionales..."
-          rows="3"
-          class="field-input">
-        </textarea>
+          placeholder="Notas adicionales…"
+          rows="3"></textarea>
       </div>
     </div>
-
-    <p class="help-text">
-      Formatos permitidos: JPG, PNG, PDF, DOC, DOCX (máx. 10MB)
-    </p>
   </div>
 
-  <div class="dialog-footer">
-    <app-button
-      text="Cancelar"
-      custom_class="btn_secondary"
-      (clicked)="close()">
-    </app-button>
-    <app-button
-      text="Subir Documento"
-      custom_class="btn_primary"
-      [loading]="uploading()"
-      [disabled]="!selectedFile || !selectedTypeId"
-      [icon]="Upload"
-      (clicked)="uploadDocument()">
-    </app-button>
+  <div class="sx-modal__footer">
+    <button type="button" class="sx-modal__btn sx-modal__btn--ghost" [disabled]="uploading()" (click)="close()">
+      Cancelar
+    </button>
+    <button
+      type="button"
+      class="sx-modal__btn sx-modal__btn--primary"
+      [disabled]="uploading() || !selectedFile || !selectedTypeId"
+      (click)="uploadDocument()">
+      @if (uploading()) {
+        <span class="sx-modal__spinner" aria-hidden="true"></span>
+        Subiendo…
+      } @else {
+        <lucide-icon [img]="Upload" [size]="16"></lucide-icon>
+        Subir documento
+      }
+    </button>
   </div>
 </div>

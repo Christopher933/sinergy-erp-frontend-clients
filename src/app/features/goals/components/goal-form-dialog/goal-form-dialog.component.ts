@@ -9,17 +9,16 @@ import {
   Validators,
 } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { LucideAngularModule, X } from 'lucide-angular';
 import { Subject, takeUntil } from 'rxjs';
 import { SelectComponent } from '../../../../core/components/select/select.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { BranchService } from '../../../settings/services/branch.service';
 import { Branch } from '../../../settings/models/branch.model';
 import { RoleService } from '../../../rbac-tenant-ui/services/role.service';
 import { Role } from '../../../rbac-tenant-ui/models';
 import { GoalService } from '../../services/goal.service';
 import { CreateGoalDto, Goal, UpdateGoalDto } from '../../models/goal.model';
+import { ToastService } from '../../../../core/services/toast.service';
 
 export interface GoalFormDialogData {
   goal?: Goal | null;
@@ -84,7 +83,7 @@ export class GoalFormDialogComponent implements OnInit, OnDestroy {
     private goalService: GoalService,
     private branchService: BranchService,
     private roleService: RoleService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     public dialogRef: MatDialogRef<GoalFormDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: GoalFormDialogData
   ) {
@@ -366,16 +365,10 @@ export class GoalFormDialogComponent implements OnInit, OnDestroy {
   }
 
   private showSuccess(message: string): void {
-    this.snackBar.openFromComponent(CustomSnackbarComponent, {
-      data: { message, type: 'success' },
-      duration: 3000,
-    });
+    this.toast.notify({ message, type: 'success', duration: 3000 });
   }
 
   private showError(message: string): void {
-    this.snackBar.openFromComponent(CustomSnackbarComponent, {
-      data: { message, type: 'error' },
-      duration: 5000,
-    });
+    this.toast.notify({ message, type: 'error', duration: 5000 });
   }
 }

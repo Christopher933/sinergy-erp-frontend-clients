@@ -1,17 +1,21 @@
-<div class="add-stops">
-  <div class="add-stops__header">
-    <h2>Agregar transferencias al envío</h2>
-    <lucide-icon [img]="X" class="cursor-pointer w-5 h-5 text-gray-500" (click)="close()"></lucide-icon>
+<div class="lgm">
+  <div class="lgm__header">
+    <div class="lgm__heading">
+      <h2 class="lgm__title">Agregar transferencias al envío</h2>
+    </div>
+    <button type="button" class="lgm__close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  <div class="add-stops__list">
+  <div class="lgm__body">
     @if (loading()) {
-      <p class="text-sm text-gray-500 p-4"><app-spinner></app-spinner></p>
+      <div class="lgm__empty"><app-spinner></app-spinner></div>
     } @else if (!transfers().length) {
-      <p class="text-sm text-gray-500 p-4">No hay transferencias pendientes en esta sucursal.</p>
+      <p class="lgm__empty">No hay transferencias pendientes en esta sucursal.</p>
     } @else {
       @for (transfer of transfers(); track transfer.id) {
-        <label class="add-stops__row">
+        <label class="add-stops__row" [class.is-on]="isSelected(transfer.id)">
           <input type="checkbox" [checked]="isSelected(transfer.id)" (change)="toggle(transfer.id)" />
           <span>{{ transferLabel(transfer) }}</span>
         </label>
@@ -19,13 +23,20 @@
     }
   </div>
 
-  <div class="add-stops__footer">
-    <app-button text="Cancelar" custom_class="btn_secondary" (clicked)="close()"></app-button>
-    <app-button
-      text="Agregar"
-      custom_class="btn_primary"
-      [disabled]="!selected.size || saving()"
-      (clicked)="submit()"
-    ></app-button>
+  <div class="lgm__footer">
+    <button type="button" class="lgm__btn lgm__btn--ghost" [disabled]="saving()" (click)="close()">Cancelar</button>
+    <button
+      type="button"
+      class="lgm__btn lgm__btn--primary"
+      [disabled]="!selected().size || saving()"
+      [attr.aria-busy]="saving()"
+      (click)="submit()">
+      @if (saving()) {
+        <span class="lgm__spinner" aria-hidden="true"></span>
+        Agregando…
+      } @else {
+        Agregar{{ selected().size ? ' (' + selected().size + ')' : '' }}
+      }
+    </button>
   </div>
 </div>

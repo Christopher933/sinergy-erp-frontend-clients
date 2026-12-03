@@ -1,78 +1,14 @@
-.dialog {
-  width: 100%;
-  max-width: 520px;
-  max-height: 90dvh;
-  display: flex;
-  flex-direction: column;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-  overflow: hidden;
+// Enviar formato por correo con el formato de modal compartido (ver customers/styles/_modal.scss).
+@use '../../../customers/styles/modal' as modal;
 
-  &__header {
-    flex-shrink: 0;
-    padding: 1rem 1.25rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid #e5e7eb;
+@include modal.shell('app-send-reservation-format-modal');
 
-    h2 {
-      margin: 0;
-      font-size: 1.125rem;
-      font-weight: 600;
-      color: #111827;
-    }
+app-send-reservation-format-modal .send-format__hint {
+  margin: 0 0 14px;
+  color: #64748b;
 
-    .close {
-      color: #6b7280;
-      transition: color 0.2s ease;
-
-      &:hover {
-        color: #374151;
-      }
-    }
-  }
-
-  &__hint {
-    margin: 0 0 1rem;
-    font-size: 0.875rem;
-    color: #6b7280;
-  }
-
-  &__body {
-    flex: 1 1 auto;
-    min-height: 0;
-    padding: 1rem 1.25rem;
-    overflow-y: auto;
-  }
-
-  &__footer {
-    flex-shrink: 0;
-    padding: 1rem 1.25rem;
-    border-top: 1px solid #e5e7eb;
-    display: flex;
-    justify-content: flex-end;
-    background: #f9fafb;
-
-    app-button {
-      width: 100%;
-    }
-  }
-}
-
-@media (min-width: 640px) {
-  .dialog__footer app-button {
-    width: auto;
-  }
-}
-
-@media (max-width: 767px) {
-  .dialog {
-    max-width: 100%;
-    max-height: var(--app-h, 100dvh);
-    height: var(--app-h, 100dvh);
-    border-radius: 0;
-    box-shadow: none;
+  strong {
+    color: #0f172a;
+    font-weight: 600;
   }
 }

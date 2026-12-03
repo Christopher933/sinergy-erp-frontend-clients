@@ -1,12 +1,17 @@
-@use '../open-daily-shift-dialog/open-daily-shift-dialog.component.scss';
+@use '../../styles/pos-dialog-sheet' as sheet;
 
-.pos-dialog__error {
-  margin: 8px 0 0;
-  font-size: 12px;
-  color: #dc2626;
+// Código de caja/vendedor con el formato de modal "Crear cliente" (chico, ~480px).
+@include sheet.pos-modal('app-seller-code-dialog');
+
+.seller-code__hint {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #64748b;
 }
 
-.pos-dialog__field input[type='number'] {
+// Sin flechas de número: el código se teclea.
+.seller-code__input {
   -moz-appearance: textfield;
   appearance: textfield;
 

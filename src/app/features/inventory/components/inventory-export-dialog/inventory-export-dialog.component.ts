@@ -2,6 +2,7 @@ import { Component, Inject, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { InventoryService } from '../../services/inventory.service';
 import {
   InventoryBatchExportFilters,
@@ -25,11 +26,12 @@ export interface InventoryExportDialogResult {
 @Component({
   selector: 'app-inventory-export-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule],
+  imports: [CommonModule, FormsModule, MatDialogModule, LucideAngularModule],
   templateUrl: './inventory-export-dialog.component.html',
   styleUrl: './inventory-export-dialog.component.scss',
 })
 export class InventoryExportDialogComponent {
+  readonly X = X;
   exportType = signal<InventoryExportType>('batches');
   exporting = signal(false);
   errorMessage = signal('');
@@ -41,6 +43,8 @@ export class InventoryExportDialogComponent {
     private dialogRef: MatDialogRef<InventoryExportDialogComponent, InventoryExportDialogResult | undefined>,
     private inventoryService: InventoryService
   ) {
+    // Formato de modales de Inventario (header 56px, footer fijo, pantalla completa en celular).
+    this.dialogRef.addPanelClass('trf-modal-panel');
     this.exportType.set(data.defaultType ?? 'batches');
   }
 

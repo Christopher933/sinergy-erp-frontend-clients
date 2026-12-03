@@ -1,85 +1,76 @@
-<div class="dialog">
-
-  <!-- HEADER -->
-  <div class="dialog__header">
-    <h2>Create Activity</h2>
-
-    <lucide-icon
-      name="x"
-      [img]="X"
-      class="close cursor-pointer"
-      (click)="closeDialog()">
-    </lucide-icon>
+<div class="sx-modal">
+  <div class="sx-modal__header">
+    <h2>Nueva actividad</h2>
+    <button type="button" class="sx-modal__close" aria-label="Cerrar" [disabled]="loading()" (click)="closeDialog()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  <!-- BODY -->
-  <div class="dialog__body">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" [formGroup]="form">
-
-      <!-- Activity type -->
-      <div class="flex flex-col gap-1">
-        <label class="text-sm font-medium text-gray-700">
-          Activity type
-        </label>
-
+  <div class="sx-modal__body">
+    <form class="sx-modal__grid" [formGroup]="form" novalidate>
+      <!-- Tipo de actividad -->
+      <div class="sx-modal__field">
+        <label class="sx-modal__label" for="lead-activity-type">Tipo de actividad *</label>
         <select
-          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
-                 focus:outline-none focus:ring-2 focus:ring-indigo-500
-                 focus:border-indigo-500"
+          id="lead-activity-type"
+          class="sx-modal__control"
+          [class.is-invalid]="form.controls['type'].invalid && form.controls['type'].touched"
           formControlName="type">
-
-          <option value="" disabled>Select type</option>
-          <option value="call">Call</option>
-          <option value="email">Email</option>
-          <option value="meeting">Meeting</option>
-          <option value="note">Note</option>
-          <option value="task">Task</option>
-          <option value="follow_up">Follow up</option>
-
+          <option [ngValue]="null" disabled>Selecciona un tipo</option>
+          @for (option of activityTypes; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
         </select>
+        @if (form.controls['type'].invalid && form.controls['type'].touched) {
+          <p class="sx-modal__error" role="alert">Selecciona el tipo de actividad.</p>
+        }
       </div>
 
-      <!-- Title -->
+      <!-- Título -->
       <app-input
-        label="Title"
-        placeholder="e.g. Follow-up call"
+        label="Título *"
+        placeholder="Ej. Llamada de seguimiento"
         [form_control]="form.controls['title']">
       </app-input>
 
+      <!-- Descripción -->
       <app-input
-      label="Description"
-      placeholder="e.g. Follow-up call"
-      [form_control]="form.controls['description']">
+        label="Descripción"
+        placeholder="Descripción breve"
+        [form_control]="form.controls['description']">
       </app-input>
 
+      <!-- Duración -->
       <app-input
-      label="Duration"
-      placeholder="e.g. Follow-up call"
-      [form_control]="form.controls['duration_minutes']"
-      type="number"
-      >
+        label="Duración (minutos)"
+        placeholder="Ej. 30"
+        type="number"
+        [form_control]="form.controls['duration_minutes']">
       </app-input>
 
-      <div class="md:col-span-2">
+      <!-- Notas -->
+      <div class="sx-modal__full">
         <app-input
-          label="Notes"
-          [type]="'textarea'"
-          placeholder="e.g. Follow-up call"
+          label="Notas"
+          type="textarea"
+          placeholder="Notas de la actividad"
           [form_control]="form.controls['notes']">
         </app-input>
       </div>
-
-    </div>
+    </form>
   </div>
 
-  <!-- FOOTER -->
-  <div class="dialog__footer">
-    <app-button
-      text="Create activity"
-      custom_class="btn_primary"
-      [loading]="loading()"
-      (click)="submit()">
-    </app-button>
+  <div class="sx-modal__footer">
+    <button type="button" class="sx-modal__btn sx-modal__btn--ghost" [disabled]="loading()" (click)="closeDialog()">
+      Cancelar
+    </button>
+    <button type="button" class="sx-modal__btn sx-modal__btn--primary" [disabled]="loading()" (click)="submit()">
+      @if (loading()) {
+        <span class="sx-modal__spinner" aria-hidden="true"></span>
+        Guardando…
+      } @else {
+        Crear actividad
+      }
+    </button>
   </div>
-
 </div>

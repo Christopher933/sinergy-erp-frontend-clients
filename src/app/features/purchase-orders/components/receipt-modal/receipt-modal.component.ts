@@ -2,16 +2,15 @@ import { Component, Inject, OnInit, ChangeDetectorRef, inject } from '@angular/c
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { ReceiptService } from '../../services/receipt.service';
 import { PurchaseOrder, LineItem } from '../../models/purchase-order.model';
 import { LotMode, ReceivedItem, ReceivedLot, ReceiptRequest, ReceiptResponse, UomCatalogItem } from '../../models/receipt.model';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { RemoveTrailingZerosPipe } from '../../../../core/pipes/remove-trailing-zeros.pipe';
 import { AuthService } from '../../../../core/services/auth.service';
 import { canViewInventoryMargin } from '../../../inventory/utils/inventory-margin-access.util';
 import { formatPurchaseOrderUnitCost } from '../../utils/purchase-order-display.util';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-receipt-modal',
@@ -35,7 +34,7 @@ export class ReceiptModalComponent implements OnInit {
 
   constructor(
     private receiptService: ReceiptService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     private cdr: ChangeDetectorRef,
     public dialogRef: MatDialogRef<ReceiptModalComponent>,
     @Inject(MAT_DIALOG_DATA) public data: { purchaseOrder: PurchaseOrder }
@@ -298,10 +297,7 @@ export class ReceiptModalComponent implements OnInit {
 
     if (!this.purchaseOrder?.line_items || this.purchaseOrder.line_items.length === 0) {
       console.log('No items');
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: { message: 'No hay items para recibir', type: 'error' },
-        duration: 3000
-      });
+      this.toast.notify({ message: 'No hay items para recibir', type: 'error', duration: 3000 });
       return;
     }
 
@@ -320,16 +316,18 @@ export class ReceiptModalComponent implements OnInit {
 
       if (lotMode === 'single' && quantity > 0) {
         if (wantsMeasure && !measureUomId) {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: this.measureUnitMissingMessage(), type: 'error' },
-            duration: 4000
+          this.toast.notify({
+            message: this.measureUnitMissingMessage(),
+            type: 'error',
+            duration: 4000,
           });
           return;
         }
         if (wantsMeasure && this.parseMeasure(this.measureValues[lineItem.id]) == null) {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: `Indica el tamaño para ${this.getProductName(lineItem)}`, type: 'error' },
-            duration: 4000
+          this.toast.notify({
+            message: `Indica el tamaño para ${this.getProductName(lineItem)}`,
+            type: 'error',
+            duration: 4000,
           });
           return;
         }
@@ -368,31 +366,27 @@ export class ReceiptModalComponent implements OnInit {
         }
 
         if (wantsMeasure && !measureUomId) {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: this.measureUnitMissingMessage(), type: 'error' },
-            duration: 4000
+          this.toast.notify({
+            message: this.measureUnitMissingMessage(),
+            type: 'error',
+            duration: 4000,
           });
           return;
         }
 
         const validationError = this.validateMultipleLots(lineItem, lots);
         if (validationError) {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: validationError, type: 'error' },
-            duration: 4000
-          });
+          this.toast.notify({ message: validationError, type: 'error', duration: 4000 });
           return;
         }
 
         if (wantsMeasure) {
           const missingMeasure = lots.findIndex((lot) => lot.measure == null);
           if (missingMeasure >= 0) {
-            this.snackBar.openFromComponent(CustomSnackbarComponent, {
-              data: {
-                message: `El lote ${missingMeasure + 1} en ${this.getProductName(lineItem)} requiere tamaño`,
-                type: 'error'
-              },
-              duration: 4000
+            this.toast.notify({
+              message: `El lote ${missingMeasure + 1} en ${this.getProductName(lineItem)} requiere tamaño`,
+              type: 'error',
+              duration: 4000,
             });
             return;
           }
@@ -435,9 +429,10 @@ export class ReceiptModalComponent implements OnInit {
     console.log('receivedItems:', receivedItems);
 
     if (!hasValidItems) {
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: { message: 'Debes recibir al menos un item', type: 'error' },
-        duration: 3000
+      this.toast.notify({
+        message: 'Debes recibir al menos un item',
+        type: 'error',
+        duration: 3000,
       });
       return;
     }
@@ -456,10 +451,7 @@ export class ReceiptModalComponent implements OnInit {
         const message = batchNumbers.length
           ? `Recibo registrado: ${batchNumbers.join(', ')}`
           : 'Recibo registrado exitosamente';
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message, type: 'success' },
-          duration: 4000
-        });
+        this.toast.notify({ message, type: 'success', duration: 4000 });
         this.dialogRef.close(response);
       },
       error: (error) => {
@@ -467,13 +459,7 @@ export class ReceiptModalComponent implements OnInit {
         this.isLoading = false;
         this.cdr.detectChanges();
         const errorMessage = resolveHttpErrorMessage(error, 'Error al registrar recibo');
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { 
-            message: errorMessage, 
-            type: 'error' 
-          },
-          duration: 5000
-        });
+        this.toast.notify({ message: errorMessage, type: 'error', duration: 5000 });
       }
     });
   }

@@ -1,4 +1,4 @@
-import { Component, ElementRef, Inject, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, Inject, OnInit, ViewChild, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -12,11 +12,12 @@ import {
   EmailTemplateVariableGroup
 } from '../../models/email-template.model';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
+import { LucideAngularModule, X } from 'lucide-angular';
 
 @Component({
   selector: 'app-email-template-create-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, LucideAngularModule],
   templateUrl: './email-template-create-modal.component.html',
   styleUrls: ['./email-template-create-modal.component.scss']
 })
@@ -24,20 +25,22 @@ export class EmailTemplateCreateModalComponent implements OnInit {
   @ViewChild('subjectInput') subjectInput?: ElementRef<HTMLInputElement>;
   @ViewChild('bodyHtmlTextarea') bodyHtmlTextarea?: ElementRef<HTMLTextAreaElement>;
 
+  readonly XIcon = X;
   form: FormGroup;
-  loading = false;
-  previewLoading = false;
-  variablesLoading = false;
-  isEdit = false;
-  activeTab: 'editor' | 'preview' = 'editor';
-  insertionTarget: 'subject' | 'bodyHtml' = 'bodyHtml';
-  selectedVariableKey = '';
+  // Estado que lee la plantilla: signals (la app no usa zone.js).
+  readonly loading = signal(false);
+  readonly previewLoading = signal(false);
+  readonly variablesLoading = signal(false);
+  readonly isEdit = signal(false);
+  readonly activeTab = signal<'editor' | 'preview'>('editor');
+  readonly insertionTarget = signal<'subject' | 'bodyHtml'>('bodyHtml');
+  readonly selectedVariableKey = signal('');
   subjectPlaceholder = 'Ej: Recordatorio de pago - {{contract.contract_number}}';
   bodyPlaceholder = '<p>Hola {{customer.name}},</p><p>Tu pago pendiente es {{payment.amount_pending}}</p>';
-  availableVariableGroups: EmailTemplateVariableGroup[] = [];
-  previewSubject = '';
-  previewBodyHtml = '';
-  missingVariables: string[] = [];
+  readonly availableVariableGroups = signal<EmailTemplateVariableGroup[]>([]);
+  readonly previewSubject = signal('');
+  readonly previewBodyHtml = signal('');
+  readonly missingVariables = signal<string[]>([]);
 
   constructor(
     private fb: FormBuilder,
@@ -47,6 +50,7 @@ export class EmailTemplateCreateModalComponent implements OnInit {
     public dialogRef: MatDialogRef<EmailTemplateCreateModalComponent>,
     @Inject(MAT_DIALOG_DATA) public data: { template?: EmailTemplate }
   ) {
+    this.dialogRef.addPanelClass('stm-modal-panel');
     this.form = this.fb.group({
       name: ['', [Validators.required, Validators.minLength(3)]],
       subject: ['', [Validators.required, Validators.minLength(5)]],
@@ -62,7 +66,7 @@ export class EmailTemplateCreateModalComponent implements OnInit {
     if (this.data?.template) {
       const customVariables = this.data.template.custom_variables ?? this.data.template.customVariables ?? [];
 
-      this.isEdit = true;
+      this.isEdit.set(true);
       this.form.patchValue({
         name: this.data.template.name,
         subject: this.data.template.subject,
@@ -83,18 +87,18 @@ export class EmailTemplateCreateModalComponent implements OnInit {
       return;
     }
 
-    this.loading = true;
+    this.loading.set(true);
     const payload = this.buildPayload();
 
     if (!payload) {
-      this.loading = false;
+      this.loading.set(false);
       return;
     }
 
-    if (this.isEdit && this.data?.template) {
+    if (this.isEdit() && this.data?.template) {
       this.emailTemplateService.updateEmailTemplate(this.data.template.id, payload).subscribe({
         next: (result) => {
-          this.loading = false;
+          this.loading.set(false);
           this.interceptorService.openSnackbar({
             type: 'success',
             title: 'Éxito',
@@ -103,7 +107,7 @@ export class EmailTemplateCreateModalComponent implements OnInit {
           this.dialogRef.close(result);
         },
         error: (err) => {
-          this.loading = false;
+          this.loading.set(false);
           this.interceptorService.openSnackbar({
             type: 'error',
             title: 'Error',
@@ -114,7 +118,7 @@ export class EmailTemplateCreateModalComponent implements OnInit {
     } else {
       this.emailTemplateService.createEmailTemplate(payload).subscribe({
         next: (result) => {
-          this.loading = false;
+          this.loading.set(false);
           this.interceptorService.openSnackbar({
             type: 'success',
             title: 'Éxito',
@@ -123,7 +127,7 @@ export class EmailTemplateCreateModalComponent implements OnInit {
           this.dialogRef.close(result);
         },
         error: (err) => {
-          this.loading = false;
+          this.loading.set(false);
           this.interceptorService.openSnackbar({
             type: 'error',
             title: 'Error',
@@ -138,8 +142,13 @@ export class EmailTemplateCreateModalComponent implements OnInit {
     this.dialogRef.close();
   }
 
+  // Alterna el campo donde se inserta la variable (asunto / cuerpo).
+  toggleInsertionTarget() {
+    this.insertionTarget.update(target => (target === 'subject' ? 'bodyHtml' : 'subject'));
+  }
+
   setActiveTab(tab: 'editor' | 'preview') {
-    this.activeTab = tab;
+    this.activeTab.set(tab);
 
     if (tab === 'preview') {
       this.previewTemplate();
@@ -147,29 +156,29 @@ export class EmailTemplateCreateModalComponent implements OnInit {
   }
 
   loadAvailableVariables() {
-    this.variablesLoading = true;
+    this.variablesLoading.set(true);
 
     this.emailTemplateService.getAvailableVariables().subscribe({
       next: (groups) => {
-        this.availableVariableGroups = groups ?? [];
-        this.variablesLoading = false;
+        this.availableVariableGroups.set(groups ?? []);
+        this.variablesLoading.set(false);
       },
       error: (err) => {
         console.error('Error loading email template variables:', err);
-        this.variablesLoading = false;
+        this.variablesLoading.set(false);
       }
     });
   }
 
   insertSelectedVariable() {
-    if (!this.selectedVariableKey) {
+    if (!this.selectedVariableKey()) {
       return;
     }
 
-    this.insertVariable(this.selectedVariableKey);
+    this.insertVariable(this.selectedVariableKey());
   }
 
-  insertVariable(variableKey: string, target: 'subject' | 'bodyHtml' = this.insertionTarget) {
+  insertVariable(variableKey: string, target: 'subject' | 'bodyHtml' = this.insertionTarget()) {
     const token = `{{${variableKey}}}`;
     const element = target === 'subject' ? this.subjectInput?.nativeElement : this.bodyHtmlTextarea?.nativeElement;
     const currentValue = this.form.get(target)?.value ?? '';
@@ -192,23 +201,23 @@ export class EmailTemplateCreateModalComponent implements OnInit {
       return;
     }
 
-    this.previewLoading = true;
+    this.previewLoading.set(true);
     this.emailTemplateService.previewEmailTemplate({
       subject: this.form.get('subject')?.value,
       bodyHtml: this.form.get('bodyHtml')?.value,
       variables: this.buildSampleVariables()
     }).subscribe({
       next: (preview) => {
-        this.previewSubject = preview.subject;
-        this.previewBodyHtml = preview.bodyHtml;
-        this.missingVariables = preview.missingVariables ?? [];
-        this.previewLoading = false;
+        this.previewSubject.set(preview.subject);
+        this.previewBodyHtml.set(preview.bodyHtml);
+        this.missingVariables.set(preview.missingVariables ?? []);
+        this.previewLoading.set(false);
       },
       error: (err) => {
         console.error('Error previewing email template:', err);
-        this.previewBodyHtml = this.form.get('bodyHtml')?.value ?? '';
-        this.missingVariables = this.extractVariablesFromContent();
-        this.previewLoading = false;
+        this.previewBodyHtml.set(this.form.get('bodyHtml')?.value ?? '');
+        this.missingVariables.set(this.extractVariablesFromContent());
+        this.previewLoading.set(false);
         this.interceptorService.openSnackbar({
           type: 'error',
           title: 'Error',
@@ -219,12 +228,12 @@ export class EmailTemplateCreateModalComponent implements OnInit {
   }
 
   getPreviewHTML(): SafeHtml {
-    const bodyValue = this.previewBodyHtml || this.form.get('bodyHtml')?.value || '';
+    const bodyValue = this.previewBodyHtml() || this.form.get('bodyHtml')?.value || '';
     return this.sanitizer.bypassSecurityTrustHtml(bodyValue);
   }
 
   getAllVariables(): EmailTemplateVariable[] {
-    return this.availableVariableGroups.flatMap(group => group.variables);
+    return this.availableVariableGroups().flatMap(group => group.variables);
   }
 
   formatVariableToken(variableKey: string): string {

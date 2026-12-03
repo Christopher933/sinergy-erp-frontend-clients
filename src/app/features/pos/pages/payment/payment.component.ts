@@ -725,8 +725,9 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.cashierDialogOpen = true;
     const dialogRef = this.dialog.open(SellerCodeDialogComponent, {
-      width: '400px',
+      width: '480px',
       maxWidth: '95vw',
+      maxHeight: '90vh',
       disableClose: !this.posState.cashier(),
       panelClass: 'pos-dialog-panel',
       data: {
@@ -1044,8 +1045,9 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     const dialogRef = this.dialog.open(PartialShiftDialogComponent, {
-      width: '500px',
+      width: '480px',
       maxWidth: '95vw',
+      maxHeight: '90vh',
       disableClose: true,
       panelClass: 'pos-dialog-panel',
       data: { dailyShiftId: shift.id },

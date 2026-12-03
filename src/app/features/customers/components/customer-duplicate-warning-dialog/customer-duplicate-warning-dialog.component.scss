@@ -1,171 +1,122 @@
-.cdk-overlay-pane.customer-duplicate-dialog {
-  .mat-mdc-dialog-container,
-  .mat-mdc-dialog-surface {
-    padding: 0 !important;
-    overflow: hidden;
-    border-radius: 16px;
+// Aviso de cliente duplicado: compacto (420px) con el formato de modal compartido (ver ../../styles/_modal.scss).
+@use '../../styles/modal' as modal;
+
+@include modal.shell('app-customer-duplicate-warning-dialog', $fullscreen: false);
+
+// CUSTOMER_DUPLICATE_DIALOG_CONFIG (core) abre a 540px; aquí se deja compacto.
+@media (min-width: 640px) {
+  .cdk-overlay-pane.customer-duplicate-dialog:has(app-customer-duplicate-warning-dialog):not(#x-none) {
+    width: 420px !important;
   }
 }
 
-.duplicate-dialog {
-  display: flex;
-  flex-direction: column;
-  min-width: min(100%, 32rem);
-  background: #fff;
-}
-
-.duplicate-dialog__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid #e5e7eb;
-
-  h2 {
-    margin: 0;
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: #1f2937;
-  }
-}
-
-.duplicate-dialog__close {
-  width: 24px;
-  height: 24px;
-  cursor: pointer;
-  color: #6b7280;
-  flex-shrink: 0;
-
-  &:hover {
-    color: #1f2937;
-  }
-}
-
-.duplicate-dialog__body {
-  padding: 1.25rem 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  max-height: 60vh;
-  overflow-y: auto;
-}
-
-.duplicate-dialog__text {
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.5;
-  color: #334155;
-}
-
-.duplicate-dialog__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.duplicate-dialog__card {
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 0.875rem 1rem;
-  background: #f8fafc;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-
-  &:hover {
-    border-color: #c7d2fe;
-    background: #eef2ff;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #6366f1;
-    outline-offset: 2px;
-  }
-}
-
-.duplicate-dialog__card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.duplicate-dialog__card-identity {
-  min-width: 0;
-}
-
-.duplicate-dialog__name {
-  margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: #0f172a;
-}
-
-.duplicate-dialog__company {
-  margin: 0.125rem 0 0;
-  font-size: 0.8125rem;
-  color: #64748b;
-}
-
-.duplicate-dialog__chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem;
-  margin-top: 0.625rem;
-}
-
-.duplicate-dialog__chip-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #64748b;
-  margin-right: 0.125rem;
-}
-
-.duplicate-dialog__chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.125rem 0.5rem;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  line-height: 1.25;
-  color: #4338ca;
-  background: #eef2ff;
-  border-radius: 9999px;
-}
-
-.duplicate-dialog__meta {
-  margin: 0.5rem 0 0;
-  font-size: 0.8125rem;
-  color: #64748b;
-  word-break: break-word;
-}
-
-.duplicate-dialog__footer {
-  display: flex;
-  justify-content: flex-end;
-  padding: 1rem 1.5rem 1.25rem;
-  border-top: 1px solid #e5e7eb;
-  background: #f9fafb;
-}
-
-@media (max-width: 640px) {
-  .duplicate-dialog__header,
-  .duplicate-dialog__body,
-  .duplicate-dialog__footer {
-    padding-left: 1.125rem;
-    padding-right: 1.125rem;
-  }
-
-  .duplicate-dialog__card-top {
+app-customer-duplicate-warning-dialog .duplicate-modal {
+  &__list {
+    display: flex;
     flex-direction: column;
-    align-items: stretch;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .duplicate-dialog__footer app-button {
-    width: 100%;
+  &__card {
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+
+    &:hover {
+      border-color: #c7d2fe;
+      background: #eef2ff;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #6366f1;
+      outline-offset: 2px;
+    }
+  }
+
+  &__card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__identity {
+    min-width: 0;
+  }
+
+  &__name {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #0f172a;
+  }
+
+  &__company {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: #64748b;
+  }
+
+  &__view {
+    flex-shrink: 0;
+    height: 28px;
+    padding: 0 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #fff;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: #f1f5f9;
+    }
+  }
+
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  &__chip-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  &__meta {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: #64748b;
+    word-break: break-word;
+  }
+}
+
+@media (max-width: 639.98px) {
+  // Botón largo: los dos ocupan su ancho natural en dos renglones si no caben.
+  app-customer-duplicate-warning-dialog .sx-modal__footer {
+    flex-wrap: wrap;
   }
 }

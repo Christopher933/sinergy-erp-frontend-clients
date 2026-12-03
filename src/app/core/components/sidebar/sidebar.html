@@ -21,6 +21,19 @@
       </button>
     }
 
+    <!-- Tableta (sin hover): flecha para abrir/cerrar el menú encima del contenido. Abierto, el pin lo fija. -->
+    @if (isDesktopView() && isTouch() && isCollapsed()) {
+      <button
+        type="button"
+        class="rail-toggle-btn"
+        [class.rail-toggle-btn--open]="isPeeking()"
+        (click)="toggleTouchPeek()"
+        [attr.aria-label]="isPeeking() ? 'Cerrar menú' : 'Abrir menú'"
+        [attr.aria-expanded]="isPeeking()">
+        <lucide-icon [img]="isPeeking() ? icons.ChevronLeft : icons.ChevronRight" [size]="16"></lucide-icon>
+      </button>
+    }
+
     <!-- Mobile close button -->
     <button
       type="button"

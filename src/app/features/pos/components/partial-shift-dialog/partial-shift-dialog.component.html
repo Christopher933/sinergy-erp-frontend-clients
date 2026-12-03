@@ -1,115 +1,145 @@
-<div class="pos-dialog pos-dialog--wide">
-  <h2 class="pos-dialog__title">Corte parcial</h2>
-  <p class="pos-dialog__subtitle">Indica el desglose de billetes que retiras de caja.</p>
-
-  <div class="partial-tabs">
-    <button type="button" [class.partial-tabs__btn--active]="activeTab() === 'MXN'" (click)="activeTab.set('MXN')">Pesos</button>
-    <button type="button" [class.partial-tabs__btn--active]="activeTab() === 'USD'" (click)="activeTab.set('USD')">Dólares</button>
+<div class="pdm">
+  <div class="pdm__header">
+    <div class="pdm__heading">
+      <h2 class="pdm__title">Corte parcial</h2>
+      <p class="pdm__sub">Indica el desglose de billetes que retiras de caja.</p>
+    </div>
+    <button type="button" class="pdm__close" aria-label="Cerrar" (click)="cancel()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  <p class="partial-hint">Toca <strong>+</strong> / <strong>−</strong> o usa <strong>Tab</strong> y flechas <strong>↑↓</strong> en cada billete.</p>
+  <!-- Pestañas subrayadas fijas: el scroll vive solo en el cuerpo -->
+  <div class="partial-tabs" role="tablist">
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'MXN'"
+      [class.partial-tabs__btn--active]="activeTab() === 'MXN'"
+      (click)="activeTab.set('MXN')">
+      Pesos
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'USD'"
+      [class.partial-tabs__btn--active]="activeTab() === 'USD'"
+      (click)="activeTab.set('USD')">
+      Dólares
+    </button>
+  </div>
 
-  @if (activeTab() === 'MXN') {
-    <div class="denom-grid">
-      @for (d of mxnDenoms; track d) {
-        <div class="denom-row">
-          <span class="denom-row__label">${{ d }}</span>
-          <div
-            class="denom-stepper"
-            tabindex="0"
-            role="spinbutton"
-            [attr.aria-label]="'Billetes de ' + d + ' pesos'"
-            [attr.aria-valuenow]="getCount('MXN', d)"
-            aria-valuemin="0"
-            (keydown)="onDenomKeydown($event, 'MXN', d)">
-            <button
-              type="button"
-              class="denom-stepper__btn"
-              tabindex="-1"
-              aria-label="Quitar billete de {{ d }} pesos"
-              [disabled]="getCount('MXN', d) <= 0"
-              (click)="adjustCount('MXN', d, -1)">
-              −
-            </button>
-            <input
-              type="number"
-              class="denom-stepper__value"
-              min="0"
-              step="1"
-              inputmode="numeric"
-              [attr.aria-label]="'Cantidad de billetes de ' + d"
-              [ngModel]="getCount('MXN', d)"
-              (ngModelChange)="setCount('MXN', d, $event)" />
-            <button
-              type="button"
-              class="denom-stepper__btn"
-              tabindex="-1"
-              aria-label="Agregar billete de {{ d }} pesos"
-              (click)="adjustCount('MXN', d, 1)">
-              +
-            </button>
+  <div class="pdm__body">
+    <p class="partial-hint">Toca <strong>+</strong> / <strong>−</strong> o usa <strong>Tab</strong> y flechas <strong>↑↓</strong> en cada billete.</p>
+
+    @if (activeTab() === 'MXN') {
+      <div class="denom-grid">
+        @for (d of mxnDenoms; track d) {
+          <div class="denom-row">
+            <span class="denom-row__label">${{ d }}</span>
+            <div
+              class="denom-stepper"
+              tabindex="0"
+              role="spinbutton"
+              [attr.aria-label]="'Billetes de ' + d + ' pesos'"
+              [attr.aria-valuenow]="getCount('MXN', d)"
+              aria-valuemin="0"
+              (keydown)="onDenomKeydown($event, 'MXN', d)">
+              <button
+                type="button"
+                class="denom-stepper__btn"
+                tabindex="-1"
+                aria-label="Quitar billete de {{ d }} pesos"
+                [disabled]="getCount('MXN', d) <= 0"
+                (click)="adjustCount('MXN', d, -1)">
+                −
+              </button>
+              <input
+                type="number"
+                class="denom-stepper__value"
+                min="0"
+                step="1"
+                inputmode="numeric"
+                [attr.aria-label]="'Cantidad de billetes de ' + d"
+                [ngModel]="getCount('MXN', d)"
+                (ngModelChange)="setCount('MXN', d, $event)" />
+              <button
+                type="button"
+                class="denom-stepper__btn"
+                tabindex="-1"
+                aria-label="Agregar billete de {{ d }} pesos"
+                (click)="adjustCount('MXN', d, 1)">
+                +
+              </button>
+            </div>
           </div>
-        </div>
-      }
-    </div>
-    <p class="partial-total">Total MXN: <strong>{{ formatMxn(totalMxn()) }}</strong></p>
-  } @else {
-    <div class="denom-grid">
-      @for (d of usdDenoms; track d) {
-        <div class="denom-row">
-          <span class="denom-row__label">USD {{ d }}</span>
-          <div
-            class="denom-stepper"
-            tabindex="0"
-            role="spinbutton"
-            [attr.aria-label]="'Billetes de ' + d + ' dólares'"
-            [attr.aria-valuenow]="getCount('USD', d)"
-            aria-valuemin="0"
-            (keydown)="onDenomKeydown($event, 'USD', d)">
-            <button
-              type="button"
-              class="denom-stepper__btn"
-              tabindex="-1"
-              aria-label="Quitar billete de {{ d }} dólares"
-              [disabled]="getCount('USD', d) <= 0"
-              (click)="adjustCount('USD', d, -1)">
-              −
-            </button>
-            <input
-              type="number"
-              class="denom-stepper__value"
-              min="0"
-              step="1"
-              inputmode="numeric"
-              [attr.aria-label]="'Cantidad de billetes de ' + d + ' dólares'"
-              [ngModel]="getCount('USD', d)"
-              (ngModelChange)="setCount('USD', d, $event)" />
-            <button
-              type="button"
-              class="denom-stepper__btn"
-              tabindex="-1"
-              aria-label="Agregar billete de {{ d }} dólares"
-              (click)="adjustCount('USD', d, 1)">
-              +
-            </button>
+        }
+      </div>
+      <p class="partial-total">Total MXN: <strong>{{ formatMxn(totalMxn()) }}</strong></p>
+    } @else {
+      <div class="denom-grid">
+        @for (d of usdDenoms; track d) {
+          <div class="denom-row">
+            <span class="denom-row__label">USD {{ d }}</span>
+            <div
+              class="denom-stepper"
+              tabindex="0"
+              role="spinbutton"
+              [attr.aria-label]="'Billetes de ' + d + ' dólares'"
+              [attr.aria-valuenow]="getCount('USD', d)"
+              aria-valuemin="0"
+              (keydown)="onDenomKeydown($event, 'USD', d)">
+              <button
+                type="button"
+                class="denom-stepper__btn"
+                tabindex="-1"
+                aria-label="Quitar billete de {{ d }} dólares"
+                [disabled]="getCount('USD', d) <= 0"
+                (click)="adjustCount('USD', d, -1)">
+                −
+              </button>
+              <input
+                type="number"
+                class="denom-stepper__value"
+                min="0"
+                step="1"
+                inputmode="numeric"
+                [attr.aria-label]="'Cantidad de billetes de ' + d + ' dólares'"
+                [ngModel]="getCount('USD', d)"
+                (ngModelChange)="setCount('USD', d, $event)" />
+              <button
+                type="button"
+                class="denom-stepper__btn"
+                tabindex="-1"
+                aria-label="Agregar billete de {{ d }} dólares"
+                (click)="adjustCount('USD', d, 1)">
+                +
+              </button>
+            </div>
           </div>
-        </div>
-      }
+        }
+      </div>
+      <p class="partial-total">Total USD: <strong>{{ totalUsd() | number:'1.2-2' }}</strong></p>
+    }
+
+    <div class="pdm-field">
+      <label class="pdm-label" for="partial-shift-notes">Notas (opcional)</label>
+      <input
+        id="partial-shift-notes"
+        class="pdm-input"
+        type="text"
+        [ngModel]="notes()"
+        (ngModelChange)="notes.set($event)"
+        placeholder="Retiro mediodía" />
     </div>
-    <p class="partial-total">Total USD: <strong>{{ totalUsd() | number:'1.2-2' }}</strong></p>
-  }
 
-  <label class="pos-dialog__field">
-    <span>Notas (opcional)</span>
-    <input type="text" [ngModel]="notes()" (ngModelChange)="notes.set($event)" placeholder="Retiro mediodía" />
-  </label>
+    @if (validationError()) {
+      <p class="partial-validation-error" role="alert">{{ validationError() }}</p>
+    }
+  </div>
 
-  @if (validationError()) {
-    <p class="partial-validation-error">{{ validationError() }}</p>
-  }
-
-  <div class="pos-dialog__actions">
-    <app-button text="Cancelar" custom_class="btn_secondary" (clicked)="cancel()"></app-button>
-    <app-button text="Registrar parcial" custom_class="btn_primary" (clicked)="confirm()"></app-button>
+  <div class="pdm__footer">
+    <button type="button" class="pdm__btn pdm__btn--ghost" (click)="cancel()">Cancelar</button>
+    <button type="button" class="pdm__btn pdm__btn--primary" (click)="confirm()">Registrar parcial</button>
   </div>
 </div>

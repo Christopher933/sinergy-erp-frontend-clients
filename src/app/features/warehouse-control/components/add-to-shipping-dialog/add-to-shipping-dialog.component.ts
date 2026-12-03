@@ -28,7 +28,10 @@ export class AddToShippingDialogComponent implements OnInit {
     @Inject(MAT_DIALOG_DATA) public data: AddToShippingDialogData,
     private dialogRef: MatDialogRef<AddToShippingDialogComponent, boolean>,
     private shippings: ShippingService,
-  ) {}
+  ) {
+    // Formato de modal nuevo; también aplica cuando lo abre Órdenes de venta.
+    this.dialogRef.addPanelClass('wcm-modal-panel');
+  }
 
   ngOnInit(): void {
     this.shippings

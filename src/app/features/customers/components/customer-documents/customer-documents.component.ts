@@ -65,6 +65,10 @@ export class CustomerDocumentsComponent implements OnInit {
 
   openUploadModal() {
     const dialogRef = this.dialog.open(DocumentUploadModalComponent, {
+      width: '640px',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
+      autoFocus: false,
       data: { customerId: this.customerId }
     });
 

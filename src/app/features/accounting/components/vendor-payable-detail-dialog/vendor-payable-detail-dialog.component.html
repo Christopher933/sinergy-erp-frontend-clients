@@ -1,43 +1,56 @@
-<div class="vendor-detail-dialog">
-  <div class="vendor-detail-dialog__header">
-    <div>
-      <h2>{{ vendorDisplayName() }}</h2>
-      @if (detail()) {
-        <div class="vendor-detail-dialog__meta">
-          @if (showsMxn()) {
-            <span>{{ orderCount('MXN') }} OC · {{ formatCurrency(pendingTotal('MXN'), 'MXN') }}</span>
-          }
-          @if (showsUsd()) {
-            <span>{{ orderCount('USD') }} OC · {{ formatCurrency(pendingTotal('USD'), 'USD') }}</span>
-          }
-        </div>
-      }
+<div class="acc-modal">
+  <div class="acc-modal__head">
+    <div class="acc-modal__heading">
+      <h2 class="acc-modal__title">{{ vendorDisplayName() }}</h2>
+      <p class="acc-modal__sub">Órdenes de compra pendientes de pago</p>
     </div>
-    <button type="button" class="close-btn" (click)="close()" aria-label="Cerrar">×</button>
+    <button type="button" class="acc-modal__close" (click)="close()" aria-label="Cerrar">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  <div class="vendor-detail-dialog__body">
+  <div class="acc-modal__body">
+    @if (detail()) {
+      <!-- Franja de resumen: pendiente por moneda visible -->
+      <div class="acc-strip">
+        @if (showsMxn()) {
+          <div class="acc-strip__item">
+            <span class="acc-strip__label">Pendiente MXN</span>
+            <span class="acc-strip__value">{{ formatCurrency(pendingTotal('MXN'), 'MXN') }}</span>
+            <span class="acc-strip__note">{{ orderCount('MXN') }} OC</span>
+          </div>
+        }
+        @if (showsUsd()) {
+          <div class="acc-strip__item">
+            <span class="acc-strip__label">Pendiente USD</span>
+            <span class="acc-strip__value">{{ formatCurrency(pendingTotal('USD'), 'USD') }}</span>
+            <span class="acc-strip__note">{{ orderCount('USD') }} OC</span>
+          </div>
+        }
+      </div>
+    }
+
     @if (loading()) {
-      <p class="loading-text"><app-spinner></app-spinner></p>
+      <div class="acc-modal__state"><app-spinner></app-spinner></div>
     } @else if (!visibleOrders().length) {
-      <p class="loading-text">No hay órdenes de compra pendientes.</p>
+      <p class="acc-modal__state">No hay órdenes de compra pendientes.</p>
     } @else {
-      <table class="detail-table">
+      <table class="acc-table">
         <thead>
           <tr>
             <th>Folio OC</th>
             <th>Fecha</th>
             <th>Entrega esperada</th>
             <th>Moneda</th>
-            <th>Pagado</th>
-            <th>Pendiente</th>
+            <th class="is-num">Pagado</th>
+            <th class="is-num">Pendiente</th>
             <th>Estatus</th>
           </tr>
         </thead>
         <tbody>
           @for (row of visibleOrders(); track row.id) {
             <tr>
-              <td>
+              <td class="acc-table__lead">
                 <div class="folio-actions">
                   <button
                     type="button"
@@ -54,12 +67,12 @@
                   </button>
                 </div>
               </td>
-              <td>{{ formatDate(row.created_at) }}</td>
-              <td>{{ formatDate(row.expected_delivery_date) }}</td>
-              <td>{{ orderCurrency(row) }}</td>
-              <td>{{ formatCurrency(row.amount_paid, orderCurrency(row)) }}</td>
-              <td>{{ formatCurrency(row.amount_pending, orderCurrency(row)) }}</td>
-              <td>{{ orderStatus(row) }}</td>
+              <td data-label="Fecha">{{ formatDate(row.created_at) }}</td>
+              <td data-label="Entrega esperada">{{ formatDate(row.expected_delivery_date) }}</td>
+              <td data-label="Moneda">{{ orderCurrency(row) }}</td>
+              <td data-label="Pagado" class="is-num">{{ formatCurrency(row.amount_paid, orderCurrency(row)) }}</td>
+              <td data-label="Pendiente" class="is-num">{{ formatCurrency(row.amount_pending, orderCurrency(row)) }}</td>
+              <td data-label="Estatus">{{ orderStatus(row) }}</td>
             </tr>
           }
         </tbody>

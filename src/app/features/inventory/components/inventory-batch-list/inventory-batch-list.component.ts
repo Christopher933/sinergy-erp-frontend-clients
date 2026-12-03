@@ -242,7 +242,7 @@ export class InventoryBatchListComponent implements OnInit {
 
     this.dialog
       .open(InventoryExportDialogComponent, {
-        width: '440px',
+        width: '480px',
         maxWidth: '95vw',
         autoFocus: false,
         data: {

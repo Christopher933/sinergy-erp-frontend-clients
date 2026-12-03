@@ -7,7 +7,6 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { PosEquipmentService } from '../../services/pos-equipment.service';
 import { BranchService } from '../../services/branch.service';
 import {
@@ -15,9 +14,8 @@ import {
   CreatePosConfigurationDto,
 } from '../../models/pos-equipment.model';
 import { Branch } from '../../models/branch.model';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
-import { LucideAngularModule } from 'lucide-angular';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
+import { LucideAngularModule, X } from 'lucide-angular';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-pos-equipment-detail-modal',
@@ -25,16 +23,17 @@ import { CustomSnackbarComponent } from '../../../../core/components/custom-snac
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    ButtonComponent,
     LucideAngularModule,
   ],
   templateUrl: './pos-equipment-detail-modal.component.html',
   styleUrl: './pos-equipment-detail-modal.component.scss',
 })
 export class PosEquipmentDetailModalComponent implements OnInit {
+  readonly XIcon = X;
   form: FormGroup;
-  isLoading = false;
-  isEditMode = false;
+  // Estado que lee la plantilla: signals (la app no usa zone.js).
+  readonly isLoading = signal(false);
+  readonly isEditMode = signal(false);
   branches = signal<Branch[]>([]);
 
   statusOptions = [
@@ -50,11 +49,12 @@ export class PosEquipmentDetailModalComponent implements OnInit {
     private fb: FormBuilder,
     private posEquipmentService: PosEquipmentService,
     private branchService: BranchService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     public dialogRef: MatDialogRef<PosEquipmentDetailModalComponent>,
     @Inject(MAT_DIALOG_DATA)
     public data: { configuration: PosConfiguration | null }
   ) {
+    this.dialogRef.addPanelClass('stm-modal-panel');
     this.form = this.fb.group({
       code: ['', [Validators.required, Validators.minLength(2)]],
       type: ['VENTAS', Validators.required],
@@ -66,7 +66,7 @@ export class PosEquipmentDetailModalComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.isEditMode = !!this.data.configuration;
+    this.isEditMode.set(!!this.data.configuration);
     this.loadBranches();
   }
 
@@ -82,10 +82,7 @@ export class PosEquipmentDetailModalComponent implements OnInit {
         if (this.data.configuration) {
           this.populateForm(this.data.configuration);
         }
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Error al cargar sucursales', type: 'error' },
-          duration: 3000,
-        });
+        this.toast.notify({ message: 'Error al cargar sucursales', type: 'error', duration: 3000 });
       },
     });
   }
@@ -105,22 +102,15 @@ export class PosEquipmentDetailModalComponent implements OnInit {
 
   onSubmit(): void {
     if (this.form.invalid) {
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: {
-          message: 'Por favor completa todos los campos requeridos',
-          type: 'error',
-        },
+      this.toast.notify({
+        message: 'Por favor completa todos los campos requeridos',
+        type: 'error',
         duration: 3000,
       });
       return;
     }
 
-    // Defer state flip to next microtask to avoid NG0100
-    // when the click output and disabled binding are checked
-    // in the same change detection cycle.
-    queueMicrotask(() => {
-      this.isLoading = true;
-    });
+    this.isLoading.set(true);
     const v = this.form.value;
     const dto: CreatePosConfigurationDto = {
       code: v.code,
@@ -130,25 +120,24 @@ export class PosEquipmentDetailModalComponent implements OnInit {
       status: Number(v.status),
     };
 
-    if (this.isEditMode) {
+    if (this.isEditMode()) {
       this.posEquipmentService
         .updatePosConfiguration(this.data.configuration!.id, dto)
         .subscribe({
           next: (configuration) => {
-            this.isLoading = false;
-            this.snackBar.openFromComponent(CustomSnackbarComponent, {
-              data: { message: 'Equipo actualizado correctamente', type: 'success' },
+            this.isLoading.set(false);
+            this.toast.notify({
+              message: 'Equipo actualizado correctamente',
+              type: 'success',
               duration: 3000,
             });
             this.dialogRef.close(configuration);
           },
           error: (error) => {
-            this.isLoading = false;
-            this.snackBar.openFromComponent(CustomSnackbarComponent, {
-              data: {
-                message: error.error?.message || 'Error al actualizar equipo',
-                type: 'error',
-              },
+            this.isLoading.set(false);
+            this.toast.notify({
+              message: error.error?.message || 'Error al actualizar equipo',
+              type: 'error',
               duration: 5000,
             });
           },
@@ -156,20 +145,19 @@ export class PosEquipmentDetailModalComponent implements OnInit {
     } else {
       this.posEquipmentService.createPosConfiguration(dto).subscribe({
         next: (configuration) => {
-          this.isLoading = false;
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: 'Equipo creado correctamente', type: 'success' },
+          this.isLoading.set(false);
+          this.toast.notify({
+            message: 'Equipo creado correctamente',
+            type: 'success',
             duration: 3000,
           });
           this.dialogRef.close(configuration);
         },
         error: (error) => {
-          this.isLoading = false;
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: {
-              message: error.error?.message || 'Error al crear equipo',
-              type: 'error',
-            },
+          this.isLoading.set(false);
+          this.toast.notify({
+            message: error.error?.message || 'Error al crear equipo',
+            type: 'error',
             duration: 5000,
           });
         },

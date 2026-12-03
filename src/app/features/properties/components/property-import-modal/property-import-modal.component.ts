@@ -1,10 +1,9 @@
-import { ChangeDetectorRef, Component, OnDestroy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { Copy, Download, LucideAngularModule, Upload } from 'lucide-angular';
+import { Copy, Download, LucideAngularModule, Upload, X } from 'lucide-angular';
 import { interval, Subject, Subscription } from 'rxjs';
 import { switchMap, takeUntil } from 'rxjs/operators';
-import { CloseButtonComponent } from '../../../../core/components/close-button/close-button.component';
 import { PropertyService } from '../../services/property.service';
 import { PropertyImportJob, PropertyImportRowError } from '../../models/property.model';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -15,11 +14,13 @@ const POLL_INTERVAL_MS = 900;
 @Component({
   selector: 'app-property-import-modal',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, LucideAngularModule, CloseButtonComponent],
+  imports: [CommonModule, MatDialogModule, LucideAngularModule],
   templateUrl: './property-import-modal.component.html',
   styleUrl: './property-import-modal.component.scss',
+  encapsulation: ViewEncapsulation.None,
 })
 export class PropertyImportModalComponent implements OnDestroy {
+  readonly X = X;
   Download = Download;
   Upload = Upload;
   Copy = Copy;

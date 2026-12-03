@@ -1,91 +1,68 @@
-<div class="pos-session-detail">
-  <header class="pos-session-detail__header">
-    <div class="pos-session-detail__header-main">
-      <p class="pos-session-detail__eyebrow">Sesión POS</p>
-      <div class="pos-session-detail__title-row">
-        <h2 class="pos-session-detail__title">{{ turnLabel(session) }}</h2>
-        <span
-          class="pos-session-detail__badge"
-          [class.pos-session-detail__badge--open]="isOpen(session)"
-          [class.pos-session-detail__badge--closed]="!isOpen(session)">
-          {{ isOpen(session) ? 'Abierta' : 'Cerrada' }}
-        </span>
-      </div>
-      <p class="pos-session-detail__subtitle">
-        {{ equipmentLabel(session) }} · {{ branchLabel() }}
-      </p>
+<div class="stm-modal">
+  <div class="stm-modal__head">
+    <div class="stm-modal__heading">
+      <h2 class="stm-modal__title">{{ turnLabel(session) }}</h2>
+      <span class="psd-badge" [class.psd-badge--open]="isOpen(session)">
+        {{ isOpen(session) ? 'Abierta' : 'Cerrada' }}
+      </span>
     </div>
-    <button
-      type="button"
-      class="pos-session-detail__dismiss"
-      (click)="onClose()"
-      aria-label="Cerrar ventana">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
-      </svg>
+    <button type="button" class="stm-modal__close" aria-label="Cerrar" (click)="onClose()">
+      <lucide-icon [img]="XIcon" [size]="18"></lucide-icon>
     </button>
-  </header>
+  </div>
 
-  <mat-dialog-content>
-    <div class="pos-session-detail__cards">
-      <div class="pos-session-detail__card">
-        <span class="pos-session-detail__card-label">Abierta por</span>
-        <span class="pos-session-detail__card-value">{{ userLabel(session) }}</span>
+  <div class="stm-modal__body">
+    <p class="stm-field__hint psd-sub">Sesión POS · {{ equipmentLabel(session) }} · {{ branchLabel() }}</p>
+
+    <div class="stm-grid">
+      <div class="stm-data">
+        <span class="stm-data__label">Abierta por</span>
+        <span class="stm-data__value">{{ userLabel(session) }}</span>
       </div>
-      <div class="pos-session-detail__card">
-        <span class="pos-session-detail__card-label">Apertura</span>
-        <span class="pos-session-detail__card-value">{{ formatDate(session.opened_at) }}</span>
+      <div class="stm-data">
+        <span class="stm-data__label">Apertura</span>
+        <span class="stm-data__value">{{ formatDate(session.opened_at) }}</span>
       </div>
       @if (!isOpen(session)) {
-        <div class="pos-session-detail__card">
-          <span class="pos-session-detail__card-label">Cierre</span>
-          <span class="pos-session-detail__card-value">{{ formatDate(session.closed_at) }}</span>
+        <div class="stm-data">
+          <span class="stm-data__label">Cierre</span>
+          <span class="stm-data__value">{{ formatDate(session.closed_at) }}</span>
         </div>
-        <div class="pos-session-detail__card">
-          <span class="pos-session-detail__card-label">Cerrada por</span>
-          <span class="pos-session-detail__card-value">{{ closedByLabel() }}</span>
+        <div class="stm-data">
+          <span class="stm-data__label">Cerrada por</span>
+          <span class="stm-data__value">{{ closedByLabel() }}</span>
         </div>
       }
     </div>
 
-    <section class="pos-session-detail__finance">
-      <h3 class="pos-session-detail__finance-title">Efectivo y ventas</h3>
-      <div class="pos-session-detail__metrics">
-        <div class="pos-session-detail__metric">
-          <span class="pos-session-detail__metric-label">Apertura</span>
-          <span class="pos-session-detail__metric-value">{{ formatMoney(openingCash()) }}</span>
-        </div>
-        <div class="pos-session-detail__metric">
-          <span class="pos-session-detail__metric-label">Ventas</span>
-          <span class="pos-session-detail__metric-value pos-session-detail__metric-value--sales">
-            {{ formatMoney(totalSales()) }}
-          </span>
-        </div>
-        <div class="pos-session-detail__metric pos-session-detail__metric--highlight">
-          <span class="pos-session-detail__metric-label">Efectivo esperado</span>
-          <span class="pos-session-detail__metric-value">{{ formatMoney(expectedCash()) }}</span>
-        </div>
-        @if (!isOpen(session)) {
-          <div class="pos-session-detail__metric">
-            <span class="pos-session-detail__metric-label">Contado al cierre</span>
-            <span class="pos-session-detail__metric-value">{{ formatMoney(closingCash()) }}</span>
-          </div>
-          <div
-            class="pos-session-detail__metric"
-            [class.pos-session-detail__metric--ok]="cashDifference() === 0"
-            [class.pos-session-detail__metric--warn]="cashDifference() > 0"
-            [class.pos-session-detail__metric--err]="cashDifference() < 0">
-            <span class="pos-session-detail__metric-label">Diferencia</span>
-            <span class="pos-session-detail__metric-value" [class]="differenceClass()">
-              {{ formatMoney(cashDifference()) }}
-            </span>
-          </div>
-        }
+    <h3 class="stm-section-title psd-section">Efectivo y ventas</h3>
+    <div class="psd-metrics">
+      <div class="psd-metric">
+        <span>Apertura</span>
+        <strong>{{ formatMoney(openingCash()) }}</strong>
       </div>
-    </section>
-  </mat-dialog-content>
+      <div class="psd-metric">
+        <span>Ventas</span>
+        <strong class="psd-metric__sales">{{ formatMoney(totalSales()) }}</strong>
+      </div>
+      <div class="psd-metric psd-metric--highlight">
+        <span>Efectivo esperado</span>
+        <strong>{{ formatMoney(expectedCash()) }}</strong>
+      </div>
+      @if (!isOpen(session)) {
+        <div class="psd-metric">
+          <span>Contado al cierre</span>
+          <strong>{{ formatMoney(closingCash()) }}</strong>
+        </div>
+        <div class="psd-metric">
+          <span>Diferencia</span>
+          <strong [class]="differenceClass()">{{ formatMoney(cashDifference()) }}</strong>
+        </div>
+      }
+    </div>
+  </div>
 
-  <mat-dialog-actions>
-    <button type="button" class="pos-session-detail__btn" (click)="onClose()">Entendido</button>
-  </mat-dialog-actions>
+  <div class="stm-modal__foot">
+    <button type="button" class="stm-btn stm-btn--primary" (click)="onClose()">Entendido</button>
+  </div>
 </div>

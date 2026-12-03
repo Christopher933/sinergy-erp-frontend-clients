@@ -1,6 +1,7 @@
 import { Component, Inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { Branch } from '../../models/branch.model';
 import {
   PosSessionListItem,
@@ -25,15 +26,19 @@ export interface PosSessionDetailModalData {
 @Component({
   selector: 'app-pos-session-detail-modal',
   standalone: true,
-  imports: [CommonModule, MatDialogModule],
+  imports: [CommonModule, MatDialogModule, LucideAngularModule],
   templateUrl: './pos-session-detail-modal.component.html',
   styleUrl: './pos-session-detail-modal.component.scss',
 })
 export class PosSessionDetailModalComponent {
+  readonly XIcon = X;
+
   constructor(
     private dialogRef: MatDialogRef<PosSessionDetailModalComponent>,
     @Inject(MAT_DIALOG_DATA) public data: PosSessionDetailModalData
-  ) {}
+  ) {
+    this.dialogRef.addPanelClass('stm-modal-panel');
+  }
 
   get session(): PosSessionListItem {
     return this.data.session;

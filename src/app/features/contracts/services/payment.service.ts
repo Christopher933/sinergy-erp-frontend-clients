@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { map } from 'rxjs/operators';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
@@ -130,8 +131,16 @@ export class PaymentService {
     return this.http.post<Payment>(`${this.api}/tenant/contracts/${contractId}/payments/${paymentId}/pay`, data);
   }
 
-  downloadReceipt(contractId: string, paymentId: string, kind: ReceiptKind = 'payment'): Observable<Blob> {
-    return this.http.get(`${this.api}${this.receiptBase(contractId, paymentId, kind)}.pdf`, { responseType: 'blob' });
+  downloadReceipt(contractId: string, paymentId: string, kind: ReceiptKind = 'payment'): Observable<{ blob: Blob; filename: string | null }> {
+    return this.http
+      .get(`${this.api}${this.receiptBase(contractId, paymentId, kind)}.pdf`, { responseType: 'blob', observe: 'response' })
+      .pipe(
+        map((response) => ({
+          blob: response.body as Blob,
+          // Nombre que arma el servidor: "CONT-2-16 - Pago #1 - Cliente.pdf".
+          filename: filenameFromDisposition(response.headers.get('Content-Disposition')),
+        })),
+      );
   }
 
   composeReceipt(contractId: string, paymentId: string, kind: ReceiptKind = 'payment'): Observable<PaymentReceiptCompose> {
@@ -226,4 +235,19 @@ export class PaymentService {
   deleteDocument(contractId: string, paymentId: string, documentId: string): Observable<void> {
     return this.http.delete<void>(`${this.api}/tenant/contracts/${contractId}/payments/${paymentId}/documents/${documentId}`);
   }
+}
+
+/** Lee el nombre del archivo de Content-Disposition (prefiere filename* en UTF-8). */
+export function filenameFromDisposition(header: string | null): string | null {
+  if (!header) return null;
+  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (utf8) {
+    try {
+      return decodeURIComponent(utf8[1].trim());
+    } catch {
+      // Sigue con el nombre simple.
+    }
+  }
+  const plain = /filename="?([^";]+)"?/i.exec(header);
+  return plain ? plain[1].trim() : null;
 }

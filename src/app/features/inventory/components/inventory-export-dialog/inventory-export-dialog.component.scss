@@ -1,85 +1,53 @@
-.export-dialog {
+// Exportar inventario con el formato de modales de Inventario
+// (src/app/features/inventory/styles/_transfer-modal.scss), igual a "Crear cliente".
+@use '../../styles/transfer-modal' as modal;
+
+@include modal.panel;
+@include modal.chrome;
+
+:host {
   display: flex;
   flex-direction: column;
-  min-width: min(100%, 24rem);
+  min-height: 0;
+  max-height: 90vh;
 }
 
-.export-dialog__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 1rem 1.125rem 0.75rem;
-  border-bottom: 1px solid #e8ecf0;
+.export {
+  max-height: 90vh;
 }
 
-.export-dialog__title {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: #0f172a;
-}
-
-.export-dialog__close {
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #fff;
-  color: #64748b;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-
-  &:hover:not(:disabled) {
-    background: #f8fafc;
-    color: #334155;
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-}
-
-.export-dialog__body {
-  padding: 1rem 1.125rem;
+.export__fieldset {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-}
-
-.export-dialog__fieldset {
+  gap: 8px;
   margin: 0;
   padding: 0;
-  border: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
+  border: 0;
 }
 
-.export-dialog__label {
-  display: block;
-  margin-bottom: 0.35rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #64748b;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+// Etiqueta arriba como en "Crear cliente".
+.export__label {
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
 }
 
-.export-dialog__radio {
+.export__radio {
   display: flex;
   align-items: flex-start;
-  gap: 0.625rem;
-  padding: 0.75rem 0.875rem;
-  border: 1px solid #e2e8f0;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
   border-radius: 10px;
-  cursor: pointer;
   background: #fff;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    border-color: #c7d2fe;
+  }
 
   &:has(input:checked) {
     border-color: #a5b4fc;
@@ -87,88 +55,77 @@
   }
 
   input {
-    margin-top: 0.2rem;
+    margin-top: 3px;
     accent-color: #4f46e5;
   }
 
+  > span {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
   strong {
+    font-size: 13px;
+    font-weight: 600;
     color: #0f172a;
-    font-size: 0.875rem;
   }
 }
 
-.export-dialog__radio-hint {
+.export__radio-hint {
+  font-size: 12px;
   color: #64748b;
-  font-size: 0.8125rem;
 }
 
-.export-dialog__filters-note {
-  margin: 0;
-  font-size: 0.8125rem;
+.export__note {
+  margin: 14px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
   color: #64748b;
-  line-height: 1.4;
 }
 
-.export-dialog__error {
-  margin: 0;
-  font-size: 0.8125rem;
+.export__error {
+  margin: 10px 0 0;
+  font-size: 12px;
   color: #dc2626;
 }
 
-.export-dialog__footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  padding: 0.75rem 1.125rem 1rem;
-  border-top: 1px solid #e8ecf0;
-}
+.export__ghost {
+  border-color: transparent;
+  background: transparent;
+  color: #334155;
 
-.export-dialog__btn {
-  border: none;
-  border-radius: 8px;
-  height: 32px;
-  box-sizing: border-box;
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0 0.75rem;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-
-  &:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
-  }
-
-  &--cancel {
+  &:hover:not(:disabled) {
     background: #f1f5f9;
-    color: #475569;
-
-    &:hover:not(:disabled) {
-      background: #e2e8f0;
-    }
-  }
-
-  &--download {
-    background: #2563eb;
-    color: #fff;
-
-    &:hover:not(:disabled) {
-      background: #1d4ed8;
-    }
   }
 }
 
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
+.export__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: export-spin 0.7s linear infinite;
+}
+
+@keyframes export-spin {
   to {
     transform: rotate(360deg);
   }
 }
 
-.animate-spin {
-  animation: spin 1s linear infinite;
+@media (max-width: 639px) {
+  :host,
+  .export {
+    max-height: var(--app-h, 100dvh);
+  }
+
+  .trf-modal__foot-actions {
+    flex: 1 1 auto;
+
+    .trf-btn {
+      flex: 1 1 0;
+    }
+  }
 }

@@ -1,154 +1,112 @@
-<div class="dialog" [class.dialog--wide]="activeTab() === 'payments'">
-  <div class="dialog__header">
-    <div class="flex-1">
-      <div class="flex items-center gap-2 mb-2">
-        <h2>Contrato {{ data.contract.contract_number }}</h2>
-        <span 
-          class="inline-flex items-center px-2 py-1 rounded text-xs font-medium"
-          [ngClass]="{
-            'bg-green-100 text-green-800': badgeStatus === 'activo',
-            'bg-blue-100 text-blue-800': badgeStatus === 'completado',
-            'bg-red-100 text-red-800': badgeStatus === 'cancelado',
-            'bg-yellow-100 text-yellow-800': badgeStatus === 'suspendido'
-          }">
-          {{ badgeStatus | titlecase }}
-        </span>
-        <span *ngIf="data.contract.customer" class="text-gray-400">•</span>
-        <span 
-          *ngIf="data.contract.customer"
-          (click)="navigateToCustomer()"
-          class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800 cursor-pointer hover:bg-blue-200 transition-colors">
-          {{ getCustomerName() }}
-        </span>
-        <span
-          *ngIf="data.contract.property"
-          class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-800">
-          {{ data.contract.property.code }}
-        </span>
+<div class="cdlg cdlg--wide cdm" [class.cdm--tables]="isTableTab()">
+  <header class="cdlg__head">
+    <div class="cdlg__heading">
+      <h2 class="cdlg__title">Contrato {{ data.contract.contract_number }}</h2>
+      <div class="cdm__chips">
+        <span class="cdm__chip" [ngClass]="'cdm__chip--' + badgeStatus">{{ badgeStatus | titlecase }}</span>
+        @if (data.contract.customer) {
+          <button type="button" class="cdm__chip cdm__chip--link" (click)="navigateToCustomer()">
+            {{ getCustomerName() }}
+          </button>
+        }
+        @if (data.contract.property) {
+          <span class="cdm__chip cdm__chip--lot">{{ data.contract.property.code }}</span>
+        }
         <app-contract-sale-badge
           [saleType]="data.contract.sale_type"
           [downPaymentFinanced]="!!data.contract.down_payment_financed">
         </app-contract-sale-badge>
       </div>
-      <div class="flex items-center gap-2 mb-3 text-xs">
-        <span class="inline-flex items-center px-2.5 py-1.5 rounded bg-gray-100 text-gray-700">
-          <span class="font-semibold text-gray-900 mr-1">Creado:</span>
-          {{ data.contract.created_at | date:'medium' }}
-        </span>
-        <span class="inline-flex items-center px-2.5 py-1.5 rounded bg-gray-100 text-gray-700">
-          <span class="font-semibold text-gray-900 mr-1">Actualizado:</span>
-          {{ data.contract.updated_at | date:'medium' }}
-        </span>
+    </div>
+    <button type="button" class="cdlg__close" aria-label="Cerrar" (click)="closeDialog()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </header>
+
+  <!-- Pestañas fijas bajo el encabezado: el scroll vive solo en el cuerpo -->
+  <nav class="cdlg__tabs" role="tablist">
+    @for (tab of tabs; track tab.id) {
+      <button
+        type="button"
+        role="tab"
+        class="cdlg__tab"
+        [class.is-active]="activeTab() === tab.id"
+        [attr.aria-selected]="activeTab() === tab.id"
+        (click)="setActiveTab(tab.id)">
+        {{ tab.title }}
+      </button>
+    }
+  </nav>
+
+  <div class="cdlg__body">
+    <!-- Resumen del contrato (visible en todas las pestañas) -->
+    <div class="cdlg__summary cdm__summary">
+      <div>
+        <span>Fecha contrato</span>
+        <strong>{{ data.contract.contract_date | localDate:'MMM d yy' }}</strong>
       </div>
-      
-      <!-- Stats inline -->
-      <div class="grid grid-cols-7 gap-3 text-xs pb-3">
-        <div>
-          <span class="block text-gray-500 font-medium">Fecha Contrato</span>
-          <span class="text-gray-900 font-semibold">{{ data.contract.contract_date | localDate:'mediumDate' }}</span>
-        </div>
-        <div>
-          <span class="block text-gray-500 font-medium">Precio Total</span>
-          <span class="text-gray-900 font-semibold">{{ data.contract.total_price | currency:data.contract.currency }}</span>
-        </div>
-        <div>
-          <span class="block text-gray-500 font-medium">Enganche</span>
-          @if (getDownPaymentTarget(data.contract); as target) {
-            <span class="text-gray-900 font-semibold leading-tight">
-              {{ data.contract.down_payment | currency:data.contract.currency }}
-              <span class="text-gray-400 font-medium mx-0.5">/</span>
-              {{ target | currency:data.contract.currency }}
-            </span>
-            <span class="block text-[10px] text-gray-400 font-medium mt-0.5">abonado / meta</span>
-          } @else {
-            <span class="text-gray-900 font-semibold">{{ data.contract.down_payment | currency:data.contract.currency }}</span>
-          }
-        </div>
-        <div>
-          <span class="block text-gray-500 font-medium">Total Pagado</span>
-          <span class="text-green-600 font-semibold">{{ (data.contract.total_price - data.contract.remaining_balance) | currency:data.contract.currency }}</span>
-        </div>
-        <div>
-          <span class="flex items-center gap-1 text-gray-500 font-medium">
-            Saldo Pendiente
-            <span
-              class="cursor-help text-gray-400 hover:text-gray-600"
-              [matTooltip]="getPendingBreakdown()"
-              matTooltipClass="contract-pending-tooltip"
-              matTooltipPosition="above"
-              matTooltipShowDelay="100">
-              ⓘ
-            </span>
-          </span>
-          <span class="text-red-600 font-semibold">{{ data.contract.remaining_balance | currency:data.contract.currency }}</span>
-        </div>
-        @if (!isCashContract(data.contract)) {
-          <div>
-            <span class="block text-gray-500 font-medium">Meses de Pago</span>
-            <span class="text-gray-900 font-semibold">{{ data.contract.payment_months }} meses</span>
-          </div>
-          <div>
-            <span class="block text-gray-500 font-medium">Pago Mensual</span>
-            <span class="text-gray-900 font-semibold">{{ data.contract.monthly_payment | currency:data.contract.currency }}</span>
-          </div>
+      <div>
+        <span>Precio total</span>
+        <strong>{{ data.contract.total_price | currency:data.contract.currency }}</strong>
+      </div>
+      <div>
+        <span>Enganche</span>
+        @if (getDownPaymentTarget(data.contract); as target) {
+          <strong>
+            {{ data.contract.down_payment | currency:data.contract.currency }}
+            <em class="cdm__sep">/</em>
+            {{ target | currency:data.contract.currency }}
+          </strong>
+          <small class="cdm__caption">abonado / meta</small>
         } @else {
-          <div>
-            <span class="block text-gray-500 font-medium">Pago Mensual</span>
-            <span class="text-gray-900 font-semibold">Sin mensualidad</span>
-          </div>
+          <strong>{{ data.contract.down_payment | currency:data.contract.currency }}</strong>
         }
       </div>
+      <div>
+        <span>Total pagado</span>
+        <strong class="cdm__ok">{{ (data.contract.total_price - data.contract.remaining_balance) | currency:data.contract.currency }}</strong>
+      </div>
+      <div>
+        <span class="cdm__label-tip">
+          Saldo pendiente
+          <span
+            class="cdm__tip"
+            [matTooltip]="getPendingBreakdown()"
+            matTooltipClass="contract-pending-tooltip"
+            matTooltipPosition="above"
+            matTooltipShowDelay="100">
+            ⓘ
+          </span>
+        </span>
+        <strong class="cdm__due">{{ data.contract.remaining_balance | currency:data.contract.currency }}</strong>
+      </div>
+      @if (!isCashContract(data.contract)) {
+        <div>
+          <span>Meses de pago</span>
+          <strong>{{ data.contract.payment_months }} meses</strong>
+        </div>
+        <div>
+          <span>Pago mensual</span>
+          <strong>{{ data.contract.monthly_payment | currency:data.contract.currency }}</strong>
+        </div>
+      } @else {
+        <div>
+          <span>Pago mensual</span>
+          <strong>Sin mensualidad</strong>
+        </div>
+      }
+      <div>
+        <span>Creado</span>
+        <strong>{{ data.contract.created_at | date:'MMM d yy' }}</strong>
+      </div>
+      <div>
+        <span>Actualizado</span>
+        <strong>{{ data.contract.updated_at | date:'MMM d yy' }}</strong>
+      </div>
     </div>
-    <lucide-icon
-      [img]="X"
-      class="close cursor-pointer"
-      (click)="closeDialog()">
-    </lucide-icon>
-  </div>
 
-  <!-- Tabs -->
-  <div class="tabs px-6 pt-2">
-    <button 
-      class="tab"
-      [class.active]="activeTab() === 'edit'"
-      (click)="setActiveTab('edit')">
-      Editar
-    </button>
-    <button 
-      class="tab"
-      [class.active]="activeTab() === 'payments'"
-      (click)="setActiveTab('payments')">
-      Pagos
-    </button>
-    <button 
-      class="tab"
-      [class.active]="activeTab() === 'down_payments'"
-      (click)="setActiveTab('down_payments')">
-      Enganche en Pagos
-    </button>
-    <button 
-      class="tab"
-      [class.active]="activeTab() === 'hoa'"
-      (click)="setActiveTab('hoa')">
-      HOA
-    </button>
-    <button 
-      class="tab"
-      [class.active]="activeTab() === 'documents'"
-      (click)="setActiveTab('documents')">
-      Documentos
-    </button>
-    <button 
-      class="tab"
-      [class.active]="activeTab() === 'statement'"
-      (click)="setActiveTab('statement')">
-      Estado de Cuenta
-    </button>
-  </div>
-
-  <div class="dialog__body">
     <!-- Tab: Editar -->
-    <div class="tab-content" [class.active]="activeTab() === 'edit'">
+    <div class="cdm__pane" [class.is-active]="activeTab() === 'edit'">
       <section *ngIf="data.contract.down_payment_financed && !isCashContract(data.contract)" class="financed-panel">
         <h3 class="financed-panel__title">Enganche financiado</h3>
         <dl class="financed-panel__facts">
@@ -167,7 +125,7 @@
           <div class="financed-panel__fact">
             <dt>Primer pago</dt>
             <dd>
-              {{ data.contract.down_payment_first_payment_date ? (data.contract.down_payment_first_payment_date | localDate:'mediumDate') : '—' }}
+              {{ data.contract.down_payment_first_payment_date ? (data.contract.down_payment_first_payment_date | localDate:'MMM d yy') : '—' }}
               @if (data.contract.down_payment_payment_day) {
                 <span class="financed-panel__day">día {{ data.contract.down_payment_payment_day }}</span>
               }
@@ -183,25 +141,17 @@
         </app-contract-lot-section>
       }
 
-      <div class="space-y-2.5" [formGroup]="form">
-        <div>
-          <span class="block text-xs font-semibold text-gray-500 mb-1">Número de Contrato</span>
-          <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-purple-100 text-purple-800">
-            {{ data.contract.contract_number }}
-          </span>
-        </div>
-
-        <!-- Vendido Por (Seller Autocomplete) -->
-        <div>
-          <label for="seller-search" class="block text-xs font-semibold text-gray-500 mb-1">Vendido Por</label>
-          <div class="relative">
+      <div class="cdlg__grid" [formGroup]="form">
+        <!-- Vendido por (autocompletado de vendedor) -->
+        <div class="cdlg__field cdlg__field--wide">
+          <label for="seller-search">Vendido por</label>
+          <div class="cdm__search">
             <input
               #sellerAutocompleteTrigger="matAutocompleteTrigger"
               id="seller-search"
               type="text"
               formControlName="seller_search"
               [placeholder]="data.contract.seller ? 'Buscar nuevo vendedor...' : 'Buscar por nombre o email'"
-              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
               (focus)="onSellerSearchFocus()"
               (blur)="onSellerSearchBlur()"
               [matAutocomplete]="autoSeller"
@@ -210,8 +160,9 @@
               type="button"
               *ngIf="data.contract.seller && form.get('seller_search')?.value"
               (click)="clearSeller()"
-              class="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-red-600">
-              ✕
+              class="cdm__clear"
+              aria-label="Quitar vendedor">
+              <lucide-icon [img]="X" [size]="14"></lucide-icon>
             </button>
           </div>
           <mat-autocomplete #autoSeller="matAutocomplete">
@@ -224,45 +175,39 @@
           </mat-autocomplete>
         </div>
 
-        <div>
-          <label for="lead-search-edit" class="block text-xs font-semibold text-gray-500 mb-1">Lead</label>
+        <div class="cdlg__field cdlg__field--wide">
+          <label for="lead-search-edit">Lead</label>
           <input
             id="lead-search-edit"
             type="search"
             formControlName="lead_search"
             placeholder="Buscar por nombre, correo o teléfono"
-            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
             (focus)="onLeadFocus()"
             autocomplete="off">
           @if (leadListOpen() && filteredLeads().length) {
-            <ul class="mt-1 max-h-52 overflow-auto rounded-lg border border-gray-200 p-1">
+            <ul class="cdm__leads">
               @for (lead of filteredLeads(); track lead.id) {
                 <li>
-                  <button
-                    type="button"
-                    class="w-full rounded-md px-2 py-1.5 text-left hover:bg-gray-100"
-                    (click)="onLeadSelected(lead)">
-                    <span class="block text-sm font-semibold text-gray-900">{{ leadLabel(lead) }}</span>
-                    <span class="block text-xs text-gray-500">{{ lead.email || 'Sin correo' }} · {{ leadOrigin(lead) }}</span>
+                  <button type="button" (click)="onLeadSelected(lead)">
+                    <span class="cdm__lead-name">{{ leadLabel(lead) }}</span>
+                    <span class="cdm__lead-meta">{{ lead.email || 'Sin correo' }} · {{ leadOrigin(lead) }}</span>
                   </button>
                 </li>
               }
             </ul>
           } @else if (leadListOpen() && leadSearchTerm()) {
-            <p class="mt-1 text-xs text-gray-500">Ningún lead coincide.</p>
+            <p class="cdlg__hint">Ningún lead coincide.</p>
           }
           @if (leadHint()) {
-            <p class="mt-1 text-xs text-gray-600">{{ leadHint() }}</p>
+            <p class="cdlg__hint">{{ leadHint() }}</p>
           }
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <span class="block text-xs font-semibold text-gray-500 mb-1">Precio lista del lote</span>
-            <div class="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700">
-              {{ formattedPropertyListPrice }}
-            </div>
-          </div>
+        <div class="cdlg__field">
+          <span class="cdlg__label">Precio lista del lote</span>
+          <div class="cdm__readonly">{{ formattedPropertyListPrice }}</div>
+        </div>
+        <div class="cdlg__field">
           <app-input
             label="Precio lista (override)"
             type="number"
@@ -270,74 +215,87 @@
           </app-input>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
-          <!-- Fecha del Contrato -->
+        <div class="cdlg__field">
           <app-input
-            label="Fecha del Contrato"
+            label="Fecha del contrato"
             type="date"
             [form_control]="form.controls['contract_date']">
           </app-input>
+        </div>
 
-          <!-- Estado (PUT: status en minúsculas) -->
+        <!-- Estado (PUT: status en minúsculas) -->
+        <div class="cdlg__field">
           <app-select [label]="'Estado *'" [config]="statusSelectConfig"></app-select>
+        </div>
 
-          <!-- Precio Total -->
+        <div class="cdlg__field">
           <app-input
-            label="Precio Total"
+            label="Precio total"
             type="number"
             disabled="true"
             [form_control]="form.controls['total_price']">
           </app-input>
+        </div>
 
-          <!-- Enganche -->
+        <div class="cdlg__field">
           <app-input
             label="Enganche"
             type="number"
             disabled="true"
             [form_control]="form.controls['down_payment']">
           </app-input>
+        </div>
 
-          <!-- Saldo Pendiente -->
+        <div class="cdlg__field">
           <app-input
-            label="Saldo Pendiente"
+            label="Saldo pendiente"
             type="number"
             [disabled]="isCashContract(data.contract) ? 'true' : ''"
             [form_control]="form.controls['remaining_balance']">
           </app-input>
+        </div>
 
-          @if (!isCashContract(data.contract)) {
+        @if (!isCashContract(data.contract)) {
+          <div class="cdlg__field">
             <app-input
-              label="Meses de Pago"
+              label="Meses de pago"
               type="number"
               [form_control]="form.controls['payment_months']">
             </app-input>
+          </div>
+          <div class="cdlg__field">
             <app-input
-              label="Pago Mensual"
+              label="Pago mensual"
               type="number"
               [form_control]="form.controls['monthly_payment']">
             </app-input>
+          </div>
+          <div class="cdlg__field">
             <app-input
-              label="Fecha Primer Pago"
+              label="Fecha primer pago"
               type="date"
               [form_control]="form.controls['first_payment_date']">
             </app-input>
-          }
+          </div>
+        }
+
+        <div class="cdlg__field cdlg__field--wide">
+          <app-select [label]="'Razón social *'" [config]="fiscalSelectConfig"></app-select>
         </div>
 
-        <app-select [label]="'Razón social *'" [config]="fiscalSelectConfig"></app-select>
-
-        <!-- Notas -->
-        <app-input
-          label="Notas"
-          type="textarea"
-          [form_control]="form.controls['notes']">
-        </app-input>
+        <div class="cdlg__field cdlg__field--wide">
+          <app-input
+            label="Notas"
+            type="textarea"
+            [form_control]="form.controls['notes']">
+          </app-input>
+        </div>
       </div>
     </div>
 
     <!-- Tab: Pagos -->
-    <div class="tab-content" [class.active]="activeTab() === 'payments'">
-      <app-contract-payments 
+    <div class="cdm__pane" [class.is-active]="activeTab() === 'payments'">
+      <app-contract-payments
         [contractId]="data.contract.id"
         [currency]="data.contract.currency"
         [contractStatus]="data.contract.status"
@@ -346,8 +304,8 @@
       </app-contract-payments>
     </div>
 
-    <!-- Tab: Enganche en Pagos -->
-    <div class="tab-content" [class.active]="activeTab() === 'down_payments'">
+    <!-- Tab: Enganche en pagos -->
+    <div class="cdm__pane" [class.is-active]="activeTab() === 'down_payments'">
       <app-contract-downpayment-payments
         [contractId]="data.contract.id"
         [currency]="data.contract.currency"
@@ -357,7 +315,7 @@
     </div>
 
     <!-- Tab: HOA -->
-    <div class="tab-content" [class.active]="activeTab() === 'hoa'">
+    <div class="cdm__pane" [class.is-active]="activeTab() === 'hoa'">
       <app-contract-hoa-payments
         [contractId]="data.contract.id"
         [currency]="data.contract.currency"
@@ -368,50 +326,53 @@
     </div>
 
     <!-- Tab: Documentos -->
-    <div class="tab-content" [class.active]="activeTab() === 'documents'">
+    <div class="cdm__pane" [class.is-active]="activeTab() === 'documents'">
       <app-contract-documents [contractId]="data.contract.id"></app-contract-documents>
     </div>
 
-    <!-- Tab: Estado de Cuenta -->
-    <div class="tab-content" [class.active]="activeTab() === 'statement'">
-      <div class="p-6 text-center">
-        <div class="mb-4">
-          <p class="text-gray-600 mb-4">Descarga el estado de cuenta en formato PDF</p>
-          <button
-            (click)="downloadStatement()"
-            class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
-            📥 Descargar Estado de Cuenta
-          </button>
-        </div>
+    <!-- Tab: Estado de cuenta -->
+    <div class="cdm__pane" [class.is-active]="activeTab() === 'statement'">
+      <div class="cdm__statement">
+        <p>Descarga el estado de cuenta en formato PDF</p>
+        <button type="button" class="cdlg__btn cdlg__btn--primary" (click)="downloadStatement()">
+          <lucide-icon [img]="Download" [size]="14"></lucide-icon>
+          Descargar estado de cuenta
+        </button>
       </div>
     </div>
   </div>
 
-  <div class="dialog__footer">
-    <div class="flex justify-between w-full">
-      <!-- Botón Eliminar a la izquierda -->
-      <app-button
-        text="Eliminar Contrato"
-        variant="danger"
-        [customClass]="'btn-outline-danger'"
-        [fullWidth]="false"
-        size="sm"
-        [loading]="deleting()"
-        (clicked)="deleteContract()">
-      </app-button>
-      
-      <!-- Botón principal a la derecha -->
-      <div class="flex gap-2">
-        <app-button
-          *ngIf="activeTab() === 'edit'"
-          text="Guardar Cambios"
-          [customClass]="'btn_primary'"
-          [fullWidth]="false"
-          size="sm"
-          [loading]="saving()"
-          (clicked)="saveContract()">
-        </app-button>
-      </div>
-    </div>
-  </div>
+  <footer class="cdlg__foot">
+    <button
+      type="button"
+      class="cdlg__btn cdlg__btn--danger cdlg__foot-start"
+      [disabled]="deleting() || saving()"
+      [attr.aria-busy]="deleting()"
+      (click)="deleteContract()">
+      @if (deleting()) {
+        <span class="cdlg__spinner" aria-hidden="true"></span>
+        Eliminando…
+      } @else {
+        Eliminar contrato
+      }
+    </button>
+    <button type="button" class="cdlg__btn cdlg__btn--ghost" [disabled]="saving() || deleting()" (click)="closeDialog()">
+      {{ activeTab() === 'edit' ? 'Cancelar' : 'Cerrar' }}
+    </button>
+    @if (activeTab() === 'edit') {
+      <button
+        type="button"
+        class="cdlg__btn cdlg__btn--primary"
+        [disabled]="saving() || deleting()"
+        [attr.aria-busy]="saving()"
+        (click)="saveContract()">
+        @if (saving()) {
+          <span class="cdlg__spinner" aria-hidden="true"></span>
+          Guardando…
+        } @else {
+          Guardar cambios
+        }
+      </button>
+    }
+  </footer>
 </div>

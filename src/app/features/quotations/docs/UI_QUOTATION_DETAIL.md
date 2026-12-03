@@ -4,6 +4,14 @@ Contrato: `sinergy-erp-backend-clients/src/api/quotations/docs/UI_QUOTATIONS.md`
 
 ## Cambios
 
+### 2026-12-02 — Modales con el formato nuevo
+
+Los modales de la cotización se veían con el diseño viejo en escritorio; ahora siguen el formato aprobado de "Crear cliente".
+
+- **Observaciones** (480px) y **Convertir a venta** (confirmación de 420px) usan el mixin `so-modal` de `sales-orders/styles/_dialog-sheet.scss`: header de 56px, cuerpo como único scroll, pie fijo Cancelar fantasma / primario, pantalla completa < 640px.
+- Observaciones ya no reutiliza el SCSS de notas de OV; Convertir deja `ViewEncapsulation.None`. La fecha del corte sale como `ago 3 26`.
+- Editar/agregar renglón y anticipo (compartidos con OV) cambian igual; ver `sales-orders/docs/UI_SALES_ORDER_DETAIL.md`.
+
 ### 2026-12-02 — Detalle responsive
 
 En celular y iPad vertical (< 1024px) el detalle estaba roto: el lateral ocupaba toda la pantalla y no se llegaba a Productos.

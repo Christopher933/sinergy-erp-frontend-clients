@@ -2,8 +2,7 @@ import { Component, Inject, ViewEncapsulation, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { LucideAngularModule, Mail, Trash2, X } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
+import { LucideAngularModule, Mail, X } from 'lucide-angular';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { DivinoReservationFormat } from '../../models/divino-reservation-format.model';
 import { DivinoReservationFormatService } from '../../services/divino-reservation-format.service';
@@ -15,14 +14,13 @@ export interface DeleteReservationFormatDialogData {
 @Component({
   selector: 'app-delete-reservation-format-modal',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, ButtonComponent],
+  imports: [CommonModule, LucideAngularModule],
   templateUrl: './delete-reservation-format-modal.component.html',
   styleUrl: './delete-reservation-format-modal.component.scss',
   encapsulation: ViewEncapsulation.None,
 })
 export class DeleteReservationFormatModalComponent {
   readonly X = X;
-  readonly Trash2 = Trash2;
   readonly Mail = Mail;
   readonly deleting = signal(false);
 

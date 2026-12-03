@@ -1,1 +1,5 @@
-// Modal styles
+// Modal estándar de Configuración (radio 14px, header 56px, campos 34px, footer fijo).
+@use '../../styles/settings-modal' as stm;
+
+@include stm.panel;
+@include stm.chrome;

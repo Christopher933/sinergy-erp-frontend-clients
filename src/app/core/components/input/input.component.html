@@ -8,10 +8,15 @@
     </label>
   }
 
-  @if (type == 'text' || type == 'number' || type == 'time' || type == 'date') {
+  @if (type == 'text' || type == 'email' || type == 'number' || type == 'time' || type == 'date') {
     <input
       [id]="inputId"
       [type]="type"
+      [attr.autocapitalize]="type === 'email' ? 'none' : null"
+      [attr.autocorrect]="type === 'email' ? 'off' : null"
+      [attr.spellcheck]="type === 'email' ? 'false' : null"
+      [attr.inputmode]="type === 'email' ? 'email' : null"
+      [attr.autocomplete]="type === 'email' ? 'username' : null"
       [placeholder]="placeholder"
       [formControl]="form_control"
       [attr.maxlength]="maxlength || null"

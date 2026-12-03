@@ -1,0 +1,340 @@
+// =============================================================================
+// Formato de modal "Crear cliente" para diálogos de POS (escritorio + celular).
+// Se expone desde `_pos-dialog-sheet.scss` (@forward), así que se usa igual:
+//   @use '../../styles/pos-dialog-sheet' as sheet;
+//   @include sheet.pos-modal('app-mi-dialogo');
+// Radio 14px, sombra suave, header de 56px con cierre fantasma de 32px, cuerpo
+// 16px 20px (el único scroll), etiquetas arriba (13px/500), campos de 34px
+// (40px con letra de 16px abajo de 640px), footer fijo con safe-area y
+// pantalla completa abajo de 640px.
+// Estructura: .pdm > .pdm__header (.pdm__heading > .pdm__title + .pdm__sub, .pdm__close)
+//             > .pdm__body > .pdm__footer (.pdm__btn--ghost / --primary).
+// Campos: .pdm-field > .pdm-label + input.pdm-input. Solo los campos con
+// .pdm-input cambian de alto (steppers y controles propios no se tocan).
+// El panel se ubica con `:has(<host>)`: funciona dentro del overlay del POS
+// (.pos-overlay-scope) y le gana al radio de `panelClass: 'pos-dialog-panel'`.
+// =============================================================================
+@mixin pos-modal($host) {
+  ::ng-deep .cdk-overlay-pane:has(#{$host}) {
+    .mat-mdc-dialog-container {
+      padding: 0 !important;
+      border-radius: 14px !important;
+      overflow: hidden !important;
+    }
+
+    .mat-mdc-dialog-surface {
+      display: flex !important;
+      flex-direction: column !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      border-radius: 14px !important;
+      background: #fff;
+      box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.35) !important;
+    }
+  }
+
+  :host {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    max-height: 100%;
+  }
+
+  .pdm {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    max-height: min(90vh, 900px);
+    background: #fff;
+    color: #0f172a;
+    box-sizing: border-box;
+  }
+
+  .pdm__header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 56px;
+    padding: 0 12px 0 20px;
+    border-bottom: 1px solid #e5e7eb;
+    box-sizing: border-box;
+  }
+
+  .pdm__heading {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .pdm__title {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #0f172a;
+  }
+
+  .pdm__sub {
+    margin: 1px 0 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    line-height: 1.3;
+    color: #64748b;
+  }
+
+  .pdm__close {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+
+    &:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #6366f1;
+      outline-offset: 1px;
+    }
+  }
+
+  .pdm__body {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 16px 20px;
+    box-sizing: border-box;
+  }
+
+  .pdm-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+    min-width: 0;
+
+    > * {
+      min-width: 0;
+    }
+  }
+
+  .pdm-grid__full {
+    grid-column: 1 / -1;
+  }
+
+  .pdm-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .pdm-label:not(#x-none) {
+    display: block;
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: #334155;
+  }
+
+  .pdm-error {
+    margin: 4px 0 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: #dc2626;
+  }
+
+  // 34px: le gana a las reglas globales de 40px (styles.scss) con `:not(#x-none)` + !important.
+  .pdm-input:not(#x-none) {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    margin: 0;
+    padding: 0 10px !important;
+    border: 1px solid #d1d5db !important;
+    border-radius: 8px !important;
+    background-color: #fff;
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+    color: #0f172a;
+    box-sizing: border-box !important;
+
+    &:focus {
+      border-color: #6366f1 !important;
+      outline: 2px solid rgba(99, 102, 241, 0.18);
+      outline-offset: 0;
+    }
+  }
+
+  .pdm__footer {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 20px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid #e5e7eb;
+    background: #fff;
+  }
+
+  .pdm__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 34px;
+    min-width: 96px;
+    padding: 0 14px;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #6366f1;
+      outline-offset: 2px;
+    }
+
+    &--ghost {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #334155;
+
+      &:hover:not(:disabled) {
+        background: #f1f5f9;
+      }
+    }
+
+    &--primary {
+      border: 1px solid #4f46e5;
+      background: #4f46e5;
+      color: #fff;
+
+      &:hover:not(:disabled) {
+        background: #4338ca;
+        border-color: #4338ca;
+      }
+    }
+  }
+
+  .pdm__spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: pdm-spin 0.7s linear infinite;
+  }
+
+  @keyframes pdm-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  // Celular: hoja de pantalla completa, una columna, 16px en campos y botones de 40px.
+  @media (max-width: 639.98px) {
+    ::ng-deep .cdk-overlay-pane:has(#{$host}) {
+      width: 100vw !important;
+      max-width: 100vw !important;
+      height: var(--app-h, 100dvh) !important;
+      max-height: var(--app-h, 100dvh) !important;
+      margin: 0 !important;
+
+      .mat-mdc-dialog-container,
+      .mat-mdc-dialog-inner-container,
+      .mat-mdc-dialog-surface {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100% !important;
+        max-height: 100% !important;
+      }
+
+      .mat-mdc-dialog-container,
+      .mat-mdc-dialog-surface {
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+    }
+
+    :host {
+      height: 100%;
+    }
+
+    .pdm {
+      height: 100%;
+      max-height: none;
+    }
+
+    .pdm__header {
+      padding: 0 8px 0 16px;
+    }
+
+    .pdm__body {
+      padding: 16px;
+    }
+
+    .pdm-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pdm-input:not(#x-none) {
+      height: 40px !important;
+      min-height: 40px !important;
+      font-size: 16px !important;
+    }
+
+    .pdm__footer {
+      padding: 10px 16px;
+      padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .pdm__btn {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 40px;
+      font-size: 14px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pdm__btn {
+      transition: none;
+    }
+  }
+}

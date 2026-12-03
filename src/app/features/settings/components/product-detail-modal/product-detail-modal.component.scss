@@ -1176,29 +1176,3 @@ textarea.pdm-input:not(#pm-none),
     animation-duration: 1.5s;
   }
 }
-
-// Snackbar (se conservan por compatibilidad)
-:host ::ng-deep {
-  .snackbar-success,
-  .snackbar-error,
-  .snackbar-info {
-    color: white !important;
-
-    .mat-mdc-snack-bar-label,
-    .mat-mdc-button {
-      color: white !important;
-    }
-  }
-
-  .snackbar-success {
-    background-color: #10b981 !important;
-  }
-
-  .snackbar-error {
-    background-color: #ef4444 !important;
-  }
-
-  .snackbar-info {
-    background-color: #3b82f6 !important;
-  }
-}

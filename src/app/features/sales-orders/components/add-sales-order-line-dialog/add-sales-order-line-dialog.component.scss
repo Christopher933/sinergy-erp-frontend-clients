@@ -1,254 +1,37 @@
+// Agregar renglón a OV / cotización con el formato de modales (ver styles/_dialog-sheet.scss).
 @use '../../styles/dialog-sheet' as sheet;
 
-@include sheet.so-dialog-sheet('app-add-sales-order-line-dialog');
+@include sheet.so-modal('app-add-sales-order-line-dialog', 700px);
 
-.add-line-dialog {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-}
-
-.add-line-dialog__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.9rem 1rem;
-  border-bottom: 1px solid #e5e7eb;
-
-  h3 {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
-    color: #111827;
-  }
-}
-
-.add-line-dialog__close {
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #fff;
-  color: #64748b;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-
-  &:hover:not(:disabled) {
-    background: #f8fafc;
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-}
-
-.add-line-dialog__body {
-  padding: 1rem;
-  overflow-y: auto;
-  max-height: min(70vh, 32rem);
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-
-  &--full {
-    grid-column: 1 / -1;
-    margin-bottom: 0;
-  }
-}
-
-.tax-row {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.tax-row__input {
-  flex: 1;
-  min-width: 4.5rem;
-}
-
-.tax-chip {
-  height: 32px;
-  padding: 0 0.55rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  background: #f8fafc;
-  color: #64748b;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-  flex-shrink: 0;
-
-  &.is-active {
-    background: #eff6ff;
-    border-color: #93c5fd;
-    color: #1d4ed8;
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-}
-
-.form-label {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  color: #6b7280;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.form-textarea {
-  width: 100%;
-  min-height: 64px;
-  padding: 0.5rem 0.75rem;
-  border: 1.5px solid #e5e7eb;
-  border-radius: 6px;
-  font-size: 0.8125rem;
-  color: #111827;
-  background: #f8fafc;
-  box-sizing: border-box;
-  resize: vertical;
-  font-family: inherit;
-}
-
-.form-input,
-.form-select {
-  width: 100%;
-  height: 38px;
-  min-height: 38px;
-  padding: 0 0.75rem;
-  border: 1.5px solid #e5e7eb;
-  border-radius: 6px;
-  font-size: 0.8125rem;
-  color: #111827;
-  background: #fff;
-  box-sizing: border-box;
-
-  &:focus {
-    outline: none;
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
-  }
-
-  &:disabled,
-  &[readonly] {
-    background: #f8fafc;
-  }
-}
-
+// Buscador de producto + "Ver producto".
 .product-picker-row {
   display: flex;
   align-items: stretch;
-  gap: 0.5rem;
-}
+  gap: 8px;
 
-.product-picker-row__search {
-  flex: 1;
-  min-width: 0;
-}
-
-.cost-with-currency {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-
-  .form-input {
-    flex: 1;
+  &__search {
+    flex: 1 1 auto;
     min-width: 0;
-  }
-}
-
-.currency-badge {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 0.5rem;
-  border-radius: 9999px;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  background: #f1f5f9;
-  color: #334155;
-  flex-shrink: 0;
-
-  &--usd {
-    background: #ecfdf5;
-    color: #047857;
-  }
-}
-
-.uom-missing {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-top: 0.65rem;
-  padding: 0.7rem 0.75rem;
-  border: 1px solid #fdba74;
-  border-radius: 8px;
-  background: #fff7ed;
-  color: #9a3412;
-
-  p {
-    margin: 0;
-    font-size: 0.8125rem;
-    line-height: 1.4;
-  }
-}
-
-.uom-missing__action {
-  flex-shrink: 0;
-  border: 1px solid #c2410c;
-  border-radius: 8px;
-  background: #fff;
-  color: #c2410c;
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.4rem 0.7rem;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: #ffedd5;
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
   }
 }
 
 .product-detail-btn {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  gap: 0.375rem;
-  flex-shrink: 0;
-  min-height: 38px;
-  padding: 0 0.75rem;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
   border: 1px solid #c7d2fe;
   border-radius: 8px;
   background: #eef2ff;
   color: #4338ca;
-  font-size: 0.75rem;
+  font-size: 12px;
   font-weight: 600;
-  cursor: pointer;
+  font-family: inherit;
   white-space: nowrap;
+  cursor: pointer;
 
   &:hover:not(:disabled) {
     background: #e0e7ff;
@@ -260,130 +43,126 @@
   }
 }
 
-.add-line-dialog__totals {
-  display: grid;
-  gap: 0.35rem;
-  margin-top: 0.85rem;
-  padding: 0.75rem 0.85rem;
-  border: 1px solid #e2e8f0;
+.uom-missing {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid #fdba74;
+  border-radius: 10px;
+  background: #fff7ed;
+  color: #9a3412;
+
+  p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  &__action {
+    flex-shrink: 0;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid #c2410c;
+    border-radius: 8px;
+    background: #fff;
+    color: #c2410c;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: #ffedd5;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.field-with-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.currency-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+
+  &--usd {
+    background: #ecfdf5;
+    color: #047857;
+  }
+}
+
+// Atajos de tasa + campo libre.
+.tax-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+
+  // Doble `:not(#…)` para ganarle al ancho 100% del mixin.
+  .tax-row__input:not(#x-none):not(#y-none) {
+    flex: 1 1 80px;
+    width: auto !important;
+    min-width: 80px;
+  }
+}
+
+.tax-chip {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
   background: #f8fafc;
-  font-size: 0.8125rem;
-
-  div {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    color: #475569;
-  }
-
-  strong {
-    color: #0f172a;
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-.add-line-dialog__totals-total {
-  margin-top: 0.25rem;
-  padding-top: 0.4rem;
-  border-top: 1px solid #e2e8f0;
+  color: #64748b;
+  font-size: 12px;
   font-weight: 600;
-}
-
-.add-line-dialog__error {
-  margin: 0.75rem 0 0;
-  font-size: 0.8125rem;
-  color: #dc2626;
-}
-
-.add-line-dialog__footer {
-  border-top: 1px solid #e5e7eb;
-  padding: 0.75rem 1rem;
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  background: #f9fafb;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 6px;
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-family: inherit;
   cursor: pointer;
 
+  &.is-active {
+    border-color: #a5b4fc;
+    background: #eef2ff;
+    color: #4338ca;
+  }
+
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.6;
     cursor: not-allowed;
   }
-
-  &--primary {
-    background: #2563eb;
-    color: #fff;
-
-    &:hover:not(:disabled) {
-      background: #1d4ed8;
-    }
-  }
-
-  &--secondary {
-    background: #f3f4f6;
-    color: #374151;
-
-    &:hover:not(:disabled) {
-      background: #e5e7eb;
-    }
-  }
 }
 
-.line-note-field {
-  margin-top: 0.75rem;
+.line-total {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid #e5e7eb;
+  color: #0f172a;
+  font-weight: 600;
 }
 
-textarea.form-input {
-  width: 100%;
-  height: auto;
-  min-height: 4.2rem;
-  padding: 0.45rem 0.7rem;
-  resize: vertical;
-  line-height: 1.35;
-  box-sizing: border-box;
-}
-
-@media (max-width: 640px) {
-  .form-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-// Celular (2026-12-02): pantalla completa ya la da el mixin; aquí controles compactos.
 @media (max-width: 639.98px) {
-  .add-line-dialog__header {
-    align-items: center;
-    padding: 0.55rem 0.8rem;
-  }
-
-  .add-line-dialog__close {
-    width: 34px;
-    height: 34px;
-    border: 0;
-    border-radius: 999px;
-  }
-
-  .add-line-dialog__body {
-    flex: 1 1 auto;
-    max-height: none;
-    padding: 0.8rem;
-  }
-
-  // "Ver producto" como botón de ícono junto al buscador (misma altura que el input).
+  // "Ver producto" como botón de ícono junto al buscador (misma altura que el campo).
   .product-detail-btn {
-    width: 34px;
-    min-height: 34px;
+    width: 40px;
+    height: 40px;
     padding: 0;
 
     span {
@@ -392,15 +171,6 @@ textarea.form-input {
   }
 
   .tax-chip {
-    height: 34px;
-  }
-
-  .add-line-dialog__footer {
-    padding: 0.6rem 0.8rem;
-
-    .btn {
-      flex: 1 1 0;
-      height: 40px;
-    }
+    height: 40px;
   }
 }

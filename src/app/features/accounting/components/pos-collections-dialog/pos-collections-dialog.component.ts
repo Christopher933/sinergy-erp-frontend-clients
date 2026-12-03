@@ -1,7 +1,8 @@
 import { Component, Inject, OnInit, TemplateRef, ViewChild, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate as ngFormatDate } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import {
   IDatatableConfig,
@@ -44,12 +45,14 @@ interface CollectionFilterChip {
 @Component({
   selector: 'app-pos-collections-dialog',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, MatTooltipModule, DatatableWrapperComponent],
+  imports: [CommonModule, MatDialogModule, MatTooltipModule, LucideAngularModule, DatatableWrapperComponent],
   templateUrl: './pos-collections-dialog.component.html',
   styleUrl: './pos-collections-dialog.component.scss',
 })
 export class PosCollectionsDialogComponent implements OnInit {
   @ViewChild('tableTemplate') tableTemplate: TemplateRef<unknown>;
+
+  readonly X = X;
 
   customerType = signal<CollectionCustomerType>('all');
   paymentMethod = signal<PosCollectionPaymentMethodKey | null>(null);
@@ -94,6 +97,8 @@ export class PosCollectionsDialogComponent implements OnInit {
     private invoices: SalesOrderInvoiceService,
     private toast: ToastService,
   ) {
+    // Formato de modal de Contabilidad (header 56px, cuerpo con scroll, pantalla completa en celular).
+    this.dialogRef.addPanelClass('acc-modal-panel');
     const collection = data.collection;
     this.filterChips = [
       { type: 'all', label: 'Todas', count: collection.orders_collected, icon: 'fi-rr-apps' },
@@ -151,8 +156,8 @@ export class PosCollectionsDialogComponent implements OnInit {
       return '—';
     }
     const [year, month, dayNum] = day.split('-').map(Number);
-    const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-    return `${dayNum} ${months[month - 1]} ${year}`;
+    // Formato de fechas del sistema: `Aug 3 26`.
+    return ngFormatDate(new Date(year, month - 1, dayNum), 'MMM d yy', 'en-US');
   }
 
   sellerLabel(row: PosCollectionRow): string {

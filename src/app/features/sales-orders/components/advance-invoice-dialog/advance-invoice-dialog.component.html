@@ -1,142 +1,148 @@
-<div class="dialog-overlay" (click)="close()">
-  <div
-    class="dialog-container"
-    (click)="$event.stopPropagation()"
-    role="dialog"
-    aria-labelledby="advance-invoice-title"
-    aria-modal="true">
-    <div class="dialog-header">
-      <h2 id="advance-invoice-title">{{ title }}</h2>
-      <button type="button" class="close-button" (click)="close()" [disabled]="saving()" aria-label="Cerrar">
-        <i class="fi fi-rr-cross-small"></i>
-      </button>
-    </div>
+<form
+  class="so-modal"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  role="dialog"
+  aria-labelledby="advance-invoice-title"
+  aria-modal="true">
+  <div class="so-modal__header">
+    <h2 id="advance-invoice-title" class="so-modal__title">{{ title }}</h2>
+    <button type="button" class="so-modal__close" (click)="close()" [disabled]="saving()" aria-label="Cerrar">
+      <i class="fi fi-rr-cross-small"></i>
+    </button>
+  </div>
 
-    @if (error()) {
-      <div class="advance-error" role="alert" aria-live="assertive">{{ error() }}</div>
-    }
+  <div class="so-modal__body" #dialogBody>
+    <div class="so-modal__stack">
+      @if (error()) {
+        <div class="so-modal__alert" role="alert" aria-live="assertive">{{ error() }}</div>
+      }
 
-    <form [formGroup]="form" (ngSubmit)="submit()">
-      <div class="dialog-body" #dialogBody>
-        <p class="advance-hint">{{ hint }}</p>
+      <p class="so-modal__hint">{{ hint }}</p>
 
-        <section class="env-section">
-          <h3>Ambiente Finkok</h3>
-          <div class="env-toggle" role="group" aria-label="Ambiente Finkok">
-            <button
-              type="button"
-              class="env-toggle__btn"
-              [class.env-toggle__btn--active]="stampEnvironment() === 'demo'"
-              [disabled]="saving()"
-              (click)="selectEnvironment('demo')">
-              Demo
-            </button>
-            <button
-              type="button"
-              class="env-toggle__btn"
-              [class.env-toggle__btn--active]="stampEnvironment() === 'production'"
-              [disabled]="saving()"
-              (click)="selectEnvironment('production')">
-              Producción
-            </button>
-          </div>
-          @if (stampEnvironment() === 'demo') {
-            <div class="alert alert--warning">Factura de prueba (Finkok Demo). No tiene validez fiscal.</div>
-          } @else {
-            <div class="alert alert--prod">Se timbrará un CFDI real ante el SAT.</div>
-          }
-          @if (hasSelectedEnvCredentials()) {
-            <p class="env-hint">
-              Usará: usuario Finkok “{{ selectedFinkokUsername() || '—' }}”
-              ({{ stampEnvironment() === 'demo' ? 'demo' : 'producción' }})
-            </p>
-          } @else {
-            <div class="alert alert--error">
-              Faltan credenciales Finkok de {{ environmentLabel(stampEnvironment()) }}.
-              <button type="button" class="link-btn" (click)="goToFinkokConfig()">Ir a Integración Finkok</button>
-            </div>
-          }
-        </section>
-
-        @if (data.mode === 'stamp') {
-          <div class="form-field">
-            <label for="advance-amount">Monto que dejó (con IVA) <span>*</span></label>
-            <input
-              id="advance-amount"
-              class="form-input"
-              type="number"
-              min="0.01"
-              [max]="quotationTotal || null"
-              step="0.01"
-              formControlName="amount_with_iva"
-            />
-          </div>
-          <div class="summary-card">
-            <div class="summary-row">
-              <span>Total de la cotización</span>
-              <strong>{{ formatMoney(quotationTotal) }}</strong>
-            </div>
-            <div class="summary-row">
-              <span>Anticipo con IVA</span>
-              <strong class="pending">{{ formatMoney(chargeTotal) }}</strong>
-            </div>
-            <div class="summary-row">
-              <span>Pendiente</span>
-              <strong>{{ formatMoney(remainingTotal) }}</strong>
-            </div>
-            <p class="summary-note">
-              Concepto SAT 84111506 · anticipo_CFDI · ACT · «Anticipo del bien o servicio».
-            </p>
+      <section class="env-section">
+        <h3 class="env-section__title">Ambiente Finkok</h3>
+        <div class="env-toggle" role="group" aria-label="Ambiente Finkok">
+          <button
+            type="button"
+            class="env-toggle__btn"
+            [class.env-toggle__btn--active]="stampEnvironment() === 'demo'"
+            [disabled]="saving()"
+            (click)="selectEnvironment('demo')">
+            Demo
+          </button>
+          <button
+            type="button"
+            class="env-toggle__btn"
+            [class.env-toggle__btn--active]="stampEnvironment() === 'production'"
+            [disabled]="saving()"
+            (click)="selectEnvironment('production')">
+            Producción
+          </button>
+        </div>
+        @if (stampEnvironment() === 'demo') {
+          <div class="so-modal__alert so-modal__alert--warn">Factura de prueba (Finkok Demo). No tiene validez fiscal.</div>
+        } @else {
+          <div class="so-modal__alert env-alert--prod">Se timbrará un CFDI real ante el SAT.</div>
+        }
+        @if (hasSelectedEnvCredentials()) {
+          <p class="so-modal__hint">
+            Usará: usuario Finkok “{{ selectedFinkokUsername() || '—' }}”
+            ({{ stampEnvironment() === 'demo' ? 'demo' : 'producción' }})
+          </p>
+        } @else {
+          <div class="so-modal__alert">
+            Faltan credenciales Finkok de {{ environmentLabel(stampEnvironment()) }}.
+            <button type="button" class="link-btn" (click)="goToFinkokConfig()">Ir a Integración Finkok</button>
           </div>
         }
+      </section>
 
-        <div class="form-field">
-          <label for="advance-uso">Uso CFDI <span>*</span></label>
-          <select id="advance-uso" class="form-select" formControlName="uso_cfdi">
+      @if (data.mode === 'stamp') {
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="advance-amount">Monto que dejó (con IVA) <span class="so-modal__req">*</span></label>
+          <input
+            id="advance-amount"
+            type="number"
+            min="0.01"
+            [max]="quotationTotal || null"
+            step="0.01"
+            formControlName="amount_with_iva"
+          />
+        </div>
+        <div class="so-modal__summary">
+          <div class="so-modal__summary-row">
+            <span>Total de la cotización</span>
+            <strong>{{ formatMoney(quotationTotal) }}</strong>
+          </div>
+          <div class="so-modal__summary-row">
+            <span>Anticipo con IVA</span>
+            <strong class="advance-charge">{{ formatMoney(chargeTotal) }}</strong>
+          </div>
+          <div class="so-modal__summary-row">
+            <span>Pendiente</span>
+            <strong>{{ formatMoney(remainingTotal) }}</strong>
+          </div>
+          <p class="so-modal__hint">
+            Concepto SAT 84111506 · anticipo_CFDI · ACT · «Anticipo del bien o servicio».
+          </p>
+        </div>
+      }
+
+      <div class="so-modal__grid">
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="advance-uso">Uso CFDI <span class="so-modal__req">*</span></label>
+          <select id="advance-uso" formControlName="uso_cfdi">
             @for (opt of usoOptions; track opt.id) {
               <option [value]="opt.id">{{ opt.name }}</option>
             }
           </select>
         </div>
 
-        <div class="form-field">
-          <label for="advance-forma">Forma de pago <span>*</span></label>
-          <select id="advance-forma" class="form-select" formControlName="forma_pago">
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="advance-forma">Forma de pago <span class="so-modal__req">*</span></label>
+          <select id="advance-forma" formControlName="forma_pago">
             @for (opt of formaPagoOptions; track opt.id) {
               <option [value]="opt.id">{{ opt.name }}</option>
             }
           </select>
         </div>
 
-        <div class="form-field">
-          <label for="advance-metodo">Método de pago <span>*</span></label>
-          <select id="advance-metodo" class="form-select" formControlName="metodo_pago">
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="advance-metodo">Método de pago <span class="so-modal__req">*</span></label>
+          <select id="advance-metodo" formControlName="metodo_pago">
             <option value="PUE">PUE - Pago en una sola exhibición</option>
             <option value="PPD">PPD - Pago en parcialidades o diferido</option>
           </select>
         </div>
 
-        <div class="form-field">
-          <label for="advance-regimen">Régimen del receptor</label>
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="advance-regimen">Régimen del receptor</label>
           <input
             id="advance-regimen"
-            class="form-input"
             type="text"
             [value]="receptor.label"
             readonly
             tabindex="-1"
           />
-          <p class="form-hint">{{ receptor.hint }}</p>
+          <p class="so-modal__hint">{{ receptor.hint }}</p>
         </div>
-
       </div>
-
-      <div class="dialog-footer">
-        <button type="button" class="btn-cancel" (click)="close()" [disabled]="saving()">Cancelar</button>
-        <button type="submit" class="btn-submit" [disabled]="saving() || form.invalid || !hasSelectedEnvCredentials()">
-          {{ saving() ? 'Timbrando…' : submitLabel }}
-        </button>
-      </div>
-    </form>
+    </div>
   </div>
-</div>
+
+  <div class="so-modal__footer">
+    <button type="button" class="so-modal__btn so-modal__btn--ghost" (click)="close()" [disabled]="saving()">Cancelar</button>
+    <button
+      type="submit"
+      class="so-modal__btn so-modal__btn--primary"
+      [disabled]="saving() || form.invalid || !hasSelectedEnvCredentials()">
+      @if (saving()) {
+        <span class="so-modal__spinner" aria-hidden="true"></span>
+        Timbrando…
+      } @else {
+        {{ submitLabel }}
+      }
+    </button>
+  </div>
+</form>

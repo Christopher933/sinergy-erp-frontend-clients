@@ -10,9 +10,8 @@ import { BackButtonComponent } from '../../components/back-button/back-button.co
 import { RolePermissionsManagerComponent } from '../../components/role-permissions-manager/role-permissions-manager.component';
 import { RoleEditFormComponent } from '../../components/role-edit-form/role-edit-form.component';
 import { RoleCreateDialogComponent } from '../../components/role-create-dialog/role-create-dialog.component';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
+import { ToastService } from '../../../../core/services/toast.service';
 
 /**
  * RolesManagementComponent
@@ -46,7 +45,7 @@ export class RolesManagementComponent implements OnInit {
     private stateService: StateService,
     private roleService: RoleService,
     private moduleService: ModuleService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     private router: Router,
     private activatedRoute: ActivatedRoute
   ) {
@@ -73,9 +72,10 @@ export class RolesManagementComponent implements OnInit {
       },
       (error) => {
         console.error('Failed to load modules:', error);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'No se pudieron cargar los módulos', type: 'error' },
-          duration: 5000
+        this.toast.notify({
+          message: 'No se pudieron cargar los módulos',
+          type: 'error',
+          duration: 5000,
         });
       }
     );
@@ -96,9 +96,10 @@ export class RolesManagementComponent implements OnInit {
       error: (error) => {
         console.error('Failed to load roles:', error);
         this.isLoadingRoles$.next(false);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: error.error?.message || 'Failed to load roles', type: 'error' },
-          duration: 5000
+        this.toast.notify({
+          message: error.error?.message || 'Failed to load roles',
+          type: 'error',
+          duration: 5000,
         });
       }
     });

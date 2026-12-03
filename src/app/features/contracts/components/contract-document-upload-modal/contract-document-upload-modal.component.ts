@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
 import { ContractDocumentService } from '../../services/contract-document.service';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { LucideAngularModule, Upload, X } from 'lucide-angular';
 
@@ -14,7 +13,6 @@ import { LucideAngularModule, Upload, X } from 'lucide-angular';
     CommonModule,
     FormsModule,
     MatDialogModule,
-    ButtonComponent,
     LucideAngularModule
   ],
   templateUrl: './contract-document-upload-modal.component.html',
@@ -23,7 +21,8 @@ import { LucideAngularModule, Upload, X } from 'lucide-angular';
 export class ContractDocumentUploadModalComponent {
   uploading = signal(false);
 
-  selectedFile: File | null = null;
+  // Signal: la plantilla lo lee (app sin zone.js).
+  readonly selectedFile = signal<File | null>(null);
   notes: string = '';
 
   readonly Upload = Upload;
@@ -48,12 +47,13 @@ export class ContractDocumentUploadModalComponent {
         });
         return;
       }
-      this.selectedFile = file;
+      this.selectedFile.set(file);
     }
   }
 
   uploadDocument() {
-    if (!this.selectedFile) {
+    const file = this.selectedFile();
+    if (!file) {
       this.interceptorService.openSnackbar({
         type: 'warning',
         title: 'Advertencia',
@@ -64,7 +64,7 @@ export class ContractDocumentUploadModalComponent {
 
     this.uploading.set(true);
     const formData = new FormData();
-    formData.append('file', this.selectedFile);
+    formData.append('file', file);
     if (this.notes) {
       formData.append('notes', this.notes);
     }

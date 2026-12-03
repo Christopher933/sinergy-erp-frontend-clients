@@ -2,13 +2,11 @@ import { Component, Inject, OnInit, signal, ViewEncapsulation } from '@angular/c
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { LucideAngularModule, X } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { LocationMapFieldsComponent } from '../../../../core/components/location-map-fields/location-map-fields.component';
 import { CustomerService } from '../../../../core/services/customer.service';
 import { CustomerAddress } from '../../models/customer-group.model';
+import { ToastService } from '../../../../core/services/toast.service';
 
 /** Alinea el tipo guardado con las opciones del select (delivery y shipping = Entrega). */
 export function normalizeCustomerAddressType(value: string | null | undefined, fallback = 'shipping'): string {
@@ -32,7 +30,6 @@ export interface CustomerAddressDialogData {
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    ButtonComponent,
     LucideAngularModule,
     LocationMapFieldsComponent,
   ],
@@ -50,7 +47,7 @@ export class CustomerAddressDialogComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private customerService: CustomerService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     public dialogRef: MatDialogRef<CustomerAddressDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: CustomerAddressDialogData
   ) {
@@ -122,22 +119,18 @@ export class CustomerAddressDialogComponent implements OnInit {
     req$.subscribe({
       next: (res) => {
         this.saving.set(false);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: res?.message || (this.isNew ? 'Dirección creada' : 'Dirección actualizada'),
-            type: 'success',
-          },
+        this.toast.notify({
+          message: res?.message || (this.isNew ? 'Dirección creada' : 'Dirección actualizada'),
+          type: 'success',
           duration: 4000,
         });
         this.dialogRef.close(res?.data ?? res ?? true);
       },
       error: (err) => {
         this.saving.set(false);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: err?.error?.message || 'No se pudo guardar la dirección',
-            type: 'error',
-          },
+        this.toast.notify({
+          message: err?.error?.message || 'No se pudo guardar la dirección',
+          type: 'error',
           duration: 6000,
         });
       },

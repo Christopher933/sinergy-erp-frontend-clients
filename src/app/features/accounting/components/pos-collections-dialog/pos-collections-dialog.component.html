@@ -1,40 +1,42 @@
-<div class="collections-dialog">
-  <div class="collections-dialog__header">
-    <div>
-      <h2>Cobranza — {{ terminalTitle }}</h2>
-      <p>{{ listTotal() }} órdenes cobradas en el periodo seleccionado</p>
+<div class="acc-modal">
+  <div class="acc-modal__head">
+    <div class="acc-modal__heading">
+      <h2 class="acc-modal__title">Cobranza — {{ terminalTitle }}</h2>
+      <p class="acc-modal__sub">{{ listTotal() }} órdenes cobradas en el periodo seleccionado</p>
     </div>
-    <button type="button" class="close-btn" (click)="close()" aria-label="Cerrar">×</button>
+    <button type="button" class="acc-modal__close" (click)="close()" aria-label="Cerrar">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  <div class="collections-dialog__filters" role="group" aria-label="Filtros de cobranza">
+  <div class="acc-modal__filters" role="group" aria-label="Filtros de cobranza">
     @for (chip of filterChips; track chip.type) {
       <button
         type="button"
-        class="filter-chip"
-        [class.filter-chip--active]="customerType() === chip.type"
+        class="acc-chip"
+        [class.is-on]="customerType() === chip.type"
         [attr.aria-pressed]="customerType() === chip.type"
         [disabled]="tableConfig().loading"
         (click)="setCustomerType(chip.type)">
         <i class="fi {{ chip.icon }}" aria-hidden="true"></i>
         {{ chip.label }}
-        <span class="filter-chip__count">{{ chip.count }}</span>
+        <span class="acc-modal__count">{{ chip.count }}</span>
       </button>
     }
     <button
       type="button"
-      class="filter-chip"
-      [class.filter-chip--active]="paymentMethod() === 'credit'"
+      class="acc-chip"
+      [class.is-on]="paymentMethod() === 'credit'"
       [attr.aria-pressed]="paymentMethod() === 'credit'"
       [disabled]="tableConfig().loading"
       (click)="toggleCredit()">
       <i class="fi fi-rr-handshake" aria-hidden="true"></i>
       Crédito
-      <span class="filter-chip__count">{{ creditCount }}</span>
+      <span class="acc-modal__count">{{ creditCount }}</span>
     </button>
   </div>
 
-  <div class="collections-dialog__body">
+  <div class="acc-modal__body">
     <app-datatable-wrapper
       [config]="tableConfig()"
       [rowTemplate]="tableTemplate"

@@ -1,0 +1,72 @@
+<div class="pom-modal">
+  <div class="pom-modal__head">
+    <div class="pom-modal__heading">
+      <h2 class="pom-modal__title">Corregir recibo</h2>
+    </div>
+    <button
+      type="button"
+      class="pom-modal__close"
+      aria-label="Cerrar"
+      [disabled]="saving()"
+      (click)="dialogRef.close(false)">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </div>
+
+  <div class="pom-modal__body">
+    <p class="rc-hint">Solo si el lote sigue completo. Si ya se movió, primero audítalo.</p>
+    @for (row of rows(); track row.id; let i = $index) {
+      <section class="rc-line">
+        <h3 class="rc-line__name">{{ row.name }}</h3>
+        <div class="pom-grid">
+          <div class="pom-field">
+            <label class="pom-field__label" [attr.for]="'rc-qty-' + i">Cantidad</label>
+            <input
+              [id]="'rc-qty-' + i"
+              type="number"
+              min="0.001"
+              step="0.001"
+              [ngModel]="row.quantity"
+              (ngModelChange)="updateRow(i, 'quantity', $event)" />
+          </div>
+          <div class="pom-field">
+            <label class="pom-field__label" [attr.for]="'rc-price-' + i">Precio</label>
+            <input
+              [id]="'rc-price-' + i"
+              type="number"
+              min="0"
+              step="0.0001"
+              [ngModel]="row.unitTotal"
+              (ngModelChange)="updateRow(i, 'unitTotal', $event)" />
+          </div>
+        </div>
+      </section>
+    }
+    @if (error()) {
+      <p class="rc-error" role="alert">{{ error() }}</p>
+    }
+  </div>
+
+  <div class="pom-modal__foot">
+    <button
+      type="button"
+      class="pom-btn pom-btn--ghost"
+      [disabled]="saving()"
+      (click)="dialogRef.close(false)">
+      Cancelar
+    </button>
+    <button
+      type="button"
+      class="pom-btn pom-btn--primary"
+      [disabled]="saving()"
+      [attr.aria-busy]="saving()"
+      (click)="save()">
+      @if (saving()) {
+        <span class="pom-spinner" aria-hidden="true"></span>
+        Guardando…
+      } @else {
+        Guardar corrección
+      }
+    </button>
+  </div>
+</div>

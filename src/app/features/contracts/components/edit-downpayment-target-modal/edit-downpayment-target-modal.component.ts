@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { LucideAngularModule, X } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InputComponent } from '../../../../core/components/input/input.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { DownpaymentPaymentService } from '../../services/downpayment-payment.service';
@@ -15,7 +14,6 @@ import { DownpaymentPaymentService } from '../../services/downpayment-payment.se
     CommonModule,
     ReactiveFormsModule,
     MatDialogModule,
-    ButtonComponent,
     InputComponent,
     LucideAngularModule
   ],

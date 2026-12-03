@@ -3,7 +3,6 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { LucideAngularModule, X } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InputComponent } from '../../../../core/components/input/input.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { SelectComponent, ISelect } from '../../../../core/components/select/select.component';
@@ -17,7 +16,6 @@ import { HoaPaymentService } from '../../services/hoa-payment.service';
     CommonModule,
     ReactiveFormsModule,
     MatDialogModule,
-    ButtonComponent,
     InputComponent,
     SelectComponent,
     LucideAngularModule

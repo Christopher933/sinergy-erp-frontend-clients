@@ -262,7 +262,7 @@ export class SalesOrderInvoicingTabComponent implements OnInit {
   openApplyAdvance(): void {
     this.dialog
       .open(AdvanceInvoiceDialogComponent, {
-        width: '480px',
+        width: '640px',
         maxWidth: '95vw',
         panelClass: 'advance-invoice-dialog-panel',
         autoFocus: false,
@@ -367,7 +367,7 @@ export class SalesOrderInvoicingTabComponent implements OnInit {
 
   private openStampDialog(order: SalesOrder): void {
     const dialogRef = this.dialog.open(SalesOrderInvoiceStampDialogComponent, {
-      width: '860px',
+      width: '880px',
       maxWidth: '95vw',
       panelClass: 'invoice-stamp-dialog-panel',
       data: {
@@ -527,7 +527,7 @@ export class SalesOrderInvoicingTabComponent implements OnInit {
     const folio = [invoice.series, invoice.folio].filter(Boolean).join('-');
 
     this.dialog.open(SalesOrderInvoiceWhatsappDialogComponent, {
-      width: '32rem',
+      width: '480px',
       maxWidth: '94vw',
       autoFocus: 'first-tabbable',
       panelClass: 'invoice-whatsapp-dialog-panel',

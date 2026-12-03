@@ -1,10 +1,9 @@
-import { Component, Inject, signal } from '@angular/core';
+import { Component, Inject, signal, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
 import { CustomerDocumentService } from '../../services/customer-document.service';
 import { DocumentType } from '../../models/customer-document.model';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { LucideAngularModule, Upload, X } from 'lucide-angular';
 
@@ -15,11 +14,11 @@ import { LucideAngularModule, Upload, X } from 'lucide-angular';
     CommonModule,
     FormsModule,
     MatDialogModule,
-    ButtonComponent,
     LucideAngularModule
   ],
   templateUrl: './document-upload-modal.component.html',
-  styleUrls: ['./document-upload-modal.component.scss']
+  styleUrls: ['./document-upload-modal.component.scss'],
+  encapsulation: ViewEncapsulation.None,
 })
 export class DocumentUploadModalComponent {
   documentTypes = signal<DocumentType[]>([]);

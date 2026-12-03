@@ -67,7 +67,21 @@ function loadReleaseNotes() {
     };
   }
 
-  const { collectChanges } = require(backendLib);
+  const { collectChanges, changesFromChangelogEntries, moduleLabel } = require(backendLib);
+  // Primero las solicitudes anotadas en el changelog (traen módulo): así el aviso de
+  // actualización muestra los cambios por módulo. Sin anotaciones, se cae a los commits.
+  if (fs.existsSync(changelogLib)) {
+    const pending = require(changelogLib).pendingEntries(backendDir);
+    if (pending.length) {
+      return {
+        channel: 'frontend',
+        changes: changesFromChangelogEntries(pending).map((change) => ({
+          ...change,
+          moduleLabel: change.module ? moduleLabel(change.module) : undefined,
+        })),
+      };
+    }
+  }
   return {
     channel: 'frontend',
     changes: collectChanges(rootDir, 'frontend'),

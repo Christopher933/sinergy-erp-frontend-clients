@@ -1,0 +1,164 @@
+// Avisos globales: pila abajo al centro (ver core/docs/UI_NOTIFICATIONS.md).
+:host {
+  display: contents;
+}
+
+.toast-stack {
+  // Reset de estilos UA de [popover].
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  color: inherit;
+
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(480px, calc(100vw - 32px));
+  max-width: min(480px, calc(100vw - 32px));
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  font-family: inherit;
+
+  &:not(:popover-open):not(.toast-stack--fallback) {
+    display: none;
+  }
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 8px 12px 14px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.35);
+  font-family: inherit;
+  color: #0f172a;
+
+  &__icon {
+    flex-shrink: 0;
+    display: inline-flex;
+    margin-top: 1px;
+    color: var(--toast-accent);
+  }
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 1px;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: #0f172a;
+    overflow-wrap: anywhere;
+  }
+
+  &__message {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.4;
+    color: #475569;
+    overflow-wrap: anywhere;
+  }
+
+  &__action {
+    flex-shrink: 0;
+    align-self: center;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #ffffff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--toast-accent);
+    cursor: pointer;
+
+    &:hover {
+      background: #f8fafc;
+    }
+  }
+
+  &__close {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: -4px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+
+    &:hover {
+      background: #f1f5f9;
+      color: #475569;
+    }
+  }
+
+  &__action:focus-visible,
+  &__close:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+  }
+
+  &--success { --toast-accent: #059669; }
+  &--error { --toast-accent: #e11d48; }
+  &--warning { --toast-accent: #b45309; }
+  &--info { --toast-accent: #2563eb; }
+  &--highlight { --toast-accent: #7c3aed; }
+
+  &--enter {
+    animation: toast-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  &--leave {
+    animation: toast-out 0.16s ease-in forwards;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast--enter,
+  .toast--leave {
+    animation: none;
+  }
+}

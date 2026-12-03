@@ -324,8 +324,8 @@ export class ContractPaymentsComponent implements OnInit, OnChanges {
 
   downloadReceipt(payment: Payment) {
     this.paymentService.downloadReceipt(this.contractId, payment.id).subscribe({
-      next: (blob) => {
-        openInvoicePdfViewer(this.dialog, URL.createObjectURL(blob), `Recibo ${payment.payment_number}`);
+      next: ({ blob, filename }) => {
+        openInvoicePdfViewer(this.dialog, URL.createObjectURL(blob), `Recibo ${payment.payment_number}`, filename);
       },
       error: () => {
         this.interceptorService.openSnackbar({

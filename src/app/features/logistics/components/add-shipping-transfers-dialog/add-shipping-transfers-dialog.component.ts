@@ -1,16 +1,14 @@
 import { Component, Inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { LucideAngularModule, X } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { InventoryTransfer } from '../../../inventory/models/inventory-transfer.model';
 import { InventoryTransferService } from '../../../inventory/services/inventory-transfer.service';
 import { fromTransferWarehouse, transferNeedsShipping } from '../../../inventory/utils/transfer-location.util';
 import { Shipping } from '../../models/shipping.model';
 import { ShippingService } from '../../services/shipping.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 export interface AddShippingTransfersDialogData {
   shippingId: string;
@@ -21,7 +19,7 @@ export interface AddShippingTransfersDialogData {
 @Component({
   selector: 'app-add-shipping-transfers-dialog',
   standalone: true,
-  imports: [CommonModule, ButtonComponent, LucideAngularModule, SpinnerComponent],
+  imports: [CommonModule, LucideAngularModule, SpinnerComponent],
   templateUrl: './add-shipping-transfers-dialog.component.html',
   styleUrl: './add-shipping-transfers-dialog.component.scss',
 })
@@ -31,12 +29,13 @@ export class AddShippingTransfersDialogComponent implements OnInit {
   transfers = signal<InventoryTransfer[]>([]);
   loading = signal(false);
   saving = signal(false);
-  selected = new Set<string>();
+  // Selección en signal: la plantilla la lee (la app no usa zone.js).
+  selected = signal<Set<string>>(new Set<string>());
 
   constructor(
     private transferService: InventoryTransferService,
     private shippingService: ShippingService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     public dialogRef: MatDialogRef<AddShippingTransfersDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: AddShippingTransfersDialogData,
   ) {}
@@ -76,13 +75,14 @@ export class AddShippingTransfersDialogComponent implements OnInit {
   }
 
   toggle(id: string): void {
-    if (this.selected.has(id)) this.selected.delete(id);
-    else this.selected.add(id);
-    this.selected = new Set(this.selected);
+    const next = new Set(this.selected());
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    this.selected.set(next);
   }
 
   isSelected(id: string): boolean {
-    return this.selected.has(id);
+    return this.selected().has(id);
   }
 
   close(): void {
@@ -90,13 +90,14 @@ export class AddShippingTransfersDialogComponent implements OnInit {
   }
 
   submit(): void {
-    if (!this.selected.size || this.saving()) return;
+    if (!this.selected().size || this.saving()) return;
     this.saving.set(true);
-    this.shippingService.addTransfers(this.data.shippingId, [...this.selected]).subscribe({
+    this.shippingService.addTransfers(this.data.shippingId, [...this.selected()]).subscribe({
       next: (res) => {
         this.saving.set(false);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: res.message || 'Transferencias agregadas', type: 'success' },
+        this.toast.notify({
+          message: res.message || 'Transferencias agregadas',
+          type: 'success',
           duration: 4000,
         });
         this.dialogRef.close(res.shipping as Shipping);
@@ -104,11 +105,9 @@ export class AddShippingTransfersDialogComponent implements OnInit {
       error: (err) => {
         this.saving.set(false);
         const message = err?.error?.message;
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: Array.isArray(message) ? message.join('. ') : message || 'No se pudieron agregar las transferencias',
-            type: 'error',
-          },
+        this.toast.notify({
+          message: Array.isArray(message) ? message.join('. ') : message || 'No se pudieron agregar las transferencias',
+          type: 'error',
           duration: 6000,
         });
       },

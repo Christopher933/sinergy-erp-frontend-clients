@@ -1,5 +1,9 @@
 # UI — Menú lateral
 
+## 2026-12-02 — Menú en tabletas (sin hover)
+
+En pantallas táctiles de 1024px o más (iPad, tablets Android) el riel muestra una pestaña redonda con flecha sobre la línea bajo el logo: abre el menú encima del contenido; con el menú abierto aparece el pin para fijarlo. Tocar fuera o navegar lo cierra. En táctil se desactiva el "hover" emulado (al tocar un ícono se abría el menú). Detección: `(hover: none), (pointer: coarse)`.
+
 ## 2026-12-02 — Logo de tamaño fijo y menú móvil compacto
 
 - El logo abierto medía 136×92px y el bloque crecía al abrir el menú; ahora 52px de alto y el bloque mide 81px abierto y cerrado (el menú no salta).

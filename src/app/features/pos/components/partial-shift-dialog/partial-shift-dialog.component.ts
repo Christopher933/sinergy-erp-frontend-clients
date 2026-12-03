@@ -2,7 +2,7 @@ import { Component, Inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { formatPosMoney } from '../../models/pos-daily-shift.model';
 
 export interface PartialShiftDialogData {
@@ -20,11 +20,12 @@ const USD_DENOMS = [100, 50, 20, 10, 5, 1];
 @Component({
   selector: 'app-partial-shift-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonComponent],
+  imports: [CommonModule, FormsModule, LucideAngularModule],
   templateUrl: './partial-shift-dialog.component.html',
   styleUrl: './partial-shift-dialog.component.scss',
 })
 export class PartialShiftDialogComponent {
+  readonly X = X;
   activeTab = signal<'MXN' | 'USD'>('MXN');
   notes = signal('');
   validationError = signal<string | null>(null);

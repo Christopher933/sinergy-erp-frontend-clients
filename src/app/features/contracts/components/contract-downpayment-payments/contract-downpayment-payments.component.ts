@@ -76,8 +76,8 @@ export class ContractDownpaymentPaymentsComponent implements OnInit {
 
   downloadReceipt(payment: DownPaymentPayment): void {
     this.paymentService.downloadReceipt(this.contractId, payment.id, 'downpayment').subscribe({
-      next: (blob) => {
-        openInvoicePdfViewer(this.dialog, URL.createObjectURL(blob), `Recibo ${payment.payment_number}`);
+      next: ({ blob, filename }) => {
+        openInvoicePdfViewer(this.dialog, URL.createObjectURL(blob), `Recibo ${payment.payment_number}`, filename);
       },
       error: () => {
         this.interceptorService.openSnackbar({
@@ -177,8 +177,6 @@ export class ContractDownpaymentPaymentsComponent implements OnInit {
 
   editTarget(): void {
     const dialogRef = this.dialog.open(EditDownpaymentTargetModalComponent, {
-      width: '420px',
-      maxWidth: '95vw',
       data: {
         contractId: this.contractId,
         currency: this.currency,
@@ -268,7 +266,6 @@ export class ContractDownpaymentPaymentsComponent implements OnInit {
 
   addManualPayment(): void {
     const dialogRef = this.dialog.open(AddManualDownpaymentDialogComponent, {
-      width: '520px',
       data: { contractId: this.contractId, currency: this.currency }
     });
 

@@ -1,110 +1,74 @@
-<div class="pos-session-close">
-  <header class="pos-session-close__header">
-    <div class="pos-session-close__header-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M5.07 19h13.86a2 2 0 001.74-3L13.74 5a2 2 0 00-3.48 0L3.33 16a2 2 0 001.74 3z" />
-      </svg>
+<div class="stm-modal">
+  <div class="stm-modal__head">
+    <div class="stm-modal__heading">
+      <h2 class="stm-modal__title">Cerrar sesión</h2>
+      <span class="stm-modal__sub">{{ turnLabel(session) }} · {{ equipmentLabel(session) }}</span>
     </div>
-    <div>
-      <h2 class="pos-session-close__title">Cerrar sesión</h2>
-      <p class="pos-session-close__subtitle">
-        {{ turnLabel(session) }} · {{ equipmentLabel(session) }}
-      </p>
-    </div>
-  </header>
+    <button type="button" class="stm-modal__close" aria-label="Cerrar" (click)="onCancel()">
+      <lucide-icon [img]="XIcon" [size]="18"></lucide-icon>
+    </button>
+  </div>
 
-  <mat-dialog-content>
-    <div class="pos-session-close__context">
-      <div class="pos-session-close__context-item">
-        <span class="pos-session-close__context-label">Sucursal</span>
-        <span class="pos-session-close__context-value">{{ branchLabel() }}</span>
+  <div class="stm-modal__body">
+    <div class="stm-grid psc-context">
+      <div class="stm-data">
+        <span class="stm-data__label">Sucursal</span>
+        <span class="stm-data__value">{{ branchLabel() }}</span>
       </div>
-      <div class="pos-session-close__context-item">
-        <span class="pos-session-close__context-label">Abierta por</span>
-        <span class="pos-session-close__context-value">
-          {{ userLabel(session) }} · {{ formatDate(session.opened_at) }}
-        </span>
+      <div class="stm-data">
+        <span class="stm-data__label">Abierta por</span>
+        <span class="stm-data__value">{{ userLabel(session) }} · {{ formatDate(session.opened_at) }}</span>
       </div>
     </div>
 
-    <div class="pos-session-close__summary">
-      <div class="pos-session-close__summary-row">
+    <!-- Resumen de caja -->
+    <div class="psc-summary">
+      <div class="psc-summary__row">
         <span>Efectivo de apertura</span>
         <strong>{{ formatMoney(openingCash()) }}</strong>
       </div>
-      <div class="pos-session-close__summary-row">
+      <div class="psc-summary__row">
         <span>Total ventas</span>
-        <strong class="pos-session-close__summary-sales">{{ formatMoney(totalSales()) }}</strong>
+        <strong class="psc-summary__sales">{{ formatMoney(totalSales()) }}</strong>
       </div>
-      <div class="pos-session-close__summary-row pos-session-close__summary-row--total">
+      <div class="psc-summary__row psc-summary__row--total">
         <span>Efectivo esperado</span>
         <strong>{{ formatMoney(expectedCash()) }}</strong>
       </div>
     </div>
 
-    <div class="pos-session-close__field">
-      <label for="closing-cash">Efectivo contado al cierre</label>
-      <div class="pos-session-close__currency">
-        <span aria-hidden="true">$</span>
-        <input
-          id="closing-cash"
-          type="number"
-          min="0"
-          step="0.01"
-          [ngModel]="closingCash()"
-          (ngModelChange)="closingCash.set($event)"
-          required />
-      </div>
-    </div>
-
-    @if (closingCash() >= 0) {
-      <div class="pos-session-close__diff" [class]="'pos-session-close__diff--' + differenceType()">
-        @if (differenceType() === 'exact') {
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-          </svg>
-          Cuadre exacto
-        } @else if (differenceType() === 'surplus') {
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path stroke-linecap="round" d="M12 5v14M5 12h14" />
-          </svg>
-          Sobrante: {{ formatMoney(difference()) }}
-        } @else {
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path stroke-linecap="round" d="M5 12h14" />
-          </svg>
-          Faltante: {{ formatMoney(Math.abs(difference())) }}
-        }
-      </div>
-    }
-
-    <div class="pos-session-close__field">
-      <label for="close-notes">
-        Notas
-        <span class="pos-session-close__optional">opcional</span>
+    <div class="stm-grid">
+      <label class="stm-field stm-field--full" for="closing-cash">
+        <span class="stm-field__label">Efectivo contado al cierre *</span>
+        <input id="closing-cash" class="stm-input" type="number" min="0" step="0.01" inputmode="decimal"
+          [ngModel]="closingCash()" (ngModelChange)="closingCash.set($event)" required />
       </label>
-      <textarea
-        id="close-notes"
-        rows="2"
-        placeholder="Ej. cierre administrativo, observaciones de caja..."
-        [ngModel]="notes()"
-        (ngModelChange)="notes.set($event)"></textarea>
-    </div>
-  </mat-dialog-content>
 
-  <mat-dialog-actions>
-    <button type="button" class="pos-session-close__btn pos-session-close__btn--ghost" (click)="onCancel()">
-      Cancelar
-    </button>
-    <button
-      type="button"
-      class="pos-session-close__btn pos-session-close__btn--confirm"
-      [disabled]="closingCash() < 0"
-      (click)="onConfirm()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-      </svg>
+      @if (closingCash() >= 0) {
+        <p class="stm-field--full psc-diff" [class]="'psc-diff--' + differenceType()">
+          @if (differenceType() === 'exact') {
+            Cuadre exacto
+          } @else if (differenceType() === 'surplus') {
+            Sobrante: {{ formatMoney(difference()) }}
+          } @else {
+            Faltante: {{ formatMoney(Math.abs(difference())) }}
+          }
+        </p>
+      }
+
+      <label class="stm-field stm-field--full" for="close-notes">
+        <span class="stm-field__label">Notas (opcional)</span>
+        <textarea id="close-notes" class="stm-input" rows="2"
+          placeholder="Ej. cierre administrativo, observaciones de caja..."
+          [ngModel]="notes()" (ngModelChange)="notes.set($event)"></textarea>
+      </label>
+    </div>
+  </div>
+
+  <div class="stm-modal__foot">
+    <button type="button" class="stm-btn stm-btn--ghost" (click)="onCancel()">Cancelar</button>
+    <button type="button" class="stm-btn stm-btn--primary" [disabled]="closingCash() < 0" (click)="onConfirm()">
       Confirmar cierre
     </button>
-  </mat-dialog-actions>
+  </div>
 </div>

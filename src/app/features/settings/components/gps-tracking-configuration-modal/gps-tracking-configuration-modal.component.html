@@ -1,42 +1,59 @@
-<div class="modal-container">
-  <div class="modal-header">
-    <h2>{{ isEdit ? 'Editar rastreo GPS' : 'Crear rastreo GPS' }}</h2>
-    <button (click)="close()" class="close-button" type="button"><span class="text-2xl">&times;</span></button>
+<div class="stm-modal">
+  <div class="stm-modal__head">
+    <h2 class="stm-modal__title">{{ isEdit ? 'Editar rastreo GPS' : 'Crear rastreo GPS' }}</h2>
+    <button type="button" class="stm-modal__close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="XIcon" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  <div class="modal-body">
-    <form [formGroup]="form" class="space-y-4">
-      <div class="bg-blue-50 p-3 rounded border border-blue-200">
-        <p class="text-xs text-blue-700">
-          Proveedor <strong>3D Tracking</strong>. La contraseña se guarda cifrada. El enlace con cada camión es su placa.
-        </p>
-      </div>
+  <div class="stm-modal__body">
+    <p class="stm-note">
+      Proveedor <strong>3D Tracking</strong>. La contraseña se guarda cifrada. El enlace con cada camión es su placa.
+    </p>
 
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
-        <input type="text" formControlName="name" placeholder="Ej: Flota Verdulería" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-      </div>
+    <form [formGroup]="form" class="stm-grid" novalidate>
+      <label class="stm-field stm-field--full">
+        <span class="stm-field__label">Nombre *</span>
+        <input type="text" class="stm-input" formControlName="name" placeholder="Ej: Flota Verdulería"
+          [class.stm-input--invalid]="form.get('name')?.invalid && form.get('name')?.touched" />
+        @if (form.get('name')?.invalid && form.get('name')?.touched) {
+          <p class="stm-field__error">El nombre es requerido (mínimo 3 caracteres)</p>
+        }
+      </label>
 
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Usuario</label>
-        <input type="text" formControlName="username" autocomplete="off" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-      </div>
+      <label class="stm-field">
+        <span class="stm-field__label">Usuario *</span>
+        <input type="text" class="stm-input" formControlName="username" autocomplete="off"
+          [class.stm-input--invalid]="form.get('username')?.invalid && form.get('username')?.touched" />
+        @if (form.get('username')?.invalid && form.get('username')?.touched) {
+          <p class="stm-field__error">El usuario es requerido</p>
+        }
+      </label>
 
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
-        <input type="password" formControlName="password" autocomplete="new-password" [placeholder]="isEdit ? 'Déjala vacía para no cambiarla' : ''" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-      </div>
+      <label class="stm-field">
+        <span class="stm-field__label">Contraseña{{ isEdit ? '' : ' *' }}</span>
+        <input type="password" class="stm-input" formControlName="password" autocomplete="new-password"
+          [placeholder]="isEdit ? 'Déjala vacía para no cambiarla' : ''"
+          [class.stm-input--invalid]="form.get('password')?.invalid && form.get('password')?.touched" />
+        @if (form.get('password')?.invalid && form.get('password')?.touched) {
+          <p class="stm-field__error">La contraseña es requerida</p>
+        }
+      </label>
 
       @if (testResult(); as result) {
-        <p class="text-sm rounded-md px-3 py-2" [class.bg-green-50]="result.ok" [class.text-green-800]="result.ok" [class.bg-amber-50]="!result.ok" [class.text-amber-900]="!result.ok">
-          {{ result.message }}
-        </p>
+        <p class="stm-field--full gps-result" [class.gps-result--ok]="result.ok">{{ result.message }}</p>
       }
     </form>
   </div>
 
-  <div class="modal-footer flex justify-end gap-2">
-    <app-button text="Probar conexión" variant="secondary" [fullWidth]="false" [disabled]="testing() || saving()" (clicked)="test()"></app-button>
-    <app-button [text]="saving() ? 'Guardando…' : 'Guardar'" variant="primary" [fullWidth]="false" [loading]="saving()" (clicked)="save()"></app-button>
+  <div class="stm-modal__foot">
+    <button type="button" class="stm-btn stm-btn--ghost" (click)="close()">Cancelar</button>
+    <button type="button" class="stm-btn" [disabled]="testing() || saving()" (click)="test()">
+      {{ testing() ? 'Probando…' : 'Probar conexión' }}
+    </button>
+    <button type="button" class="stm-btn stm-btn--primary" [disabled]="saving()" (click)="save()">
+      @if (saving()) { <span class="stm-spinner" aria-hidden="true"></span> }
+      {{ saving() ? 'Guardando…' : 'Guardar' }}
+    </button>
   </div>
 </div>

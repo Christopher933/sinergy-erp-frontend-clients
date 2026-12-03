@@ -1,18 +1,17 @@
 import { Component, OnInit, TemplateRef, ViewChild, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { LucideAngularModule, Edit2, Trash2 } from 'lucide-angular';
 import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IDatatableConfig } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ConfirmDialogComponent } from '../../../rbac-tenant-ui/components/confirm-dialog/confirm-dialog.component';
 import { CustomerGroupFormDialogComponent } from '../../components/customer-group-form-dialog/customer-group-form-dialog.component';
 import { CUSTOMER_GROUP_PERMISSIONS } from '../../config/permissions.config';
 import { CustomerGroupAdmin } from '../../models/customer-group-admin.model';
 import { CustomerGroupAdminService } from '../../services/customer-group-admin.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-customer-groups-list',
@@ -54,7 +53,7 @@ export class CustomerGroupsListComponent implements OnInit {
   constructor(
     private customerGroupAdminService: CustomerGroupAdminService,
     private dialog: MatDialog,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     private authService: AuthService
   ) {}
 
@@ -131,18 +130,13 @@ export class CustomerGroupsListComponent implements OnInit {
 
       this.customerGroupAdminService.deleteCustomerGroup(group.id).subscribe({
         next: () => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: 'Grupo eliminado', type: 'success' },
-            duration: 3000,
-          });
+          this.toast.notify({ message: 'Grupo eliminado', type: 'success', duration: 3000 });
           this.loadGroups();
         },
         error: (error) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: {
-              message: this.resolveErrorMessage(error, 'No se pudo eliminar el grupo'),
-              type: 'error',
-            },
+          this.toast.notify({
+            message: this.resolveErrorMessage(error, 'No se pudo eliminar el grupo'),
+            type: 'error',
             duration: 5000,
           });
         },
@@ -187,11 +181,9 @@ export class CustomerGroupsListComponent implements OnInit {
           totalResults: 0,
           loading: false,
         }));
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: this.resolveErrorMessage(error, 'Error al cargar grupos de clientes'),
-            type: 'error',
-          },
+        this.toast.notify({
+          message: this.resolveErrorMessage(error, 'Error al cargar grupos de clientes'),
+          type: 'error',
           duration: 5000,
         });
       },

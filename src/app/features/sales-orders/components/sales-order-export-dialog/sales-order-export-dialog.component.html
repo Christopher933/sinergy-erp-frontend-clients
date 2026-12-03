@@ -1,9 +1,9 @@
-<div class="export-dialog">
-  <div class="export-dialog__header">
-    <h3 class="export-dialog__title">Descargar reporte Excel</h3>
+<div class="so-modal">
+  <div class="so-modal__header">
+    <h2 class="so-modal__title">Descargar reporte Excel</h2>
     <button
       type="button"
-      class="export-dialog__close"
+      class="so-modal__close"
       aria-label="Cerrar"
       [disabled]="exporting()"
       (click)="cancel()">
@@ -11,91 +11,91 @@
     </button>
   </div>
 
-  <div class="export-dialog__body">
-    <fieldset class="export-dialog__fieldset">
-      <legend class="export-dialog__label">Tipo de reporte</legend>
+  <div class="so-modal__body">
+    <div class="so-modal__stack">
+      <fieldset class="export-options">
+        <legend class="so-modal__label export-options__legend">Tipo de reporte</legend>
 
-      <label class="export-dialog__radio">
-        <input
-          type="radio"
-          name="exportType"
-          value="headers"
-          [checked]="exportType() === 'headers'"
-          [disabled]="exporting()"
-          (change)="setExportType('headers')" />
-        <span>
-          <strong>Cabecera</strong>
-          <span class="export-dialog__radio-hint">— una fila por orden</span>
-        </span>
-      </label>
-
-      <label class="export-dialog__radio">
-        <input
-          type="radio"
-          name="exportType"
-          value="details"
-          [checked]="exportType() === 'details'"
-          [disabled]="exporting()"
-          (change)="setExportType('details')" />
-        <span>
-          <strong>Detalle</strong>
-          <span class="export-dialog__radio-hint">— una fila por línea</span>
-        </span>
-      </label>
-    </fieldset>
-
-    @if (exportType() === 'details') {
-      <div class="export-dialog__dates">
-        <div class="export-dialog__date-field">
-          <label class="export-dialog__label" for="export-from">Desde *</label>
+        <label class="export-option">
           <input
-            id="export-from"
-            type="date"
-            class="export-dialog__input"
-            [ngModel]="exportFrom()"
-            (ngModelChange)="exportFrom.set($event)"
-            [disabled]="exporting()" />
-        </div>
-        <div class="export-dialog__date-field">
-          <label class="export-dialog__label" for="export-to">Hasta *</label>
+            type="radio"
+            name="exportType"
+            value="headers"
+            [checked]="exportType() === 'headers'"
+            [disabled]="exporting()"
+            (change)="setExportType('headers')" />
+          <span>
+            <strong>Cabecera</strong>
+            <span class="export-option__hint">— una fila por orden</span>
+          </span>
+        </label>
+
+        <label class="export-option">
           <input
-            id="export-to"
-            type="date"
-            class="export-dialog__input"
-            [ngModel]="exportTo()"
-            (ngModelChange)="exportTo.set($event)"
-            [disabled]="exporting()" />
+            type="radio"
+            name="exportType"
+            value="details"
+            [checked]="exportType() === 'details'"
+            [disabled]="exporting()"
+            (change)="setExportType('details')" />
+          <span>
+            <strong>Detalle</strong>
+            <span class="export-option__hint">— una fila por línea</span>
+          </span>
+        </label>
+      </fieldset>
+
+      @if (exportType() === 'details') {
+        <div class="so-modal__grid">
+          <div class="so-modal__field">
+            <label class="so-modal__label" for="export-from">Desde <span class="so-modal__req">*</span></label>
+            <input
+              id="export-from"
+              type="date"
+              [ngModel]="exportFrom()"
+              (ngModelChange)="exportFrom.set($event)"
+              [disabled]="exporting()" />
+          </div>
+          <div class="so-modal__field">
+            <label class="so-modal__label" for="export-to">Hasta <span class="so-modal__req">*</span></label>
+            <input
+              id="export-to"
+              type="date"
+              [ngModel]="exportTo()"
+              (ngModelChange)="exportTo.set($event)"
+              [disabled]="exporting()" />
+          </div>
+          <p class="so-modal__hint so-modal__field--full">
+            El detalle requiere rango de fechas por volumen de registros.
+          </p>
         </div>
-        <p class="export-dialog__hint">
-          El detalle requiere rango de fechas por volumen de registros.
-        </p>
-      </div>
-    }
+      }
 
-    <p class="export-dialog__filters-note">
-      Usará los filtros actuales del listado (estado, pago, razón social, sucursal, etc.)
-    </p>
+      <p class="so-modal__hint">
+        Usará los filtros actuales del listado (estado, pago, razón social, sucursal, etc.)
+      </p>
 
-    @if (errorMessage()) {
-      <p class="export-dialog__error" role="alert">{{ errorMessage() }}</p>
-    }
+      @if (errorMessage()) {
+        <p class="so-modal__alert" role="alert">{{ errorMessage() }}</p>
+      }
+    </div>
   </div>
 
-  <div class="export-dialog__footer">
+  <div class="so-modal__footer">
     <button
       type="button"
-      class="export-dialog__btn export-dialog__btn--cancel"
+      class="so-modal__btn so-modal__btn--ghost"
       [disabled]="exporting()"
       (click)="cancel()">
       Cancelar
     </button>
     <button
       type="button"
-      class="export-dialog__btn export-dialog__btn--download"
+      class="so-modal__btn so-modal__btn--primary"
       [disabled]="!canDownload()"
       (click)="download()">
       @if (exporting()) {
-        <i class="fi fi-rr-spinner animate-spin" aria-hidden="true"></i>
+        <span class="so-modal__spinner" aria-hidden="true"></span>
         Descargando...
       } @else {
         <i class="fi fi-rr-download" aria-hidden="true"></i>

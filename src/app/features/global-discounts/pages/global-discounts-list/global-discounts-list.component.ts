@@ -2,20 +2,19 @@ import { Component, OnDestroy, OnInit, TemplateRef, ViewChild, signal } from '@a
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { LucideAngularModule, Edit2, Trash2 } from 'lucide-angular';
 import { Subject, takeUntil } from 'rxjs';
 import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IDatatableConfig } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { ConfirmDialogComponent } from '../../../rbac-tenant-ui/components/confirm-dialog/confirm-dialog.component';
 import { GlobalDiscountFormDialogComponent } from '../../components/global-discount-form-dialog/global-discount-form-dialog.component';
 import { GLOBAL_DISCOUNT_PERMISSIONS } from '../../config/permissions.config';
 import { GlobalDiscount, GlobalDiscountType } from '../../models/global-discount.model';
 import { GlobalDiscountService } from '../../services/global-discount.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-global-discounts-list',
@@ -68,7 +67,7 @@ export class GlobalDiscountsListComponent implements OnInit, OnDestroy {
   constructor(
     private globalDiscountService: GlobalDiscountService,
     private dialog: MatDialog,
-    private snackBar: MatSnackBar
+    private toast: ToastService
   ) {}
 
   ngOnInit(): void {
@@ -93,8 +92,9 @@ export class GlobalDiscountsListComponent implements OnInit, OnDestroy {
   openCreateModal(): void {
     this.dialog
       .open(GlobalDiscountFormDialogComponent, {
-        width: '560px',
+        width: '640px',
         maxWidth: '95vw',
+        maxHeight: '90vh',
         data: { discount: null },
       })
       .afterClosed()
@@ -108,8 +108,9 @@ export class GlobalDiscountsListComponent implements OnInit, OnDestroy {
   openEditModal(discount: GlobalDiscount): void {
     this.dialog
       .open(GlobalDiscountFormDialogComponent, {
-        width: '560px',
+        width: '640px',
         maxWidth: '95vw',
+        maxHeight: '90vh',
         data: { discount },
       })
       .afterClosed()
@@ -139,18 +140,17 @@ export class GlobalDiscountsListComponent implements OnInit, OnDestroy {
 
       this.globalDiscountService.deleteGlobalDiscount(discount.id).subscribe({
         next: () => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: 'Descuento global eliminado', type: 'success' },
+          this.toast.notify({
+            message: 'Descuento global eliminado',
+            type: 'success',
             duration: 3000,
           });
           this.loadDiscounts();
         },
         error: (error) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: {
-              message: error?.error?.message || 'Error al eliminar el descuento global',
-              type: 'error',
-            },
+          this.toast.notify({
+            message: error?.error?.message || 'Error al eliminar el descuento global',
+            type: 'error',
             duration: 5000,
           });
         },
@@ -214,11 +214,9 @@ export class GlobalDiscountsListComponent implements OnInit, OnDestroy {
           totalResults: 0,
           loading: false,
         }));
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: error?.error?.message || 'Error al cargar descuentos globales',
-            type: 'error',
-          },
+        this.toast.notify({
+          message: error?.error?.message || 'Error al cargar descuentos globales',
+          type: 'error',
           duration: 5000,
         });
       },

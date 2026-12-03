@@ -61,6 +61,19 @@ body.has-app-chrome {
   body.has-app-chrome {
     color-scheme: dark;
   }
+
+  /* Celular: verde solo arriba (detrás del reloj y la barra) y gris abajo, del color del
+     contenido. Si iOS mide la app instalada más corta que la pantalla, lo que asoma abajo
+     ya no es una franja verde: se confunde con la página. */
+  html.has-app-chrome,
+  body.has-app-chrome {
+    // Base gris (pinta cualquier zona fuera del marco) y solo la mitad de arriba en verde.
+    background-color: #f3f4f6;
+    background-image: linear-gradient(var(--brand-nav-start, #1e1b4b), var(--brand-nav-start, #1e1b4b));
+    background-repeat: no-repeat;
+    background-position: top;
+    background-size: 100% 50vh;
+  }
 }
 
 @media (max-width: 1023px) {
@@ -732,13 +745,6 @@ main,
   }
 }
 
-.mat-mdc-snack-bar-container .mdc-snackbar__label {
-  padding: 0;
-}
-.mdc-snackbar__surface {
-  padding-right: 0 !important;
-}
-
 /* links elegantes reutilizables */
 .link-pro {
   @apply inline-flex items-center gap-1 rounded-md
@@ -890,111 +896,7 @@ main,
   background-color: rgba(0, 0, 0, 0.5) !important;
 }
 
-// Snackbar styles
-.snackbar-success,
-.snackbar-error,
-.snackbar-info {
-  .mdc-snackbar__surface {
-    padding: 0 !important;
-    min-width: 320px !important;
-    max-width: 480px !important;
-    border-radius: 8px !important;
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.1) !important;
-  }
-
-  .mat-mdc-snack-bar-label {
-    padding: 12px 16px !important;
-    font-size: 14px !important;
-    font-weight: 500 !important;
-    line-height: 1.5 !important;
-  }
-
-  .mat-mdc-snack-bar-action {
-    padding: 0 !important;
-    margin: 0 10px 0 0 !important;
-  }
-
-  .mat-mdc-button,
-  .mdc-button {
-    min-width: auto !important;
-    padding: 6px 14px !important;
-    font-size: 13px !important;
-    font-weight: 600 !important;
-    border-radius: 5px !important;
-    transition: all 0.2s ease !important;
-    letter-spacing: 0.02em !important;
-    
-    &:hover {
-      background-color: rgba(255, 255, 255, 0.25) !important;
-      transform: translateY(-1px) !important;
-    }
-    
-    &:active {
-      transform: translateY(0) !important;
-    }
-  }
-}
-
-.snackbar-success {
-  .mdc-snackbar__surface {
-    background-color: #10b981 !important;
-  }
-  
-  .mat-mdc-snack-bar-label,
-  .mat-mdc-button,
-  .mdc-button {
-    color: white !important;
-  }
-}
-
-.snackbar-error {
-  .mdc-snackbar__surface {
-    background-color: #ef4444 !important;
-  }
-  
-  .mat-mdc-snack-bar-label,
-  .mat-mdc-button,
-  .mdc-button {
-    color: white !important;
-  }
-}
-
-.snackbar-info {
-  .mdc-snackbar__surface {
-    background-color: #3b82f6 !important;
-  }
-  
-  .mat-mdc-snack-bar-label,
-  .mat-mdc-button,
-  .mdc-button {
-    color: white !important;
-  }
-}
-
-// Toasts globales (ToastService / CustomSnackbarComponent)
-.cdk-overlay-pane.app-toast-panel {
-  z-index: 2000 !important;
-}
-
-.app-toast-panel {
-  --mdc-snackbar-container-color: transparent;
-
-  .mdc-snackbar__surface {
-    background: transparent !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    min-width: unset !important;
-    max-width: none !important;
-  }
-
-  .mat-mdc-snack-bar-label {
-    padding: 0 !important;
-  }
-
-  .mat-mdc-snack-bar-actions {
-    display: none !important;
-  }
-}
+// Avisos (toasts): los pinta <app-toast-host> abajo al centro; sin estilos globales.
 
 // POS sesiones — modales de detalle y cierre
 .cdk-overlay-pane.pos-session-detail-panel,
@@ -1154,6 +1056,27 @@ main,
   box-shadow:
     0 28px 60px -16px rgba(15, 23, 42, 0.42),
     0 0 0 1px rgba(99, 102, 241, 0.08) !important;
+}
+
+/* Aviso de actualización en celular: hoja inferior a todo lo ancho (antes 440px/92vw y
+   se veía corrido de lado), lista de cambios con scroll y botones a todo lo ancho. */
+@media (max-width: 640px) {
+  .cdk-global-overlay-wrapper:has(> .px-upd-panel) {
+    justify-content: center !important;
+    align-items: flex-end !important;
+  }
+
+  .cdk-overlay-pane.px-upd-panel {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding-top: 0 !important;
+  }
+
+  .cdk-overlay-pane.px-upd-panel .mat-mdc-dialog-container,
+  .cdk-overlay-pane.px-upd-panel .mat-mdc-dialog-surface {
+    border-radius: 1.25rem 1.25rem 0 0 !important;
+  }
 }
 
 // Etiqueta del riel de iconos. Va en body para no recortarse con el scroll del menú.

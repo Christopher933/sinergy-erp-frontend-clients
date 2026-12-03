@@ -61,7 +61,7 @@ export class GpsTrackingConfigurationsListComponent implements OnInit {
 
   openCreate(): void {
     this.dialog
-      .open(GpsTrackingConfigurationModalComponent, { width: '620px', data: {} })
+      .open(GpsTrackingConfigurationModalComponent, { width: '640px', maxWidth: '100vw', panelClass: 'stm-modal-panel', autoFocus: false, data: {} })
       .afterClosed()
       .subscribe((saved) => {
         if (saved) this.load();
@@ -70,7 +70,7 @@ export class GpsTrackingConfigurationsListComponent implements OnInit {
 
   edit(configuration: GpsTrackingConfiguration): void {
     this.dialog
-      .open(GpsTrackingConfigurationModalComponent, { width: '620px', data: { configuration } })
+      .open(GpsTrackingConfigurationModalComponent, { width: '640px', maxWidth: '100vw', panelClass: 'stm-modal-panel', autoFocus: false, data: { configuration } })
       .afterClosed()
       .subscribe((saved) => {
         if (saved) this.load();

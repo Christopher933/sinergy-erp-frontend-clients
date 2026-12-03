@@ -12,7 +12,6 @@ import {
   getUserStatusLabel,
 } from '../../models';
 import { ButtonComponent } from '../../../../core/components/button/button.component';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { UserDetailModalComponent } from '../user-detail-modal/user-detail-modal.component';
@@ -50,7 +49,6 @@ export class UserDetailsComponent implements OnInit, OnDestroy {
   private collapsedRoleModules = new Set<string>();
 
   constructor(
-    private snackBar: MatSnackBar,
     private dialog: MatDialog,
     private authService: AuthService,
     private router: Router,

@@ -1,4 +1,4 @@
-import { Component, Inject, signal, OnInit, ViewChild, ChangeDetectorRef } from '@angular/core';
+import { Component, Inject, signal, computed, OnInit, ViewChild, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -7,10 +7,9 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatAutocompleteModule, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { Router } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InputComponent } from '../../../../core/components/input/input.component';
 import { SelectComponent, ISelect } from '../../../../core/components/select/select.component';
-import { LucideAngularModule, X } from 'lucide-angular';
+import { Download, LucideAngularModule, X } from 'lucide-angular';
 import { Contract, ContractProperty, ContractStatus, UpdateContractDto, getDownPaymentTarget } from '../../models/contract.model';
 import { ContractService } from '../../services/contract.service';
 import { PaymentService } from '../../services/payment.service';
@@ -32,13 +31,14 @@ import { FiscalConfigurationService } from '../../../settings/services/fiscal-co
 import { ContractFiscalOption, emptyFiscalSelectConfig, toFiscalSelectData } from '../../utils/contract-fiscal-select.util';
 import { ContractWhatsappService } from '../../services/contract-whatsapp.service';
 
+type ContractDetailTab = 'edit' | 'payments' | 'down_payments' | 'hoa' | 'documents' | 'statement';
+
 @Component({
   selector: 'app-contract-detail-modal',
   standalone: true,
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    ButtonComponent,
     InputComponent,
     SelectComponent,
     LucideAngularModule,
@@ -58,6 +58,7 @@ import { ContractWhatsappService } from '../../services/contract-whatsapp.servic
 })
 export class ContractDetailModalComponent implements OnInit {
   readonly X = X;
+  readonly Download = Download;
   readonly getDownPaymentTarget = getDownPaymentTarget;
   readonly isCashContract = isCashContract;
 
@@ -68,7 +69,18 @@ export class ContractDetailModalComponent implements OnInit {
   deleting = signal(false);
   /** Si hubo guardado exitoso, al cerrar se notifica a la lista para recargar. */
   private contractListNeedsRefresh = false;
-  activeTab = signal<'edit' | 'payments' | 'down_payments' | 'hoa' | 'documents' | 'statement'>('edit');
+  activeTab = signal<ContractDetailTab>('edit');
+  // Pestañas del modal (subrayadas bajo el header).
+  readonly tabs: { id: ContractDetailTab; title: string }[] = [
+    { id: 'edit', title: 'Editar' },
+    { id: 'payments', title: 'Pagos' },
+    { id: 'down_payments', title: 'Enganche en pagos' },
+    { id: 'hoa', title: 'HOA' },
+    { id: 'documents', title: 'Documentos' },
+    { id: 'statement', title: 'Estado de cuenta' },
+  ];
+  // Pestañas con tablas de pagos: el modal se ensancha.
+  readonly isTableTab = computed(() => ['payments', 'down_payments', 'hoa'].includes(this.activeTab()));
   paymentStats = signal<PaymentStats | null>(null);
 
   // Vendor signals
@@ -446,7 +458,7 @@ export class ContractDetailModalComponent implements OnInit {
     return buildPendingBalanceTooltip(this.data.contract, this.paymentStats());
   }
 
-  setActiveTab(tab: 'edit' | 'payments' | 'down_payments' | 'hoa' | 'documents' | 'statement') {
+  setActiveTab(tab: ContractDetailTab) {
     this.activeTab.set(tab);
   }
 

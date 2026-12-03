@@ -2,7 +2,6 @@ import { Component, OnDestroy, TemplateRef, ViewChild, signal } from '@angular/c
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Subject, filter, switchMap, takeUntil, tap } from 'rxjs';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import {
@@ -10,7 +9,6 @@ import {
   IPaginationEvent,
 } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { AlertDialogComponent } from '../../../../core/components/alert-dialog/alert-dialog.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { TRUCK_PERMISSIONS } from '../../config/permissions.config';
@@ -24,6 +22,7 @@ import {
 import { TruckService } from '../../services/truck.service';
 import { LogisticsBranchScopeService } from '../../services/logistics-branch-scope.service';
 import { TruckFormModalComponent } from '../../components/truck-form-modal/truck-form-modal.component';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-trucks-list',
@@ -84,7 +83,7 @@ export class TrucksListComponent implements OnDestroy {
     private truckService: TruckService,
     readonly branchScope: LogisticsBranchScopeService,
     private dialog: MatDialog,
-    private snackBar: MatSnackBar
+    private toast: ToastService
   ) {
     this.route.queryParams
       .pipe(
@@ -181,10 +180,7 @@ export class TrucksListComponent implements OnDestroy {
       hasNext: false,
       loading: false,
     }));
-    this.snackBar.openFromComponent(CustomSnackbarComponent, {
-      data: { message: 'Error al cargar camiones', type: 'error' },
-      duration: 5000,
-    });
+    this.toast.notify({ message: 'Error al cargar camiones', type: 'error', duration: 5000 });
   }
 
   private syncQuery(extra: Record<string, string | number | undefined> = {}): void {
@@ -276,8 +272,9 @@ export class TrucksListComponent implements OnDestroy {
       if (!confirmed) return;
       this.truckService.deleteTruck(truck.id).subscribe({
         next: (res) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: res.message || 'Camión desactivado', type: 'success' },
+          this.toast.notify({
+            message: res.message || 'Camión desactivado',
+            type: 'success',
             duration: 4000,
           });
           this.reload();
@@ -286,10 +283,7 @@ export class TrucksListComponent implements OnDestroy {
           const message =
             err?.error?.message ||
             (err?.status === 404 ? 'No encontrado' : 'No se pudo desactivar el camión');
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message, type: 'error' },
-            duration: 6000,
-          });
+          this.toast.notify({ message, type: 'error', duration: 6000 });
         },
       });
     });

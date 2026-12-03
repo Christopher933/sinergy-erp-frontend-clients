@@ -1,12 +1,18 @@
-<div class="pdf-viewer">
-  <header class="pdf-viewer__bar">
-    <h2>{{ title }}</h2>
-    <div class="pdf-viewer__actions">
-      <a class="pdf-viewer__download" [href]="fileUrl" target="_blank" rel="noopener noreferrer" download>Descargar</a>
-      <button type="button" class="pdf-viewer__close" aria-label="Cerrar" (click)="close()">
-        <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
+<div class="acc-modal pdf-viewer">
+  <div class="acc-modal__head">
+    <div class="acc-modal__heading">
+      <h2 class="acc-modal__title">{{ title }}</h2>
+    </div>
+    <div class="acc-modal__head-actions">
+      <a class="acc-btn acc-btn--soft acc-btn--sm" [href]="fileUrl" target="_blank" rel="noopener noreferrer" [attr.download]="fileName">
+        <i class="fi fi-rr-download" aria-hidden="true"></i>
+        Descargar
+      </a>
+      <button type="button" class="acc-modal__close" aria-label="Cerrar" (click)="close()">
+        <lucide-icon [img]="X" [size]="18"></lucide-icon>
       </button>
     </div>
-  </header>
+  </div>
+  <!-- El visor ocupa todo el cuerpo; el PDF trae su propio scroll y zoom -->
   <iframe data-allow-zoom class="pdf-viewer__frame" [src]="pdfUrl" [title]="title"></iframe>
 </div>

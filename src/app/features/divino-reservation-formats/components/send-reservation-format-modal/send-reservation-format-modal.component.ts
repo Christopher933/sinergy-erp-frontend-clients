@@ -1,4 +1,4 @@
-import { Component, Inject, signal } from '@angular/core';
+import { Component, Inject, signal, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -6,7 +6,6 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { LucideAngularModule, X } from 'lucide-angular';
 import { finalize } from 'rxjs';
 import { InputComponent } from '../../../../core/components/input/input.component';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { DivinoReservationFormatService } from '../../services/divino-reservation-format.service';
 import {
@@ -17,9 +16,10 @@ import {
 @Component({
   selector: 'app-send-reservation-format-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, InputComponent, ButtonComponent, LucideAngularModule],
+  imports: [CommonModule, ReactiveFormsModule, InputComponent, LucideAngularModule],
   templateUrl: './send-reservation-format-modal.component.html',
   styleUrls: ['./send-reservation-format-modal.component.scss'],
+  encapsulation: ViewEncapsulation.None,
 })
 export class SendReservationFormatModalComponent {
   readonly X = X;

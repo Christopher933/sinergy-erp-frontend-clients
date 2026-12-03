@@ -418,7 +418,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     if (!salesOrderId) return;
     this.dialog
       .open(AddToShippingDialogComponent, {
-        width: '440px',
+        width: '480px',
         maxWidth: '96vw',
         data: {
           salesOrderId,

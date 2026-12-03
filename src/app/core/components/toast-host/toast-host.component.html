@@ -1,0 +1,42 @@
+<div
+  #stack
+  class="toast-stack"
+  [class.toast-stack--fallback]="!supportsPopover"
+  [attr.popover]="supportsPopover ? 'manual' : null"
+  (mouseenter)="pause()"
+  (mouseleave)="resume()"
+  (focusin)="pause()"
+  (focusout)="resume()"
+>
+  @for (item of toast.items(); track item.id) {
+    <div
+      [class]="'toast toast--' + item.type"
+      [attr.role]="item.type === 'error' ? 'alert' : 'status'"
+      [attr.aria-live]="item.type === 'error' ? 'assertive' : 'polite'"
+      aria-atomic="true"
+      animate.enter="toast--enter"
+      animate.leave="toast--leave"
+    >
+      <span class="toast__icon" aria-hidden="true">
+        <lucide-icon [img]="iconFor(item.type)" [size]="18" [strokeWidth]="2.2"></lucide-icon>
+      </span>
+
+      <div class="toast__body">
+        <p class="toast__title">{{ item.title }}</p>
+        @if (item.message) {
+          <p class="toast__message">{{ item.message }}</p>
+        }
+      </div>
+
+      @if (item.action) {
+        <button type="button" class="toast__action" (click)="runAction(item)">
+          {{ item.action.label }}
+        </button>
+      }
+
+      <button type="button" class="toast__close" (click)="close(item)" aria-label="Cerrar aviso">
+        <lucide-icon [img]="X" [size]="16"></lucide-icon>
+      </button>
+    </div>
+  }
+</div>

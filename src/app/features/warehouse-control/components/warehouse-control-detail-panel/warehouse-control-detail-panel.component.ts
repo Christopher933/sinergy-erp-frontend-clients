@@ -239,7 +239,7 @@ export class WarehouseControlDetailPanelComponent implements OnInit {
     const salesOrderId = job?.sales_order_id || job?.sales_order?.id;
     if (!salesOrderId) return;
     this.dialog.open(AddToShippingDialogComponent, {
-      width: '440px',
+      width: '480px',
       maxWidth: '96vw',
       data: {
         salesOrderId,

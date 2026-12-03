@@ -1,17 +1,15 @@
-import { Component, Inject, signal } from '@angular/core';
+import { Component, Inject, signal, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { LucideAngularModule, X } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { CustomerGroupAdminService } from '../../services/customer-group-admin.service';
 import {
   CreateCustomerGroupDto,
   CustomerGroupAdmin,
   UpdateCustomerGroupDto,
 } from '../../models/customer-group-admin.model';
+import { ToastService } from '../../../../core/services/toast.service';
 
 export interface CustomerGroupFormDialogData {
   group?: CustomerGroupAdmin | null;
@@ -20,9 +18,10 @@ export interface CustomerGroupFormDialogData {
 @Component({
   selector: 'app-customer-group-form-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ButtonComponent, LucideAngularModule],
+  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule],
   templateUrl: './customer-group-form-dialog.component.html',
   styleUrl: './customer-group-form-dialog.component.scss',
+  encapsulation: ViewEncapsulation.None,
 })
 export class CustomerGroupFormDialogComponent {
   readonly X = X;
@@ -33,7 +32,7 @@ export class CustomerGroupFormDialogComponent {
   constructor(
     private fb: FormBuilder,
     private customerGroupAdminService: CustomerGroupAdminService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     public dialogRef: MatDialogRef<CustomerGroupFormDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: CustomerGroupFormDialogData
   ) {
@@ -74,22 +73,18 @@ export class CustomerGroupFormDialogComponent {
     request$.subscribe({
       next: () => {
         this.saving.set(false);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: this.isNew ? 'Grupo creado' : 'Grupo actualizado',
-            type: 'success',
-          },
+        this.toast.notify({
+          message: this.isNew ? 'Grupo creado' : 'Grupo actualizado',
+          type: 'success',
           duration: 3000,
         });
         this.dialogRef.close(true);
       },
       error: (error) => {
         this.saving.set(false);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: this.resolveErrorMessage(error),
-            type: 'error',
-          },
+        this.toast.notify({
+          message: this.resolveErrorMessage(error),
+          type: 'error',
           duration: 5000,
         });
       },

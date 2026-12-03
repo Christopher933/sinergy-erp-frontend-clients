@@ -1,7 +1,8 @@
 import { Component, Inject, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate as ngFormatDate } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { AccountingService } from '../../services/accounting.service';
 import { AccountsReceivableDetail, AccountsReceivableOrderRow } from '../../models/accounting.model';
 import { SalesOrderDetailDialogComponent } from '../../../sales-orders/components/sales-order-detail-dialog/sales-order-detail-dialog.component';
@@ -23,11 +24,12 @@ export interface ReceivableDetailDialogData {
 @Component({
   selector: 'app-receivable-detail-dialog',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, MatTooltipModule, SpinnerComponent],
+  imports: [CommonModule, MatDialogModule, MatTooltipModule, LucideAngularModule, SpinnerComponent],
   templateUrl: './receivable-detail-dialog.component.html',
   styleUrl: './receivable-detail-dialog.component.scss',
 })
 export class ReceivableDetailDialogComponent implements OnInit {
+  readonly X = X;
   detail = signal<AccountsReceivableDetail | null>(null);
   loading = signal(true);
   openingPdfId = signal<string | null>(null);
@@ -39,7 +41,10 @@ export class ReceivableDetailDialogComponent implements OnInit {
     private accountingService: AccountingService,
     private invoices: SalesOrderInvoiceService,
     private toast: ToastService,
-  ) {}
+  ) {
+    // Formato de modal de Contabilidad (header 56px, cuerpo con scroll, pantalla completa en celular).
+    this.dialogRef.addPanelClass('acc-modal-panel');
+  }
 
   ngOnInit(): void {
     this.accountingService
@@ -73,7 +78,8 @@ export class ReceivableDetailDialogComponent implements OnInit {
     if (!value) return '—';
     const d = new Date(value);
     if (Number.isNaN(d.getTime())) return value;
-    return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+    // Formato de fechas del sistema: `Aug 3 26`.
+    return ngFormatDate(d, 'MMM d yy', 'en-US');
   }
 
   sellerLabel(row: AccountsReceivableOrderRow): string {

@@ -1,5 +1,13 @@
 # UI — App instalable (PWA)
 
+## 2026-12-02 — iPad / tablet: espacio para la barra de estado
+
+En iPad con la app instalada (≥1024px usa el layout de escritorio, sin la barra móvil) la hora, señal y batería se dibujaban encima de la app. `.layout-shell` deja `env(safe-area-inset-top/left/right)` de relleno desde 1024px; en computadora vale 0 y en celular ya lo resolvía la barra móvil. Android (Samsung) normalmente reporta 0 porque su barra de estado no se superpone.
+
+## 2026-12-02 — Franja verde abajo: fondo partido
+
+El alto del layout es el mismo que en la 0.0.243 (`100dvh`), pero iOS a veces mide la app instalada más corta que la pantalla y asomaba el fondo de la página, que era verde. En celular el fondo de `html/body` (`has-app-chrome`) ahora es gris (`#f3f4f6`, el del contenido) con solo la mitad de arriba verde (detrás del reloj y la barra). Lo que asome abajo se confunde con la página. No depende de medir la pantalla.
+
 ## 2026-12-02 — Corrección: franja verde abajo (se revierte innerHeight)
 
 - El cálculo con `innerHeight` (`--app-h`) y el marco `position: fixed; inset: 0` empeoraron la app instalada en iPhone: ambos miden menos que la pantalla (no cuentan la barra de estado) y aparecía la franja verde abajo en todas las vistas. Antes, con `100dvh`, el layout sí llenaba la pantalla (Clientes se veía completo).

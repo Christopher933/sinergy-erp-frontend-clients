@@ -2,6 +2,12 @@
 
 Vista `/transfers` (`components/transfer-list/`) y sus modales `create-transfer-dialog/` y `transfer-detail-dialog/`. Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`.
 
+## 2026-12-02 — Modales con el formato nuevo
+
+- **Recepción** (`transfer-reception-dialog`) y **Exportar Excel** de inventario (`inventory-export-dialog`) pasan al formato de "Crear cliente" con `styles/_transfer-modal.scss`: header de 56px con cerrar, cuerpo con el único scroll, footer fijo (Cancelar ghost / primario con spinner) y pantalla completa en celular.
+- Cada diálogo agrega `trf-modal-panel` con `dialogRef.addPanelClass`. Anchos: recepción 700px, exportar 480px.
+- Recepción: tabla de conteo en rejilla (tarjetas en celular); filas y notas ahora son signals. Mismo API y validaciones.
+
 ## 2026-12-02 — Tarjeta móvil unificada
 
 - Tarjetas (< 1280px) con `.lp-card`: folio + ruta (sucursal → sucursal) + estado; cantidad o "N productos" + fecha; productos en gris. Se borró el CSS de `trf-card`.

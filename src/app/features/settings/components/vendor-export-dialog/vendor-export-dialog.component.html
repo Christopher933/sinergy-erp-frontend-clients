@@ -1,66 +1,49 @@
-<div class="export-dialog">
-  <div class="export-dialog__header">
-    <h3 class="export-dialog__title">Descargar reporte Excel</h3>
-    <button
-      type="button"
-      class="export-dialog__close"
-      aria-label="Cerrar"
-      [disabled]="exporting()"
-      (click)="cancel()">
-      <i class="fi fi-rr-cross-small"></i>
+<div class="stm-modal">
+  <div class="stm-modal__head">
+    <h2 class="stm-modal__title">Descargar reporte Excel</h2>
+    <button type="button" class="stm-modal__close" aria-label="Cerrar" [disabled]="exporting()" (click)="cancel()">
+      <lucide-icon [img]="XIcon" [size]="18"></lucide-icon>
     </button>
   </div>
 
-  <div class="export-dialog__body">
-    <p class="export-dialog__intro">
-      Se exportarán los proveedores que coincidan con los filtros actuales:
-    </p>
+  <div class="stm-modal__body">
+    <p class="vex-intro">Se exportarán los proveedores que coincidan con los filtros actuales:</p>
 
     @if (hasActiveFilters()) {
-      <ul class="export-dialog__filter-list">
+      <ul class="vex-filters">
         @if (data.search) {
-          <li><span class="export-dialog__filter-label">Búsqueda:</span> "{{ data.search }}"</li>
+          <li><span>Búsqueda</span> "{{ data.search }}"</li>
         }
         @if (data.status) {
-          <li><span class="export-dialog__filter-label">Estatus:</span> {{ data.status_label || data.status }}</li>
+          <li><span>Estatus</span> {{ data.status_label || data.status }}</li>
         }
         @if (data.vendor_type) {
-          <li><span class="export-dialog__filter-label">Tipo:</span> {{ data.vendor_type_label || data.vendor_type }}</li>
+          <li><span>Tipo</span> {{ data.vendor_type_label || data.vendor_type }}</li>
         }
         @if (data.state) {
-          <li><span class="export-dialog__filter-label">Estado:</span> {{ data.state }}</li>
+          <li><span>Estado</span> {{ data.state }}</li>
         }
         @if (data.country) {
-          <li><span class="export-dialog__filter-label">País:</span> {{ data.country }}</li>
+          <li><span>País</span> {{ data.country }}</li>
         }
       </ul>
     } @else {
-      <p class="export-dialog__filters-note">No hay filtros activos; se exportarán todos los proveedores.</p>
+      <p class="stm-note">No hay filtros activos; se exportarán todos los proveedores.</p>
     }
 
     @if (errorMessage()) {
-      <p class="export-dialog__error" role="alert">{{ errorMessage() }}</p>
+      <p class="vex-error" role="alert">{{ errorMessage() }}</p>
     }
   </div>
 
-  <div class="export-dialog__footer">
-    <button
-      type="button"
-      class="export-dialog__btn export-dialog__btn--cancel"
-      [disabled]="exporting()"
-      (click)="cancel()">
-      Cancelar
-    </button>
-    <button
-      type="button"
-      class="export-dialog__btn export-dialog__btn--download"
-      [disabled]="!canDownload()"
-      (click)="download()">
+  <div class="stm-modal__foot">
+    <button type="button" class="stm-btn stm-btn--ghost" [disabled]="exporting()" (click)="cancel()">Cancelar</button>
+    <button type="button" class="stm-btn stm-btn--primary" [disabled]="!canDownload()" (click)="download()">
       @if (exporting()) {
-        <i class="fi fi-rr-spinner animate-spin" aria-hidden="true"></i>
+        <span class="stm-spinner" aria-hidden="true"></span>
         Descargando...
       } @else {
-        <i class="fi fi-rr-download" aria-hidden="true"></i>
+        <lucide-icon [img]="DownloadIcon" [size]="15"></lucide-icon>
         Descargar
       }
     </button>

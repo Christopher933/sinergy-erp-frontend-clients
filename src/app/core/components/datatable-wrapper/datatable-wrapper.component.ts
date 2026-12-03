@@ -206,6 +206,7 @@ export class DatatableWrapperComponent implements OnInit, OnChanges, OnDestroy {
     const fit = Math.min(200, Math.floor((available - headHeight) / rowHeight));
     if (fit <= limit || fit === this.lastAutoLimit) return;
     this.lastAutoLimit = fit;
+    rememberAutoFitLimit(fit);
     this.pageChange.emit({ page: 1, limit: fit });
   }
 
@@ -440,5 +441,31 @@ export class DatatableWrapperComponent implements OnInit, OnChanges, OnDestroy {
     if (page <= 1) return;
     const limit = Number(this.config?.limit) || 15;
     this.pageChange.emit({ page: page - 1, limit });
+  }
+}
+
+/**
+ * Filas que caben, recordadas por vista y alto de pantalla. Las listas las usan como
+ * límite inicial: así la primera carga ya pide las filas correctas y no recarga al ajustar.
+ */
+function autoFitKey(): string {
+  return `pollux.autofit:${location.pathname}:${Math.round(window.innerHeight / 40)}`;
+}
+
+export function rememberAutoFitLimit(limit: number): void {
+  try {
+    localStorage.setItem(autoFitKey(), String(limit));
+  } catch {
+    // Sin almacenamiento: solo se pierde el atajo.
+  }
+}
+
+/** Límite inicial para una lista con autoFitRows (o el valor por defecto si no hay dato). */
+export function rememberedAutoFitLimit(fallback = 20): number {
+  try {
+    const value = Number(localStorage.getItem(autoFitKey()));
+    return Number.isFinite(value) && value > fallback && value <= 200 ? value : fallback;
+  } catch {
+    return fallback;
   }
 }

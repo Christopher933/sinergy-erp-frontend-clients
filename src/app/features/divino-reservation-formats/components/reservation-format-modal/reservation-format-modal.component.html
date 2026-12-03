@@ -1,128 +1,121 @@
-<div class="dialog">
-  <div class="dialog__header">
-    <h2>{{ isEdit ? 'Editar Formato de Reservación' : 'Nuevo Formato de Reservación' }}</h2>
-    <div class="dialog__header-actions">
+<div class="sx-modal res-format">
+  <div class="sx-modal__header">
+    <h2>{{ isEdit ? 'Editar formato de reservación' : 'Nuevo formato de reservación' }}</h2>
+    <div class="res-format__header-actions">
       @if (showPrefill && !isEdit) {
-        <button type="button" class="dialog__prefill-btn" (click)="prefillForTest()" title="Rellenar con datos de prueba">
+        <button type="button" class="res-format__prefill-btn" (click)="prefillForTest()" title="Rellenar con datos de prueba">
           <lucide-icon [img]="Wand2" [size]="14"></lucide-icon>
           <span>Prellenar (test)</span>
         </button>
       }
-      <lucide-icon [img]="X" class="close cursor-pointer" (click)="close()"></lucide-icon>
+      <button type="button" class="sx-modal__close" aria-label="Cerrar" [disabled]="loading()" (click)="close()">
+        <lucide-icon [img]="X" [size]="18"></lucide-icon>
+      </button>
     </div>
   </div>
 
-  <div class="dialog__body">
-    <form [formGroup]="form" class="form-sections">
+  <div class="sx-modal__body">
+    <form [formGroup]="form" class="res-format__sections" novalidate>
       <!-- Encabezado -->
-      <section class="form-section">
-        <h3 class="form-section__title">Encabezado</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="field-label">Razón social (logo del PDF)</label>
-            <app-select [config]="fiscalSelectConfig" (changeOption)="onFiscalChange($event)"></app-select>
-          </div>
-          <app-input label="A nombre de (payable to)" [form_control]="form.controls['payable_to']"></app-input>
+      <section class="sx-modal__grid">
+        <h3 class="sx-modal__section-title">Encabezado</h3>
+        <div>
+          <label class="block">Razón social (logo del PDF)</label>
+          <app-select [config]="fiscalSelectConfig" (changeOption)="onFiscalChange($event)"></app-select>
         </div>
+        <app-input label="A nombre de (payable to)" [form_control]="form.controls['payable_to']"></app-input>
       </section>
 
       <!-- LOTE -->
-      <section class="form-section">
-        <h3 class="form-section__title">Lote</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="md:col-span-2">
-            <label class="field-label">Lote <span class="text-red-500">*</span></label>
-            <app-select [config]="propertySelectConfig"></app-select>
-          </div>
-          <app-input label="Precio de compra" type="number" [form_control]="form.controls['purchase_price']"></app-input>
-          <div>
-            <label class="field-label">Moneda</label>
-            <app-select [config]="currencySelectConfig"></app-select>
-          </div>
+      <section class="sx-modal__grid">
+        <h3 class="sx-modal__section-title">Lote</h3>
+        <div class="sx-modal__full">
+          <label class="block">Lote <span class="text-red-500">*</span></label>
+          <app-select [config]="propertySelectConfig"></app-select>
+        </div>
+        <app-input label="Precio de compra" type="number" [form_control]="form.controls['purchase_price']"></app-input>
+        <div>
+          <label class="block">Moneda</label>
+          <app-select [config]="currencySelectConfig"></app-select>
         </div>
       </section>
 
       <!-- Recepción de fondos -->
-      <section class="form-section">
-        <h3 class="form-section__title">Recepción de fondos</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <app-input label="Recibido de" [form_control]="form.controls['received_from']"></app-input>
-          <app-input label="Comprobado mediante" [form_control]="form.controls['evidenced_by']"></app-input>
-          <div class="md:col-span-2">
-            <app-input label="Cantidad con letra" [form_control]="form.controls['amount_in_words']"></app-input>
-          </div>
+      <section class="sx-modal__grid">
+        <h3 class="sx-modal__section-title">Recepción de fondos</h3>
+        <app-input label="Recibido de" [form_control]="form.controls['received_from']"></app-input>
+        <app-input label="Comprobado mediante" [form_control]="form.controls['evidenced_by']"></app-input>
+        <div class="sx-modal__full">
+          <app-input label="Cantidad con letra" [form_control]="form.controls['amount_in_words']"></app-input>
         </div>
       </section>
 
       <!-- Plan de pagos -->
-      <section class="form-section">
-        <h3 class="form-section__title">Plan de pagos</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <app-input label="Depósito de reservación" type="number" [form_control]="form.controls['reservation_deposit']"></app-input>
-          <app-input label="Fecha de reservación" type="date" [form_control]="form.controls['reservation_date']"></app-input>
-          <app-input label="Enganche" type="number" [form_control]="form.controls['down_payment']"></app-input>
-          <app-input label="Fecha de enganche" type="date" [form_control]="form.controls['down_payment_date']"></app-input>
-          <app-input label="Saldo a financiar" type="number" [form_control]="form.controls['financed_balance']"></app-input>
-          <app-input label="Años de financiamiento" type="number" [form_control]="form.controls['financing_years']"></app-input>
-          <app-input label="Número de mensualidades" type="number" [form_control]="form.controls['monthly_payments_count']"></app-input>
-          <app-input label="Monto de mensualidad" type="number" [form_control]="form.controls['monthly_payment_amount']"></app-input>
-          <app-input label="Cuota de mantenimiento" type="number" [form_control]="form.controls['maintenance_fee']"></app-input>
-          <div>
-            <label class="field-label">Moneda de mantenimiento</label>
-            <app-select [config]="maintenanceCurrencySelectConfig"></app-select>
-          </div>
-          <div>
-            <label class="field-label">Día de pago</label>
-            <app-select [config]="paymentDaySelectConfig"></app-select>
-          </div>
+      <section class="sx-modal__grid">
+        <h3 class="sx-modal__section-title">Plan de pagos</h3>
+        <app-input label="Depósito de reservación" type="number" [form_control]="form.controls['reservation_deposit']"></app-input>
+        <app-input label="Fecha de reservación" type="date" [form_control]="form.controls['reservation_date']"></app-input>
+        <app-input label="Enganche" type="number" [form_control]="form.controls['down_payment']"></app-input>
+        <app-input label="Fecha de enganche" type="date" [form_control]="form.controls['down_payment_date']"></app-input>
+        <app-input label="Saldo a financiar" type="number" [form_control]="form.controls['financed_balance']"></app-input>
+        <app-input label="Años de financiamiento" type="number" [form_control]="form.controls['financing_years']"></app-input>
+        <app-input label="Número de mensualidades" type="number" [form_control]="form.controls['monthly_payments_count']"></app-input>
+        <app-input label="Monto de mensualidad" type="number" [form_control]="form.controls['monthly_payment_amount']"></app-input>
+        <app-input label="Cuota de mantenimiento" type="number" [form_control]="form.controls['maintenance_fee']"></app-input>
+        <div>
+          <label class="block">Moneda de mantenimiento</label>
+          <app-select [config]="maintenanceCurrencySelectConfig"></app-select>
+        </div>
+        <div>
+          <label class="block">Día de pago</label>
+          <app-select [config]="paymentDaySelectConfig"></app-select>
         </div>
       </section>
 
       <!-- Comprador -->
-      <section class="form-section">
-        <h3 class="form-section__title">Comprador</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <app-input label="Nombre del comprador" [form_control]="form.controls['buyer_name']"></app-input>
-          <app-input label="Teléfono" [form_control]="form.controls['buyer_phone']"></app-input>
-          <app-input label="Correo electrónico" [form_control]="form.controls['buyer_email']"></app-input>
-          <app-input label="Dirección" [form_control]="form.controls['buyer_address']"></app-input>
-        </div>
+      <section class="sx-modal__grid">
+        <h3 class="sx-modal__section-title">Comprador</h3>
+        <app-input label="Nombre del comprador" [form_control]="form.controls['buyer_name']"></app-input>
+        <app-input label="Teléfono" [form_control]="form.controls['buyer_phone']"></app-input>
+        <app-input label="Correo electrónico" [form_control]="form.controls['buyer_email']"></app-input>
+        <app-input label="Dirección" [form_control]="form.controls['buyer_address']"></app-input>
       </section>
 
       <!-- Origen -->
-      <section class="form-section">
-        <h3 class="form-section__title">Origen del prospecto</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="field-label">Origen</label>
-            <app-select [config]="leadSourceSelectConfig"></app-select>
-          </div>
-          @if (form.controls['lead_source'].value === 'otro') {
-            <app-input label="Especifica el origen" [form_control]="form.controls['lead_source_other']"></app-input>
-          }
+      <section class="sx-modal__grid">
+        <h3 class="sx-modal__section-title">Origen del prospecto</h3>
+        <div>
+          <label class="block">Origen</label>
+          <app-select [config]="leadSourceSelectConfig"></app-select>
         </div>
+        @if (form.controls['lead_source'].value === 'otro') {
+          <app-input label="Especifica el origen" [form_control]="form.controls['lead_source_other']"></app-input>
+        }
       </section>
 
       <!-- Pie -->
-      <section class="form-section">
-        <h3 class="form-section__title">Datos finales</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <app-input label="Fecha del formato" type="date" [form_control]="form.controls['format_date']"></app-input>
-          <app-input label="Nombre del agente" [form_control]="form.controls['agent_name']"></app-input>
-          <div class="md:col-span-2">
-            <app-input label="Notas" type="textarea" [form_control]="form.controls['notes']"></app-input>
-          </div>
+      <section class="sx-modal__grid">
+        <h3 class="sx-modal__section-title">Datos finales</h3>
+        <app-input label="Fecha del formato" type="date" [form_control]="form.controls['format_date']"></app-input>
+        <app-input label="Nombre del agente" [form_control]="form.controls['agent_name']"></app-input>
+        <div class="sx-modal__full">
+          <app-input label="Notas" type="textarea" [form_control]="form.controls['notes']"></app-input>
         </div>
       </section>
     </form>
   </div>
 
-  <div class="dialog__footer">
-    <app-button
-      [text]="isEdit ? 'Guardar cambios' : 'Crear formato'"
-      [loading]="loading()"
-      [fullWidth]="false"
-      (clicked)="submit()">
-    </app-button>
+  <div class="sx-modal__footer">
+    <button type="button" class="sx-modal__btn sx-modal__btn--ghost" [disabled]="loading()" (click)="close()">
+      Cancelar
+    </button>
+    <button type="button" class="sx-modal__btn sx-modal__btn--primary" [disabled]="loading()" (click)="submit()">
+      @if (loading()) {
+        <span class="sx-modal__spinner" aria-hidden="true"></span>
+        Guardando…
+      } @else {
+        {{ isEdit ? 'Guardar cambios' : 'Crear formato' }}
+      }
+    </button>
   </div>
 </div>

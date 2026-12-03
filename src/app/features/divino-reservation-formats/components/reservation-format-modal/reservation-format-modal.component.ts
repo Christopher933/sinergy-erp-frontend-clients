@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit, signal } from '@angular/core';
+import { Component, Inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -6,7 +6,6 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { LucideAngularModule, Wand2, X } from 'lucide-angular';
 import { environment } from '../../../../../environments/environment';
 import { InputComponent } from '../../../../core/components/input/input.component';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { ISelect, SelectComponent } from '../../../../core/components/select/select.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { PropertyService } from '../../../properties/services/property.service';
@@ -21,9 +20,10 @@ import {
 @Component({
   selector: 'app-reservation-format-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, InputComponent, ButtonComponent, SelectComponent, LucideAngularModule],
+  imports: [CommonModule, ReactiveFormsModule, InputComponent, SelectComponent, LucideAngularModule],
   templateUrl: './reservation-format-modal.component.html',
   styleUrls: ['./reservation-format-modal.component.scss'],
+  encapsulation: ViewEncapsulation.None,
 })
 export class ReservationFormatModalComponent implements OnInit {
   readonly X = X;

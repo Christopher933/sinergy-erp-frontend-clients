@@ -13,7 +13,7 @@ import { PurchaseOrderService } from '../../services/purchase-order.service';
 import { WritePurchaseOrderDto } from '../../models/filters.model';
 import { VendorService } from '../../../../features/settings/services/vendor.service';
 import { Vendor } from '../../../../features/settings/models/vendor.model';
-import { VendorDetailModalComponent } from '../../../../features/settings/components/vendor-detail-modal/vendor-detail-modal.component';
+import { VendorDetailModalComponent, VENDOR_FORM_DIALOG_CONFIG } from '../../../../features/settings/components/vendor-detail-modal/vendor-detail-modal.component';
 import { PurchaseOrderLocationBranch, PurchaseOrderLocationFiscal, PurchaseOrderLocationWarehouse, PurchaseOrderWarehouseLookup } from '../../models/purchase-order-location.model';
 import {
   activePurchaseOrderBranches,
@@ -560,8 +560,7 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
 
   openCreateVendor(): void {
     this.dialog.open(VendorDetailModalComponent, {
-      width: '80vw',
-      maxWidth: '1000px',
+      ...VENDOR_FORM_DIALOG_CONFIG,
       data: { vendor: null },
     }).afterClosed().subscribe((created?: Vendor) => {
       if (!created) return;
@@ -578,8 +577,7 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
 
     const openModal = (vendor: Vendor) => {
       this.dialog.open(VendorDetailModalComponent, {
-        width: '80vw',
-        maxWidth: '1000px',
+        ...VENDOR_FORM_DIALOG_CONFIG,
         data: { vendor },
       }).afterClosed().subscribe((updated?: Vendor) => {
         if (!updated) return;

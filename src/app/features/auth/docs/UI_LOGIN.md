@@ -1,5 +1,9 @@
 # UI — Login
 
+## 2026-12-02 — Correo sin mayúscula automática
+
+El campo Correo usa `type="email"` de `app-input` (nuevo): teclado de correo, `autocapitalize="none"`, sin autocorrector ni revisión ortográfica y `autocomplete="username"`. En celular ya no pone la primera letra en mayúscula.
+
 ## 2026-12-02 — Login en celular sin brincos
 
 Al tocar el campo de correo la página brincaba y el scroll se trababa.

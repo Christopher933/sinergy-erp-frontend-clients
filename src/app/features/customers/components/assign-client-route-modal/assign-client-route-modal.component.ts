@@ -1,4 +1,5 @@
-import { ChangeDetectorRef, Component, Inject } from '@angular/core';
+import { LucideAngularModule, X } from 'lucide-angular';
+import { ChangeDetectorRef, Component, Inject, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -26,11 +27,13 @@ export interface AssignClientRouteResult {
 @Component({
   selector: 'app-assign-client-route-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, LucideAngularModule],
   templateUrl: './assign-client-route-modal.component.html',
   styleUrl: './assign-client-route-modal.component.scss',
+  encapsulation: ViewEncapsulation.None,
 })
 export class AssignClientRouteModalComponent {
+  readonly X = X;
   routes: LogisticsRouteOption[] = [];
   selectedId = '';
   saveAsDefault = true;

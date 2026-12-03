@@ -1,5 +1,11 @@
 # UI — Listado de lotes
 
+## 2026-12-02 — Modales con el formato nuevo
+
+- Crear / actualizar lote: grid de 2 columnas (Manzana | Número de lote, Clave catastral | Código como texto, Nombre, Descripción de 3 renglones, Ubicación, Grupo | Unidad, Área | Precio por m², Precio total | Moneda, Estado | Propietario) y pie Cancelar / Guardar.
+- Importar lotes con el mismo formato (header, cuerpo con scroll, pie Cancelar / Importar).
+- Por qué: el modal anterior tenía un campo por renglón y mucho espacio; ahora mide y se ve como "Crear cliente".
+
 ## 2026-12-02 — Tarjeta móvil unificada
 
 Las tarjetas (<1280px) usan la forma global `.lp-card` de `_list-page.scss` (máx. 3 filas, borde fino, radio 10px, ~90px, 2 columnas desde 768px) para que todas las listas se vean iguales. Se borró el CSS propio de tarjetas. Filas: código + nombre · estado; precio + moneda · cliente (toca para ir a su ficha); manzana · grupo · área · clave catastral. Se quitaron `status-pill`, `code-badge` y `price-cell`.

@@ -2,15 +2,13 @@ import { Component, Inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { LucideAngularModule, X } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { SearchComponent } from '../../../../core/components/search/search.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { SalesOrder } from '../../../sales-orders/models/sales-order.model';
 import { Shipping } from '../../models/shipping.model';
 import { ShippingService } from '../../services/shipping.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 export interface AddShippingStopsDialogData {
   shippingId: string;
@@ -22,7 +20,7 @@ export interface AddShippingStopsDialogData {
 @Component({
   selector: 'app-add-shipping-stops-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonComponent, SearchComponent, LucideAngularModule, SpinnerComponent],
+  imports: [CommonModule, FormsModule, SearchComponent, LucideAngularModule, SpinnerComponent],
   templateUrl: './add-shipping-stops-dialog.component.html',
   styleUrl: './add-shipping-stops-dialog.component.scss',
 })
@@ -32,14 +30,15 @@ export class AddShippingStopsDialogComponent implements OnInit {
   orders = signal<SalesOrder[]>([]);
   loading = signal(false);
   saving = signal(false);
-  selected = new Set<string>();
+  // Estado que lee la plantilla en signals (la app no usa zone.js).
+  selected = signal<Set<string>>(new Set<string>());
   search = '';
-  page = 1;
-  totalPages = 1;
+  page = signal(1);
+  totalPages = signal(1);
 
   constructor(
     private shippingService: ShippingService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     public dialogRef: MatDialogRef<AddShippingStopsDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: AddShippingStopsDialogData
   ) {}
@@ -55,7 +54,7 @@ export class AddShippingStopsDialogComponent implements OnInit {
         billing_branch_id: this.data.billingBranchId,
         fiscal_configuration_id: this.data.fiscalConfigurationId,
         search: this.search || undefined,
-        page: this.page,
+        page: this.page(),
         limit: 50,
       })
       .subscribe({
@@ -63,7 +62,7 @@ export class AddShippingStopsDialogComponent implements OnInit {
           const assigned = new Set(this.data.assignedOrderIds);
           const rows = (res.data ?? []).filter((o) => !assigned.has(o.id));
           this.orders.set(rows);
-          this.totalPages = Math.max(1, res.totalPages || 1);
+          this.totalPages.set(Math.max(1, res.totalPages || 1));
           this.loading.set(false);
         },
         error: () => {
@@ -75,29 +74,30 @@ export class AddShippingStopsDialogComponent implements OnInit {
 
   onSearch(term: string): void {
     this.search = term;
-    this.page = 1;
+    this.page.set(1);
     this.loadOrders();
   }
 
   toggle(id: string): void {
-    if (this.selected.has(id)) this.selected.delete(id);
-    else this.selected.add(id);
-    this.selected = new Set(this.selected);
+    const next = new Set(this.selected());
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    this.selected.set(next);
   }
 
   isSelected(id: string): boolean {
-    return this.selected.has(id);
+    return this.selected().has(id);
   }
 
   prevPage(): void {
-    if (this.page <= 1) return;
-    this.page -= 1;
+    if (this.page() <= 1) return;
+    this.page.update((p) => p - 1);
     this.loadOrders();
   }
 
   nextPage(): void {
-    if (this.page >= this.totalPages) return;
-    this.page += 1;
+    if (this.page() >= this.totalPages()) return;
+    this.page.update((p) => p + 1);
     this.loadOrders();
   }
 
@@ -106,9 +106,9 @@ export class AddShippingStopsDialogComponent implements OnInit {
   }
 
   submit(): void {
-    if (!this.selected.size) return;
+    if (!this.selected().size) return;
     const baseSeq = this.data.assignedOrderIds.length;
-    const orders = Array.from(this.selected).map((sales_order_id, index) => ({
+    const orders = Array.from(this.selected()).map((sales_order_id, index) => ({
       sales_order_id,
       stop_sequence: baseSeq + index + 1,
     }));
@@ -116,19 +116,18 @@ export class AddShippingStopsDialogComponent implements OnInit {
     this.shippingService.addStops(this.data.shippingId, orders).subscribe({
       next: (res) => {
         this.saving.set(false);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: res.message || 'Paradas agregadas', type: 'success' },
+        this.toast.notify({
+          message: res.message || 'Paradas agregadas',
+          type: 'success',
           duration: 4000,
         });
         this.dialogRef.close(res.shipping as Shipping);
       },
       error: (err) => {
         this.saving.set(false);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: err?.error?.message || 'No se pudieron agregar las órdenes',
-            type: 'error',
-          },
+        this.toast.notify({
+          message: err?.error?.message || 'No se pudieron agregar las órdenes',
+          type: 'error',
           duration: 6000,
         });
       },

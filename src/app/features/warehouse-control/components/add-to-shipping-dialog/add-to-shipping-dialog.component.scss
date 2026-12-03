@@ -1,82 +1,84 @@
-.ship-pick {
+// Agregar a un viaje con el formato de "Crear cliente"
+// (src/app/features/warehouse-control/styles/_wc-modal.scss).
+@use '../../styles/wc-modal' as modal;
+
+@include modal.panel;
+@include modal.chrome;
+
+// Lista de viajes: cada fila agrega la orden al viaje al tocarla.
+.trip-list {
   display: flex;
   flex-direction: column;
-  max-height: 70vh;
-  background: #fff;
-}
-
-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem 0.65rem;
-  border-bottom: 1px solid #e5e7eb;
-
-  h2 {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
-  }
-
-  p {
-    margin: 0.15rem 0 0;
-    color: #6b7280;
-    font-size: 0.78rem;
-  }
-
-  button {
-    border: 0;
-    background: transparent;
-    color: #6b7280;
-    cursor: pointer;
-  }
-}
-
-ul {
-  list-style: none;
+  gap: 6px;
   margin: 0;
-  padding: 0.5rem;
-  overflow: auto;
+  padding: 0;
+  list-style: none;
 }
 
-li button {
+.trip-list__item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 12px;
   width: 100%;
-  padding: 0.55rem 0.65rem;
+  min-height: 44px;
+  padding: 8px 12px;
   border: 1px solid #e5e7eb;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff;
-  cursor: pointer;
+  font: inherit;
   text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 
   strong {
-    font-size: 0.84rem;
-    color: #111827;
-  }
-
-  span {
-    font-size: 0.75rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
     font-weight: 600;
-    color: #4338ca;
+    color: #0f172a;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: #c7d2fe;
+    background: #f8fafc;
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: progress;
   }
 }
 
-li + li {
-  margin-top: 0.35rem;
+.trip-list__action {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4338ca;
 }
 
-.ship-pick__empty,
-.ship-pick__error {
-  margin: 0;
-  padding: 0.85rem 1rem;
-  font-size: 0.84rem;
-  color: #6b7280;
+.trip-list__spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(67, 56, 202, 0.25);
+  border-top-color: #4338ca;
+  border-radius: 50%;
+  animation: trip-spin 0.7s linear infinite;
 }
 
-.ship-pick__error {
+@keyframes trip-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.trip-list__error {
+  margin: 12px 0 0;
+  font-size: 12px;
   color: #b91c1c;
 }

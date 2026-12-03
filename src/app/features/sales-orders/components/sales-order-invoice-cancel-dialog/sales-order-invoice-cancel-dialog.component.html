@@ -1,18 +1,18 @@
-<div class="dialog-overlay" (click)="close()">
-  <div class="dialog-container" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
-    <div class="dialog-header">
-      <h2>Cancelar factura</h2>
-      <button type="button" class="close-button" (click)="close()" aria-label="Cerrar">
-        <i class="fi fi-rr-cross-small"></i>
-      </button>
-    </div>
+<form class="so-modal" [formGroup]="form" (ngSubmit)="submit()" role="dialog" aria-modal="true">
+  <div class="so-modal__header">
+    <h2 class="so-modal__title">Cancelar factura</h2>
+    <button type="button" class="so-modal__close" (click)="close()" aria-label="Cerrar">
+      <i class="fi fi-rr-cross-small"></i>
+    </button>
+  </div>
 
-    <form class="dialog-body" [formGroup]="form" (ngSubmit)="submit()">
-      <p class="hint">UUID: <strong>{{ data.invoice.uuid || '—' }}</strong></p>
+  <div class="so-modal__body">
+    <div class="so-modal__stack">
+      <p class="so-modal__text invoice-uuid">UUID: <strong>{{ data.invoice.uuid || '—' }}</strong></p>
 
-      <div class="form-field">
-        <label for="motivo">Motivo de cancelación *</label>
-        <select id="motivo" class="form-input" formControlName="motivo">
+      <div class="so-modal__field">
+        <label class="so-modal__label" for="motivo">Motivo de cancelación <span class="so-modal__req">*</span></label>
+        <select id="motivo" formControlName="motivo">
           @for (opt of motivoOptions; track opt.id) {
             <option [value]="opt.id">{{ opt.name }}</option>
           }
@@ -20,16 +20,16 @@
       </div>
 
       @if (requiresSubstitution) {
-        <div class="form-field">
-          <label for="folio_sustitucion">UUID sustituto *</label>
-          <input id="folio_sustitucion" class="form-input" type="text" formControlName="folio_sustitucion" />
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="folio_sustitucion">UUID sustituto <span class="so-modal__req">*</span></label>
+          <input id="folio_sustitucion" type="text" formControlName="folio_sustitucion" />
         </div>
       }
-
-      <div class="dialog-footer">
-        <button type="button" class="btn-secondary" (click)="close()">Cerrar</button>
-        <button type="submit" class="btn-danger">Confirmar cancelación</button>
-      </div>
-    </form>
+    </div>
   </div>
-</div>
+
+  <div class="so-modal__footer">
+    <button type="button" class="so-modal__btn so-modal__btn--ghost" (click)="close()">Cerrar</button>
+    <button type="submit" class="so-modal__btn so-modal__btn--danger">Confirmar cancelación</button>
+  </div>
+</form>

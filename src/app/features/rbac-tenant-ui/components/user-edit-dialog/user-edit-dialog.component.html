@@ -1,46 +1,50 @@
-<div class="dialog-container">
-  <div class="dialog-header">
-    <h2 class="dialog-title">Editar Usuario</h2>
-    <button (click)="close()" class="close-button">
-      <lucide-icon [img]="X" [size]="20"></lucide-icon>
+<div class="stm-modal">
+  <div class="stm-modal__head">
+    <h2 class="stm-modal__title">Editar usuario</h2>
+    <button type="button" class="stm-modal__close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
   </div>
 
-  <div class="dialog-content" [formGroup]="form">
-    <div class="grid grid-cols-2 gap-4">
-      <app-input
-        label="Nombre"
-        [form_control]="form.controls['first_name']">
-      </app-input>
-
-      <app-input
-        label="Apellido"
-        [form_control]="form.controls['last_name']">
-      </app-input>
-
-      <app-input
-        label="Email"
-        [form_control]="form.controls['email']">
-      </app-input>
-
-      <app-input
-        label="Teléfono (Opcional)"
-        [form_control]="form.controls['phone']">
-      </app-input>
-    </div>
+  <div class="stm-modal__body">
+    <form [formGroup]="form" class="stm-grid" novalidate>
+      <label class="stm-field">
+        <span class="stm-field__label">Nombre *</span>
+        <input type="text" class="stm-input" formControlName="first_name"
+          [class.stm-input--invalid]="form.get('first_name')?.invalid && form.get('first_name')?.touched">
+        @if (form.get('first_name')?.invalid && form.get('first_name')?.touched) {
+          <p class="stm-field__error">Este campo es obligatorio</p>
+        }
+      </label>
+      <label class="stm-field">
+        <span class="stm-field__label">Apellido *</span>
+        <input type="text" class="stm-input" formControlName="last_name"
+          [class.stm-input--invalid]="form.get('last_name')?.invalid && form.get('last_name')?.touched">
+        @if (form.get('last_name')?.invalid && form.get('last_name')?.touched) {
+          <p class="stm-field__error">Este campo es obligatorio</p>
+        }
+      </label>
+      <label class="stm-field">
+        <span class="stm-field__label">Correo electrónico *</span>
+        <input type="email" class="stm-input" formControlName="email"
+          [class.stm-input--invalid]="form.get('email')?.invalid && form.get('email')?.touched">
+        @if (form.get('email')?.invalid && form.get('email')?.touched) {
+          <p class="stm-field__error">Ingresa un correo válido</p>
+        }
+      </label>
+      <label class="stm-field">
+        <span class="stm-field__label">Teléfono (opcional)</span>
+        <input type="tel" class="stm-input" formControlName="phone"
+          [class.stm-input--invalid]="form.get('phone')?.invalid && form.get('phone')?.touched">
+      </label>
+    </form>
   </div>
 
-  <div class="dialog-footer">
-    <app-button
-      text="Cancelar"
-      custom_class="btn_secondary"
-      (clicked)="close()">
-    </app-button>
-    <app-button
-      text="Guardar Cambios"
-      custom_class="btn_primary"
-      [loading]="saving()"
-      (clicked)="saveUser()">
-    </app-button>
+  <div class="stm-modal__foot">
+    <button type="button" class="stm-btn stm-btn--ghost" (click)="close()">Cancelar</button>
+    <button type="button" class="stm-btn stm-btn--primary" [disabled]="saving()" (click)="saveUser()">
+      @if (saving()) { <span class="stm-spinner" aria-hidden="true"></span> }
+      Guardar cambios
+    </button>
   </div>
 </div>

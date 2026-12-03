@@ -401,6 +401,37 @@ export interface AppUpdateDialogData {
       100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
     }
 
+    /* Celular: hoja inferior compacta; la lista de cambios por módulo scrollea sola. */
+    @media (max-width: 640px) {
+      .px-upd__inner {
+        padding: 1.4rem 1.15rem 0.25rem;
+      }
+
+      .px-upd__icon {
+        width: 2.75rem;
+        height: 2.75rem;
+        margin-bottom: 0.8rem;
+      }
+
+      .px-upd__changes {
+        max-height: 38vh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+
+      .px-upd__footer {
+        flex-direction: column-reverse;
+        gap: 0.5rem;
+        padding: 0.85rem 1.15rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+      }
+
+      .px-upd__btn {
+        width: 100%;
+        height: 44px;
+        justify-content: center;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .px-upd,
       .px-upd__shine,

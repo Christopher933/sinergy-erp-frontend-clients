@@ -11,13 +11,12 @@ import { UserSearchFilterComponent } from '../../components/user-search-filter/u
 import { UserDetailsComponent } from '../../components/user-details/user-details.component';
 import { BackButtonComponent } from '../../../../core/components/back-button/back-button.component';
 import { ButtonComponent } from '../../../../core/components/button/button.component';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { MatDialog } from '@angular/material/dialog';
 import { UserDetailModalComponent } from '../../components/user-detail-modal/user-detail-modal.component';
 import { PermissionSyncService } from '../../../../core/services/permission-sync.service';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
+import { ToastService } from '../../../../core/services/toast.service';
 
 /**
  * UsersManagementComponent
@@ -57,7 +56,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     private stateService: StateService,
     private userService: UserService,
     private roleService: RoleService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     private router: Router,
     private activatedRoute: ActivatedRoute,
     private dialog: MatDialog,
@@ -290,15 +289,17 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
       next: () => {
         this.refreshUserRoles$.next(this.refreshUserRoles$.value + 1);
         this.permissionSyncService.syncAfterRbacChange();
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Rol asignado correctamente', type: 'success' },
-          duration: 3000
+        this.toast.notify({
+          message: 'Rol asignado correctamente',
+          type: 'success',
+          duration: 3000,
         });
       },
       error: (error) => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: error.error?.message || 'No pudimos asignar el rol', type: 'error' },
-          duration: 5000
+        this.toast.notify({
+          message: error.error?.message || 'No pudimos asignar el rol',
+          type: 'error',
+          duration: 5000,
         });
       }
     });
@@ -313,16 +314,18 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
       next: () => {
         this.refreshUserRoles$.next(this.refreshUserRoles$.value + 1);
         this.permissionSyncService.syncAfterRbacChange();
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Rol reemplazado correctamente', type: 'success' },
-          duration: 3000
+        this.toast.notify({
+          message: 'Rol reemplazado correctamente',
+          type: 'success',
+          duration: 3000,
         });
       },
       error: (error) => {
         // Error: Display error message
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: error.error?.message || 'No pudimos reemplazar el rol', type: 'error' },
-          duration: 5000
+        this.toast.notify({
+          message: error.error?.message || 'No pudimos reemplazar el rol',
+          type: 'error',
+          duration: 5000,
         });
       }
     });
@@ -337,16 +340,18 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
       next: () => {
         this.refreshUserRoles$.next(this.refreshUserRoles$.value + 1);
         this.permissionSyncService.syncAfterRbacChange();
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Rol eliminado correctamente', type: 'success' },
-          duration: 3000
+        this.toast.notify({
+          message: 'Rol eliminado correctamente',
+          type: 'success',
+          duration: 3000,
         });
       },
       error: (error) => {
         // Error: Display error message
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: error.error?.message || 'No pudimos eliminar el rol', type: 'error' },
-          duration: 5000
+        this.toast.notify({
+          message: error.error?.message || 'No pudimos eliminar el rol',
+          type: 'error',
+          duration: 5000,
         });
       }
     });

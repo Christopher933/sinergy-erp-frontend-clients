@@ -1,32 +1,32 @@
-<div class="dialog">
-  <div class="dialog__header">
+<div class="sx-modal">
+  <div class="sx-modal__header">
     <h2>{{ isEdit ? 'Editar actividad' : 'Nueva actividad' }}</h2>
-    <button type="button" class="close" aria-label="Cerrar" (click)="close()">
-      <lucide-icon [img]="X" [size]="20"></lucide-icon>
+    <button type="button" class="sx-modal__close" aria-label="Cerrar" [disabled]="saving()" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
   </div>
 
-  <div class="dialog__body">
-    <form [formGroup]="form" class="activity-form">
-      <div class="activity-form__field">
-        <label class="field-label" for="activity-type">Tipo *</label>
-        <select id="activity-type" class="field-select" formControlName="type">
+  <div class="sx-modal__body">
+    <form [formGroup]="form" class="sx-modal__grid" novalidate>
+      <div class="sx-modal__field">
+        <label class="sx-modal__label" for="activity-type">Tipo *</label>
+        <select id="activity-type" class="sx-modal__control" formControlName="type">
           @for (type of activityTypes; track type) {
             <option [value]="type">{{ getTypeLabel(type) }}</option>
           }
         </select>
       </div>
 
-      <div class="activity-form__field">
-        <label class="field-label" for="activity-status">Estado *</label>
-        <select id="activity-status" class="field-select" formControlName="status">
+      <div class="sx-modal__field">
+        <label class="sx-modal__label" for="activity-status">Estado *</label>
+        <select id="activity-status" class="sx-modal__control" formControlName="status">
           @for (status of activityStatuses; track status) {
             <option [value]="status">{{ getStatusLabel(status) }}</option>
           }
         </select>
       </div>
 
-      <div class="activity-form__field activity-form__field--full">
+      <div class="sx-modal__full">
         <app-input
           label="Título *"
           placeholder="Ej. Cliente pidió cotización"
@@ -34,7 +34,7 @@
         </app-input>
       </div>
 
-      <div class="activity-form__field activity-form__field--full">
+      <div class="sx-modal__full">
         <app-input
           label="Descripción"
           type="textarea"
@@ -43,7 +43,7 @@
         </app-input>
       </div>
 
-      <div class="activity-form__field">
+      <div class="sx-modal__field">
         <app-input
           label="Duración (minutos)"
           type="number"
@@ -52,9 +52,9 @@
         </app-input>
       </div>
 
-      <div class="activity-form__field">
-        <label class="field-label" for="activity-outcome">Resultado</label>
-        <select id="activity-outcome" class="field-select" formControlName="outcome">
+      <div class="sx-modal__field">
+        <label class="sx-modal__label" for="activity-outcome">Resultado</label>
+        <select id="activity-outcome" class="sx-modal__control" formControlName="outcome">
           <option [ngValue]="null">Sin resultado</option>
           @for (outcome of activityOutcomes; track outcome) {
             <option [ngValue]="outcome">{{ getOutcomeLabel(outcome) }}</option>
@@ -62,16 +62,16 @@
         </select>
       </div>
 
-      <div class="activity-form__field">
-        <label class="field-label" for="activity-follow-up">Fecha de seguimiento</label>
+      <div class="sx-modal__field">
+        <label class="sx-modal__label" for="activity-follow-up">Fecha de seguimiento</label>
         <input
           id="activity-follow-up"
           type="date"
-          class="field-input"
+          class="sx-modal__control"
           formControlName="follow_up_date" />
       </div>
 
-      <div class="activity-form__field activity-form__field--full">
+      <div class="sx-modal__full">
         <app-input
           label="Notas"
           type="textarea"
@@ -81,18 +81,18 @@
       </div>
 
       @if (submitError()) {
-        <div class="activity-form__error activity-form__field--full">
+        <div class="sx-modal__alert sx-modal__full" role="alert">
           {{ submitError() }}
         </div>
       }
     </form>
   </div>
 
-  <div class="dialog__footer">
+  <div class="sx-modal__footer">
     @if (canMarkCompleted) {
       <button
         type="button"
-        class="complete-btn"
+        class="activity-modal__complete"
         title="Marcar completada"
         aria-label="Marcar completada"
         [disabled]="saving()"
@@ -100,19 +100,16 @@
         <lucide-icon [img]="Check" [size]="16"></lucide-icon>
       </button>
     }
-    <div class="dialog__footer-actions">
-      <app-button
-        text="Cancelar"
-        custom_class="btn_secondary"
-        [disabled]="saving()"
-        (clicked)="close()">
-      </app-button>
-      <app-button
-        [text]="isEdit ? 'Guardar cambios' : 'Guardar actividad'"
-        custom_class="btn_primary"
-        [loading]="saving()"
-        (clicked)="save()">
-      </app-button>
-    </div>
+    <button type="button" class="sx-modal__btn sx-modal__btn--ghost" [disabled]="saving()" (click)="close()">
+      Cancelar
+    </button>
+    <button type="button" class="sx-modal__btn sx-modal__btn--primary" [disabled]="saving()" (click)="save()">
+      @if (saving()) {
+        <span class="sx-modal__spinner" aria-hidden="true"></span>
+        Guardando…
+      } @else {
+        {{ isEdit ? 'Guardar cambios' : 'Guardar actividad' }}
+      }
+    </button>
   </div>
 </div>

@@ -1,5 +1,15 @@
 # UI — Ficha de contrato (Editar, Pagos, Enganche, HOA, Documentos)
 
+## 2026-12-02 — Modales con el formato nuevo
+
+Los modales de contratos toman el formato aprobado de "Crear cliente". El partial `styles/_contract-dialog.scss` se alineó: header 56px con cerrar fantasma de 32px, pestañas subrayadas (`cdlg__tabs`), cuerpo 16px 20px como único scroll, etiquetas 13px/500, campos de 34px (40px y 16px bajo 640px), 2 columnas (1 en celular), footer fijo con Cancelar fantasma y acción primaria índigo con spinner ("Guardando…", "Registrando…", "Subiendo…"), radio 14px, sombra suave y pantalla completa bajo 640px. Anchos: `--confirm` 420, `--sm` 480, base 640, `--lg` 720, `--wide` 880.
+
+- 640px: agregar abono manual, editar cuota de enganche, editar pago HOA, editar pago, registrar pago / pago HOA / pago de enganche.
+- 480px: editar meta de enganche, marcar pago como pagado, subir documento.
+- Detalle de contrato: 880px (1200px en Pagos, Enganche y HOA), alto fijo, chips en el header, resumen al inicio del cuerpo, formulario en grid y "Eliminar contrato" a la izquierda del footer. Fechas `MMM d yy`.
+
+Se quitó el `app-button` del footer (el Cancelar salía como primario) y los anchos fijos en `dialog.open` (el componente define su ancho). `selectedFile` del modal de documentos es signal. Sin cambios de API ni validaciones.
+
 ## 2026-12-02 — Recibo por WhatsApp: imagen + PDF
 
 El backend ahora manda una imagen del recibo con un mensaje amable (saludo, monto, fecha, razón social) y después el PDF. En el diálogo: subtítulo "Se envía una imagen del recibo con este mensaje y después el PDF.", textarea "Mensaje" más alta (9 renglones, mín. 180px) para el texto de varias líneas, aviso "Imagen del recibo + PDF (…)" y 16px en celular. El mensaje sigue prellenado y editable.

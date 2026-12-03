@@ -13,7 +13,6 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Download, LucideAngularModule, Plus } from 'lucide-angular';
 import { VendorService } from '../../services/vendor.service';
 import { Vendor, VendorQueryParams, VendorType } from '../../models/vendor.model';
@@ -24,9 +23,8 @@ import {
   IPaginationEvent,
 } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { SearchComponent } from '../../../../core/components/search/search.component';
-import { VendorDetailModalComponent } from '../vendor-detail-modal/vendor-detail-modal.component';
+import { VendorDetailModalComponent, VENDOR_FORM_DIALOG_CONFIG } from '../vendor-detail-modal/vendor-detail-modal.component';
 import { AlertDialogComponent } from '../../../../core/components/alert-dialog/alert-dialog.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
 import {
   FilterChip,
@@ -134,8 +132,7 @@ export class VendorListComponent implements AfterViewInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private vendorService: VendorService,
-    private dialog: MatDialog,
-    private snackBar: MatSnackBar,
+    private dialog: MatDialog,
     private toast: ToastService,
   ) {
     this.route.queryParams.pipe(takeUntil(this.destroy$)).subscribe((query) => {
@@ -304,8 +301,7 @@ export class VendorListComponent implements AfterViewInit, OnDestroy {
 
   openCreateVendorModal() {
     const dialogRef = this.dialog.open(VendorDetailModalComponent, {
-      width: '80vw',
-      maxWidth: '1000px',
+      ...VENDOR_FORM_DIALOG_CONFIG,
       data: { vendor: null },
     });
 
@@ -319,8 +315,7 @@ export class VendorListComponent implements AfterViewInit, OnDestroy {
   viewDetail(event: { data: Vendor }) {
     const vendor = event.data;
     const dialogRef = this.dialog.open(VendorDetailModalComponent, {
-      width: '80vw',
-      maxWidth: '1000px',
+      ...VENDOR_FORM_DIALOG_CONFIG,
       data: { vendor },
     });
 
@@ -404,8 +399,9 @@ export class VendorListComponent implements AfterViewInit, OnDestroy {
     const vendorType = this.vendorTypeFilter();
     this.dialog
       .open(VendorExportDialogComponent, {
-        width: '440px',
-        maxWidth: '95vw',
+        width: '420px',
+        maxWidth: '100vw',
+        panelClass: ['stm-modal-panel', 'stm-modal-panel--compact'],
         autoFocus: false,
         data: {
           search: this.search().trim() || undefined,
@@ -459,16 +455,14 @@ export class VendorListComponent implements AfterViewInit, OnDestroy {
           if (response?.action === 'deactivated') {
             this.toast.success(text);
           } else {
-            this.snackBar.openFromComponent(CustomSnackbarComponent, {
-              data: { message: text, type: 'success' },
-              duration: 4000,
-            });
+            this.toast.notify({ message: text, type: 'success', duration: 4000 });
           }
           this.loadVendors();
         },
         error: (error) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: error.error?.message || 'Error al eliminar proveedor', type: 'error' },
+          this.toast.notify({
+            message: error.error?.message || 'Error al eliminar proveedor',
+            type: 'error',
             duration: 5000,
           });
         },

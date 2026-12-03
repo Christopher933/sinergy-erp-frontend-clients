@@ -1,40 +1,15 @@
+@use '../../styles/logistics-modal' as lgm;
+
+// Asistente "Nuevo viaje" con el formato de modal de Logística (ancho, con mapa en la vista previa).
+@include lgm.modal('app-create-shipping-dialog');
+
+// Alto fijo: los pasos no brincan al cambiar de contenido.
 .create-shipping {
-  display: flex;
-  flex-direction: column;
   height: min(84vh, 760px);
-  width: 100%;
-  background: #fff;
 }
 
 .create-shipping--preview {
   height: min(88vh, 900px);
-}
-
-.create-shipping__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.75rem 1.25rem;
-  border-bottom: 1px solid #e8ecf1;
-  flex-shrink: 0;
-
-  h2 {
-    margin: 0;
-    font-size: 1.05rem;
-    font-weight: 600;
-    color: #0f172a;
-  }
-
-  p {
-    margin: 0.15rem 0 0;
-    color: #64748b;
-    font-size: 0.78rem;
-  }
-}
-
-.create-shipping__header--preview {
-  align-items: center;
-  gap: 0.75rem;
 }
 
 .preview-title {
@@ -69,7 +44,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem 1rem;
-  padding: 0.65rem 1.25rem;
+  padding: 10px 20px;
   background: #f8fafc;
   border-bottom: 1px solid #e8ecf1;
   font-size: 0.8125rem;
@@ -94,17 +69,26 @@
 .wizard {
   display: flex;
   gap: 0.35rem;
+  flex-shrink: 0;
   margin: 0;
-  padding: 0.7rem 1.35rem 0;
+  padding: 12px 20px 0;
+  overflow-x: auto;
   list-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 
   li {
     display: flex;
     align-items: center;
     gap: 0.4rem;
+    flex-shrink: 0;
     min-width: 0;
     color: #94a3b8;
-    font-size: 0.78rem;
+    font-size: 13px;
+    white-space: nowrap;
     font-weight: 600;
 
     &:not(:last-child)::after {
@@ -150,10 +134,6 @@
 .create-shipping__stage {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 1rem 1.35rem 1.15rem;
 }
 
 .cargo-cards {
@@ -228,44 +208,15 @@
   font-size: 0.78rem;
 }
 
-.create-shipping__body {
-  padding: 1rem 1.35rem;
-  overflow-y: auto;
-  display: grid;
-  grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.1fr);
-  gap: 1.25rem;
-  align-items: start;
-  min-height: 0;
-
-  @media (max-width: 800px) {
-    grid-template-columns: 1fr;
-  }
-}
-
 .create-shipping__form {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.95rem 1rem;
   align-content: start;
-  align-self: start;
-
-  label {
-    display: block;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #4b5563;
-    margin-bottom: 0.25rem;
-  }
+  align-self: stretch;
 
   .field-label {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 0.5rem;
-
-    label {
-      margin-bottom: 0.25rem;
-    }
   }
 
   .field-actions {
@@ -285,12 +236,12 @@
   }
 
   .field-edit {
-    margin: 0 0 0.25rem;
+    margin: 0 0 4px;
     padding: 0;
     border: 0;
     background: none;
     color: #4338ca;
-    font-size: 0.75rem;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
 
@@ -310,38 +261,6 @@
     font-size: 0.75rem;
     line-height: 1.35;
   }
-
-  input,
-  select,
-  textarea {
-    width: 100%;
-    border: 1px solid #d1d5db;
-    border-radius: 0.375rem;
-    padding: 0.5rem 0.65rem;
-    font-size: 0.875rem;
-  }
-
-  select:disabled {
-    background: #f3f4f6;
-    color: #9ca3af;
-    cursor: not-allowed;
-  }
-}
-
-.create-shipping__full {
-  grid-column: 1 / -1;
-}
-
-.create-shipping__orders {
-  border: 1px solid #e5e7eb;
-  border-radius: 0.5rem;
-  padding: 0.75rem;
-  min-height: 280px;
-  max-height: min(52vh, 420px);
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  align-self: stretch;
 }
 
 .create-shipping__orders-head {
@@ -447,30 +366,19 @@
   }
 }
 
-.create-shipping__footer {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 0.85rem 1.35rem;
-  border-top: 1px solid #e8ecf1;
-  flex-shrink: 0;
-  background: #fff;
-}
-
 .banner-warn {
   background: #fef2f2;
   color: #b91c1c;
   border-bottom: 1px solid #fecaca;
-  padding: 0.65rem 1.35rem;
-  font-size: 0.8125rem;
+  padding: 10px 20px;
+  font-size: 13px;
   font-weight: 600;
   flex-shrink: 0;
 }
 
 .create-shipping__preview-body {
   flex: 1;
-  padding: 1rem 1.35rem;
+  padding: 16px 20px;
   overflow: hidden;
   min-height: 0;
   display: flex;
@@ -666,5 +574,93 @@
   ::ng-deep .shipping-map__host {
     min-height: 100%;
     height: 100%;
+  }
+}
+
+.preview-title .lgm__title {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+// Tablet: la vista previa apila ruta y mapa; el mapa conserva un alto útil.
+@media (max-width: 900px) {
+  .preview-map {
+    min-height: 320px;
+  }
+}
+
+// Celular: pantalla completa, filas de órdenes en dos renglones y pie que se acomoda.
+@media (max-width: 639.98px) {
+  .create-shipping,
+  .create-shipping--preview {
+    height: 100%;
+  }
+
+  .wizard {
+    padding: 12px 16px 0;
+  }
+
+  .preview-meta,
+  .banner-warn {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  // Fecha, borrador y km bajan de renglón: el header crece en vez de recortarlos.
+  .create-shipping--preview .lgm__header {
+    height: auto;
+    min-height: 56px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .create-shipping__preview-body {
+    padding: 12px 16px;
+  }
+
+  .create-shipping__orders-head {
+    flex-wrap: wrap;
+
+    app-search {
+      width: 100%;
+    }
+  }
+
+  .order-table__head {
+    display: none;
+  }
+
+  .order-row {
+    grid-template-columns: 1.1rem minmax(0, 1fr) auto;
+    row-gap: 2px;
+    padding: 8px 0;
+
+    > span {
+      grid-column: 2 / -1;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    > .order-row__folio {
+      grid-column: 2;
+      grid-row: 1;
+      font-size: 13px;
+      color: #0f172a;
+    }
+
+    > .order-row__total {
+      grid-column: 3;
+      grid-row: 1;
+      font-size: 13px;
+      color: #0f172a;
+    }
+  }
+
+  .create-shipping__footer--preview {
+    flex-wrap: wrap;
+
+    .lgm__btn--secondary {
+      flex: 1 1 100%;
+    }
   }
 }

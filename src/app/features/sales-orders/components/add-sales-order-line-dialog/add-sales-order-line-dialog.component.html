@@ -1,214 +1,219 @@
-<div class="add-line-dialog">
-  <div class="add-line-dialog__header">
-    <h3>{{ dialogTitle }}</h3>
-    <button type="button" class="add-line-dialog__close" aria-label="Cerrar" [disabled]="saving()" (click)="cancel()">
+<div class="so-modal">
+  <div class="so-modal__header">
+    <h2 class="so-modal__title">{{ dialogTitle }}</h2>
+    <button type="button" class="so-modal__close" aria-label="Cerrar" [disabled]="saving()" (click)="cancel()">
       <i class="fi fi-rr-cross-small"></i>
     </button>
   </div>
 
-  <div class="add-line-dialog__body">
-    <div class="form-field form-field--full">
-      <label class="form-label">{{ data.sale_scope === 'services' ? 'Servicio' : 'Producto' }} *</label>
-      <div class="product-picker-row">
-        <div class="product-picker-row__search">
-          <input
-            type="text"
-            class="form-input"
-            [(ngModel)]="productSearchTerm"
-            [ngModelOptions]="{ standalone: true }"
-            placeholder="Buscar por nombre o SKU..."
-            [matAutocomplete]="autoProductPicker"
-            [disabled]="loadingProducts() || saving()"
-            (ngModelChange)="onProductSearchChange($event)">
-          <mat-autocomplete
-            #autoProductPicker="matAutocomplete"
-            [displayWith]="displayProduct.bind(this)"
-            (optionSelected)="onProductSelected($event.option.value)">
-            <mat-option *ngFor="let product of filteredProducts" [value]="product">
-              {{ getProductOptionLabel(product) }}
-            </mat-option>
-          </mat-autocomplete>
-        </div>
-        <button
-          type="button"
-          class="product-detail-btn"
-          aria-label="Ver producto"
-          title="Ver producto"
-          [disabled]="!selectedProduct || saving()"
-          (click)="openSelectedProductDetail()">
-          <lucide-icon [img]="ExternalLink" [size]="16"></lucide-icon>
-          <span>Ver producto</span>
-        </button>
-      </div>
-      @if (missingProductUom) {
-        <div class="uom-missing" role="alert">
-          <p>
-            Este {{ selectedItemNoun }} no tiene unidad de medida. Necesitas una para agregarlo a la venta.
-          </p>
+  <div class="so-modal__body">
+    <div class="so-modal__stack">
+      <div class="so-modal__field">
+        <label class="so-modal__label" for="so-add-line-product">
+          {{ data.sale_scope === 'services' ? 'Servicio' : 'Producto' }} <span class="so-modal__req">*</span>
+        </label>
+        <div class="product-picker-row">
+          <div class="product-picker-row__search">
+            <input
+              id="so-add-line-product"
+              type="text"
+              [(ngModel)]="productSearchTerm"
+              [ngModelOptions]="{ standalone: true }"
+              placeholder="Buscar por nombre o SKU..."
+              [matAutocomplete]="autoProductPicker"
+              [disabled]="loadingProducts() || saving()"
+              (ngModelChange)="onProductSearchChange($event)">
+            <mat-autocomplete
+              #autoProductPicker="matAutocomplete"
+              [displayWith]="displayProduct.bind(this)"
+              (optionSelected)="onProductSelected($event.option.value)">
+              <mat-option *ngFor="let product of filteredProducts" [value]="product">
+                {{ getProductOptionLabel(product) }}
+              </mat-option>
+            </mat-autocomplete>
+          </div>
           <button
             type="button"
-            class="uom-missing__action"
-            [disabled]="refreshingUoms() || saving()"
-            (click)="openProductUomEditor()">
-            {{ refreshingUoms() ? 'Cargando…' : 'Agregar unidad' }}
+            class="product-detail-btn"
+            aria-label="Ver producto"
+            title="Ver producto"
+            [disabled]="!selectedProduct || saving()"
+            (click)="openSelectedProductDetail()">
+            <lucide-icon [img]="ExternalLink" [size]="16"></lucide-icon>
+            <span>Ver producto</span>
           </button>
         </div>
-      }
-    </div>
+        @if (missingProductUom) {
+          <div class="uom-missing" role="alert">
+            <p>
+              Este {{ selectedItemNoun }} no tiene unidad de medida. Necesitas una para agregarlo a la venta.
+            </p>
+            <button
+              type="button"
+              class="uom-missing__action"
+              [disabled]="refreshingUoms() || saving()"
+              (click)="openProductUomEditor()">
+              {{ refreshingUoms() ? 'Cargando…' : 'Agregar unidad' }}
+            </button>
+          </div>
+        }
+      </div>
 
-    <div class="form-grid">
-      <div class="form-field">
-        <label class="form-label">UOM *</label>
-        <select
-          class="form-select"
-          [(ngModel)]="selectedUomId"
-          [ngModelOptions]="{ standalone: true }"
-          (change)="onSelectedUomChange()"
-          [disabled]="saving()">
-          <option value="">Seleccionar...</option>
-          <option *ngFor="let uom of selectedProductUoms" [value]="uom.id || uom.product_uom_id || uom.uom_id">
-            {{ uom.uom_name || uom.name }}
-          </option>
-        </select>
-      </div>
-      <div class="form-field">
-        <label class="form-label">SKU</label>
-        <input type="text" class="form-input" [value]="selectedProduct?.product_sku || selectedProduct?.sku || ''" readonly>
-      </div>
-      @if (selectedProductDescription) {
-        <div class="form-field form-field--full">
-          <label class="form-label">Descripción</label>
-          <textarea class="form-textarea" [value]="selectedProductDescription" rows="2" readonly></textarea>
-        </div>
-      }
-      <div class="form-field">
-        <label class="form-label">Cantidad *</label>
-        <input
-          type="number"
-          class="form-input"
-          [(ngModel)]="selectedQuantity"
-          [ngModelOptions]="{ standalone: true }"
-          min="0.001"
-          step="any"
-          [disabled]="saving()">
-      </div>
-      <div class="form-field">
-        <label class="form-label">Precio sin IVA</label>
-        <div class="cost-with-currency">
-          <input
-            type="number"
-            class="form-input"
-            [(ngModel)]="selectedUnitPrice"
+      <div class="so-modal__grid">
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="so-add-line-uom">UOM <span class="so-modal__req">*</span></label>
+          <select
+            id="so-add-line-uom"
+            [(ngModel)]="selectedUomId"
             [ngModelOptions]="{ standalone: true }"
-            min="0"
+            (change)="onSelectedUomChange()"
+            [disabled]="saving()">
+            <option value="">Seleccionar...</option>
+            <option *ngFor="let uom of selectedProductUoms" [value]="uom.id || uom.product_uom_id || uom.uom_id">
+              {{ uom.uom_name || uom.name }}
+            </option>
+          </select>
+        </div>
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="so-add-line-sku">SKU</label>
+          <input id="so-add-line-sku" type="text" [value]="selectedProduct?.product_sku || selectedProduct?.sku || ''" readonly>
+        </div>
+        @if (selectedProductDescription) {
+          <div class="so-modal__field so-modal__field--full">
+            <label class="so-modal__label" for="so-add-line-description">Descripción</label>
+            <textarea id="so-add-line-description" [value]="selectedProductDescription" rows="2" readonly></textarea>
+          </div>
+        }
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="so-add-line-qty">Cantidad <span class="so-modal__req">*</span></label>
+          <input
+            id="so-add-line-qty"
+            type="number"
+            [(ngModel)]="selectedQuantity"
+            [ngModelOptions]="{ standalone: true }"
+            min="0.001"
             step="any"
             [disabled]="saving()">
-          <span class="currency-badge" [class.currency-badge--usd]="data.currency === 'USD'">
-            {{ data.currency }}
-          </span>
         </div>
-      </div>
-      @if (showIva) {
-      <div class="form-field form-field--full">
-        <label class="form-label">IVA %</label>
-        <div class="tax-row">
-          @for (preset of taxPresets; track preset) {
-            <button
-              type="button"
-              class="tax-chip"
-              [class.is-active]="isTaxPreset(selectedIva, preset)"
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="so-add-line-price">Precio sin IVA</label>
+          <div class="field-with-badge">
+            <input
+              id="so-add-line-price"
+              type="number"
+              [(ngModel)]="selectedUnitPrice"
+              [ngModelOptions]="{ standalone: true }"
+              min="0"
+              step="any"
+              [disabled]="saving()">
+            <span class="currency-badge" [class.currency-badge--usd]="data.currency === 'USD'">
+              {{ data.currency }}
+            </span>
+          </div>
+        </div>
+        @if (showIva) {
+          <div class="so-modal__field so-modal__field--full">
+            <label class="so-modal__label" for="so-add-line-iva">IVA %</label>
+            <div class="tax-row">
+              @for (preset of taxPresets; track preset) {
+                <button
+                  type="button"
+                  class="tax-chip"
+                  [class.is-active]="isTaxPreset(selectedIva, preset)"
+                  [disabled]="saving()"
+                  (click)="setIva(preset)">
+                  {{ preset }}%
+                </button>
+              }
+              <input
+                id="so-add-line-iva"
+                type="number"
+                class="tax-row__input"
+                [(ngModel)]="selectedIva"
+                [ngModelOptions]="{ standalone: true }"
+                min="0"
+                max="100"
+                step="0.01"
+                [disabled]="saving()">
+            </div>
+          </div>
+        }
+        @if (showIeps) {
+          <div class="so-modal__field so-modal__field--full">
+            <label class="so-modal__label" for="so-add-line-ieps">IEPS %</label>
+            <div class="tax-row">
+              @for (preset of taxPresets; track preset) {
+                <button
+                  type="button"
+                  class="tax-chip"
+                  [class.is-active]="isTaxPreset(selectedIeps, preset)"
+                  [disabled]="saving()"
+                  (click)="setIeps(preset)">
+                  {{ preset }}%
+                </button>
+              }
+              <input
+                id="so-add-line-ieps"
+                type="number"
+                class="tax-row__input"
+                [(ngModel)]="selectedIeps"
+                [ngModelOptions]="{ standalone: true }"
+                min="0"
+                max="100"
+                step="0.01"
+                [disabled]="saving()">
+            </div>
+          </div>
+        }
+        @if (showLineNote) {
+          <div class="so-modal__field so-modal__field--full">
+            <label class="so-modal__label" for="so-add-line-note">Nota de la línea</label>
+            <textarea
+              id="so-add-line-note"
+              rows="2"
+              maxlength="500"
+              [(ngModel)]="lineNote"
+              [ngModelOptions]="{ standalone: true }"
               [disabled]="saving()"
-              (click)="setIva(preset)">
-              {{ preset }}%
-            </button>
-          }
-          <input
-            type="number"
-            class="form-input tax-row__input"
-            [(ngModel)]="selectedIva"
-            [ngModelOptions]="{ standalone: true }"
-            min="0"
-            max="100"
-            step="0.01"
-            [disabled]="saving()">
+              placeholder="Opcional. Sale debajo del producto y en el PDF."></textarea>
+          </div>
+        }
+      </div>
+
+      <div class="so-modal__summary">
+        <div class="so-modal__summary-row">
+          <span>Sin IVA</span>
+          <strong>{{ lineNet | number:'1.2-2' }} {{ data.currency }}</strong>
+        </div>
+        @if (showIva) {
+          <div class="so-modal__summary-row">
+            <span>IVA {{ selectedIva || 0 }}%</span>
+            <strong>{{ lineIvaAmount | number:'1.2-2' }} {{ data.currency }}</strong>
+          </div>
+        }
+        @if (showIeps && lineIepsAmount > 0) {
+          <div class="so-modal__summary-row">
+            <span>IEPS {{ selectedIeps || 0 }}%</span>
+            <strong>{{ lineIepsAmount | number:'1.2-2' }} {{ data.currency }}</strong>
+          </div>
+        }
+        <div class="so-modal__summary-row line-total">
+          <span>Total con IVA</span>
+          <strong>{{ lineTotal | number:'1.2-2' }} {{ data.currency }}</strong>
         </div>
       </div>
-      }
-      @if (showIeps) {
-      <div class="form-field form-field--full">
-        <label class="form-label">IEPS %</label>
-        <div class="tax-row">
-          @for (preset of taxPresets; track preset) {
-            <button
-              type="button"
-              class="tax-chip"
-              [class.is-active]="isTaxPreset(selectedIeps, preset)"
-              [disabled]="saving()"
-              (click)="setIeps(preset)">
-              {{ preset }}%
-            </button>
-          }
-          <input
-            type="number"
-            class="form-input tax-row__input"
-            [(ngModel)]="selectedIeps"
-            [ngModelOptions]="{ standalone: true }"
-            min="0"
-            max="100"
-            step="0.01"
-            [disabled]="saving()">
-        </div>
-      </div>
+
+      @if (errorMessage()) {
+        <p class="so-modal__alert" role="alert">{{ errorMessage() }}</p>
       }
     </div>
-
-    @if (showLineNote) {
-      <div class="form-field form-field--full line-note-field">
-        <label class="form-label" for="so-add-line-note">Nota de la línea</label>
-        <textarea
-          id="so-add-line-note"
-          class="form-input"
-          rows="2"
-          maxlength="500"
-          [(ngModel)]="lineNote"
-          [ngModelOptions]="{ standalone: true }"
-          [disabled]="saving()"
-          placeholder="Opcional. Sale debajo del producto y en el PDF."></textarea>
-      </div>
-    }
-
-    <div class="add-line-dialog__totals">
-      <div>
-        <span>Sin IVA</span>
-        <strong>{{ lineNet | number:'1.2-2' }} {{ data.currency }}</strong>
-      </div>
-      @if (showIva) {
-      <div>
-        <span>IVA {{ selectedIva || 0 }}%</span>
-        <strong>{{ lineIvaAmount | number:'1.2-2' }} {{ data.currency }}</strong>
-      </div>
-      }
-      @if (showIeps && lineIepsAmount > 0) {
-        <div>
-          <span>IEPS {{ selectedIeps || 0 }}%</span>
-          <strong>{{ lineIepsAmount | number:'1.2-2' }} {{ data.currency }}</strong>
-        </div>
-      }
-      <div class="add-line-dialog__totals-total">
-        <span>Total con IVA</span>
-        <strong>{{ lineTotal | number:'1.2-2' }} {{ data.currency }}</strong>
-      </div>
-    </div>
-
-    @if (errorMessage()) {
-      <p class="add-line-dialog__error" role="alert">{{ errorMessage() }}</p>
-    }
   </div>
 
-  <div class="add-line-dialog__footer">
-    <button type="button" class="btn btn--secondary" [disabled]="saving()" (click)="cancel()">Cancelar</button>
-    <button type="button" class="btn btn--primary" [disabled]="!canConfirm" (click)="save()">
+  <div class="so-modal__footer">
+    <button type="button" class="so-modal__btn so-modal__btn--ghost" [disabled]="saving()" (click)="cancel()">Cancelar</button>
+    <button type="button" class="so-modal__btn so-modal__btn--primary" [disabled]="!canConfirm" (click)="save()">
       @if (saving()) {
+        <span class="so-modal__spinner" aria-hidden="true"></span>
         Agregando...
       } @else {
         Agregar

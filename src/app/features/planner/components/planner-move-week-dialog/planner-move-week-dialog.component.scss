@@ -1,0 +1,94 @@
+// Mover a la semana siguiente con el formato de "Crear cliente"
+// (src/app/features/planner/styles/_planner-modal.scss).
+@use '../../styles/planner-modal' as modal;
+
+@include modal.panel;
+@include modal.chrome;
+
+.move-week__lead {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #334155;
+
+  strong {
+    font-weight: 600;
+    color: #0f172a;
+  }
+}
+
+// Calendario de 7 días; el seleccionado en índigo.
+.move-week__cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.move-week__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 2px 7px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+
+  span,
+  small {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: #64748b;
+    text-transform: lowercase;
+  }
+
+  strong {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  &:hover:not(.is-selected) {
+    border-color: #c7d2fe;
+    background: #f8fafc;
+  }
+
+  &.is-selected {
+    border-color: #4f46e5;
+    background: #4f46e5;
+    color: #fff;
+
+    span,
+    small {
+      color: #e0e7ff;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: 2px;
+  }
+}
+
+.move-week__choice {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: #334155;
+}
+
+@media (max-width: 639.98px) {
+  .move-week__cal {
+    gap: 4px;
+  }
+
+  .move-week__day {
+    padding: 10px 0 9px;
+  }
+}

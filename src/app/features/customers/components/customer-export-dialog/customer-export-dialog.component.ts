@@ -1,4 +1,5 @@
-import { Component, Inject, computed, signal } from '@angular/core';
+import { Download, LucideAngularModule, X } from 'lucide-angular';
+import { Component, Inject, computed, signal, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { CustomerService, CustomersExportFilters } from '../../../../core/services/customer.service';
@@ -24,11 +25,14 @@ export interface CustomerExportDialogResult {
 @Component({
   selector: 'app-customer-export-dialog',
   standalone: true,
-  imports: [CommonModule, MatDialogModule],
+  imports: [CommonModule, MatDialogModule, LucideAngularModule],
   templateUrl: './customer-export-dialog.component.html',
   styleUrl: './customer-export-dialog.component.scss',
+  encapsulation: ViewEncapsulation.None,
 })
 export class CustomerExportDialogComponent {
+  readonly X = X;
+  readonly Download = Download;
   exporting = signal(false);
   errorMessage = signal('');
 

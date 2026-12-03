@@ -1,16 +1,18 @@
-<div class="whl-dialog">
-  <div class="whl-dialog__header">
-    <div>
-      <h2>Ubicación de la sucursal</h2>
-      <p>{{ branchName }}</p>
+<div class="lgm">
+  <div class="lgm__header">
+    <div class="lgm__heading">
+      <h2 class="lgm__title">Ubicación de la sucursal</h2>
+      <p class="lgm__sub">{{ branchName() }}</p>
     </div>
-    <lucide-icon [img]="X" class="cursor-pointer w-5 h-5 text-gray-500" (click)="close()"></lucide-icon>
+    <button type="button" class="lgm__close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  @if (loading()) {
-    <div class="whl-dialog__body"><app-spinner></app-spinner></div>
-  } @else {
-    <div class="whl-dialog__body">
+  <div class="lgm__body">
+    @if (loading()) {
+      <app-spinner></app-spinner>
+    } @else {
       <app-location-map-fields
         [formGroup]="form"
         streetControl="address"
@@ -18,27 +20,25 @@
         streetLabel="Calle"
         postalLabel="C.P."
         [coordsRequired]="true"
-        [mapActive]="mapActive"
+        [mapActive]="mapActive()"
       ></app-location-map-fields>
-    </div>
-  }
+    }
+  </div>
 
-  <div class="whl-dialog__footer">
-    <app-button
-      text="Cancelar"
-      variant="secondary"
-      size="sm"
-      [fullWidth]="false"
-      (clicked)="close()"
-    ></app-button>
-    <app-button
-      text="Guardar ubicación"
-      variant="primary"
-      size="sm"
-      customClass="btn_primary"
-      [fullWidth]="false"
+  <div class="lgm__footer">
+    <button type="button" class="lgm__btn lgm__btn--ghost" [disabled]="saving()" (click)="close()">Cancelar</button>
+    <button
+      type="button"
+      class="lgm__btn lgm__btn--primary"
       [disabled]="saving() || loading()"
-      (clicked)="save()"
-    ></app-button>
+      [attr.aria-busy]="saving()"
+      (click)="save()">
+      @if (saving()) {
+        <span class="lgm__spinner" aria-hidden="true"></span>
+        Guardando…
+      } @else {
+        Guardar ubicación
+      }
+    </button>
   </div>
 </div>

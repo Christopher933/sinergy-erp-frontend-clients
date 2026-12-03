@@ -1,13 +1,15 @@
-<div class="terminal-sales-dialog">
-  <div class="terminal-sales-dialog__header">
-    <div>
-      <h2>Ventas — {{ data.terminal.terminal_name }}</h2>
-      <p>{{ data.terminal.sales_count }} ventas en el periodo seleccionado</p>
+<div class="acc-modal">
+  <div class="acc-modal__head">
+    <div class="acc-modal__heading">
+      <h2 class="acc-modal__title">Ventas — {{ data.terminal.terminal_name }}</h2>
+      <p class="acc-modal__sub">{{ data.terminal.sales_count }} ventas en el periodo seleccionado</p>
     </div>
-    <button type="button" class="close-btn" (click)="close()" aria-label="Cerrar">×</button>
+    <button type="button" class="acc-modal__close" (click)="close()" aria-label="Cerrar">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  <div class="terminal-sales-dialog__body">
+  <div class="acc-modal__body">
     <app-datatable-wrapper
       [config]="tableConfig()"
       [rowTemplate]="tableTemplate"

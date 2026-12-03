@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, Inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
+import { LucideAngularModule, X } from 'lucide-angular';
 import {
   GpsTrackingConfiguration,
   GpsTrackingTestResult,
@@ -12,16 +12,18 @@ import { GpsTrackingConfigurationService } from '../../services/gps-tracking-con
 @Component({
   selector: 'app-gps-tracking-configuration-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ButtonComponent],
+  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule],
   templateUrl: './gps-tracking-configuration-modal.component.html',
   styleUrl: './gps-tracking-configuration-modal.component.scss',
 })
 export class GpsTrackingConfigurationModalComponent {
+  readonly XIcon = X;
   form: FormGroup;
   saving = signal(false);
   testing = signal(false);
   testResult = signal<GpsTrackingTestResult | null>(null);
-  isEdit = false;
+  // Constante desde la apertura: no cambia mientras el modal está abierto.
+  readonly isEdit: boolean;
 
   constructor(
     private fb: FormBuilder,
@@ -29,6 +31,7 @@ export class GpsTrackingConfigurationModalComponent {
     public dialogRef: MatDialogRef<GpsTrackingConfigurationModalComponent>,
     @Inject(MAT_DIALOG_DATA) public data: { configuration?: GpsTrackingConfiguration }
   ) {
+    this.dialogRef.addPanelClass('stm-modal-panel');
     this.isEdit = !!data.configuration;
     this.form = this.fb.group({
       name: [data.configuration?.name ?? '', [Validators.required, Validators.minLength(3)]],

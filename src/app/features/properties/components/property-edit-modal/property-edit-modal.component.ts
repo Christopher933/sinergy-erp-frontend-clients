@@ -1,4 +1,4 @@
-import { Component, Inject, signal, OnInit } from '@angular/core';
+import { Component, Inject, signal, OnInit, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -12,7 +12,6 @@ import {
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { InputComponent } from '../../../../core/components/input/input.component';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { SelectComponent, ISelect } from '../../../../core/components/select/select.component';
 import { LucideAngularModule, X } from 'lucide-angular';
 import { PropertyService } from '../../services/property.service';
@@ -34,12 +33,12 @@ import { CustomerGroupFetchService } from '../../../customers/services/customer-
     CommonModule,
     ReactiveFormsModule,
     InputComponent,
-    ButtonComponent,
     SelectComponent,
     LucideAngularModule
   ],
   templateUrl: './property-edit-modal.component.html',
-  styleUrls: ['./property-edit-modal.component.scss']
+  styleUrls: ['./property-edit-modal.component.scss'],
+  encapsulation: ViewEncapsulation.None,
 })
 export class PropertyEditModalComponent implements OnInit {
   loading = signal(false);

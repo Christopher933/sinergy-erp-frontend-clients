@@ -9,10 +9,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { LucideAngularModule, X } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { GlobalDiscountService } from '../../services/global-discount.service';
 import {
   CreateGlobalDiscountDto,
@@ -20,6 +17,7 @@ import {
   GlobalDiscountType,
   UpdateGlobalDiscountDto,
 } from '../../models/global-discount.model';
+import { ToastService } from '../../../../core/services/toast.service';
 
 export interface GlobalDiscountFormDialogData {
   discount?: GlobalDiscount | null;
@@ -28,7 +26,7 @@ export interface GlobalDiscountFormDialogData {
 @Component({
   selector: 'app-global-discount-form-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ButtonComponent, LucideAngularModule],
+  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule],
   templateUrl: './global-discount-form-dialog.component.html',
   styleUrl: './global-discount-form-dialog.component.scss',
 })
@@ -46,7 +44,7 @@ export class GlobalDiscountFormDialogComponent {
   constructor(
     private fb: FormBuilder,
     private globalDiscountService: GlobalDiscountService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     public dialogRef: MatDialogRef<GlobalDiscountFormDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: GlobalDiscountFormDialogData
   ) {
@@ -80,22 +78,18 @@ export class GlobalDiscountFormDialogComponent {
     request$.subscribe({
       next: () => {
         this.saving.set(false);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: this.isNew ? 'Descuento global creado' : 'Descuento global actualizado',
-            type: 'success',
-          },
+        this.toast.notify({
+          message: this.isNew ? 'Descuento global creado' : 'Descuento global actualizado',
+          type: 'success',
           duration: 3000,
         });
         this.dialogRef.close(true);
       },
       error: (error) => {
         this.saving.set(false);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: error?.error?.message || 'No se pudo guardar el descuento global',
-            type: 'error',
-          },
+        this.toast.notify({
+          message: error?.error?.message || 'No se pudo guardar el descuento global',
+          type: 'error',
           duration: 5000,
         });
       },

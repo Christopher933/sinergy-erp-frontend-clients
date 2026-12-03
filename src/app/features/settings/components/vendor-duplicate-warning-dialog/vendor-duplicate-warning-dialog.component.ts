@@ -1,8 +1,7 @@
-import { Component, Inject, ViewEncapsulation } from '@angular/core';
+import { Component, Inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { LucideAngularModule, X } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { VendorMatchReason, VendorSimilarMatch } from '../../models/vendor.model';
 import { vendorCompanyName, VENDOR_MATCH_REASON_LABELS } from '../../utils/vendor-profile.util';
 
@@ -17,10 +16,9 @@ export type VendorDuplicateWarningResult =
 @Component({
   selector: 'app-vendor-duplicate-warning-dialog',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, ButtonComponent],
+  imports: [CommonModule, LucideAngularModule],
   templateUrl: './vendor-duplicate-warning-dialog.component.html',
   styleUrl: './vendor-duplicate-warning-dialog.component.scss',
-  encapsulation: ViewEncapsulation.None,
 })
 export class VendorDuplicateWarningDialogComponent {
   readonly X = X;
@@ -33,6 +31,7 @@ export class VendorDuplicateWarningDialogComponent {
       VendorDuplicateWarningResult
     >,
   ) {
+    this.dialogRef.addPanelClass(['stm-modal-panel', 'stm-modal-panel--compact']);
     this.matches = data.matches ?? [];
   }
 

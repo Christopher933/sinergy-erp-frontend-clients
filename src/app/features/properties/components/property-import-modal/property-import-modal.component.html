@@ -1,71 +1,92 @@
-<div class="import-modal">
-  <div class="import-modal__header">
+<div class="sx-modal import-modal">
+  <div class="sx-modal__header">
     <h2>Importar lotes</h2>
-    <app-close-button title="Cerrar" (clicked)="close()"></app-close-button>
+    <button type="button" class="sx-modal__close" aria-label="Cerrar" [disabled]="importing" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  <p class="import-modal__lead">
-    Descarga la plantilla. En la hoja <strong>Grupos</strong> están las ubicaciones.
-    Copia el nombre a la columna <strong>grupo</strong> de cada lote (cada fila puede ser de otro grupo).
-    La fila «Lote ejemplo» no se importa. Si una fila no se puede importar (ya existe, está repetida o está mal), se omite y el resto sí se crea.
-  </p>
+  <div class="sx-modal__body">
+    <div class="sx-modal__stack">
+      <p class="sx-modal__text import-modal__lead">
+        Descarga la plantilla. En la hoja <strong>Grupos</strong> están las ubicaciones.
+        Copia el nombre a la columna <strong>grupo</strong> de cada lote (cada fila puede ser de otro grupo).
+        La fila «Lote ejemplo» no se importa. Si una fila no se puede importar (ya existe, está repetida o está mal), se omite y el resto sí se crea.
+      </p>
 
-  <button type="button" class="import-modal__download" (click)="downloadTemplate()" [disabled]="downloading || importing">
-    <lucide-icon [img]="Download" [size]="16"></lucide-icon>
-    {{ downloading ? 'Descargando…' : 'Descargar plantilla' }}
-  </button>
-
-  <label class="import-modal__file" [class.import-modal__file--disabled]="importing">
-    <input type="file" accept=".xlsx,.xls" (change)="onFileSelected($event)" [disabled]="importing" />
-    <span>{{ file ? file.name : 'Seleccionar archivo Excel' }}</span>
-  </label>
-
-  @if (importing) {
-    <div class="import-modal__progress" aria-live="polite">
-      <div class="import-modal__progress-row">
-        <p>{{ progressLabel }}</p>
-        <span>{{ progressPercent }}%</span>
-      </div>
-      <div class="import-modal__bar" role="progressbar" [attr.aria-valuenow]="progressPercent" aria-valuemin="0" aria-valuemax="100">
-        <div class="import-modal__bar-fill" [style.width.%]="progressPercent"></div>
-      </div>
-      @if (job?.current_code) {
-        <p class="import-modal__current">Lote actual: {{ job?.current_code }}</p>
-      }
-    </div>
-  }
-
-  @if (failMessage && !errors.length) {
-    <p class="import-modal__fail">{{ failMessage }}</p>
-  }
-
-  <ul class="import-modal__errors" *ngIf="errors.length">
-    <li *ngFor="let error of errors">Fila {{ error.row }}: {{ error.message }}</li>
-  </ul>
-
-  @if (done && skipped.length) {
-    <div class="import-modal__skipped">
-      <div class="import-modal__skipped-head">
-        <p>
-          {{ createdCount === 1 ? 'Se creó 1 lote.' : 'Se crearon ' + createdCount + ' lotes.' }}
-          {{ skipped.length === 1 ? '1 no se importó:' : skipped.length + ' no se importaron:' }}
-        </p>
-        <button type="button" class="import-modal__copy" (click)="copySkipped()">
-          <lucide-icon [img]="Copy" [size]="14"></lucide-icon>
-          Copiar
+      <div>
+        <button type="button" class="sx-modal__btn sx-modal__btn--outline" (click)="downloadTemplate()" [disabled]="downloading || importing">
+          <lucide-icon [img]="Download" [size]="16"></lucide-icon>
+          {{ downloading ? 'Descargando…' : 'Descargar plantilla' }}
         </button>
       </div>
-      <textarea class="import-modal__copy-box" readonly rows="6" [value]="skippedCopyText"></textarea>
-    </div>
-  }
 
-  <div class="import-modal__actions">
-    <button type="button" class="import-modal__cancel" (click)="close()" [disabled]="importing">
+      <div class="sx-modal__field">
+        <span class="sx-modal__label">Archivo Excel</span>
+        <label class="import-modal__file" [class.import-modal__file--disabled]="importing">
+          <input type="file" accept=".xlsx,.xls" (change)="onFileSelected($event)" [disabled]="importing" />
+          <lucide-icon [img]="Upload" [size]="16"></lucide-icon>
+          <span class="import-modal__file-name">{{ file ? file.name : 'Seleccionar archivo Excel' }}</span>
+        </label>
+      </div>
+
+      @if (importing) {
+        <div class="import-modal__progress" aria-live="polite">
+          <div class="import-modal__progress-row">
+            <p>{{ progressLabel }}</p>
+            <span>{{ progressPercent }}%</span>
+          </div>
+          <div class="import-modal__bar" role="progressbar" [attr.aria-valuenow]="progressPercent" aria-valuemin="0" aria-valuemax="100">
+            <div class="import-modal__bar-fill" [style.width.%]="progressPercent"></div>
+          </div>
+          @if (job?.current_code) {
+            <p class="import-modal__current">Lote actual: {{ job?.current_code }}</p>
+          }
+        </div>
+      }
+
+      @if (failMessage && !errors.length) {
+        <p class="sx-modal__alert" role="alert">{{ failMessage }}</p>
+      }
+
+      @if (errors.length) {
+        <ul class="sx-modal__alert import-modal__errors">
+          @for (error of errors; track $index) {
+            <li>Fila {{ error.row }}: {{ error.message }}</li>
+          }
+        </ul>
+      }
+
+      @if (done && skipped.length) {
+        <div class="sx-modal__alert sx-modal__alert--warning import-modal__skipped">
+          <div class="import-modal__skipped-head">
+            <p>
+              {{ createdCount === 1 ? 'Se creó 1 lote.' : 'Se crearon ' + createdCount + ' lotes.' }}
+              {{ skipped.length === 1 ? '1 no se importó:' : skipped.length + ' no se importaron:' }}
+            </p>
+            <button type="button" class="import-modal__copy" (click)="copySkipped()">
+              <lucide-icon [img]="Copy" [size]="14"></lucide-icon>
+              Copiar
+            </button>
+          </div>
+          <textarea class="import-modal__copy-box" readonly rows="6" [value]="skippedCopyText"></textarea>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="sx-modal__footer">
+    <button type="button" class="sx-modal__btn sx-modal__btn--ghost" (click)="close()" [disabled]="importing">
       {{ done ? 'Cerrar' : 'Cancelar' }}
     </button>
-    <button type="button" class="import-modal__submit" (click)="importFile()" [disabled]="!file || importing || done">
-      <lucide-icon [img]="Upload" [size]="16"></lucide-icon>
-      {{ importing ? 'Importando…' : 'Importar' }}
+    <button type="button" class="sx-modal__btn sx-modal__btn--primary" (click)="importFile()" [disabled]="!file || importing || done">
+      @if (importing) {
+        <span class="sx-modal__spinner" aria-hidden="true"></span>
+        Importando…
+      } @else {
+        <lucide-icon [img]="Upload" [size]="16"></lucide-icon>
+        Importar
+      }
     </button>
   </div>
 </div>

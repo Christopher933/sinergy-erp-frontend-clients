@@ -13,7 +13,6 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, switchMap, tap, filter } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   BadgeDollarSign,
   Download,
@@ -48,7 +47,6 @@ import { CategoriesDialogComponent } from '../categories-dialog/categories-dialo
 import { UomsDialogComponent } from '../uoms-dialog/uoms-dialog.component';
 import { PriceListsDialogComponent } from '../price-lists-dialog/price-lists-dialog';
 import { AlertDialogComponent } from '../../../../core/components/alert-dialog/alert-dialog.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import {
   ProductCatalogExportDialogComponent,
   ProductCatalogExportDialogResult,
@@ -224,7 +222,6 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
     private route: ActivatedRoute,
     private productService: ProductService,
     private dialog: MatDialog,
-    private snackBar: MatSnackBar,
     private authService: AuthService,
     private toast: ToastService
   ) {
@@ -365,10 +362,7 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
       hasNext: false,
       loading: false,
     }));
-    this.snackBar.openFromComponent(CustomSnackbarComponent, {
-      data: { message: 'Error al cargar productos', type: 'error' },
-      duration: 5000
-    });
+    this.toast.notify({ message: 'Error al cargar productos', type: 'error', duration: 5000 });
   }
 
   onPageChange(event: IPaginationEvent) {
@@ -608,16 +602,18 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
       if (result) {
         this.productService.deleteProduct(product.id).subscribe({
           next: () => {
-            this.snackBar.openFromComponent(CustomSnackbarComponent, {
-              data: { message: 'Producto eliminado correctamente', type: 'success' },
-              duration: 3000
+            this.toast.notify({
+              message: 'Producto eliminado correctamente',
+              type: 'success',
+              duration: 3000,
             });
             this.loadProducts();
           },
           error: (error) => {
-            this.snackBar.openFromComponent(CustomSnackbarComponent, {
-              data: { message: error.error?.message || 'Error al eliminar producto', type: 'error' },
-              duration: 5000
+            this.toast.notify({
+              message: error.error?.message || 'Error al eliminar producto',
+              type: 'error',
+              duration: 5000,
             });
           }
         });

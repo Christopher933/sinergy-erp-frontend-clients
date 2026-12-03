@@ -1,4 +1,4 @@
-import { Component, Inject, signal } from '@angular/core';
+import { Component, Inject, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -25,9 +25,14 @@ interface ReceptionRow {
 })
 export class TransferReceptionDialogComponent {
   readonly X = X;
-  rows: ReceptionRow[];
-  notes = '';
-  saving = signal(false);
+  /** Filas de conteo como signal (la app no usa zone.js). */
+  readonly rows = signal<ReceptionRow[]>([]);
+  readonly notes = signal('');
+  readonly saving = signal(false);
+  readonly allMatch = computed(() => {
+    const rows = this.rows();
+    return rows.length > 0 && rows.every((row) => this.matches(row));
+  });
 
   constructor(
     private transferService: InventoryTransferService,
@@ -35,10 +40,14 @@ export class TransferReceptionDialogComponent {
     private dialogRef: MatDialogRef<TransferReceptionDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: TransferReceptionDialogData,
   ) {
-    this.rows = (data.transfer.lines ?? []).map((line) => ({
-      line,
-      quantityReceived: this.asNumber(line.quantity),
-    }));
+    // Formato de modales de Transferencias (header 56px, footer fijo, pantalla completa en celular).
+    this.dialogRef.addPanelClass('trf-modal-panel');
+    this.rows.set(
+      (data.transfer.lines ?? []).map((line) => ({
+        line,
+        quantityReceived: this.asNumber(line.quantity),
+      })),
+    );
   }
 
   lineId(line: TransferLine, index: number): string {
@@ -53,8 +62,10 @@ export class TransferReceptionDialogComponent {
     return Math.abs(this.shipped(row) - Number(row.quantityReceived || 0)) < 0.0005;
   }
 
-  allMatch(): boolean {
-    return this.rows.length > 0 && this.rows.every((row) => this.matches(row));
+  setQuantity(index: number, value: number | string | null): void {
+    this.rows.update((rows) =>
+      rows.map((row, i) => (i === index ? { ...row, quantityReceived: value as number } : row)),
+    );
   }
 
   close(): void {
@@ -62,15 +73,16 @@ export class TransferReceptionDialogComponent {
   }
 
   save(): void {
-    if (this.rows.some((row) => !row.line.id)) {
+    const rows = this.rows();
+    if (rows.some((row) => !row.line.id)) {
       this.toast.error('Abre el detalle y vuelve a intentar: faltan las líneas');
       return;
     }
     this.saving.set(true);
     this.transferService
       .receiveTransfer(this.data.transfer.id, {
-        notes: this.notes.trim() || undefined,
-        lines: this.rows.map((row) => ({
+        notes: this.notes().trim() || undefined,
+        lines: rows.map((row) => ({
           id: row.line.id as string,
           quantity_received: Number(row.quantityReceived),
         })),

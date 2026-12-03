@@ -2,12 +2,10 @@ import { Component, Inject, signal, OnInit, ChangeDetectorRef, ViewChild } from 
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { BranchService } from '../../services/branch.service';
 import { Branch, BranchWarehouse } from '../../models/branch.model';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { SelectComponent } from '../../../../core/components/select/select.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { LocationMapFieldsComponent } from '../../../../core/components/location-map-fields/location-map-fields.component';
 import { WarehouseDetailModalComponent } from '../warehouse-detail-modal/warehouse-detail-modal.component';
 import {
@@ -21,6 +19,7 @@ import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-messa
 import { describeWarehouseLocationIssue } from '../../utils/warehouse-address.util';
 import { Plus, X } from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-branch-modal',
@@ -67,7 +66,7 @@ export class BranchModalComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private branchService: BranchService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     private dialog: MatDialog,
     private cdr: ChangeDetectorRef,
     public dialogRef: MatDialogRef<BranchModalComponent>,
@@ -128,8 +127,9 @@ export class BranchModalComponent implements OnInit {
       },
       error: (error) => {
         this.loading.set(false);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: error.error?.message || 'Error al cargar sucursal', type: 'error' },
+        this.toast.notify({
+          message: error.error?.message || 'Error al cargar sucursal',
+          type: 'error',
           duration: 5000,
         });
       },
@@ -244,10 +244,7 @@ export class BranchModalComponent implements OnInit {
       .find((issue): issue is string => !!issue);
     if (warehouseIssue) {
       this.activeTab.set('almacenes');
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: { message: warehouseIssue, type: 'error' },
-        duration: 7000,
-      });
+      this.toast.notify({ message: warehouseIssue, type: 'error', duration: 7000 });
       return;
     }
 
@@ -271,16 +268,18 @@ export class BranchModalComponent implements OnInit {
     if (this.isNew) {
       this.branchService.createBranch(this.data.fiscalConfigId, body).subscribe({
         next: (branch) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: 'Sucursal creada correctamente', type: 'success' },
+          this.toast.notify({
+            message: 'Sucursal creada correctamente',
+            type: 'success',
             duration: 3000,
           });
           this.saving.set(false);
           this.dialogRef.close(branch);
         },
         error: (error) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: resolveHttpErrorMessage(error, 'Error al crear sucursal'), type: 'error' },
+          this.toast.notify({
+            message: resolveHttpErrorMessage(error, 'Error al crear sucursal'),
+            type: 'error',
             duration: 5000,
           });
           this.saving.set(false);
@@ -289,19 +288,18 @@ export class BranchModalComponent implements OnInit {
     } else {
       this.branchService.updateBranch(this.data.fiscalConfigId, this.data.branchId!, body).subscribe({
         next: (branch) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: 'Sucursal actualizada correctamente', type: 'success' },
+          this.toast.notify({
+            message: 'Sucursal actualizada correctamente',
+            type: 'success',
             duration: 3000,
           });
           this.saving.set(false);
           this.dialogRef.close(branch);
         },
         error: (error) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: {
-              message: resolveHttpErrorMessage(error, 'Error al actualizar sucursal'),
-              type: 'error',
-            },
+          this.toast.notify({
+            message: resolveHttpErrorMessage(error, 'Error al actualizar sucursal'),
+            type: 'error',
             duration: 5000,
           });
           this.saving.set(false);

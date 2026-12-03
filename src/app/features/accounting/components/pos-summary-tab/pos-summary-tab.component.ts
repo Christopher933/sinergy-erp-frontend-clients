@@ -191,9 +191,10 @@ export class PosSummaryTabComponent implements OnChanges {
     }
 
     this.dialog.open(PosShiftsDialogComponent, {
-      width: '96vw',
-      maxWidth: '1100px',
+      width: '880px',
+      maxWidth: '96vw',
       maxHeight: '90vh',
+      panelClass: 'acc-modal-panel',
       data: {
         billingBranchId: this.billingBranchId,
         period: this.period,
@@ -211,9 +212,10 @@ export class PosSummaryTabComponent implements OnChanges {
     }
 
     this.dialog.open(PosCollectionsDialogComponent, {
-      width: '96vw',
-      maxWidth: '1280px',
+      width: '1200px',
+      maxWidth: '96vw',
       maxHeight: '90vh',
+      panelClass: 'acc-modal-panel',
       data: {
         collection: this.collectionTerminal(),
         billingBranchId: this.billingBranchId,

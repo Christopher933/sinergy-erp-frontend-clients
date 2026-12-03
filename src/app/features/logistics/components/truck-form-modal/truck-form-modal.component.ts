@@ -2,11 +2,9 @@ import { Component, Inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { LucideAngularModule, X } from 'lucide-angular';
 import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { TabComponent, TabItem } from '../../../../core/components/tab/tab.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -26,6 +24,7 @@ import {
   catalogOrphan,
 } from '../../models/carta-porte-catalogs';
 import { CartaPorteTruckHelpDialogComponent } from '../carta-porte-truck-help-dialog/carta-porte-truck-help-dialog.component';
+import { ToastService } from '../../../../core/services/toast.service';
 
 export interface TruckFormDialogData {
   truck: Truck | null;
@@ -82,7 +81,7 @@ export class TruckFormModalComponent implements OnInit {
     private truckService: TruckService,
     private branchService: BranchService,
     private gpsTracking: GpsTrackingService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     private authService: AuthService,
     private dialog: MatDialog,
     public dialogRef: MatDialogRef<TruckFormModalComponent>,
@@ -146,8 +145,9 @@ export class TruckFormModalComponent implements OnInit {
 
   openCartaPorteHelp(): void {
     this.dialog.open(CartaPorteTruckHelpDialogComponent, {
-      width: '520px',
-      maxWidth: '94vw',
+      width: '480px',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
     });
   }
 
@@ -187,11 +187,9 @@ export class TruckFormModalComponent implements OnInit {
         this.isNew = false;
         this.setFotosEnabled(true);
 
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: res.message || (wasNew ? 'Camión creado' : 'Camión actualizado'),
-            type: 'success',
-          },
+        this.toast.notify({
+          message: res.message || (wasNew ? 'Camión creado' : 'Camión actualizado'),
+          type: 'success',
           duration: 4000,
         });
 
@@ -206,10 +204,7 @@ export class TruckFormModalComponent implements OnInit {
           err?.error?.message ||
           err?.message ||
           (err?.status === 404 ? 'No encontrado' : 'Error al guardar el camión');
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message, type: 'error' },
-          duration: 6000,
-        });
+        this.toast.notify({ message, type: 'error', duration: 6000 });
       },
     });
   }
@@ -227,8 +222,9 @@ export class TruckFormModalComponent implements OnInit {
     if (!file || !this.truckId || !this.canUploadPhoto) return;
 
     if (!PHOTO_ACCEPT.includes(file.type)) {
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: { message: 'Solo se permiten imágenes JPG, PNG o WebP', type: 'error' },
+      this.toast.notify({
+        message: 'Solo se permiten imágenes JPG, PNG o WebP',
+        type: 'error',
         duration: 5000,
       });
       return;
@@ -240,8 +236,9 @@ export class TruckFormModalComponent implements OnInit {
         this.uploadingPhoto.set(false);
         this.resultTruck = this.resultTruck ? { ...this.resultTruck, ...truck } : truck;
         this.photoUrl = truck.photo?.trim() || null;
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Foto del camión actualizada', type: 'success' },
+        this.toast.notify({
+          message: 'Foto del camión actualizada',
+          type: 'success',
           duration: 4000,
         });
       },
@@ -249,10 +246,7 @@ export class TruckFormModalComponent implements OnInit {
         this.uploadingPhoto.set(false);
         const message =
           err?.error?.message || err?.message || 'No se pudo subir la foto del camión';
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message, type: 'error' },
-          duration: 6000,
-        });
+        this.toast.notify({ message, type: 'error', duration: 6000 });
       },
     });
   }

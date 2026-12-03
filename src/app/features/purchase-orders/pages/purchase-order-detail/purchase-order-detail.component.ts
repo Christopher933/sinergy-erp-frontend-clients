@@ -15,6 +15,7 @@ import { PaymentDialogComponent, PaymentFormData } from '../../components/paymen
 import { CancelDialogComponent } from '../../components/cancel-dialog/cancel-dialog.component';
 import { isFiscalFlagOn } from '../../../settings/utils/fiscal-tax-flags.util';
 import { purchaseOrderDialogConfig } from '../../utils/purchase-order-dialog-config.util';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-purchase-order-detail',
@@ -89,7 +90,8 @@ export class PurchaseOrderDetailComponent implements OnInit {
     private router: Router,
     private purchaseOrderService: PurchaseOrderService,
     private taxCalculator: TaxCalculatorService,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private toast: ToastService,
   ) {}
 
   ngOnInit(): void {
@@ -139,7 +141,7 @@ export class PurchaseOrderDetailComponent implements OnInit {
     
     // Validate order is in "En Proceso" status
     if (order.status !== 'En Proceso') {
-      alert('Solo se puede cambiar el estado de órdenes en proceso');
+      this.toast.warning('Solo se puede cambiar el estado de órdenes en proceso');
       return;
     }
     
@@ -148,10 +150,10 @@ export class PurchaseOrderDetailComponent implements OnInit {
       this.purchaseOrderService.changeStatus(order.id, 'Recibida').subscribe({
         next: (updatedOrder) => {
           this.orderData.set(updatedOrder);
-          alert('Estado actualizado exitosamente');
+          this.toast.success('Estado actualizado exitosamente');
         },
         error: (error) => {
-          alert(`Error: ${error.message}`);
+          this.toast.error(resolveHttpErrorMessage(error, 'Ocurrió un error. Inténtalo de nuevo.'));
         }
       });
     }
@@ -166,7 +168,7 @@ export class PurchaseOrderDetailComponent implements OnInit {
     
     const status = order.general_status ?? order.status;
     if (status !== 'Creada' && status !== 'Recibida') {
-      alert('Solo se pueden cancelar órdenes creadas o recibidas');
+      this.toast.warning('Solo se pueden cancelar órdenes creadas o recibidas');
       return;
     }
     
@@ -180,10 +182,10 @@ export class PurchaseOrderDetailComponent implements OnInit {
         this.purchaseOrderService.cancelOrder(order.id, { reason: cancellationReason }).subscribe({
           next: (updatedOrder) => {
             this.orderData.set(updatedOrder);
-            alert('Orden cancelada exitosamente');
+            this.toast.success('Orden cancelada exitosamente');
           },
           error: (error) => {
-            alert(`Error: ${error.message}`);
+            this.toast.error(resolveHttpErrorMessage(error, 'Ocurrió un error. Inténtalo de nuevo.'));
           }
         });
       }
@@ -199,24 +201,24 @@ export class PurchaseOrderDetailComponent implements OnInit {
     
     // Validate order has no payments registered
     if (order.payments && order.payments.length > 0) {
-      alert('No se puede eliminar una orden con pagos registrados');
+      this.toast.warning('No se puede eliminar una orden con pagos registrados');
       return;
     }
     
     // Validate order is not in "Recibida" status
     if (order.status === 'Recibida') {
-      alert('No se puede eliminar una orden recibida');
+      this.toast.warning('No se puede eliminar una orden recibida');
       return;
     }
     
     if (confirm('¿Estás seguro de que deseas eliminar esta orden? Esta acción no se puede deshacer.')) {
       this.purchaseOrderService.deleteOrder(order.id).subscribe({
         next: () => {
-          alert('Orden eliminada exitosamente');
+          this.toast.success('Orden eliminada exitosamente');
           this.router.navigate(['/purchase-orders']);
         },
         error: (error) => {
-          alert(`Error: ${error.message}`);
+          this.toast.error(resolveHttpErrorMessage(error, 'Ocurrió un error. Inténtalo de nuevo.'));
         }
       });
     }
@@ -267,7 +269,7 @@ export class PurchaseOrderDetailComponent implements OnInit {
         this.purchaseOrderService.registerPayment(order.id, paymentData).subscribe({
           next: (result) => {
             const credit = result?.credit_created;
-            alert(
+            this.toast.success(
               credit?.amount
                 ? `Pago registrado. ${credit.amount} quedan a favor del proveedor.`
                 : 'Pago registrado exitosamente',
@@ -275,7 +277,7 @@ export class PurchaseOrderDetailComponent implements OnInit {
             this.loadOrder(order.id);
           },
           error: (error) => {
-            alert(`Error: ${error.message}`);
+            this.toast.error(resolveHttpErrorMessage(error, 'Ocurrió un error. Inténtalo de nuevo.'));
           }
         });
       }

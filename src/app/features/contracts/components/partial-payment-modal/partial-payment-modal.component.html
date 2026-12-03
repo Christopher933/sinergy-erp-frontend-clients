@@ -5,7 +5,7 @@
       <p class="cdlg__sub">Pago #{{ data.payment.payment_number }} · pendiente <strong>{{ amountPending | currency:data.currency }}</strong></p>
     </div>
     <button type="button" class="cdlg__close" (click)="close()" aria-label="Cerrar">
-      <lucide-icon [img]="X" [size]="16"></lucide-icon>
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
   </header>
 
@@ -47,7 +47,14 @@
   </div>
 
   <footer class="cdlg__foot">
-    <app-button text="Cancelar" custom_class="btn_secondary" [fullWidth]="false" (clicked)="close()"></app-button>
-    <app-button text="Registrar pago" custom_class="btn_primary" [fullWidth]="false" [loading]="saving()" (clicked)="save()"></app-button>
+    <button type="button" class="cdlg__btn cdlg__btn--ghost" [disabled]="saving()" (click)="close()">Cancelar</button>
+    <button type="button" class="cdlg__btn cdlg__btn--primary" [disabled]="saving()" [attr.aria-busy]="saving()" (click)="save()">
+      @if (saving()) {
+        <span class="cdlg__spinner" aria-hidden="true"></span>
+        Registrando…
+      } @else {
+        Registrar pago
+      }
+    </button>
   </footer>
 </div>

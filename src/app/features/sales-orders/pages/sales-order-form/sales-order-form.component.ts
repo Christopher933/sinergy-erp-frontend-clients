@@ -12,6 +12,8 @@ import { SalesOrder, Customer } from '../../models/sales-order.model';
 import { validateQuantity, validatePrice, validateTaxPercentage, getErrorMessage } from '../../../purchase-orders/utils/order-validators';
 import { FiscalConfigurationService } from '../../../settings/services/fiscal-configuration.service';
 import { isFiscalFlagOn } from '../../../settings/utils/fiscal-tax-flags.util';
+import { ToastService } from '../../../../core/services/toast.service';
+import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 
 @Component({
   selector: 'app-sales-order-form',
@@ -53,6 +55,7 @@ export class SalesOrderFormComponent implements OnInit {
     private productService: ProductService,
     private warehouseService: WarehouseService,
     private fiscalConfigService: FiscalConfigurationService,
+    private toast: ToastService,
   ) {}
 
   ngOnInit(): void {
@@ -172,7 +175,7 @@ export class SalesOrderFormComponent implements OnInit {
         this.loading.set(false);
       },
       error: (error) => {
-        alert(`Error: ${error.message}`);
+        this.toast.error(resolveHttpErrorMessage(error, 'Ocurrió un error. Inténtalo de nuevo.'));
         this.loading.set(false);
       }
     });
@@ -261,7 +264,7 @@ export class SalesOrderFormComponent implements OnInit {
   save(): void {
     if (this.orderForm.invalid) {
       this.orderForm.markAllAsTouched();
-      alert('Por favor, completa todos los campos requeridos');
+      this.toast.warning('Por favor, completa todos los campos requeridos');
       return;
     }
     
@@ -281,22 +284,22 @@ export class SalesOrderFormComponent implements OnInit {
       const id = this.route.snapshot.paramMap.get('id')!;
       this.salesOrderService.updateOrder(id, formData).subscribe({
         next: (order) => {
-          alert('Orden actualizada exitosamente');
+          this.toast.success('Orden actualizada exitosamente');
           this.router.navigate(['/sales-orders']);
         },
         error: (error) => {
-          alert(`Error: ${error.message}`);
+          this.toast.error(resolveHttpErrorMessage(error, 'Ocurrió un error. Inténtalo de nuevo.'));
           this.saving.set(false);
         }
       });
     } else {
       this.salesOrderService.createOrder(formData).subscribe({
         next: (order) => {
-          alert('Orden creada exitosamente');
+          this.toast.success('Orden creada exitosamente');
           this.router.navigate(['/sales-orders']);
         },
         error: (error) => {
-          alert(`Error: ${error.message}`);
+          this.toast.error(resolveHttpErrorMessage(error, 'Ocurrió un error. Inténtalo de nuevo.'));
           this.saving.set(false);
         }
       });

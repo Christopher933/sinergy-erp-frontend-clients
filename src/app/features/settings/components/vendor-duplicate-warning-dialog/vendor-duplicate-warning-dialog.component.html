@@ -1,68 +1,41 @@
-<div class="duplicate-dialog">
-  <div class="duplicate-dialog__header">
-    <h2>Proveedor similar encontrado</h2>
-    <lucide-icon
-      [img]="X"
-      class="duplicate-dialog__close"
-      (click)="dismiss()">
-    </lucide-icon>
+<div class="stm-modal">
+  <div class="stm-modal__head">
+    <h2 class="stm-modal__title">Proveedor similar encontrado</h2>
+    <button type="button" class="stm-modal__close" aria-label="Cerrar" (click)="dismiss()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  <div class="duplicate-dialog__body">
-    <p class="duplicate-dialog__text">{{ bodyText }}</p>
+  <div class="stm-modal__body">
+    <p class="vdw-text">{{ bodyText }}</p>
 
-    <ul class="duplicate-dialog__list">
+    <ul class="vdw-list">
       @for (match of matches; track match.id) {
-        <li
-          class="duplicate-dialog__card"
-          (click)="viewMatch(match)"
-          (keydown.enter)="viewMatch(match)"
-          tabindex="0"
-          role="link">
-          <div class="duplicate-dialog__card-top">
-            <div class="duplicate-dialog__card-identity">
-              <p class="duplicate-dialog__name">{{ companyLabel(match) }}</p>
-            </div>
-            <span (click)="$event.stopPropagation()">
-              <app-button
-                text="Ver"
-                variant="secondary"
-                size="sm"
-                [fullWidth]="false"
-                (clicked)="viewMatch(match)">
-              </app-button>
-            </span>
+        <li class="vdw-card" (click)="viewMatch(match)" (keydown.enter)="viewMatch(match)" tabindex="0" role="link">
+          <div class="vdw-card__top">
+            <p class="vdw-card__name">{{ companyLabel(match) }}</p>
+            <button type="button" class="stm-btn vdw-card__view" (click)="viewMatch(match, $event)">Ver</button>
           </div>
 
           @if (reasonLabels(match.match_reasons).length) {
-            <div class="duplicate-dialog__chips">
-              <span class="duplicate-dialog__chip-label">Coincidió:</span>
+            <div class="vdw-chips">
+              <span class="vdw-chips__label">Coincidió:</span>
               @for (label of reasonLabels(match.match_reasons); track label) {
-                <span class="duplicate-dialog__chip">{{ label }}</span>
+                <span class="vdw-chip">{{ label }}</span>
               }
             </div>
           }
 
           @if (secondaryLine(match)) {
-            <p class="duplicate-dialog__meta">{{ secondaryLine(match) }}</p>
+            <p class="vdw-card__meta">{{ secondaryLine(match) }}</p>
           }
         </li>
       }
     </ul>
   </div>
 
-  <div class="duplicate-dialog__footer">
-    <app-button
-      text="Cancelar"
-      variant="secondary"
-      [fullWidth]="false"
-      (clicked)="dismiss()">
-    </app-button>
-    <app-button
-      text="Continuar de todos modos"
-      customClass="btn_primary"
-      [fullWidth]="false"
-      (clicked)="continueAnyway()">
-    </app-button>
+  <div class="stm-modal__foot">
+    <button type="button" class="stm-btn stm-btn--ghost" (click)="dismiss()">Cancelar</button>
+    <button type="button" class="stm-btn stm-btn--primary" (click)="continueAnyway()">Continuar de todos modos</button>
   </div>
 </div>

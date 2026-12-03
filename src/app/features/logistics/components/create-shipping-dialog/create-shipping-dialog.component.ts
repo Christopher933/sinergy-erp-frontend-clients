@@ -2,13 +2,10 @@ import { Component, Inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Check, CircleAlert, LucideAngularModule, X } from 'lucide-angular';
 import { Subject, takeUntil } from 'rxjs';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { SearchComponent } from '../../../../core/components/search/search.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { ConfirmDialogComponent } from '../../../rbac-tenant-ui/components/confirm-dialog/confirm-dialog.component';
 import { User } from '../../../rbac-tenant-ui/models';
 import { FiscalConfigurationService } from '../../../settings/services/fiscal-configuration.service';
@@ -47,6 +44,7 @@ import { fromTransferWarehouse, transferNeedsShipping } from '../../../inventory
 import { InventoryTransfer } from '../../../inventory/models/inventory-transfer.model';
 import { ShippingMapComponent } from '../shipping-map/shipping-map.component';
 import { BranchLocationDialogComponent } from '../branch-location-dialog/branch-location-dialog.component';
+import { ToastService } from '../../../../core/services/toast.service';
 
 export interface CreateShippingDialogData {
   shippingDate?: string;
@@ -65,7 +63,6 @@ interface WizardPanel {
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    ButtonComponent,
     SearchComponent,
     LucideAngularModule,
     ShippingMapComponent,
@@ -115,7 +112,7 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
     private auth: AuthService,
     private shippingService: ShippingService,
     private transferService: InventoryTransferService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     private dialog: MatDialog,
     public dialogRef: MatDialogRef<CreateShippingDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: CreateShippingDialogData
@@ -287,10 +284,7 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
   }
 
   private notify(message: string): void {
-    this.snackBar.openFromComponent(CustomSnackbarComponent, {
-      data: { message, type: 'error' },
-      duration: 4000,
-    });
+    this.toast.notify({ message, type: 'error', duration: 4000 });
   }
 
   selectedTruck(): Truck | undefined {
@@ -630,10 +624,7 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
           const message = Array.isArray(err?.error?.message)
             ? err.error.message.join(', ')
             : err?.error?.message || 'No se pudo estimar el envío';
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message, type: 'error' },
-            duration: 6000,
-          });
+          this.toast.notify({ message, type: 'error', duration: 6000 });
         },
       });
   }
@@ -728,7 +719,8 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
     if (!fiscalConfigId || !branchId) return;
     const ref = this.dialog.open(BranchLocationDialogComponent, {
       width: '960px',
-      maxWidth: '96vw',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
       data: {
         fiscalConfigId,
         branchId,
@@ -755,8 +747,8 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
     if (customerId == null || this.previewing()) return;
     const ref = this.dialog.open(StopAddressPickerDialogComponent, {
       width: '480px',
-      maxWidth: '96vw',
-      maxHeight: '86vh',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
       panelClass: 'stop-address-picker-panel',
       data: {
         customerId: String(customerId),
@@ -813,8 +805,9 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
     this.shippingService.createShipping(body).subscribe({
       next: (res) => {
         this.creating.set(false);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: res.message || 'Viaje creado', type: 'success' },
+        this.toast.notify({
+          message: res.message || 'Viaje creado',
+          type: 'success',
           duration: 4000,
         });
         this.dialogRef.close({ created: true, shipping: res.shipping });
@@ -824,10 +817,7 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
         const message = Array.isArray(err?.error?.message)
           ? err.error.message.join(', ')
           : err?.error?.message || 'No se pudo crear el viaje';
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message, type: 'error' },
-          duration: 6000,
-        });
+        this.toast.notify({ message, type: 'error', duration: 6000 });
       },
     });
   }

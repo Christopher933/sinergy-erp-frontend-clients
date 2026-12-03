@@ -4,9 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Role, AvailableModule, AvailablePermissionsResponse } from '../../models';
 import { RoleService } from '../../services/role.service';
 import { ButtonComponent } from '../../../../core/components/button/button.component';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { PermissionSyncService } from '../../../../core/services/permission-sync.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 interface PermissionItem {
   id: string;
@@ -55,7 +54,7 @@ export class RolePermissionsManagerComponent implements OnInit, OnChanges {
 
   constructor(
     private roleService: RoleService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     private cdr: ChangeDetectorRef,
     private permissionSyncService: PermissionSyncService
   ) {}
@@ -138,12 +137,10 @@ export class RolePermissionsManagerComponent implements OnInit, OnChanges {
       },
       error: (error) => {
         console.error('Error loading permissions:', error);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: error.error?.message || 'Error al cargar permisos',
-            type: 'error'
-          },
-          duration: 5000
+        this.toast.notify({
+          message: error.error?.message || 'Error al cargar permisos',
+          type: 'error',
+          duration: 5000,
         });
         this.loading = false;
         this.cdr.markForCheck();
@@ -469,12 +466,10 @@ export class RolePermissionsManagerComponent implements OnInit, OnChanges {
 
     this.roleService.updateRolePermissions(this.role.id, assignedPermissionIds).subscribe({
       next: (updatedRole) => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: 'Permisos actualizados correctamente',
-            type: 'success'
-          },
-          duration: 3000
+        this.toast.notify({
+          message: 'Permisos actualizados correctamente',
+          type: 'success',
+          duration: 3000,
         });
 
         this.originalPermissions = new Set(assignedPermissionIds);
@@ -486,12 +481,10 @@ export class RolePermissionsManagerComponent implements OnInit, OnChanges {
       },
       error: (error) => {
         console.error('Error saving permissions:', error);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: error.error?.message || 'Error al guardar permisos',
-            type: 'error'
-          },
-          duration: 5000
+        this.toast.notify({
+          message: error.error?.message || 'Error al guardar permisos',
+          type: 'error',
+          duration: 5000,
         });
         this.saving = false;
       }

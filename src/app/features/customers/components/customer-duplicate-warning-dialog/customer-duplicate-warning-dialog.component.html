@@ -1,71 +1,60 @@
-<div class="duplicate-dialog">
-  <div class="duplicate-dialog__header">
+<div class="sx-modal duplicate-modal">
+  <div class="sx-modal__header">
     <h2>Cliente similar encontrado</h2>
-    <lucide-icon
-      [img]="X"
-      class="duplicate-dialog__close"
-      (click)="dismiss()">
-    </lucide-icon>
+    <button type="button" class="sx-modal__close" aria-label="Cerrar" (click)="dismiss()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  <div class="duplicate-dialog__body">
-    <p class="duplicate-dialog__text">{{ bodyText }}</p>
+  <div class="sx-modal__body">
+    <div class="sx-modal__stack">
+      <p class="sx-modal__text">{{ bodyText }}</p>
 
-    <ul class="duplicate-dialog__list">
-      @for (match of matches; track match.id) {
-        <li
-          class="duplicate-dialog__card"
-          (click)="viewMatch(match)"
-          (keydown.enter)="viewMatch(match)"
-          tabindex="0"
-          role="link">
-          <div class="duplicate-dialog__card-top">
-            <div class="duplicate-dialog__card-identity">
-              <p class="duplicate-dialog__name">{{ displayName(match) }}</p>
-              @if (match.company_name) {
-                <p class="duplicate-dialog__company">{{ match.company_name }}</p>
-              }
+      <ul class="duplicate-modal__list">
+        @for (match of matches; track match.id) {
+          <li
+            class="duplicate-modal__card"
+            (click)="viewMatch(match)"
+            (keydown.enter)="viewMatch(match)"
+            tabindex="0"
+            role="link">
+            <div class="duplicate-modal__card-top">
+              <div class="duplicate-modal__identity">
+                <p class="duplicate-modal__name">{{ displayName(match) }}</p>
+                @if (match.company_name) {
+                  <p class="duplicate-modal__company">{{ match.company_name }}</p>
+                }
+              </div>
+              <button
+                type="button"
+                class="duplicate-modal__view"
+                (click)="viewMatch(match, $event)">
+                Ver
+              </button>
             </div>
-            <span (click)="$event.stopPropagation()">
-              <app-button
-                text="Ver"
-                variant="secondary"
-                size="sm"
-                [fullWidth]="false"
-                (clicked)="viewMatch(match)">
-              </app-button>
-            </span>
-          </div>
 
-          @if (reasonLabels(match.match_reasons).length) {
-            <div class="duplicate-dialog__chips">
-              <span class="duplicate-dialog__chip-label">Coincidió:</span>
-              @for (label of reasonLabels(match.match_reasons); track label) {
-                <span class="duplicate-dialog__chip">{{ label }}</span>
-              }
-            </div>
-          }
+            @if (reasonLabels(match.match_reasons).length) {
+              <div class="duplicate-modal__chips">
+                <span class="duplicate-modal__chip-label">Coincidió:</span>
+                @for (label of reasonLabels(match.match_reasons); track label) {
+                  <span class="duplicate-modal__chip">{{ label }}</span>
+                }
+              </div>
+            }
 
-          @if (secondaryLine(match)) {
-            <p class="duplicate-dialog__meta">{{ secondaryLine(match) }}</p>
-          }
-        </li>
-      }
-    </ul>
+            @if (secondaryLine(match)) {
+              <p class="duplicate-modal__meta">{{ secondaryLine(match) }}</p>
+            }
+          </li>
+        }
+      </ul>
+    </div>
   </div>
 
-  <div class="duplicate-dialog__footer">
-    <app-button
-      text="Cancelar"
-      variant="secondary"
-      [fullWidth]="false"
-      (clicked)="dismiss()">
-    </app-button>
-    <app-button
-      text="Continuar de todos modos"
-      customClass="btn_primary"
-      [fullWidth]="false"
-      (clicked)="continueAnyway()">
-    </app-button>
+  <div class="sx-modal__footer">
+    <button type="button" class="sx-modal__btn sx-modal__btn--ghost" (click)="dismiss()">Cancelar</button>
+    <button type="button" class="sx-modal__btn sx-modal__btn--primary" (click)="continueAnyway()">
+      Continuar de todos modos
+    </button>
   </div>
 </div>

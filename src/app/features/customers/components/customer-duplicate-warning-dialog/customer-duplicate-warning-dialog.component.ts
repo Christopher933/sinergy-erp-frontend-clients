@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { LucideAngularModule, X } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import {
   CustomerDuplicateMatch,
   CustomerDuplicateMatchReason,
@@ -19,7 +18,7 @@ export type CustomerDuplicateWarningResult = { action: 'continue' };
 @Component({
   selector: 'app-customer-duplicate-warning-dialog',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, ButtonComponent],
+  imports: [CommonModule, LucideAngularModule],
   templateUrl: './customer-duplicate-warning-dialog.component.html',
   styleUrl: './customer-duplicate-warning-dialog.component.scss',
   encapsulation: ViewEncapsulation.None,

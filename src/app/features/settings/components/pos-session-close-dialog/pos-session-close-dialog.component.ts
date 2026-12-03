@@ -2,6 +2,7 @@ import { Component, Inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { Branch } from '../../models/branch.model';
 import {
   PosSessionListItem,
@@ -24,11 +25,12 @@ export interface PosSessionCloseDialogData {
 @Component({
   selector: 'app-pos-session-close-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule],
+  imports: [CommonModule, FormsModule, MatDialogModule, LucideAngularModule],
   templateUrl: './pos-session-close-dialog.component.html',
   styleUrl: './pos-session-close-dialog.component.scss',
 })
 export class PosSessionCloseDialogComponent {
+  readonly XIcon = X;
   closingCash = signal(0);
   notes = signal('');
   Math = Math;
@@ -37,6 +39,7 @@ export class PosSessionCloseDialogComponent {
     private dialogRef: MatDialogRef<PosSessionCloseDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: PosSessionCloseDialogData
   ) {
+    this.dialogRef.addPanelClass('stm-modal-panel');
     this.closingCash.set(sessionExpectedCash(data.session));
   }
 

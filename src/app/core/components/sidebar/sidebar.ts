@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostBinding, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostBinding, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { PwaInstallService } from '../../services/pwa-install.service';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import {
@@ -466,7 +466,37 @@ export class Sidebar implements OnInit, OnDestroy {
     return !this.isCollapsed() || this.isPeeking();
   }
 
+  private readonly hostRef = inject(ElementRef<HTMLElement>);
+
+  /** Pantalla táctil (iPad, tablet Android): no hay hover, el menú se abre con la flecha. */
+  readonly isTouch = signal(
+    typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(hover: none), (pointer: coarse)').matches,
+  );
+
+  /** Tableta: la flecha abre el menú encima del contenido; con el menú abierto aparece el pin. */
+  toggleTouchPeek(): void {
+    if (this.isPeeking()) {
+      this.closePeekNow();
+      return;
+    }
+    this.hideRailTip();
+    this.isPeeking.set(true);
+  }
+
+  /** Tableta: tocar fuera del menú asomado lo cierra (si no está fijado). */
+  @HostListener('document:pointerdown', ['$event'])
+  onDocumentPointerDown(event: PointerEvent): void {
+    if (!this.isTouch() || !this.isPeeking()) return;
+    const target = event.target as Node | null;
+    if (target && this.hostRef.nativeElement.contains(target)) return;
+    this.closePeekNow();
+  }
+
   onPeekEnter(): void {
+    // En táctil el "hover" lo emula el toque: se abriría al tocar un ícono y navegar.
+    if (this.isTouch()) return;
     if (!this.isDesktopNav() || !this.isCollapsed()) return;
     window.clearTimeout(this.peekCloseTimer);
     if (this.isPeeking()) return;

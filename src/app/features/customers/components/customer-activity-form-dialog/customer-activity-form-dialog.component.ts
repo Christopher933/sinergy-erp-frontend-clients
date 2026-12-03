@@ -1,10 +1,9 @@
-import { Component, Inject, OnDestroy, signal } from '@angular/core';
+import { Component, Inject, OnDestroy, signal, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Check, LucideAngularModule, X } from 'lucide-angular';
 import { Subject, takeUntil } from 'rxjs';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InputComponent } from '../../../../core/components/input/input.component';
 import {
   ActivityOutcome,
@@ -32,12 +31,12 @@ export interface CustomerActivityFormDialogData {
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    ButtonComponent,
     InputComponent,
     LucideAngularModule,
   ],
   templateUrl: './customer-activity-form-dialog.component.html',
   styleUrl: './customer-activity-form-dialog.component.scss',
+  encapsulation: ViewEncapsulation.None,
 })
 export class CustomerActivityFormDialogComponent implements OnDestroy {
   readonly X = X;

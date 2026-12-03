@@ -1,11 +1,11 @@
-<div class="cdlg">
+<div class="cdlg cdlg--sm">
   <header class="cdlg__head">
     <div class="cdlg__heading">
       <h2 class="cdlg__title">Subir documento del contrato</h2>
       <p class="cdlg__sub">JPG, PNG, PDF, DOC o DOCX · máx. 10MB</p>
     </div>
     <button type="button" class="cdlg__close" (click)="close()" aria-label="Cerrar">
-      <lucide-icon [img]="X" [size]="16"></lucide-icon>
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
   </header>
 
@@ -13,12 +13,12 @@
     <div class="cdlg__grid">
       <div class="cdlg__field cdlg__field--wide">
         <label for="fileInput">Archivo</label>
-        <label class="file-drop" for="fileInput" [class.file-drop--ready]="selectedFile">
+        <label class="file-drop" for="fileInput" [class.file-drop--ready]="selectedFile()">
           <lucide-icon [img]="Upload" [size]="18"></lucide-icon>
           <span class="file-drop__text">
-            @if (selectedFile) {
-              <strong>{{ selectedFile.name }}</strong>
-              <small>{{ formatFileSize(selectedFile.size) }} · toca para cambiar</small>
+            @if (selectedFile(); as file) {
+              <strong>{{ file.name }}</strong>
+              <small>{{ formatFileSize(file.size) }} · toca para cambiar</small>
             } @else {
               <strong>Elegir archivo</strong>
               <small>Toca o haz clic para seleccionar</small>
@@ -46,15 +46,20 @@
   </div>
 
   <footer class="cdlg__foot">
-    <app-button text="Cancelar" custom_class="btn_secondary" [fullWidth]="false" (clicked)="close()"></app-button>
-    <app-button
-      text="Subir documento"
-      custom_class="btn_primary"
-      [fullWidth]="false"
-      [loading]="uploading()"
-      [disabled]="!selectedFile"
-      [icon]="Upload"
-      (clicked)="uploadDocument()">
-    </app-button>
+    <button type="button" class="cdlg__btn cdlg__btn--ghost" [disabled]="uploading()" (click)="close()">Cancelar</button>
+    <button
+      type="button"
+      class="cdlg__btn cdlg__btn--primary"
+      [disabled]="uploading() || !selectedFile()"
+      [attr.aria-busy]="uploading()"
+      (click)="uploadDocument()">
+      @if (uploading()) {
+        <span class="cdlg__spinner" aria-hidden="true"></span>
+        Subiendo…
+      } @else {
+        <lucide-icon [img]="Upload" [size]="14"></lucide-icon>
+        Subir documento
+      }
+    </button>
   </footer>
 </div>

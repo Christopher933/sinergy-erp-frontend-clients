@@ -1483,21 +1483,21 @@ export class ProductDetailModalComponent implements OnInit {
     // Validar que haya al menos una UOM base
     const hasBase = this.product.uoms.some(u => u.is_base);
     if (!hasBase) {
-      alert('Debe haber al menos una UOM marcada como base');
+      this.toast.warning('Debe haber al menos una UOM marcada como base');
       return;
     }
 
     // Validar que todas las UOMs tengan catalog_id
     const allHaveCatalog = this.product.uoms.every(u => u.uom_catalog_id);
     if (!allHaveCatalog) {
-      alert('Todas las UOMs deben tener una unidad seleccionada');
+      this.toast.warning('Todas las UOMs deben tener una unidad seleccionada');
       return;
     }
 
     // Validar que las UOMs no base tengan factor > 0
     const invalidFactors = this.product.uoms.filter(u => !u.is_base && (!u.factor || u.factor <= 0));
     if (invalidFactors.length > 0) {
-      alert('Las UOMs no base deben tener un factor mayor a 0');
+      this.toast.warning('Las UOMs no base deben tener un factor mayor a 0');
       return;
     }
 
@@ -1526,7 +1526,7 @@ export class ProductDetailModalComponent implements OnInit {
 
     if (total === 0) {
       this.saving = false;
-      alert('No hay cambios para guardar');
+      this.toast.warning('No hay cambios para guardar');
       return;
     }
 
@@ -1615,18 +1615,18 @@ export class ProductDetailModalComponent implements OnInit {
 
   savePriceList(): void {
     if (!this.priceListForm.name || !this.priceListForm.name.trim()) {
-      alert('Por favor ingresa un nombre para la lista de precios');
+      this.toast.warning('Por favor ingresa un nombre para la lista de precios');
       return;
     }
 
     const listNumber = this.parseOptionalListNumber(this.priceListForm.list_number);
     const margin = this.parseOptionalMargin(this.priceListForm.margin_percent);
     if (listNumber === 'invalid') {
-      alert('El número de lista debe ser un entero del 1 al 9999');
+      this.toast.warning('El número de lista debe ser un entero del 1 al 9999');
       return;
     }
     if (margin === 'invalid') {
-      alert('El margen debe ser un porcentaje válido');
+      this.toast.warning('El margen debe ser un porcentaje válido');
       return;
     }
 
@@ -1758,15 +1758,15 @@ export class ProductDetailModalComponent implements OnInit {
       return;
     }
     if (!this.priceForm.price_list_id) {
-      alert('Por favor selecciona una lista de precios');
+      this.toast.warning('Por favor selecciona una lista de precios');
       return;
     }
     if (!this.priceForm.product_uom_id) {
-      alert('Por favor selecciona una UOM');
+      this.toast.warning('Por favor selecciona una UOM');
       return;
     }
     if (!this.priceForm.price || this.priceForm.price <= 0) {
-      alert('Por favor ingresa un precio válido');
+      this.toast.warning('Por favor ingresa un precio válido');
       return;
     }
 

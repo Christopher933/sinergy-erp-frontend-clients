@@ -1,46 +1,38 @@
-<div class="dialog-overlay" (click)="closeDialog()">
-  <div
-    class="dialog-container"
-    (click)="$event.stopPropagation()"
-    role="dialog"
-    aria-labelledby="sales-payment-dialog-title"
-    aria-modal="true"
-  >
-    <div class="dialog-header">
-      <h2 id="sales-payment-dialog-title">Registrar pago</h2>
-      <button
-        type="button"
-        class="close-button"
-        (click)="closeDialog()"
-        [disabled]="loading()"
-        aria-label="Cerrar diálogo"
-      >
-        <i class="fi fi-rr-cross-small"></i>
-      </button>
-    </div>
+<div class="so-modal" role="dialog" aria-labelledby="sales-payment-dialog-title" aria-modal="true">
+  <div class="so-modal__header">
+    <h2 id="sales-payment-dialog-title" class="so-modal__title">Registrar pago</h2>
+    <button
+      type="button"
+      class="so-modal__close"
+      (click)="closeDialog()"
+      [disabled]="loading()"
+      aria-label="Cerrar diálogo">
+      <i class="fi fi-rr-cross-small"></i>
+    </button>
+  </div>
 
-    <div class="dialog-body">
-      <div class="summary-card" role="status" aria-live="polite">
-        <div class="summary-row">
-          <span>Total de la orden:</span>
+  <div class="so-modal__body">
+    <div class="so-modal__stack">
+      <div class="so-modal__summary" role="status" aria-live="polite">
+        <div class="so-modal__summary-row">
+          <span>Total de la orden</span>
           <strong>{{ formatCurrency(totalAmount) }}</strong>
         </div>
-        <div class="summary-row">
-          <span>Ya pagado:</span>
+        <div class="so-modal__summary-row">
+          <span>Ya pagado</span>
           <strong>{{ formatCurrency(amountPaid) }}</strong>
         </div>
-        <div class="summary-row">
-          <span>Saldo pendiente:</span>
-          <strong class="pending">{{ formatCurrency(remainingAmount) }}</strong>
+        <div class="so-modal__summary-row">
+          <span>Saldo pendiente</span>
+          <strong class="payment-pending">{{ formatCurrency(remainingAmount) }}</strong>
         </div>
       </div>
 
-      <form [formGroup]="form" (ngSubmit)="submit()">
-        <div class="form-field">
-          <label for="amount">Monto del pago <span>*</span></label>
+      <form class="so-modal__grid" [formGroup]="form" (ngSubmit)="submit()">
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="amount">Monto del pago <span class="so-modal__req">*</span></label>
           <input
             id="amount"
-            class="form-input"
             type="text"
             formControlName="amount"
             placeholder="0.00"
@@ -49,29 +41,27 @@
             [attr.aria-invalid]="form.get('amount')?.invalid && form.get('amount')?.touched"
           />
           @if (form.get('amount')?.invalid && form.get('amount')?.touched) {
-            <span class="error-message" role="alert">{{ getAmountError() }}</span>
+            <span class="so-modal__error" role="alert">{{ getAmountError() }}</span>
           }
         </div>
 
-        <div class="form-field">
-          <label for="payment_date">Fecha de pago <span>*</span></label>
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="payment_date">Fecha de pago <span class="so-modal__req">*</span></label>
           <input
             id="payment_date"
-            class="form-input"
             type="date"
             formControlName="payment_date"
             [attr.aria-required]="true"
           />
           @if (form.get('payment_date')?.invalid && form.get('payment_date')?.touched) {
-            <span class="error-message" role="alert">La fecha de pago es requerida</span>
+            <span class="so-modal__error" role="alert">La fecha de pago es requerida</span>
           }
         </div>
 
-        <div class="form-field">
-          <label for="payment_method">Método de pago <span>*</span></label>
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="payment_method">Método de pago <span class="so-modal__req">*</span></label>
           <select
             id="payment_method"
-            class="form-select"
             formControlName="payment_method"
             [attr.aria-required]="true"
           >
@@ -81,16 +71,15 @@
           </select>
         </div>
 
-        <div class="form-field">
-          <label for="reference_number">
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="reference_number">
             Referencia
             @if (requiresReference) {
-              <span>*</span>
+              <span class="so-modal__req">*</span>
             }
           </label>
           <input
             id="reference_number"
-            class="form-input"
             type="text"
             formControlName="reference_number"
             [placeholder]="
@@ -102,56 +91,54 @@
             "
           />
           @if (requiresReference && form.get('reference_number')?.invalid && form.get('reference_number')?.touched) {
-            <span class="error-message" role="alert">
+            <span class="so-modal__error" role="alert">
               {{ isTransfer ? 'Indica la referencia de transferencia' : 'Indica el número de cheque' }}
             </span>
           }
         </div>
 
-        <div class="form-field">
-          <label for="notes">Notas</label>
+        <div class="so-modal__field so-modal__field--full">
+          <label class="so-modal__label" for="notes">Notas</label>
           <textarea
             id="notes"
-            class="form-textarea"
             formControlName="notes"
             placeholder="Notas adicionales (opcional)"
             rows="3"
           ></textarea>
         </div>
 
-        <div class="form-field">
-          <label for="payment_file">Comprobante (opcional)</label>
+        <div class="so-modal__field so-modal__field--full">
+          <label class="so-modal__label" for="payment_file">Comprobante (opcional)</label>
           <input
             #fileInput
             id="payment_file"
-            class="form-input form-input--file"
             type="file"
             accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif"
             (change)="onFileSelected($event)"
           />
           @if (selectedFile(); as file) {
             <div class="file-chip">
-              <span>{{ file.name }}</span>
+              <span class="file-chip__name">{{ file.name }}</span>
               <button type="button" class="file-chip__clear" (click)="clearFile(fileInput)" aria-label="Quitar archivo">
                 <i class="fi fi-rr-cross-small"></i>
               </button>
             </div>
           }
           @if (fileError()) {
-            <span class="error-message" role="alert">{{ fileError() }}</span>
+            <span class="so-modal__error" role="alert">{{ fileError() }}</span>
           }
-          <span class="field-hint">PDF, JPEG, PNG o HEIC · máx. 10 MB</span>
+          <span class="so-modal__hint">PDF, JPEG, PNG o HEIC · máx. 10 MB</span>
         </div>
       </form>
     </div>
+  </div>
 
-    <div class="dialog-footer">
-      <button type="button" class="btn-cancel" (click)="closeDialog()" [disabled]="loading()">
-        Cancelar
-      </button>
-      <button type="button" class="btn-submit" (click)="submit()" [disabled]="!canSubmit()">
-        Registrar pago
-      </button>
-    </div>
+  <div class="so-modal__footer">
+    <button type="button" class="so-modal__btn so-modal__btn--ghost" (click)="closeDialog()" [disabled]="loading()">
+      Cancelar
+    </button>
+    <button type="button" class="so-modal__btn so-modal__btn--primary" (click)="submit()" [disabled]="!canSubmit()">
+      Registrar pago
+    </button>
   </div>
 </div>

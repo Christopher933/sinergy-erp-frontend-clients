@@ -302,9 +302,10 @@ export class AccountsPayableTabComponent implements OnInit, OnChanges, OnDestroy
     }
 
     this.dialog.open(VendorPayableDetailDialogComponent, {
-      width: '92vw',
-      maxWidth: '980px',
+      width: '880px',
+      maxWidth: '96vw',
       maxHeight: '90vh',
+      panelClass: 'acc-modal-panel',
       autoFocus: false,
       data: {
         vendorId: row.vendor_id,

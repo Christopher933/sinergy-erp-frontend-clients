@@ -13,11 +13,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { Check, CircleAlert, Locate, LucideAngularModule, MapPin, Plus, RefreshCw, X } from 'lucide-angular';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -52,6 +50,7 @@ import { AddShippingStopsDialogComponent } from '../add-shipping-stops-dialog/ad
 import { AddShippingTransfersDialogComponent } from '../add-shipping-transfers-dialog/add-shipping-transfers-dialog.component';
 import { BranchLocationDialogComponent } from '../branch-location-dialog/branch-location-dialog.component';
 import { shippingRouteLabels } from '../../utils/trip-card.util';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-shipping-view',
@@ -115,7 +114,7 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
     private userService: UserService,
     private gpsTracking: GpsTrackingService,
     private auth: AuthService,
-    private snackBar: MatSnackBar,
+    private toastService: ToastService,
     private dialog: MatDialog,
     private router: Router
   ) {}
@@ -516,15 +515,17 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   locate(pointId: string): void {
     this.focusedPointId.set(pointId);
     if (this.routeMap?.focus(pointId)) return;
-    this.snackBar.openFromComponent(CustomSnackbarComponent, {
-      data: { message: 'Esa parada no tiene ubicación en el mapa', type: 'error' },
+    this.toastService.notify({
+      message: 'Esa parada no tiene ubicación en el mapa',
+      type: 'error',
       duration: 4000,
     });
   }
 
   onLocateFailed(): void {
-    this.snackBar.openFromComponent(CustomSnackbarComponent, {
-      data: { message: 'No se encontró esa dirección en el mapa', type: 'error' },
+    this.toastService.notify({
+      message: 'No se encontró esa dirección en el mapa',
+      type: 'error',
       duration: 4000,
     });
   }
@@ -568,18 +569,17 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
           this.statusUpdating.set(false);
           this.applyShipping(res.shipping);
           this.shippingUpdated.emit(res.shipping);
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: res.message || `Estado: ${status}`, type: 'success' },
+          this.toastService.notify({
+            message: res.message || `Estado: ${status}`,
+            type: 'success',
             duration: 4000,
           });
         },
         error: (err) => {
           this.statusUpdating.set(false);
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: {
-              message: err?.error?.message || 'No se pudo cambiar el estado',
-              type: 'error',
-            },
+          this.toastService.notify({
+            message: err?.error?.message || 'No se pudo cambiar el estado',
+            type: 'error',
             duration: 6000,
           });
         },
@@ -594,8 +594,9 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
     if (!shipping || !billingBranchId) return;
     const assigned = new Set(this.stops().map((s) => s.sales_order_id));
     const ref = this.dialog.open(AddShippingStopsDialogComponent, {
-      width: '720px',
+      width: '640px',
       maxWidth: '95vw',
+      maxHeight: '90vh',
       data: {
         shippingId: shipping.id,
         billingBranchId,
@@ -619,6 +620,7 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
     const ref = this.dialog.open(AddShippingTransfersDialogComponent, {
       width: '640px',
       maxWidth: '95vw',
+      maxHeight: '90vh',
       data: {
         shippingId: shipping.id,
         billingBranchId,
@@ -667,18 +669,17 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
         this.recalculating.set(false);
         this.applyShipping(res.shipping);
         this.shippingUpdated.emit(res.shipping);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: res.message || 'Distancia recalculada', type: 'success' },
+        this.toastService.notify({
+          message: res.message || 'Distancia recalculada',
+          type: 'success',
           duration: 4000,
         });
       },
       error: (err) => {
         this.recalculating.set(false);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: err?.error?.message || 'No se pudo recalcular la distancia',
-            type: 'error',
-          },
+        this.toastService.notify({
+          message: err?.error?.message || 'No se pudo recalcular la distancia',
+          type: 'error',
           duration: 6000,
         });
       },
@@ -702,11 +703,9 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
       },
       error: (err) => {
         this.addressUpdating.set(false);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: err?.error?.message || 'No se pudo cambiar la dirección',
-            type: 'error',
-          },
+        this.toastService.notify({
+          message: err?.error?.message || 'No se pudo cambiar la dirección',
+          type: 'error',
           duration: 5000,
         });
         this.load();
@@ -731,7 +730,8 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
     if (!fiscalConfigId || !branchId) return;
     const ref = this.dialog.open(BranchLocationDialogComponent, {
       width: '960px',
-      maxWidth: '96vw',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
       data: {
         fiscalConfigId,
         branchId,
@@ -756,16 +756,17 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   openAddressPicker(stop: ShippingStop): void {
     const customerId = stop.customer_id;
     if (customerId == null) {
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: { message: 'Esta parada no tiene cliente asociado', type: 'error' },
+      this.toastService.notify({
+        message: 'Esta parada no tiene cliente asociado',
+        type: 'error',
         duration: 4000,
       });
       return;
     }
     const ref = this.dialog.open(StopAddressPickerDialogComponent, {
       width: '480px',
-      maxWidth: '96vw',
-      maxHeight: '86vh',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
       panelClass: 'stop-address-picker-panel',
       data: {
         customerId: String(customerId),
@@ -908,10 +909,7 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   }
 
   private toast(message: string, type: 'success' | 'error'): void {
-    this.snackBar.openFromComponent(CustomSnackbarComponent, {
-      data: { message, type },
-      duration: 5000,
-    });
+    this.toastService.notify({ message, type, duration: 5000 });
   }
 
   private apiMessage(err: { error?: { message?: string | string[] } }, fallback: string): string {

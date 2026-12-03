@@ -1,3 +1,6 @@
+// Formato completo "Crear cliente" (escritorio + celular): `sheet.pos-modal($host)`, ver _pos-modal.scss.
+@forward 'pos-modal';
+
 // Diálogos de POS en móvil (caja y punto de venta).
 //   < 1024px → campos de 40px con texto de 16px (iOS no hace zoom) y botones de 34px.
 //   < 640px  → pantalla completa, un solo scroll y pie abajo arriba de la zona segura (iPhone).

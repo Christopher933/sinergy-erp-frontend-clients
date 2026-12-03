@@ -1,69 +1,69 @@
-<div class="export-dialog">
-  <div class="export-dialog__header">
-    <h3 class="export-dialog__title">Descargar reporte Excel</h3>
+<div class="sx-modal export-modal">
+  <div class="sx-modal__header">
+    <h2>Descargar reporte Excel</h2>
     <button
       type="button"
-      class="export-dialog__close"
+      class="sx-modal__close"
       aria-label="Cerrar"
       [disabled]="exporting()"
       (click)="cancel()">
-      <i class="fi fi-rr-cross-small"></i>
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
   </div>
 
-  <div class="export-dialog__body">
-    <p class="export-dialog__intro">
-      Se exportarán los clientes que coincidan con los filtros actuales:
-    </p>
+  <div class="sx-modal__body">
+    <div class="sx-modal__stack">
+      <p class="sx-modal__text">Se exportarán los clientes que coincidan con los filtros actuales:</p>
 
-    @if (hasActiveFilters()) {
-      <ul class="export-dialog__filter-list">
-        @if (data.search) {
-          <li><span class="export-dialog__filter-label">Búsqueda:</span> "{{ data.search }}"</li>
-        }
-        @if (data.status_id) {
-          <li><span class="export-dialog__filter-label">Estatus:</span> {{ data.status_name || data.status_id }}</li>
-        }
-        @if (data.group_id) {
-          <li><span class="export-dialog__filter-label">Grupo:</span> {{ data.group_name || data.group_id }}</li>
-        }
-        @if (data.registered_fiscal_configuration_id) {
-          <li><span class="export-dialog__filter-label">Razón social:</span> {{ data.fiscal_name || data.registered_fiscal_configuration_id }}</li>
-        }
-        @if (data.registered_billing_branch_id) {
-          <li><span class="export-dialog__filter-label">Sucursal:</span> {{ data.branch_name || data.registered_billing_branch_id }}</li>
-        }
-        @if (data.insight) {
-          <li><span class="export-dialog__filter-label">Resumen:</span> {{ data.insight_label || data.insight }}</li>
-        }
-      </ul>
-    } @else {
-      <p class="export-dialog__filters-note">No hay filtros activos; se exportarán todos los clientes.</p>
-    }
+      @if (hasActiveFilters()) {
+        <ul class="export-modal__filters">
+          @if (data.search) {
+            <li><span class="export-modal__filter-label">Búsqueda</span> "{{ data.search }}"</li>
+          }
+          @if (data.status_id) {
+            <li><span class="export-modal__filter-label">Estatus</span> {{ data.status_name || data.status_id }}</li>
+          }
+          @if (data.group_id) {
+            <li><span class="export-modal__filter-label">Grupo</span> {{ data.group_name || data.group_id }}</li>
+          }
+          @if (data.registered_fiscal_configuration_id) {
+            <li><span class="export-modal__filter-label">Razón social</span> {{ data.fiscal_name || data.registered_fiscal_configuration_id }}</li>
+          }
+          @if (data.registered_billing_branch_id) {
+            <li><span class="export-modal__filter-label">Sucursal</span> {{ data.branch_name || data.registered_billing_branch_id }}</li>
+          }
+          @if (data.insight) {
+            <li><span class="export-modal__filter-label">Resumen</span> {{ data.insight_label || data.insight }}</li>
+          }
+        </ul>
+      } @else {
+        <p class="sx-modal__alert sx-modal__alert--info">No hay filtros activos; se exportarán todos los clientes.</p>
+      }
 
-    @if (errorMessage()) {
-      <p class="export-dialog__error" role="alert">{{ errorMessage() }}</p>
-    }
+      @if (errorMessage()) {
+        <p class="sx-modal__alert" role="alert">{{ errorMessage() }}</p>
+      }
+    </div>
   </div>
 
-  <div class="export-dialog__footer">
+  <div class="sx-modal__footer">
     <button
       type="button"
-      class="export-dialog__btn export-dialog__btn--cancel"
+      class="sx-modal__btn sx-modal__btn--ghost"
       [disabled]="exporting()"
       (click)="cancel()">
       Cancelar
     </button>
     <button
       type="button"
-      class="export-dialog__btn export-dialog__btn--download"
+      class="sx-modal__btn sx-modal__btn--primary"
       [disabled]="!canDownload()"
       (click)="download()">
       @if (exporting()) {
-        <i class="fi fi-rr-spinner animate-spin" aria-hidden="true"></i>
-        Descargando...
+        <span class="sx-modal__spinner" aria-hidden="true"></span>
+        Descargando…
       } @else {
-        <i class="fi fi-rr-download" aria-hidden="true"></i>
+        <lucide-icon [img]="Download" [size]="16"></lucide-icon>
         Descargar
       }
     </button>

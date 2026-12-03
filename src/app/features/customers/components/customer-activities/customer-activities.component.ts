@@ -79,10 +79,17 @@ export class CustomerActivitiesComponent implements OnInit, OnChanges, OnDestroy
     this.reloadIfReady();
   }
 
+  /** Cliente ya cargado: ngOnChanges corre antes de ngOnInit y cargaba todo dos veces. */
+  private loadedCustomerId: string | number | null = null;
+
   private reloadIfReady(): void {
     if (this.customerId == null || this.customerId === '') {
       return;
     }
+    if (this.loadedCustomerId === this.customerId) {
+      return;
+    }
+    this.loadedCustomerId = this.customerId;
     this.loadActivities(1);
     this.loadSummary();
   }

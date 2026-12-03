@@ -2,13 +2,11 @@ import { Component, Inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { LucideAngularModule, X } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { LocationMapFieldsComponent } from '../../../../core/components/location-map-fields/location-map-fields.component';
 import { BranchService } from '../../../settings/services/branch.service';
+import { ToastService } from '../../../../core/services/toast.service';
 
 export interface BranchLocationDialogData {
   fiscalConfigId: string;
@@ -22,7 +20,6 @@ export interface BranchLocationDialogData {
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    ButtonComponent,
     LucideAngularModule,
     LocationMapFieldsComponent,
     SpinnerComponent,
@@ -35,17 +32,18 @@ export class BranchLocationDialogComponent implements OnInit {
   form: FormGroup;
   loading = signal(true);
   saving = signal(false);
-  mapActive = false;
-  branchName = '';
+  // Estado que lee la plantilla en signals (la app no usa zone.js).
+  mapActive = signal(false);
+  branchName = signal('');
 
   constructor(
     private fb: FormBuilder,
     private branchService: BranchService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     public dialogRef: MatDialogRef<BranchLocationDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: BranchLocationDialogData
   ) {
-    this.branchName = data.branchName || 'Sucursal';
+    this.branchName.set(data.branchName || 'Sucursal');
     this.form = this.fb.group({
       address: [''],
       city: [''],
@@ -59,12 +57,12 @@ export class BranchLocationDialogComponent implements OnInit {
 
   ngOnInit(): void {
     this.dialogRef.afterOpened().subscribe(() => {
-      this.mapActive = !this.loading();
+      this.mapActive.set(!this.loading());
     });
 
     this.branchService.getBranch(this.data.fiscalConfigId, this.data.branchId).subscribe({
       next: (branch) => {
-        this.branchName = branch?.name || branch?.code || this.branchName;
+        this.branchName.set(branch?.name || branch?.code || this.branchName());
         this.form.patchValue({
           address: branch?.address ?? '',
           city: branch?.city ?? '',
@@ -75,13 +73,14 @@ export class BranchLocationDialogComponent implements OnInit {
           longitude: branch?.longitude ?? null,
         });
         this.loading.set(false);
-        this.mapActive = true;
+        this.mapActive.set(true);
       },
       error: () => {
         this.loading.set(false);
-        this.mapActive = true;
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'No se pudo cargar la sucursal', type: 'error' },
+        this.mapActive.set(true);
+        this.toast.notify({
+          message: 'No se pudo cargar la sucursal',
+          type: 'error',
           duration: 5000,
         });
       },
@@ -113,19 +112,18 @@ export class BranchLocationDialogComponent implements OnInit {
       .subscribe({
         next: (res) => {
           this.saving.set(false);
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: 'Ubicación de la sucursal guardada', type: 'success' },
+          this.toast.notify({
+            message: 'Ubicación de la sucursal guardada',
+            type: 'success',
             duration: 4000,
           });
           this.dialogRef.close(res ?? true);
         },
         error: (err) => {
           this.saving.set(false);
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: {
-              message: err?.error?.message || 'No se pudo guardar la ubicación',
-              type: 'error',
-            },
+          this.toast.notify({
+            message: err?.error?.message || 'No se pudo guardar la ubicación',
+            type: 'error',
             duration: 6000,
           });
         },

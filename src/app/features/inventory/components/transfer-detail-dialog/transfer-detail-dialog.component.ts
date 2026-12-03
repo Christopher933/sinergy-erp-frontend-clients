@@ -270,7 +270,7 @@ export class TransferDetailDialogComponent implements OnInit {
     this.dialog
       .open(TransferReceptionDialogComponent, {
         data: { transfer },
-        width: 'min(860px, 96vw)',
+        width: '700px',
         maxWidth: '96vw',
       })
       .afterClosed()

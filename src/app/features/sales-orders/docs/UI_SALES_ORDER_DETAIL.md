@@ -2,6 +2,16 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-02 — Modales con el formato nuevo
+
+Los modales secundarios se veían con el diseño viejo en escritorio. Ahora todos usan el formato aprobado de "Crear cliente".
+
+- **Base compartida:** mixin `so-modal($host, $width)` en `styles/_dialog-sheet.scss` (reemplaza a `so-dialog-sheet`) + clases `so-modal__*` (header de 56px con cerrar fantasma de 32px, pestañas subrayadas, cuerpo 16px 20px como único scroll, etiquetas arriba 13px/500, campos de 34px, rejilla de 2 columnas, pie fijo Cancelar fantasma / primario con spinner y área segura, radio 14px y sombra suave). < 640px: pantalla completa, una columna, campos y botones de 40px, texto de 16px.
+- **Anchos (los fija el mixin; también se ajustaron los `dialog.open`):** cancelar orden 420px; notas, vendedor, exportar, WhatsApp y cancelar factura 480px; nota de crédito 520px; editar renglón y anticipo 640px; pago 680px; agregar renglón 700px; timbrar factura 880px (también desde POS); correo de factura `min(1240px, 94vw)` × 90vh por la vista previa.
+- WhatsApp y correo: Teléfono/Grupo y Enviar/Plantilla como pestañas subrayadas bajo el header.
+- Pago, nota de crédito, cancelar factura, timbrar y anticipo ya no traen su propia capa oscura dentro del diálogo.
+- Sin cambios de comportamiento: mismas llamadas, validaciones, resultados y flujos CFDI.
+
 ## 2026-12-02 — Header móvil más limpio
 
 En celular el header se veía amontonado (píldoras de colores) y se cortaba; "Agregar producto" seguía en modo web.

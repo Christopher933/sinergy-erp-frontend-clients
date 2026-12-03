@@ -1,57 +1,91 @@
-<div class="recv">
-  <header class="recv__header">
-    <div>
-      <p class="recv__kicker">Recepción</p>
-      <h2>{{ data.transfer.folio }}</h2>
+<div class="trf-modal recv">
+  <header class="trf-modal__head">
+    <div class="trf-modal__heading">
+      <div class="recv__titles">
+        <h2 class="trf-modal__title lp-num">{{ data.transfer.folio }}</h2>
+        <span class="trf-modal__sub">Recepción en {{ data.transfer.destination_warehouse?.name || 'destino' }}</span>
+      </div>
     </div>
-    <button type="button" class="recv__close" (click)="close()" aria-label="Cerrar">
+    <button type="button" class="trf-modal__close" (click)="close()" aria-label="Cerrar">
       <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
   </header>
-  <p class="recv__lead">
-    Cuenta lo que llegó a {{ data.transfer.destination_warehouse?.name || 'destino' }}.
-    Si una cantidad no cuadra, la transferencia queda recibida con diferencia.
-  </p>
 
-  <div class="recv__table">
-    <div class="recv__head">
-      <span>Producto</span>
-      <span>Lote origen</span>
-      <span>Enviado</span>
-      <span>Contado</span>
-      <span></span>
-    </div>
-    @for (row of rows; track lineId(row.line, $index)) {
-      <div class="recv__row">
-        <span>
-          <strong>{{ row.line.product_name || data.transfer.product_name }}</strong>
-          <small>{{ row.line.uom_name || data.transfer.uom_name }}</small>
-        </span>
-        <span>{{ row.line.source_batch_number || '—' }}</span>
-        <span>{{ shipped(row) }}</span>
-        <span>
-          <input type="number" min="0" step="0.001" [(ngModel)]="row.quantityReceived" />
-        </span>
-        <span [class.is-ok]="matches(row)" [class.is-diff]="!matches(row)">
-          {{ matches(row) ? 'Igual' : 'Diferencia' }}
-        </span>
+  <div class="trf-modal__body">
+    <p class="recv__lead">
+      Cuenta lo que llegó a {{ data.transfer.destination_warehouse?.name || 'destino' }}.
+      Si una cantidad no cuadra, la transferencia queda recibida con diferencia.
+    </p>
+
+    <section class="trf-section">
+      <h3 class="trf-section__title">Productos</h3>
+      <div class="recv__table">
+        <div class="recv__head">
+          <span>Producto</span>
+          <span>Lote origen</span>
+          <span class="recv__num">Enviado</span>
+          <span>Contado</span>
+          <span></span>
+        </div>
+        @for (row of rows(); track lineId(row.line, $index); let i = $index) {
+          <div class="recv__row">
+            <span class="recv__product">
+              <strong>{{ row.line.product_name || data.transfer.product_name }}</strong>
+              <small>{{ row.line.uom_name || data.transfer.uom_name }}</small>
+            </span>
+            <span class="recv__cell" data-label="Lote origen">{{ row.line.source_batch_number || '—' }}</span>
+            <span class="recv__cell recv__num" data-label="Enviado">{{ shipped(row) }}</span>
+            <span class="recv__cell" data-label="Contado">
+              <input
+                type="number"
+                min="0"
+                step="0.001"
+                class="trf-input"
+                [attr.aria-label]="'Cantidad contada de ' + (row.line.product_name || data.transfer.product_name)"
+                [ngModel]="row.quantityReceived"
+                (ngModelChange)="setQuantity(i, $event)" />
+            </span>
+            <span class="recv__status" [class.is-ok]="matches(row)" [class.is-diff]="!matches(row)">
+              {{ matches(row) ? 'Igual' : 'Diferencia' }}
+            </span>
+          </div>
+        }
       </div>
-    }
+    </section>
+
+    <section class="trf-section">
+      <label class="trf-field">
+        <span class="recv__label">Notas de recepción</span>
+        <textarea
+          rows="2"
+          class="trf-input"
+          [ngModel]="notes()"
+          (ngModelChange)="notes.set($event)"
+          placeholder="Faltante, merma o conteo completo"></textarea>
+      </label>
+    </section>
+
+    <p class="recv__summary" [class.is-ok]="allMatch()" [class.is-diff]="!allMatch()">
+      {{ allMatch() ? 'Todas las cantidades cuadran con el envío.' : 'Hay diferencias contra lo enviado.' }}
+    </p>
   </div>
 
-  <label class="recv__notes">
-    Notas de recepción
-    <textarea rows="2" [(ngModel)]="notes" placeholder="Faltante, merma o conteo completo"></textarea>
-  </label>
-
-  <p class="recv__summary" [class.is-ok]="allMatch()" [class.is-diff]="!allMatch()">
-    {{ allMatch() ? 'Todas las cantidades cuadran con el envío.' : 'Hay diferencias contra lo enviado.' }}
-  </p>
-
-  <footer class="recv__footer">
-    <button type="button" class="recv__secondary" (click)="close()">Cancelar</button>
-    <button type="button" class="recv__primary" [disabled]="saving()" (click)="save()">
-      {{ saving() ? 'Guardando…' : 'Confirmar recepción' }}
-    </button>
+  <footer class="trf-modal__foot">
+    <div class="trf-modal__foot-actions">
+      <button type="button" class="trf-btn recv__ghost" (click)="close()">Cancelar</button>
+      <button
+        type="button"
+        class="trf-btn trf-btn--primary"
+        [disabled]="saving()"
+        [attr.aria-busy]="saving()"
+        (click)="save()">
+        @if (saving()) {
+          <span class="recv__spinner" aria-hidden="true"></span>
+          Guardando…
+        } @else {
+          Confirmar recepción
+        }
+      </button>
+    </div>
   </footer>
 </div>

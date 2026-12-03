@@ -2,6 +2,10 @@
 
 Lista a la izquierda y detalle a la derecha en escritorio. En celular no se parten en dos columnas.
 
+## 2026-12-02 — Modales con el formato nuevo
+
+- Crear rol (capa propia, 480px), crear usuario y editar usuario usan el partial `settings/styles/_settings-modal.scss`: header 56px con cierre de 32px, campos 34px (40px/16px en celular), 2 columnas (1 en celular), footer fijo con spinner, pantalla completa abajo de 640px. Estado de plantilla en signals. Por qué: igual que el modal "Crear cliente". Crear/editar usuario hoy no tienen quien los abra.
+
 ## 2026-12-02 — Tarjeta móvil unificada
 
 - Lista de usuarios con `.lp-card` (seleccionado con `--active`): nombre + estado; correo + tipo de POS; código · sucursal. Sin avatar de iniciales. Una columna cuando la lista va al lado del detalle.

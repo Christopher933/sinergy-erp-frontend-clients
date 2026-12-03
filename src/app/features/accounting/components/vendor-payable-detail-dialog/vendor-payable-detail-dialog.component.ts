@@ -1,7 +1,8 @@
 import { Component, Inject, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate as ngFormatDate } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { formatUnitCurrency } from '../../../../core/utils/unit-money.util';
@@ -27,11 +28,12 @@ export interface VendorPayableDetailDialogData {
 @Component({
   selector: 'app-vendor-payable-detail-dialog',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, MatTooltipModule, SpinnerComponent],
+  imports: [CommonModule, MatDialogModule, MatTooltipModule, LucideAngularModule, SpinnerComponent],
   templateUrl: './vendor-payable-detail-dialog.component.html',
   styleUrl: './vendor-payable-detail-dialog.component.scss',
 })
 export class VendorPayableDetailDialogComponent implements OnInit {
+  readonly X = X;
   detail = signal<AccountsPayableVendorDetail | null>(null);
   loading = signal(true);
 
@@ -40,7 +42,10 @@ export class VendorPayableDetailDialogComponent implements OnInit {
     private dialogRef: MatDialogRef<VendorPayableDetailDialogComponent>,
     private dialog: MatDialog,
     private accountingService: AccountingService
-  ) {}
+  ) {
+    // Formato de modal de Contabilidad; también aplica cuando lo abre Proveedores.
+    this.dialogRef.addPanelClass('acc-modal-panel');
+  }
 
   ngOnInit(): void {
     this.accountingService
@@ -120,7 +125,8 @@ export class VendorPayableDetailDialogComponent implements OnInit {
     if (!value) return '—';
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return value;
-    return date.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+    // Formato de fechas del sistema: `Aug 3 26`.
+    return ngFormatDate(date, 'MMM d yy', 'en-US');
   }
 
   orderStatus(row: AccountsPayableOrderRow): string {

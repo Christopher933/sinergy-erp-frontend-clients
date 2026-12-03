@@ -23,19 +23,7 @@ export interface ShippingDetailDialogData {
       ></app-shipping-view>
     </div>
   `,
-  styles: [
-    `
-      .shipping-detail-dialog {
-        display: flex;
-        flex-direction: column;
-        width: 100%;
-        height: 92vh;
-        max-height: 94vh;
-        padding: 0.7rem 1rem 0.85rem;
-        box-sizing: border-box;
-      }
-    `,
-  ],
+  styleUrl: './shipping-detail-dialog.component.scss',
 })
 export class ShippingDetailDialogComponent {
   private dirty = false;

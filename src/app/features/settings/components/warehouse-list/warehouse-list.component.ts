@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { WarehouseService } from '../../services/warehouse.service';
 import { Warehouse } from '../../models/warehouse.model';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
@@ -57,8 +56,7 @@ export class WarehouseListComponent implements OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private warehouseService: WarehouseService,
-    private dialog: MatDialog,
-    private snackBar: MatSnackBar
+    private dialog: MatDialog
   ) {
     this.loadWarehouses();
   }

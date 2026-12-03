@@ -693,7 +693,7 @@ export class PurchaseOrderListComponent implements OnInit, AfterViewInit, OnDest
 
   openExportModal(): void {
     this.dialog.open(PurchaseOrderExportDialogComponent, {
-      width: '420px',
+      width: '480px',
       maxWidth: '95vw',
       autoFocus: false,
       data: { filters: { ...this.filtersState() } },

@@ -16,7 +16,8 @@ export class InputComponent {
   @Input() disabled: string = ''
   @Input() readonly: boolean = false
   @Input() form_control: any
-  @Input() type: 'text' | 'number' | 'time' | 'date' | 'textarea' = 'text'
+  /** 'email': teclado de correo, sin mayúscula automática ni autocorrector (celular). */
+  @Input() type: 'text' | 'email' | 'number' | 'time' | 'date' | 'textarea' = 'text'
   @Input() maxlength?: number
   @Input() has_error: boolean = false
   @Input() uppercase: boolean = false

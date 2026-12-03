@@ -1,45 +1,56 @@
-<div class="route-dialog">
-  <header class="route-dialog__header">
+<div class="sx-modal route-modal">
+  <div class="sx-modal__header">
     <h2>Ruta</h2>
-    <button type="button" class="route-dialog__close" (click)="cancel()" aria-label="Cerrar">
-      <i class="fi fi-rr-cross-small"></i>
+    <button type="button" class="sx-modal__close" (click)="cancel()" aria-label="Cerrar">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
-  </header>
+  </div>
 
-  <div class="route-dialog__body">
-    <label class="route-field">
-      <span>Ruta</span>
-      <select [(ngModel)]="selectedId">
-        <option value="">Selecciona una ruta</option>
-        @for (route of routes; track route.id) {
-          <option [value]="route.id">{{ route.name }} · {{ route.code }}</option>
-        }
-      </select>
-    </label>
+  <div class="sx-modal__body">
+    <div class="sx-modal__stack">
+      <div class="sx-modal__field">
+        <label class="sx-modal__label" for="assign-route-select">Ruta</label>
+        <select id="assign-route-select" class="sx-modal__control" [(ngModel)]="selectedId">
+          <option value="">Selecciona una ruta</option>
+          @for (route of routes; track route.id) {
+            <option [value]="route.id">{{ route.name }} · {{ route.code }}</option>
+          }
+        </select>
+      </div>
 
-    @if (data.customerId) {
-      <label class="route-check">
-        <input type="checkbox" [(ngModel)]="saveAsDefault" />
-        <span>Guardar como ruta habitual del cliente</span>
-      </label>
-    }
+      @if (data.customerId) {
+        <label class="route-modal__check">
+          <input type="checkbox" [(ngModel)]="saveAsDefault" />
+          <span>Guardar como ruta habitual del cliente</span>
+        </label>
+      }
 
-    <div class="route-create">
-      <p>Si no existe, créala aquí. El código se arma solo si lo dejas vacío.</p>
-      <div class="route-create__row">
-        <input [(ngModel)]="draft.name" placeholder="Nombre" aria-label="Nombre de la ruta" />
-        <input [(ngModel)]="draft.code" placeholder="Código" maxlength="40" aria-label="Código" />
-        <button type="button" (click)="createRoute()" [disabled]="creating || !draft.name.trim()">
-          {{ creating ? 'Creando…' : 'Crear' }}
-        </button>
+      <div class="route-modal__create">
+        <p class="sx-modal__hint">Si no existe, créala aquí. El código se arma solo si lo dejas vacío.</p>
+        <div class="route-modal__create-row">
+          <input class="sx-modal__control" [(ngModel)]="draft.name" placeholder="Nombre" aria-label="Nombre de la ruta" />
+          <input class="sx-modal__control" [(ngModel)]="draft.code" placeholder="Código" maxlength="40" aria-label="Código" />
+          <button
+            type="button"
+            class="sx-modal__btn sx-modal__btn--outline route-modal__create-btn"
+            (click)="createRoute()"
+            [disabled]="creating || !draft.name.trim()">
+            {{ creating ? 'Creando…' : 'Crear' }}
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
-  <footer class="route-dialog__footer">
-    <button type="button" class="route-dialog__cancel" (click)="cancel()">Cancelar</button>
-    <button type="button" class="route-dialog__save" (click)="confirm()" [disabled]="!selectedId || saving">
-      {{ saving ? 'Guardando…' : 'Usar ruta' }}
+  <div class="sx-modal__footer">
+    <button type="button" class="sx-modal__btn sx-modal__btn--ghost" (click)="cancel()">Cancelar</button>
+    <button type="button" class="sx-modal__btn sx-modal__btn--primary" (click)="confirm()" [disabled]="!selectedId || saving">
+      @if (saving) {
+        <span class="sx-modal__spinner" aria-hidden="true"></span>
+        Guardando…
+      } @else {
+        Usar ruta
+      }
     </button>
-  </footer>
+  </div>
 </div>

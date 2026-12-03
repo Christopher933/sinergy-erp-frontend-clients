@@ -1,7 +1,6 @@
 import { Component, Inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   PosDailyShiftDetail,
   PosDailyShiftPartial,
@@ -31,7 +30,7 @@ import {
 import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { formatApiDate } from '../../../../core/utils/api-datetime.util';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
+import { ToastService } from '../../../../core/services/toast.service';
 
 export interface PosDailyShiftDetailModalResult {
   closed?: boolean;
@@ -55,7 +54,7 @@ export class PosDailyShiftDetailModalComponent {
     private posService: POSService,
     private accountingService: AccountingService,
     private dialog: MatDialog,
-    private snackBar: MatSnackBar
+    private toast: ToastService
   ) {
     this.loadShift();
   }
@@ -222,16 +221,10 @@ export class PosDailyShiftDetailModalComponent {
   }
 
   private showSuccess(message: string): void {
-    this.snackBar.openFromComponent(CustomSnackbarComponent, {
-      data: { message, type: 'success' },
-      duration: 4000,
-    });
+    this.toast.notify({ message, type: 'success', duration: 4000 });
   }
 
   private showError(message: string): void {
-    this.snackBar.openFromComponent(CustomSnackbarComponent, {
-      data: { message, type: 'error' },
-      duration: 5000,
-    });
+    this.toast.notify({ message, type: 'error', duration: 5000 });
   }
 }

@@ -1,36 +1,38 @@
-<div class="pos-dialog">
-  <h2 class="pos-dialog__title">{{ title }}</h2>
-  <p class="pos-dialog__subtitle">{{ subtitle }}</p>
+<div class="pdm">
+  <div class="pdm__header">
+    <div class="pdm__heading">
+      <h2 class="pdm__title">{{ title }}</h2>
+    </div>
+    <button type="button" class="pdm__close" aria-label="Cerrar" (click)="cancel()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </div>
 
-  <label class="pos-dialog__field">
-    <span>Código</span>
-    <input
-      type="number"
-      min="1"
-      step="1"
-      inputmode="numeric"
-      [ngModel]="code()"
-      (ngModelChange)="code.set($event === '' || $event == null ? null : +$event)"
-      (keyup.enter)="confirm()"
-      autofocus
-      placeholder="Ej. 33456" />
-  </label>
-  @if (error()) {
-    <p class="pos-dialog__error">{{ error() }}</p>
-  }
+  <div class="pdm__body">
+    <p class="seller-code__hint">{{ subtitle }}</p>
 
-  <div class="pos-dialog__actions">
-    <app-button
-      text="Cancelar"
-      customClass="btn_secondary"
-      size="sm"
-      [fullWidth]="false"
-      (clicked)="cancel()"></app-button>
-    <app-button
-      text="Continuar"
-      customClass="btn_primary"
-      size="sm"
-      [fullWidth]="false"
-      (clicked)="confirm()"></app-button>
+    <div class="pdm-field">
+      <label class="pdm-label" for="seller-code-input">Código</label>
+      <input
+        id="seller-code-input"
+        class="pdm-input seller-code__input"
+        type="number"
+        min="1"
+        step="1"
+        inputmode="numeric"
+        [ngModel]="code()"
+        (ngModelChange)="code.set($event === '' || $event == null ? null : +$event)"
+        (keyup.enter)="confirm()"
+        autofocus
+        placeholder="Ej. 33456" />
+      @if (error()) {
+        <p class="pdm-error" role="alert">{{ error() }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="pdm__footer">
+    <button type="button" class="pdm__btn pdm__btn--ghost" (click)="cancel()">Cancelar</button>
+    <button type="button" class="pdm__btn pdm__btn--primary" (click)="confirm()">Continuar</button>
   </div>
 </div>

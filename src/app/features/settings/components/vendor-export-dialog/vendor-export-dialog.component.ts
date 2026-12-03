@@ -1,6 +1,7 @@
 import { Component, Inject, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { Download, LucideAngularModule, X } from 'lucide-angular';
 import { VendorService } from '../../services/vendor.service';
 import { VendorsExportFilters } from '../../models/vendor.model';
 
@@ -21,12 +22,13 @@ export interface VendorExportDialogResult {
 @Component({
   selector: 'app-vendor-export-dialog',
   standalone: true,
-  imports: [CommonModule, MatDialogModule],
+  imports: [CommonModule, MatDialogModule, LucideAngularModule],
   templateUrl: './vendor-export-dialog.component.html',
   styleUrl: './vendor-export-dialog.component.scss',
-
 })
 export class VendorExportDialogComponent {
+  readonly XIcon = X;
+  readonly DownloadIcon = Download;
   exporting = signal(false);
   errorMessage = signal('');
 
@@ -41,7 +43,9 @@ export class VendorExportDialogComponent {
     @Inject(MAT_DIALOG_DATA) public data: VendorExportDialogData,
     private dialogRef: MatDialogRef<VendorExportDialogComponent, VendorExportDialogResult | undefined>,
     private vendorService: VendorService
-  ) {}
+  ) {
+    this.dialogRef.addPanelClass(['stm-modal-panel', 'stm-modal-panel--compact']);
+  }
 
   cancel(): void {
     if (this.exporting()) {

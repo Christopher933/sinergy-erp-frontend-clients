@@ -3,9 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Subject, takeUntil } from 'rxjs';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { CreateShippingDialogComponent } from '../../components/create-shipping-dialog/create-shipping-dialog.component';
@@ -16,6 +14,7 @@ import { ShippingListItem } from '../../models/shipping.model';
 import { ShippingService } from '../../services/shipping.service';
 import { LogisticsBranchScopeService } from '../../services/logistics-branch-scope.service';
 import { ShippingsCalendarComponent } from '../shippings-calendar/shippings-calendar.component';
+import { ToastService } from '../../../../core/services/toast.service';
 
 type TripsView = 'calendar' | 'list';
 
@@ -53,7 +52,7 @@ export class TripsListComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private dialog: MatDialog,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     readonly branchScope: LogisticsBranchScopeService,
   ) {}
 
@@ -171,8 +170,9 @@ export class TripsListComponent implements OnInit, OnDestroy {
           this.rows.set([]);
           this.total.set(0);
           this.loading.set(false);
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: 'No se pudo cargar los viajes', type: 'error' },
+          this.toast.notify({
+            message: 'No se pudo cargar los viajes',
+            type: 'error',
             duration: 5000,
           });
         },

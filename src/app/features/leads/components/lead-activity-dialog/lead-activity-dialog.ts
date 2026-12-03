@@ -1,11 +1,10 @@
-import { Component, Inject, signal } from '@angular/core';
+import { Component, Inject, signal, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, ɵInternalFormsSharedModule } from '@angular/forms';
 import { LucideAngularModule, X } from 'lucide-angular';
 
 import { InputComponent } from '../../../../core/components/input/input.component';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { ActivatedRoute } from '@angular/router';
 import { LeadService } from '../../../../core/services/leads.service';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
@@ -14,11 +13,11 @@ import { InterceptorService } from '../../../../core/services/interceptor.servic
   selector: 'app-lead-activity-dialog',
   standalone: true,
   styleUrls: ['./lead-activity-dialog.scss'],
+  encapsulation: ViewEncapsulation.None,
   imports: [
     CommonModule,
     LucideAngularModule,
     InputComponent,
-    ButtonComponent,
     ɵInternalFormsSharedModule,
     ReactiveFormsModule,
 ],
@@ -34,12 +33,12 @@ export class LeadActivityDialog {
 
   // Opciones de tipo de actividad
   activityTypes = [
-    { label: 'Call', value: 'call' },
-    { label: 'Email', value: 'email' },
-    { label: 'Meeting', value: 'meeting' },
-    { label: 'Note', value: 'note' },
-    { label: 'Task', value: 'task' },
-    { label: 'Follow up', value: 'follow_up' },
+    { label: 'Llamada', value: 'call' },
+    { label: 'Correo', value: 'email' },
+    { label: 'Reunión', value: 'meeting' },
+    { label: 'Nota', value: 'note' },
+    { label: 'Tarea', value: 'task' },
+    { label: 'Seguimiento', value: 'follow_up' },
   ];
 
   lead_id:any = signal(null)
@@ -84,15 +83,15 @@ export class LeadActivityDialog {
       this.loading.set(false)
       this.interceptor_service.openSnackbar({
         type: 'success',
-        title: 'Success',
-        message: 'Activity created successfully.'
+        title: 'Listo',
+        message: 'Actividad creada.'
       });
       this.closeDialog()
     },error=>{
       this.interceptor_service.openSnackbar({
         type: 'error',
         title: 'Error',
-        message: 'We couldn’t create the activity. Please try again.'
+        message: 'No pudimos guardar. Intenta de nuevo.'
       });
       this.loading.set(false)
     })

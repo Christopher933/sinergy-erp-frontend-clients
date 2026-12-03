@@ -517,7 +517,7 @@ export class SalesOrderDetailDialogComponent {
 
     this.dialog
       .open(EditSalesOrderLineDialogComponent, {
-        width: '460px',
+        width: '640px',
         maxWidth: '95vw',
         panelClass: 'po-line-dialog-panel',
         autoFocus: 'first-tabbable',
@@ -582,7 +582,7 @@ export class SalesOrderDetailDialogComponent {
 
     this.dialog
       .open(AddSalesOrderLineDialogComponent, {
-        width: '760px',
+        width: '700px',
         maxWidth: '95vw',
         panelClass: 'po-line-dialog-panel',
         autoFocus: 'first-tabbable',
@@ -644,7 +644,7 @@ export class SalesOrderDetailDialogComponent {
 
     this.dialog
       .open(SalesOrderNotesDialogComponent, {
-        width: '440px',
+        width: '480px',
         maxWidth: '95vw',
         autoFocus: 'textarea',
         data: {
@@ -779,7 +779,7 @@ export class SalesOrderDetailDialogComponent {
     const ivaPct = Math.abs(iva - 8) < 0.3 ? 8 : Math.abs(iva - 16) < 0.3 ? 16 : iva;
     this.dialog
       .open(AdvanceInvoiceDialogComponent, {
-        width: '480px',
+        width: '640px',
         maxWidth: '95vw',
         panelClass: 'advance-invoice-dialog-panel',
         autoFocus: false,
@@ -814,7 +814,7 @@ export class SalesOrderDetailDialogComponent {
 
     this.dialog
       .open(SalesOrderCancelDialogComponent, {
-        width: '440px',
+        width: '420px',
         maxWidth: '95vw',
         autoFocus: false,
         data: {
@@ -857,7 +857,7 @@ export class SalesOrderDetailDialogComponent {
 
     this.dialog
       .open(SalesOrderSellerDialogComponent, {
-        width: '440px',
+        width: '480px',
         maxWidth: '95vw',
         autoFocus: 'select',
         data: {
@@ -1596,7 +1596,7 @@ export class SalesOrderDetailDialogComponent {
     if (!order || !this.canAddPayment() || this.registeringPayment()) return;
 
     const dialogRef = this.dialog.open(SalesOrderPaymentDialogComponent, {
-      width: '660px',
+      width: '680px',
       maxWidth: '95vw',
       panelClass: 'payment-dialog-panel',
       data: {

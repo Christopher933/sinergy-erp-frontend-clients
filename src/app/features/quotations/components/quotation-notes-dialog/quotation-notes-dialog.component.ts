@@ -20,10 +20,7 @@ export interface QuotationNotesDialogResult {
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule],
   templateUrl: './quotation-notes-dialog.component.html',
-  styleUrls: [
-    '../../../sales-orders/components/sales-order-notes-dialog/sales-order-notes-dialog.component.scss',
-    './quotation-notes-dialog.component.scss',
-  ],
+  styleUrl: './quotation-notes-dialog.component.scss',
 })
 export class QuotationNotesDialogComponent {
   notesText = signal('');

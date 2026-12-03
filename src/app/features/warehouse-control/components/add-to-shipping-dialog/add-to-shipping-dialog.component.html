@@ -1,32 +1,49 @@
-<div class="ship-pick">
-  <header>
-    <div>
-      <h2>Agregar a un viaje</h2>
-      <p>Solo viajes en Creado.</p>
+<div class="wcm-modal">
+  <div class="wcm-modal__head">
+    <div class="wcm-modal__heading">
+      <h2 class="wcm-modal__title">Agregar a un viaje</h2>
+      <p class="wcm-modal__sub">Solo viajes en Creado.</p>
     </div>
-    <button type="button" aria-label="Cerrar" (click)="close()">
+    <button type="button" class="wcm-modal__close" aria-label="Cerrar" (click)="close()">
       <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
-  </header>
+  </div>
 
-  @if (loading()) {
-    <p class="ship-pick__empty">Cargando viajes…</p>
-  } @else if (!trips().length) {
-    <p class="ship-pick__empty">No hay viajes en Creado para esta sucursal.</p>
-  } @else {
-    <ul>
-      @for (trip of trips(); track trip.id) {
-        <li>
-          <button type="button" [disabled]="savingId() === trip.id" (click)="add(trip)">
-            <strong>{{ label(trip) }}</strong>
-            <span>{{ savingId() === trip.id ? 'Agregando…' : 'Agregar' }}</span>
-          </button>
-        </li>
-      }
-    </ul>
-  }
+  <div class="wcm-modal__body">
+    @if (loading()) {
+      <p class="wcm-modal__state">Cargando viajes…</p>
+    } @else if (!trips().length) {
+      <p class="wcm-modal__state">No hay viajes en Creado para esta sucursal.</p>
+    } @else {
+      <ul class="trip-list">
+        @for (trip of trips(); track trip.id) {
+          <li>
+            <button
+              type="button"
+              class="trip-list__item"
+              [disabled]="savingId() === trip.id"
+              (click)="add(trip)">
+              <strong>{{ label(trip) }}</strong>
+              <span class="trip-list__action">
+                @if (savingId() === trip.id) {
+                  <span class="trip-list__spinner" aria-hidden="true"></span>
+                  Agregando…
+                } @else {
+                  Agregar
+                }
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
 
-  @if (error()) {
-    <p class="ship-pick__error">{{ error() }}</p>
-  }
+    @if (error()) {
+      <p class="trip-list__error" role="alert">{{ error() }}</p>
+    }
+  </div>
+
+  <div class="wcm-modal__foot">
+    <button type="button" class="wcm-btn wcm-btn--ghost" (click)="close()">Cancelar</button>
+  </div>
 </div>

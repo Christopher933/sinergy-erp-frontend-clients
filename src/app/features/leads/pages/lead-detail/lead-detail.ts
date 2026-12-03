@@ -159,6 +159,10 @@ export class LeadDetail {
 
   createActivity() {
     this.dialog.open(LeadActivityDialog, {
+      width: '640px',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
+      autoFocus: false,
       data: {
         lead_id: this.lead_id()
       }
@@ -171,6 +175,10 @@ export class LeadDetail {
 
   createAddress() {
     this.dialog.open(LeadAddressDialog, {
+      width: '640px',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
+      autoFocus: false,
       data: {
         lead_id: this.lead_id()
       }

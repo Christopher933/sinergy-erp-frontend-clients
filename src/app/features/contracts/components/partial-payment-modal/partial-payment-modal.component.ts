@@ -4,7 +4,6 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, AbstractContro
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
 import { Payment } from '../../models/payment.model';
 import { PaymentService } from '../../services/payment.service';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InputComponent } from '../../../../core/components/input/input.component';
 import { SelectComponent, ISelect } from '../../../../core/components/select/select.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
@@ -17,7 +16,6 @@ import { LucideAngularModule, X } from 'lucide-angular';
     CommonModule,
     ReactiveFormsModule,
     MatDialogModule,
-    ButtonComponent,
     InputComponent,
     SelectComponent,
     LucideAngularModule

@@ -856,7 +856,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
   openExportModal(): void {
     this.dialog
       .open(SalesOrderExportDialogComponent, {
-        width: '440px',
+        width: '480px',
         maxWidth: '95vw',
         autoFocus: false,
         data: { filters: this.filtersState() },

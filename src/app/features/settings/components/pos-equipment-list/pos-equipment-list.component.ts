@@ -2,7 +2,6 @@ import { Component, OnInit, signal, TemplateRef, ViewChild } from '@angular/core
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { BranchService } from '../../services/branch.service';
 import { Branch } from '../../models/branch.model';
 import { POSService } from '../../../pos/services/pos.service';
@@ -21,9 +20,9 @@ import {
   IDatatableConfig,
   IPaginationEvent,
 } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { PosDailyShiftDetailModalComponent } from '../pos-daily-shift-detail-modal/pos-daily-shift-detail-modal.component';
 import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-pos-equipment-list',
@@ -69,7 +68,7 @@ export class PosEquipmentListComponent implements OnInit {
     private posService: POSService,
     private branchService: BranchService,
     private dialog: MatDialog,
-    private snackBar: MatSnackBar
+    private toast: ToastService
   ) {}
 
   ngOnInit(): void {
@@ -181,9 +180,6 @@ export class PosEquipmentListComponent implements OnInit {
   }
 
   private showError(message: string): void {
-    this.snackBar.openFromComponent(CustomSnackbarComponent, {
-      data: { message, type: 'error' },
-      duration: 5000,
-    });
+    this.toast.notify({ message, type: 'error', duration: 5000 });
   }
 }

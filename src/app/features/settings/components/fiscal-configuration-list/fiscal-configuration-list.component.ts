@@ -2,7 +2,6 @@ import { Component, OnInit, TemplateRef, ViewChild, computed, signal } from '@an
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { catchError, forkJoin, of } from 'rxjs';
 import { LucideAngularModule, Plus } from 'lucide-angular';
 import { FiscalConfigurationService } from '../../services/fiscal-configuration.service';
@@ -13,7 +12,6 @@ import { getFinkokRegistrationStatusLabel } from '../../models/finkok-configurat
 import { isBrandHex } from '../../../../core/brand/brand-nav-colors';
 import { FiscalConfigurationModalComponent } from '../fiscal-configuration-modal/fiscal-configuration-modal.component';
 import { FinkokIntegrationPanelComponent } from '../finkok-integration-panel/finkok-integration-panel.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IDatatableConfig, IPaginationEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { SearchComponent } from '../../../../core/components/search/search.component';
@@ -26,6 +24,7 @@ import {
   StatStripComponent,
   StatStripItem,
 } from '../../../../core/components/list-page';
+import { ToastService } from '../../../../core/services/toast.service';
 
 /** Fila de la lista: razón social + datos derivados de lo ya cargado (sin llamadas extra). */
 type FiscalRow = FiscalConfiguration & {
@@ -179,7 +178,7 @@ export class FiscalConfigurationListComponent implements OnInit {
     private fiscalConfigService: FiscalConfigurationService,
     private branchService: BranchService,
     private dialog: MatDialog,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     private route: ActivatedRoute,
     private router: Router,
   ) {}
@@ -250,8 +249,9 @@ export class FiscalConfigurationListComponent implements OnInit {
         }));
       },
       error: () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Error al cargar razones sociales', type: 'error' },
+        this.toast.notify({
+          message: 'Error al cargar razones sociales',
+          type: 'error',
           duration: 3000,
         });
         this.table_config.update((c) => ({ ...c, loading: false }));

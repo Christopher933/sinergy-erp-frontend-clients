@@ -1,5 +1,10 @@
 # UI — Listado de órdenes de compra
 
+## 2026-12-02 — Modales con el formato nuevo
+
+- **Exportar Excel** (`purchase-order-export-dialog`) y **Corregir recibo** (`receipt-correction-dialog`) con el formato de "Crear cliente": parcial `styles/_po-modal.scss` (clase de panel `pom-modal-panel` vía `addPanelClass`), header de 56px, campos de 34px con etiqueta arriba en 2 columnas (1 en celular, 40px/16px), footer fijo con spinner y pantalla completa en celular.
+- Anchos: exportar 480px, corregir recibo 480px. Corregir recibo pasa a archivos `.html/.scss` y sus filas a signal. Mismo API y validaciones.
+
 ## 2026-12-02 — Tarjeta móvil unificada
 
 Tarjetas (< 1280px) con la forma global `.lp-card`: folio · proveedor · estado; total + moneda · fecha `MMM d yy`; sucursal · almacén · pago en gris. Se borró `.po-feed` / `.po-card`; paginador `.lp-cards__pager`. En el detalle, tarjetas de productos, documentos y pagos con el mismo borde, radio, padding y tipografía.

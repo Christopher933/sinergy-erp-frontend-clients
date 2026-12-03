@@ -1,22 +1,23 @@
-<div class="dialog-overlay" (click)="close()">
-  <div class="dialog-container dialog-container--wide" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
-    @if (stamping()) {
-      <div class="stamp-loading" aria-live="polite">
-        <i class="fi fi-rr-spinner animate-spin"></i>
-        <p>Timbrando factura…</p>
-        <small>Finkok puede tardar unos segundos. No cierres esta ventana.</small>
-      </div>
-    }
-    <div class="dialog-header">
-      <h2>Nueva factura CFDI</h2>
-      <button type="button" class="close-button" (click)="close()" aria-label="Cerrar" [disabled]="stamping()">
-        <i class="fi fi-rr-cross-small"></i>
-      </button>
+<form class="so-modal stamp-modal" [formGroup]="form" (ngSubmit)="submit()" role="dialog" aria-modal="true">
+  @if (stamping()) {
+    <div class="stamp-loading" aria-live="polite">
+      <span class="so-modal__spinner stamp-loading__spinner" aria-hidden="true"></span>
+      <p>Timbrando factura…</p>
+      <small>Finkok puede tardar unos segundos. No cierres esta ventana.</small>
     </div>
+  }
 
-    <div class="dialog-body">
-      <section class="env-section">
-        <h3>Ambiente Finkok</h3>
+  <div class="so-modal__header">
+    <h2 class="so-modal__title">Nueva factura CFDI</h2>
+    <button type="button" class="so-modal__close" (click)="close()" aria-label="Cerrar" [disabled]="stamping()">
+      <i class="fi fi-rr-cross-small"></i>
+    </button>
+  </div>
+
+  <div class="so-modal__body">
+    <div class="so-modal__stack">
+      <section class="stamp-section">
+        <h3 class="stamp-section__title">Ambiente Finkok</h3>
         <div class="env-toggle" role="group" aria-label="Ambiente Finkok">
           <button
             type="button"
@@ -39,26 +40,26 @@
         </div>
 
         @if (stampEnvironment() === 'demo') {
-          <div class="alert alert--warning">
+          <div class="so-modal__alert so-modal__alert--warn">
             Factura de prueba (Finkok Demo). No tiene validez fiscal.
           </div>
         } @else if (blocksProductionStamp()) {
-          <div class="alert alert--error">
+          <div class="so-modal__alert">
             {{ activeProductionMessage }}
           </div>
         } @else {
-          <div class="alert alert--prod">
+          <div class="so-modal__alert stamp-alert--prod">
             Se timbrará un CFDI real ante el SAT.
           </div>
         }
 
         @if (hasSelectedEnvCredentials()) {
-          <p class="env-hint">
+          <p class="so-modal__hint">
             Usará: usuario Finkok “{{ selectedFinkokUsername() || '—' }}”
             ({{ stampEnvironment() === 'demo' ? 'demo' : 'producción' }})
           </p>
         } @else {
-          <div class="alert alert--error">
+          <div class="so-modal__alert">
             Faltan credenciales Finkok de {{ environmentLabel(stampEnvironment()) }}.
             <button type="button" class="link-btn" (click)="goToFinkokConfig()">
               Ir a Integración Finkok
@@ -70,13 +71,13 @@
       @if (data.validationIssues.length > 0) {
         <div class="validation-list">
           @for (issue of data.validationIssues; track issue.id) {
-            <div class="alert alert--error">{{ issue.message }}</div>
+            <div class="so-modal__alert">{{ issue.message }}</div>
           }
         </div>
       }
 
       @if (stampError()) {
-        <div class="alert alert--error">
+        <div class="so-modal__alert" role="alert">
           {{ stampError() }}
           @if (isMissingEnvCredentialsError()) {
             <button type="button" class="link-btn" (click)="goToFinkokConfig()">
@@ -88,7 +89,7 @@
 
       <div class="summary-grid">
         <section class="summary-card">
-          <h3>Emisor</h3>
+          <h3 class="stamp-section__title">Emisor</h3>
           <p><span>Razón social</span>{{ fiscal?.razon_social || fiscal?.business_name || '—' }}</p>
           <p><span>RFC</span>{{ fiscal?.rfc || '—' }}</p>
           <p><span>Régimen</span>{{ fiscal?.fiscal_regime || '—' }}</p>
@@ -96,7 +97,7 @@
         </section>
 
         <section class="summary-card">
-          <h3>Receptor</h3>
+          <h3 class="stamp-section__title">Receptor</h3>
           <p><span>RFC</span>{{ receptorRfc || '—' }}</p>
           <p><span>Razón social</span>{{ receptorNombre || '—' }}</p>
           @if (receptorPersonLabel) {
@@ -108,120 +109,117 @@
       </div>
 
       <section class="currency-section">
-        <h3>Moneda</h3>
+        <h3 class="stamp-section__title">Moneda</h3>
         <p class="currency-section__label" [class.currency-section__label--usd]="invoiceCurrency() === 'USD'">
           {{ invoiceCurrencyLabel() }}
         </p>
         @if (invoiceCurrency() === 'USD' && invoiceExchangeRateLabel()) {
-          <p class="currency-section__hint">Tipo de cambio {{ invoiceExchangeRateLabel() }} pesos por dólar.</p>
+          <p class="so-modal__hint">Tipo de cambio {{ invoiceExchangeRateLabel() }} pesos por dólar.</p>
         }
         @if (!invoiceCurrencyReady()) {
-          <div class="alert alert--error">
+          <div class="so-modal__alert">
             La orden es en dólares y no tiene tipo de cambio. No se puede timbrar.
           </div>
         }
       </section>
 
-      <form [formGroup]="form" (ngSubmit)="submit()">
-        <div class="form-grid">
-          <div class="form-field">
-            <label for="series">Serie</label>
-            <input
-              id="series"
-              class="form-input"
-              type="text"
-              formControlName="series"
-              [readonly]="seriesLocked"
-              [attr.title]="seriesLocked ? 'Prefijo de la razón social' : null" />
-            <p class="form-hint">
-              @if (seriesLocked) {
-                Prefijo de la razón social. No se puede editar aquí.
-              } @else {
-                Configura el prefijo en la razón social para usarlo como serie.
-              }
-            </p>
-          </div>
-          <div class="form-field">
-            <label for="folio">Folio *</label>
-            <input
-              id="folio"
-              class="form-input"
-              type="text"
-              formControlName="folio"
-              readonly
-              title="Folio de la orden de venta" />
-            <p class="form-hint">Folio de la orden de venta. No se puede editar.</p>
-          </div>
-          <div class="form-field">
-            <label for="usoCfdi">Uso CFDI *</label>
-            <select id="usoCfdi" class="form-input" formControlName="usoCfdi">
-              @for (opt of usoOptions; track opt.id) {
-                <option [value]="opt.id">{{ opt.name }}</option>
-              }
-            </select>
-          </div>
-          <div class="form-field">
-            <label for="formaPago">Forma de pago *</label>
-            <select id="formaPago" class="form-input" formControlName="formaPago">
-              @for (opt of formaPagoOptions; track opt.id) {
-                <option [value]="opt.id">{{ opt.name }}</option>
-              }
-            </select>
-          </div>
-          <div class="form-field">
-            <label for="metodoPago">Método de pago *</label>
-            <select id="metodoPago" class="form-input" formControlName="metodoPago">
-              <option value="PUE">PUE - Pago en una sola exhibición</option>
-              <option value="PPD">PPD - Pago en parcialidades o diferido</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label for="regimenReceptor">Régimen receptor *</label>
-            <select id="regimenReceptor" class="form-input" formControlName="regimenReceptor">
-              @for (opt of regimenOptions; track opt.id) {
-                <option [value]="opt.id">{{ opt.name }}</option>
-              }
-            </select>
-            <p class="form-hint">
-              @if (isGenericPublic) {
-                Público en general usa régimen 616.
-              } @else if (receptorKind === 'fisica') {
-                El RFC del cliente es de persona física. Elige un régimen de persona física, por ejemplo 612.
-              } @else if (receptorKind === 'moral') {
-                El RFC del cliente es de persona moral.
-              }
-            </p>
-          </div>
-          <div class="form-field form-field--full">
-            <label for="domicilioFiscalReceptor">Domicilio fiscal receptor (CP)</label>
-            <input
-              id="domicilioFiscalReceptor"
-              class="form-input"
-              type="text"
-              formControlName="domicilioFiscalReceptor"
-              maxlength="5"
-              readonly
-              title="Código postal de la CSF del cliente" />
-            <p class="form-hint">
-              @if (isGenericPublic) {
-                Público en general: mismo CP que el lugar de expedición.
-              } @else {
-                CP de la CSF del cliente. En CFDI 4.0 solo entra el código postal.
-              }
-            </p>
-          </div>
+      <div class="so-modal__grid">
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="series">Serie</label>
+          <input
+            id="series"
+            type="text"
+            formControlName="series"
+            [readonly]="seriesLocked"
+            [attr.title]="seriesLocked ? 'Prefijo de la razón social' : null" />
+          <p class="so-modal__hint">
+            @if (seriesLocked) {
+              Prefijo de la razón social. No se puede editar aquí.
+            } @else {
+              Configura el prefijo en la razón social para usarlo como serie.
+            }
+          </p>
         </div>
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="folio">Folio <span class="so-modal__req">*</span></label>
+          <input
+            id="folio"
+            type="text"
+            formControlName="folio"
+            readonly
+            title="Folio de la orden de venta" />
+          <p class="so-modal__hint">Folio de la orden de venta. No se puede editar.</p>
+        </div>
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="usoCfdi">Uso CFDI <span class="so-modal__req">*</span></label>
+          <select id="usoCfdi" formControlName="usoCfdi">
+            @for (opt of usoOptions; track opt.id) {
+              <option [value]="opt.id">{{ opt.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="formaPago">Forma de pago <span class="so-modal__req">*</span></label>
+          <select id="formaPago" formControlName="formaPago">
+            @for (opt of formaPagoOptions; track opt.id) {
+              <option [value]="opt.id">{{ opt.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="metodoPago">Método de pago <span class="so-modal__req">*</span></label>
+          <select id="metodoPago" formControlName="metodoPago">
+            <option value="PUE">PUE - Pago en una sola exhibición</option>
+            <option value="PPD">PPD - Pago en parcialidades o diferido</option>
+          </select>
+        </div>
+        <div class="so-modal__field">
+          <label class="so-modal__label" for="regimenReceptor">Régimen receptor <span class="so-modal__req">*</span></label>
+          <select id="regimenReceptor" formControlName="regimenReceptor">
+            @for (opt of regimenOptions; track opt.id) {
+              <option [value]="opt.id">{{ opt.name }}</option>
+            }
+          </select>
+          <p class="so-modal__hint">
+            @if (isGenericPublic) {
+              Público en general usa régimen 616.
+            } @else if (receptorKind === 'fisica') {
+              El RFC del cliente es de persona física. Elige un régimen de persona física, por ejemplo 612.
+            } @else if (receptorKind === 'moral') {
+              El RFC del cliente es de persona moral.
+            }
+          </p>
+        </div>
+        <div class="so-modal__field so-modal__field--full">
+          <label class="so-modal__label" for="domicilioFiscalReceptor">Domicilio fiscal receptor (CP)</label>
+          <input
+            id="domicilioFiscalReceptor"
+            type="text"
+            formControlName="domicilioFiscalReceptor"
+            maxlength="5"
+            readonly
+            title="Código postal de la CSF del cliente" />
+          <p class="so-modal__hint">
+            @if (isGenericPublic) {
+              Público en general: mismo CP que el lugar de expedición.
+            } @else {
+              CP de la CSF del cliente. En CFDI 4.0 solo entra el código postal.
+            }
+          </p>
+        </div>
+      </div>
 
-        <div class="concepts-section">
-          <h3>Conceptos</h3>
-          <p class="form-hint">La descripción es solo de esta factura. El producto no cambia.</p>
+      <section class="stamp-section">
+        <h3 class="stamp-section__title">Conceptos</h3>
+        <p class="so-modal__hint">La descripción es solo de esta factura. El producto no cambia.</p>
+        <div class="concepts-wrap">
           <table class="concepts-table">
             <thead>
               <tr>
                 <th>Descripción</th>
-                <th>Cant.</th>
-                <th>P. unit.</th>
-                <th>Importe</th>
+                <th class="num">Cant.</th>
+                <th class="num">P. unit.</th>
+                <th class="num">Importe</th>
               </tr>
             </thead>
             <tbody>
@@ -232,39 +230,40 @@
                       class="concept-input"
                       type="text"
                       maxlength="1000"
+                      [attr.aria-label]="'Descripción del concepto ' + ($index + 1)"
                       [value]="conceptDescriptions()[$index]"
                       (input)="setConceptDescription($index, $any($event.target).value)" />
                   </td>
-                  <td>{{ item.quantity }}</td>
-                  <td>{{ formatCurrency(item.unit_price) }}</td>
-                  <td>{{ formatCurrency(getLineImport(item)) }}</td>
+                  <td class="num">{{ item.quantity }}</td>
+                  <td class="num">{{ formatCurrency(item.unit_price) }}</td>
+                  <td class="num">{{ formatCurrency(getLineImport(item)) }}</td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
+      </section>
 
-        <div class="xml-section">
-          <button type="button" class="link-btn" (click)="showXml.set(!showXml())">
-            {{ showXml() ? 'Ocultar XML' : 'Ver / editar XML' }}
-          </button>
-          @if (showXml()) {
-            <textarea class="xml-textarea" formControlName="xml" rows="10"></textarea>
-          }
-        </div>
-
-        <div class="dialog-footer">
-          <button type="button" class="btn-secondary" (click)="close()" [disabled]="stamping()">Cancelar</button>
-          <button type="submit" class="btn-primary" [disabled]="!canSubmitStamp() || form.invalid">
-            @if (stamping()) {
-              <i class="fi fi-rr-spinner animate-spin"></i>
-              Timbrando…
-            } @else {
-              Timbrar factura
-            }
-          </button>
-        </div>
-      </form>
+      <div class="xml-section">
+        <button type="button" class="link-btn" (click)="showXml.set(!showXml())">
+          {{ showXml() ? 'Ocultar XML' : 'Ver / editar XML' }}
+        </button>
+        @if (showXml()) {
+          <textarea class="xml-textarea som-keep" formControlName="xml" rows="10" aria-label="XML del CFDI"></textarea>
+        }
+      </div>
     </div>
   </div>
-</div>
+
+  <div class="so-modal__footer">
+    <button type="button" class="so-modal__btn so-modal__btn--ghost" (click)="close()" [disabled]="stamping()">Cancelar</button>
+    <button type="submit" class="so-modal__btn so-modal__btn--primary" [disabled]="!canSubmitStamp() || form.invalid">
+      @if (stamping()) {
+        <span class="so-modal__spinner" aria-hidden="true"></span>
+        Timbrando…
+      } @else {
+        Timbrar factura
+      }
+    </button>
+  </div>
+</form>

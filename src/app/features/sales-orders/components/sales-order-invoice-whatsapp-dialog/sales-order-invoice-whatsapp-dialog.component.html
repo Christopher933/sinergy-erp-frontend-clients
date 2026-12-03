@@ -1,73 +1,106 @@
-<div class="wa-dialog">
-  <header class="wa-dialog__head">
-    <div>
-      <p class="wa-dialog__eyebrow">WhatsApp</p>
-      <h2>Enviar factura {{ compose()?.invoice_folio || data.invoiceFolio || '' }}</h2>
-      <p class="wa-dialog__lead">Se manda una foto con el aviso, el PDF de la factura y, si está, el XML.</p>
+<div class="so-modal">
+  <div class="so-modal__header">
+    <div class="so-modal__heading">
+      <h2 class="so-modal__title">Enviar factura {{ compose()?.invoice_folio || data.invoiceFolio || '' }}</h2>
+      <p class="so-modal__subtitle">WhatsApp</p>
     </div>
-    <button type="button" class="wa-dialog__close" aria-label="Cerrar" [disabled]="sending()" (click)="close()">
+    <button type="button" class="so-modal__close" aria-label="Cerrar" [disabled]="sending()" (click)="close()">
       <i class="fi fi-rr-cross-small"></i>
     </button>
-  </header>
+  </div>
 
-  @if (loading()) {
-    <p class="wa-dialog__status">Preparando la factura…</p>
-  } @else {
-    @if (compose()?.block_reason) {
-      <p class="wa-dialog__warn">{{ compose()?.block_reason }}</p>
-    }
-
-    <div class="wa-dest" role="tablist" aria-label="Destino">
-      <button type="button" [class.is-active]="dest() === 'phone'" (click)="dest.set('phone')">Teléfono</button>
-      <button type="button" [class.is-active]="dest() === 'group'" (click)="dest.set('group')">Grupo</button>
-    </div>
-
-    @if (dest() === 'phone') {
-      <label class="wa-field">
-        Teléfono de WhatsApp
-        <input
-          type="tel"
-          autocomplete="tel"
-          placeholder="10 dígitos (México) o +código de país"
-          [value]="phone()"
-          (input)="onPhoneInput($any($event.target).value)"
-          (paste)="onPhonePaste($event)" />
-        @if (compose()?.customer_company) {
-          <small>Cliente: {{ compose()?.customer_name }} · {{ compose()?.customer_company }}</small>
-        }
-      </label>
-    } @else {
-      <label class="wa-field">
-        Grupo de WhatsApp
-        <select [value]="groupId()" (change)="groupId.set($any($event.target).value)">
-          <option value="">Selecciona un grupo</option>
-          @for (group of groups(); track group.id) {
-            <option [value]="group.id">{{ group.name }}</option>
-          }
-        </select>
-      </label>
-      @if (groupsLoading()) {
-        <p class="wa-dialog__status">Cargando grupos…</p>
-      } @else if (groupsError(); as error) {
-        <p class="wa-dialog__status">{{ error }}</p>
-      } @else if (!groups().length) {
-        <p class="wa-dialog__status">Este WhatsApp no tiene grupos. Conéctalo en Configuración.</p>
-      }
-    }
-
-    @if (compose()?.attachments?.length) {
-      <ul class="wa-files">
-        @for (file of compose()!.attachments; track file.fileName) {
-          <li>{{ file.kind === 'pdf' ? 'PDF' : 'XML' }} · {{ file.fileName }}</li>
-        }
-      </ul>
-    }
-
-    <footer class="wa-dialog__actions">
-      <button type="button" class="wa-btn wa-btn--ghost" [disabled]="sending()" (click)="close()">Cancelar</button>
-      <button type="button" class="wa-btn wa-btn--send" [disabled]="sending() || !compose()?.can_send" (click)="send()">
-        {{ sending() ? 'Enviando…' : 'Enviar' }}
+  @if (!loading()) {
+    <div class="so-modal__tabs" role="tablist" aria-label="Destino">
+      <button
+        type="button"
+        role="tab"
+        class="so-modal__tab"
+        [class.is-active]="dest() === 'phone'"
+        [attr.aria-selected]="dest() === 'phone'"
+        (click)="dest.set('phone')">
+        Teléfono
       </button>
-    </footer>
+      <button
+        type="button"
+        role="tab"
+        class="so-modal__tab"
+        [class.is-active]="dest() === 'group'"
+        [attr.aria-selected]="dest() === 'group'"
+        (click)="dest.set('group')">
+        Grupo
+      </button>
+    </div>
   }
+
+  <div class="so-modal__body">
+    <div class="so-modal__stack">
+      <p class="so-modal__hint">Se manda una foto con el aviso, el PDF de la factura y, si está, el XML.</p>
+
+      @if (loading()) {
+        <p class="so-modal__text">Preparando la factura…</p>
+      } @else {
+        @if (compose()?.block_reason) {
+          <p class="so-modal__alert so-modal__alert--warn">{{ compose()?.block_reason }}</p>
+        }
+
+        @if (dest() === 'phone') {
+          <div class="so-modal__field">
+            <label class="so-modal__label" for="wa-invoice-phone">Teléfono de WhatsApp</label>
+            <input
+              id="wa-invoice-phone"
+              type="tel"
+              autocomplete="tel"
+              placeholder="10 dígitos (México) o +código de país"
+              [value]="phone()"
+              (input)="onPhoneInput($any($event.target).value)"
+              (paste)="onPhonePaste($event)" />
+            @if (compose()?.customer_company) {
+              <p class="so-modal__hint">Cliente: {{ compose()?.customer_name }} · {{ compose()?.customer_company }}</p>
+            }
+          </div>
+        } @else {
+          <div class="so-modal__field">
+            <label class="so-modal__label" for="wa-invoice-group">Grupo de WhatsApp</label>
+            <select id="wa-invoice-group" [value]="groupId()" (change)="groupId.set($any($event.target).value)">
+              <option value="">Selecciona un grupo</option>
+              @for (group of groups(); track group.id) {
+                <option [value]="group.id">{{ group.name }}</option>
+              }
+            </select>
+            @if (groupsLoading()) {
+              <p class="so-modal__hint">Cargando grupos…</p>
+            } @else if (groupsError(); as error) {
+              <p class="so-modal__error">{{ error }}</p>
+            } @else if (!groups().length) {
+              <p class="so-modal__hint">Este WhatsApp no tiene grupos. Conéctalo en Configuración.</p>
+            }
+          </div>
+        }
+
+        @if (compose()?.attachments?.length) {
+          <ul class="wa-files">
+            @for (file of compose()!.attachments; track file.fileName) {
+              <li>{{ file.kind === 'pdf' ? 'PDF' : 'XML' }} · {{ file.fileName }}</li>
+            }
+          </ul>
+        }
+      }
+    </div>
+  </div>
+
+  <div class="so-modal__footer">
+    <button type="button" class="so-modal__btn so-modal__btn--ghost" [disabled]="sending()" (click)="close()">Cancelar</button>
+    <button
+      type="button"
+      class="so-modal__btn so-modal__btn--primary"
+      [disabled]="loading() || sending() || !compose()?.can_send"
+      (click)="send()">
+      @if (sending()) {
+        <span class="so-modal__spinner" aria-hidden="true"></span>
+        Enviando…
+      } @else {
+        Enviar
+      }
+    </button>
+  </div>
 </div>

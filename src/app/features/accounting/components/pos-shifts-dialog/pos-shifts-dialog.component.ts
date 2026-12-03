@@ -1,6 +1,7 @@
 import { Component, Inject, OnInit, TemplateRef, ViewChild, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IDatatableConfig } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { AccountingService } from '../../services/accounting.service';
@@ -38,13 +39,15 @@ interface PartialRow {
 @Component({
   selector: 'app-pos-shifts-dialog',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, DatatableWrapperComponent],
+  imports: [CommonModule, MatDialogModule, LucideAngularModule, DatatableWrapperComponent],
   templateUrl: './pos-shifts-dialog.component.html',
   styleUrl: './pos-shifts-dialog.component.scss',
 })
 export class PosShiftsDialogComponent implements OnInit {
   @ViewChild('globalsTemplate') globalsTemplate: TemplateRef<unknown>;
   @ViewChild('partialsTemplate') partialsTemplate: TemplateRef<unknown>;
+
+  readonly X = X;
 
   view = signal<PosShiftsDialogView>('globals');
   loading = signal(false);
@@ -114,6 +117,8 @@ export class PosShiftsDialogComponent implements OnInit {
     private accountingService: AccountingService,
     private taxCalculator: TaxCalculatorService
   ) {
+    // Formato de modal de Contabilidad (header 56px, cuerpo con scroll, pantalla completa en celular).
+    this.dialogRef.addPanelClass('acc-modal-panel');
     this.view.set(data.view ?? 'globals');
   }
 

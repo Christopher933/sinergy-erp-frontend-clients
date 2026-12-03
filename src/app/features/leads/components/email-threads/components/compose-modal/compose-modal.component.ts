@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, signal } from '@angular/core';
+import { Component, Input, Output, EventEmitter, signal, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ComposeEmailRequest, ErrorState } from '../../models/email-thread.model';
@@ -9,6 +9,7 @@ import { ComposeEmailRequest, ErrorState } from '../../models/email-thread.model
   imports: [CommonModule, FormsModule],
   templateUrl: 'compose-modal.component.html',
   styleUrls: ['compose-modal.component.scss'],
+  encapsulation: ViewEncapsulation.None,
 })
 export class ComposeModalComponent {
   @Input() recipientEmail = '';
@@ -44,11 +45,11 @@ export class ComposeModalComponent {
     const data = this.formData();
 
     if (!data.subject || data.subject.trim() === '') {
-      errors['subject'] = 'Subject is required';
+      errors['subject'] = 'El asunto es obligatorio';
     }
 
     if (!data.body || data.body.trim() === '') {
-      errors['body'] = 'Message body is required';
+      errors['body'] = 'El mensaje es obligatorio';
     }
 
     this.validationErrors.set(errors);

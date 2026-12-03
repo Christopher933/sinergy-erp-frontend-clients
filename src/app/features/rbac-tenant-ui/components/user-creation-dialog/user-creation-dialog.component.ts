@@ -3,8 +3,8 @@ import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { UserService } from '../../services/user.service';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
+import { Eye, EyeOff, LucideAngularModule, X } from 'lucide-angular';
+import { ToastService } from '../../../../core/services/toast.service';
 
 /**
  * UserCreationDialogComponent
@@ -14,11 +14,14 @@ import { CustomSnackbarComponent } from '../../../../core/components/custom-snac
 @Component({
   selector: 'app-user-creation-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule],
   templateUrl: './user-creation-dialog.component.html',
   styleUrl: './user-creation-dialog.component.scss'
 })
 export class UserCreationDialogComponent {
+  readonly XIcon = X;
+  readonly EyeIcon = Eye;
+  readonly EyeOffIcon = EyeOff;
   loading = signal(false);
   created = signal(false);
   showPassword = signal(false);
@@ -30,8 +33,9 @@ export class UserCreationDialogComponent {
     public dialogRef: MatDialogRef<UserCreationDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
     private userService: UserService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
   ) {
+    this.dialogRef.addPanelClass('stm-modal-panel');
     this.form = this.fb.group({
       first_name: ['', [Validators.required]],
       last_name: ['', [Validators.required]],
@@ -66,10 +70,7 @@ export class UserCreationDialogComponent {
     const confirmPassword = this.form.get('confirm_password')?.value;
 
     if (password !== confirmPassword) {
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: { message: 'Las contraseñas no coinciden', type: 'error' },
-        duration: 3000
-      });
+      this.toast.notify({ message: 'Las contraseñas no coinciden', type: 'error', duration: 3000 });
       return;
     }
 
@@ -89,9 +90,10 @@ export class UserCreationDialogComponent {
         this.created.set(true);
         this.loading.set(false);
 
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Usuario creado exitosamente', type: 'success' },
-          duration: 3000
+        this.toast.notify({
+          message: 'Usuario creado exitosamente',
+          type: 'success',
+          duration: 3000,
         });
 
         this.closeDialog();
@@ -99,9 +101,10 @@ export class UserCreationDialogComponent {
       error: (error) => {
         this.loading.set(false);
 
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: error.error?.message || 'Error al crear el usuario', type: 'error' },
-          duration: 5000
+        this.toast.notify({
+          message: error.error?.message || 'Error al crear el usuario',
+          type: 'error',
+          duration: 5000,
         });
       }
     });

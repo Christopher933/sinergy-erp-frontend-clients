@@ -1,0 +1,41 @@
+// Corregir recibo con el formato de "Crear cliente"
+// (src/app/features/purchase-orders/styles/_po-modal.scss).
+@use '../../styles/po-modal' as modal;
+
+@include modal.panel;
+@include modal.chrome;
+
+.rc-hint {
+  margin: 0 0 14px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #64748b;
+}
+
+// Una sección por línea recibida: nombre arriba, cantidad y precio en dos columnas.
+.rc-line {
+  & + & {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #f1f5f9;
+  }
+}
+
+.rc-line__name {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.rc-error {
+  margin: 14px 0 0;
+  white-space: pre-wrap;
+  font-size: 12px;
+  color: #b91c1c;
+}
+
+.pom-modal__close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

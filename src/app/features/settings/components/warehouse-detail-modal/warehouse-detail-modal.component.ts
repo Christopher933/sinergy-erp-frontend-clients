@@ -2,13 +2,11 @@ import { Component, Inject, signal, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { WarehouseService } from '../../services/warehouse.service';
 import { BranchService } from '../../services/branch.service';
 import { Warehouse } from '../../models/warehouse.model';
 import { Branch, BranchWarehouse } from '../../models/branch.model';
 import { SelectComponent } from '../../../../core/components/select/select.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { LocationMapFieldsComponent } from '../../../../core/components/location-map-fields/location-map-fields.component';
 import {
   DOCUMENT_PREFIX_ERROR,
@@ -21,6 +19,7 @@ import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-messa
 import { describeWarehouseLocationIssue } from '../../utils/warehouse-address.util';
 import { X } from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
+import { ToastService } from '../../../../core/services/toast.service';
 
 export interface WarehouseBranchLocationSeed {
   street?: string | null;
@@ -73,7 +72,7 @@ export class WarehouseDetailModalComponent implements OnInit {
     private fb: FormBuilder,
     private warehouseService: WarehouseService,
     private branchService: BranchService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     public dialogRef: MatDialogRef<WarehouseDetailModalComponent>,
     @Inject(MAT_DIALOG_DATA)
     public data: {
@@ -172,10 +171,7 @@ export class WarehouseDetailModalComponent implements OnInit {
         if (this.data.warehouse) {
           this.form.patchValue(this.data.warehouse);
         }
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: 'Error al cargar sucursales', type: 'error' },
-          duration: 3000,
-        });
+        this.toast.notify({ message: 'Error al cargar sucursales', type: 'error', duration: 3000 });
       },
     });
   }
@@ -229,10 +225,7 @@ export class WarehouseDetailModalComponent implements OnInit {
     if (this.form.invalid || locationIssue) {
       this.form.markAllAsTouched();
       if (locationIssue) {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: locationIssue, type: 'error' },
-          duration: 7000,
-        });
+        this.toast.notify({ message: locationIssue, type: 'error', duration: 7000 });
       }
       return;
     }
@@ -255,16 +248,18 @@ export class WarehouseDetailModalComponent implements OnInit {
     if (this.isNew) {
       this.warehouseService.createWarehouse(formValue).subscribe({
         next: (warehouse) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: 'Almacén creado correctamente', type: 'success' },
+          this.toast.notify({
+            message: 'Almacén creado correctamente',
+            type: 'success',
             duration: 3000,
           });
           this.saving.set(false);
           this.dialogRef.close(warehouse);
         },
         error: (error) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: resolveHttpErrorMessage(error, 'Error al crear almacén'), type: 'error' },
+          this.toast.notify({
+            message: resolveHttpErrorMessage(error, 'Error al crear almacén'),
+            type: 'error',
             duration: 5000,
           });
           this.saving.set(false);
@@ -273,19 +268,18 @@ export class WarehouseDetailModalComponent implements OnInit {
     } else {
       this.warehouseService.updateWarehouse((this.data.warehouse as Warehouse).id, formValue).subscribe({
         next: (warehouse) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: 'Almacén actualizado correctamente', type: 'success' },
+          this.toast.notify({
+            message: 'Almacén actualizado correctamente',
+            type: 'success',
             duration: 3000,
           });
           this.saving.set(false);
           this.dialogRef.close(warehouse);
         },
         error: (error) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: {
-              message: resolveHttpErrorMessage(error, 'Error al actualizar almacén'),
-              type: 'error',
-            },
+          this.toast.notify({
+            message: resolveHttpErrorMessage(error, 'Error al actualizar almacén'),
+            type: 'error',
             duration: 5000,
           });
           this.saving.set(false);
@@ -316,13 +310,11 @@ export class WarehouseDetailModalComponent implements OnInit {
       : this.resolveSelectedBranchLocation();
 
     if (!this.hasUsableBranchLocation(source)) {
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: {
-          message: this.nested
-            ? 'La sucursal aún no tiene dirección capturada'
-            : 'Selecciona una sucursal con dirección',
-          type: 'error',
-        },
+      this.toast.notify({
+        message: this.nested
+          ? 'La sucursal aún no tiene dirección capturada'
+          : 'Selecciona una sucursal con dirección',
+        type: 'error',
         duration: 4000,
       });
       return;
@@ -340,8 +332,9 @@ export class WarehouseDetailModalComponent implements OnInit {
 
     setTimeout(() => this.locationMap?.refreshMap(), 80);
 
-    this.snackBar.openFromComponent(CustomSnackbarComponent, {
-      data: { message: 'Dirección de la sucursal aplicada', type: 'success' },
+    this.toast.notify({
+      message: 'Dirección de la sucursal aplicada',
+      type: 'success',
       duration: 2500,
     });
   }

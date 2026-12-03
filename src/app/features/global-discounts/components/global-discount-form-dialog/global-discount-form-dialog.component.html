@@ -1,82 +1,98 @@
-<div class="global-discount-form-dialog">
-  <div class="global-discount-form-dialog__header">
+<div class="gdm">
+  <div class="gdm__header">
     <h2>{{ isNew ? 'Nuevo descuento global' : 'Editar descuento global' }}</h2>
-    <lucide-icon [img]="X" class="close cursor-pointer" (click)="close()"></lucide-icon>
+    <button type="button" class="gdm__close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  <div class="global-discount-form-dialog__body">
-    <form [formGroup]="form">
-      <div class="col-span-2">
-        <label class="field-label">Nombre *</label>
+  <div class="gdm__body">
+    <form [formGroup]="form" novalidate>
+      <div class="gdm__full">
+        <label class="gdm__label" for="gd-name">Nombre *</label>
         <input
+          id="gd-name"
           type="text"
           formControlName="name"
           maxlength="120"
-          class="field-input"
           placeholder="Ej: Descuento de carpintero" />
-        <p *ngIf="form.get('name')?.invalid && form.get('name')?.touched" class="field-error">
-          El nombre es obligatorio (máx. 120 caracteres)
-        </p>
+        @if (form.get('name')?.invalid && form.get('name')?.touched) {
+          <p class="gdm__error" role="alert">El nombre es obligatorio (máx. 120 caracteres)</p>
+        }
       </div>
 
-      <div class="col-span-2">
-        <label class="field-label">Tipo *</label>
-        <div class="radio-group">
-          <label class="radio-option" *ngFor="let option of discountTypeOptions">
-            <input type="radio" formControlName="discount_type" [value]="option.value" />
-            <span>{{ option.label }}</span>
-          </label>
+      <div class="gdm__full">
+        <span class="gdm__label">Tipo *</span>
+        <div class="gdm__radios" role="radiogroup" aria-label="Tipo de descuento">
+          @for (option of discountTypeOptions; track option.value) {
+            <label class="gdm__radio">
+              <input type="radio" formControlName="discount_type" [value]="option.value" />
+              <span>{{ option.label }}</span>
+            </label>
+          }
         </div>
       </div>
 
-      <div class="col-span-2">
-        <label class="field-label">Valor *</label>
-        <input type="number" formControlName="value" min="0.01" step="any" class="field-input" />
-        <p
-          *ngIf="(form.get('value')?.invalid || form.hasError('invalidPercentage') || form.hasError('invalidFixed')) && form.get('value')?.touched"
-          class="field-error">
-          <ng-container *ngIf="form.get('discount_type')?.value === 'percentage'">
-            Ingresa un porcentaje entre 0.01 y 100
-          </ng-container>
-          <ng-container *ngIf="form.get('discount_type')?.value === 'fixed'">
-            Ingresa un monto mayor a 0
-          </ng-container>
-        </p>
+      <div class="gdm__full">
+        <label class="gdm__label" for="gd-value">Valor *</label>
+        <input id="gd-value" type="number" formControlName="value" min="0.01" step="any" />
+        @if (
+          (form.get('value')?.invalid || form.hasError('invalidPercentage') || form.hasError('invalidFixed')) &&
+          form.get('value')?.touched
+        ) {
+          <p class="gdm__error" role="alert">
+            @if (form.get('discount_type')?.value === 'percentage') {
+              Ingresa un porcentaje entre 0.01 y 100
+            }
+            @if (form.get('discount_type')?.value === 'fixed') {
+              Ingresa un monto mayor a 0
+            }
+          </p>
+        }
       </div>
 
       <div>
-        <label class="field-label">Vigencia desde</label>
-        <input type="date" formControlName="valid_from" class="field-input" />
+        <label class="gdm__label" for="gd-from">Vigencia desde</label>
+        <input id="gd-from" type="date" formControlName="valid_from" />
       </div>
 
       <div>
-        <label class="field-label">Vigencia hasta</label>
-        <input type="date" formControlName="valid_to" class="field-input" />
-        <p *ngIf="form.hasError('invalidDateRange')" class="field-error">
-          La fecha inicial debe ser anterior o igual a la final
-        </p>
+        <label class="gdm__label" for="gd-to">Vigencia hasta</label>
+        <input id="gd-to" type="date" formControlName="valid_to" />
+        @if (form.hasError('invalidDateRange')) {
+          <p class="gdm__error" role="alert">La fecha inicial debe ser anterior o igual a la final</p>
+        }
       </div>
 
-      <div class="col-span-2">
-        <label class="checkbox-option">
+      <div class="gdm__full">
+        <label class="gdm__check">
           <input type="checkbox" formControlName="is_active" />
           <span>Activo</span>
         </label>
       </div>
 
-      <div class="col-span-2 preview-box" *ngIf="discountPreview">
-        <strong>Vista previa:</strong> {{ discountPreview }}
-      </div>
+      @if (discountPreview) {
+        <div class="gdm__full gdm__preview">
+          <strong>Vista previa:</strong> {{ discountPreview }}
+        </div>
+      }
     </form>
   </div>
 
-  <div class="global-discount-form-dialog__footer">
-    <app-button text="Cancelar" custom_class="btn_secondary" (clicked)="close()"></app-button>
-    <app-button
-      [text]="isNew ? 'Crear' : 'Guardar'"
-      custom_class="btn_primary"
-      [loading]="saving()"
-      (clicked)="save()">
-    </app-button>
+  <div class="gdm__footer">
+    <button type="button" class="gdm__btn gdm__btn--ghost" [disabled]="saving()" (click)="close()">Cancelar</button>
+    <button
+      type="button"
+      class="gdm__btn gdm__btn--primary"
+      [disabled]="saving()"
+      [attr.aria-busy]="saving()"
+      (click)="save()">
+      @if (saving()) {
+        <span class="gdm__spinner" aria-hidden="true"></span>
+        Guardando…
+      } @else {
+        {{ isNew ? 'Crear' : 'Guardar' }}
+      }
+    </button>
   </div>
 </div>

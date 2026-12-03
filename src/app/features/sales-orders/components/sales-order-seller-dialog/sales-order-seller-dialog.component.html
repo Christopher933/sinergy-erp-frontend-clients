@@ -1,9 +1,9 @@
-<div class="seller-dialog">
-  <div class="seller-dialog__header">
-    <h3 class="seller-dialog__title">{{ dialogTitle }}</h3>
+<div class="so-modal">
+  <div class="so-modal__header">
+    <h2 class="so-modal__title">{{ dialogTitle }}</h2>
     <button
       type="button"
-      class="seller-dialog__close"
+      class="so-modal__close"
       aria-label="Cerrar"
       [disabled]="saving()"
       (click)="cancel()">
@@ -11,46 +11,49 @@
     </button>
   </div>
 
-  <div class="seller-dialog__body">
-    <label class="seller-dialog__label" for="sales-order-seller-select">{{ fieldLabel }}</label>
+  <div class="so-modal__body">
+    <div class="so-modal__stack">
+      <div class="so-modal__field">
+        <label class="so-modal__label" for="sales-order-seller-select">{{ fieldLabel }}</label>
 
-    @if (loading()) {
-      <app-spinner></app-spinner>
-    } @else {
-      <select
-        id="sales-order-seller-select"
-        class="seller-dialog__select"
-        [ngModel]="selectedSellerId()"
-        (ngModelChange)="selectedSellerId.set($event)"
-        [disabled]="saving() || sellers().length === 0">
-        <option value="" disabled>Selecciona {{ isAssignedMode ? 'un comisionado' : 'un vendedor' }}</option>
-        @for (seller of sellers(); track seller.id) {
-          <option [value]="seller.id">{{ sellerLabel(seller) }}</option>
+        @if (loading()) {
+          <app-spinner></app-spinner>
+        } @else {
+          <select
+            id="sales-order-seller-select"
+            [ngModel]="selectedSellerId()"
+            (ngModelChange)="selectedSellerId.set($event)"
+            [disabled]="saving() || sellers().length === 0">
+            <option value="" disabled>Selecciona {{ isAssignedMode ? 'un comisionado' : 'un vendedor' }}</option>
+            @for (seller of sellers(); track seller.id) {
+              <option [value]="seller.id">{{ sellerLabel(seller) }}</option>
+            }
+          </select>
+          @if (sellers().length === 0) {
+            <p class="so-modal__hint">No hay usuarios con código POS elegibles.</p>
+          } @else if (isAssignedMode) {
+            <p class="so-modal__hint">Quien comisiona esta venta</p>
+          }
         }
-      </select>
-      @if (sellers().length === 0) {
-        <p class="seller-dialog__hint">No hay usuarios con código POS elegibles.</p>
-      } @else if (isAssignedMode) {
-        <p class="seller-dialog__hint">Quien comisiona esta venta</p>
-      }
-    }
+      </div>
 
-    @if (errorMessage()) {
-      <p class="seller-dialog__error" role="alert">{{ errorMessage() }}</p>
-    }
+      @if (errorMessage()) {
+        <p class="so-modal__alert" role="alert">{{ errorMessage() }}</p>
+      }
+    </div>
   </div>
 
-  <div class="seller-dialog__footer">
-    <button type="button" class="seller-dialog__btn seller-dialog__btn--cancel" [disabled]="saving()" (click)="cancel()">
+  <div class="so-modal__footer">
+    <button type="button" class="so-modal__btn so-modal__btn--ghost" [disabled]="saving()" (click)="cancel()">
       Cancelar
     </button>
     <button
       type="button"
-      class="seller-dialog__btn seller-dialog__btn--save"
+      class="so-modal__btn so-modal__btn--primary"
       [disabled]="saving() || loading() || !selectedSellerId()"
       (click)="save()">
       @if (saving()) {
-        <i class="fi fi-rr-spinner animate-spin" aria-hidden="true"></i>
+        <span class="so-modal__spinner" aria-hidden="true"></span>
         Guardando...
       } @else {
         Guardar

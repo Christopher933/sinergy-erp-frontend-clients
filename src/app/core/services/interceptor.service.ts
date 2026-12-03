@@ -2,16 +2,10 @@ import { HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest
 import { Injectable } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { MatDialog } from "@angular/material/dialog";
-import {
-  MatSnackBar,
-  MatSnackBarHorizontalPosition,
-  MatSnackBarVerticalPosition,
-} from "@angular/material/snack-bar";
 import { Observable, catchError, tap, throwError } from "rxjs";
 
 import { AuthService } from "./auth.service";
 import { ToastService } from "./toast.service";
-import { ToastType } from "../models/toast.model";
 import { AlertDialogComponent } from "../components/alert-dialog/alert-dialog.component";
 import { isPublicApiRequest } from "../http/skip-auth.context";
 
@@ -79,19 +73,14 @@ export class InterceptorService implements HttpInterceptor {
     });
   }
 
+  /** API heredada: delega en el sistema único de avisos (ToastService). */
   openSnackbar(options: Snackbar) {
-    const type = this.mapSnackbarType(options.type);
-    this.toast.show(options.message, type, {
+    this.toast.notify({
+      message: options.message,
       title: options.title,
+      type: options.type,
       duration: options.duration,
     });
-  }
-
-  private mapSnackbarType(type: string): ToastType {
-    if (type === 'success' || type === 'error' || type === 'warning' || type === 'info' || type === 'highlight') {
-      return type;
-    }
-    return 'info';
   }
 }
 
@@ -100,8 +89,10 @@ interface Snackbar {
   message: string;
   type: string;
   duration?: number;
-  vertical_position?: MatSnackBarVerticalPosition;
-  horizontal_position?: MatSnackBarHorizontalPosition;
+  /** Ignorado: todos los avisos salen abajo al centro. */
+  vertical_position?: string;
+  /** Ignorado: todos los avisos salen abajo al centro. */
+  horizontal_position?: string;
 }
 
 interface AlertDialog {

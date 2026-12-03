@@ -10,6 +10,7 @@
 //   @include stm.panel;   // estilos del panel de Material (clase `stm-modal-panel`)
 //   @include stm.chrome;  // estructura interna (.stm-modal, .stm-field, .stm-btn…)
 // El modal se marca con `dialogRef.addPanelClass('stm-modal-panel')`.
+// Confirmaciones y avisos (420px) suman `stm-modal-panel--compact`.
 // =============================================================================
 
 $stm-border: #e5e7eb;
@@ -54,6 +55,22 @@ $stm-field-h: 34px;
         height: 100% !important;
         max-height: var(--app-h, 100dvh) !important;
         border-radius: 0 !important;
+      }
+    }
+
+    // Confirmaciones / avisos compactos (420px): en celular quedan como tarjeta
+    // centrada con margen de 16px, no a pantalla completa.
+    ::ng-deep .cdk-overlay-pane.stm-modal-panel.stm-modal-panel--compact {
+      width: calc(100vw - 32px) !important;
+      max-width: calc(100vw - 32px) !important;
+      height: auto !important;
+      max-height: calc(var(--app-h, 100dvh) - 32px) !important;
+
+      .mat-mdc-dialog-container,
+      .mat-mdc-dialog-surface {
+        height: auto !important;
+        max-height: calc(var(--app-h, 100dvh) - 32px) !important;
+        border-radius: 14px !important;
       }
     }
   }
@@ -208,10 +225,12 @@ $stm-field-h: 34px;
     grid-column: 1 / -1;
   }
 
+  // Etiqueta arriba del campo, igual que el modal de cliente (13px / 500 / #334155).
   .stm-field__label {
-    font-size: 0.74rem;
-    font-weight: 600;
-    color: #475569;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: $stm-body;
   }
 
   .stm-field__error {
@@ -374,6 +393,101 @@ $stm-field-h: 34px;
     }
   }
 
+  // Pestañas subrayadas, fijas bajo el header (el scroll sigue solo en el cuerpo).
+  .stm-tabs {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+    padding: 0 20px;
+    border-bottom: 1px solid $stm-border;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .stm-tab {
+    position: relative;
+    flex-shrink: 0;
+    height: 40px;
+    padding: 0 10px;
+    border: 0;
+    background: transparent;
+    color: $stm-muted;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      color: $stm-ink;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: transparent;
+    }
+
+    &--active {
+      color: $stm-accent;
+      font-weight: 600;
+
+      &::after {
+        background: $stm-accent;
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid #a5b4fc;
+      outline-offset: -2px;
+    }
+  }
+
+  // Spinner del botón primario mientras guarda.
+  .stm-spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: stm-spin 0.7s linear infinite;
+  }
+
+  @keyframes stm-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  // Lista de datos de solo lectura (detalle): etiqueta arriba, valor abajo.
+  .stm-data {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .stm-data__label {
+    font-size: 12px;
+    font-weight: 500;
+    color: $stm-muted;
+  }
+
+  .stm-data__value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    color: $stm-ink;
+  }
+
   // Botones del modal
   .stm-btn {
     display: inline-flex;
@@ -440,13 +554,40 @@ $stm-field-h: 34px;
       grid-template-columns: minmax(0, 1fr);
     }
 
+    .stm-modal__head {
+      padding: 0 8px 0 16px;
+    }
+
+    .stm-tabs {
+      padding: 0 8px;
+    }
+
+    .stm-modal__body {
+      padding: 16px;
+    }
+
+    // 40px y 16px de letra en celular (sin zoom en iOS), como el modal de cliente.
     .stm-input:not(#stm-none),
     .stm-field app-select ::ng-deep select:not(#stm-none) {
+      height: 40px !important;
+      min-height: 40px !important;
       font-size: 16px !important;
+      line-height: 38px !important;
+    }
+
+    textarea.stm-input:not(#stm-none) {
+      height: auto !important;
+      line-height: 1.4 !important;
+    }
+
+    .stm-modal__foot {
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
     }
 
     .stm-modal__foot .stm-btn {
       flex: 1 1 0;
+      height: 40px;
+      font-size: 14px;
     }
   }
 
@@ -454,6 +595,10 @@ $stm-field-h: 34px;
     .stm-modal__close,
     .stm-btn {
       transition: none;
+    }
+
+    .stm-spinner {
+      animation-duration: 1.6s;
     }
   }
 }

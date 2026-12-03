@@ -2,6 +2,7 @@ import { Component, Inject, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { ToastService } from '../../../../core/services/toast.service';
 import { OrderFilters, PurchaseOrderExportType } from '../../models/filters.model';
 import { PurchaseOrderService } from '../../services/purchase-order.service';
@@ -13,11 +14,12 @@ export interface PurchaseOrderExportDialogData {
 @Component({
   selector: 'app-purchase-order-export-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule],
+  imports: [CommonModule, FormsModule, MatDialogModule, LucideAngularModule],
   templateUrl: './purchase-order-export-dialog.component.html',
   styleUrl: './purchase-order-export-dialog.component.scss',
 })
 export class PurchaseOrderExportDialogComponent {
+  readonly X = X;
   exportType = signal<PurchaseOrderExportType>('headers');
   exportFrom = signal('');
   exportTo = signal('');
@@ -40,6 +42,8 @@ export class PurchaseOrderExportDialogComponent {
     private purchaseOrderService: PurchaseOrderService,
     private toast: ToastService
   ) {
+    // Formato de modal de OC (header 56px, footer fijo, pantalla completa en celular).
+    this.dialogRef.addPanelClass('pom-modal-panel');
     const listFilters = data.filters ?? {};
     this.exportFrom.set(this.purchaseOrderService.toDateOnly(listFilters.dateFrom) ?? '');
     this.exportTo.set(this.purchaseOrderService.toDateOnly(listFilters.dateTo) ?? '');

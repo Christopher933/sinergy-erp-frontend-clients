@@ -124,7 +124,10 @@ export class EmailTemplatesListComponent implements OnInit, OnDestroy {
 
   openCreateModal() {
     const dialogRef = this.dialog.open(EmailTemplateCreateModalComponent, {
-      width: '900px',
+      width: '880px',
+      maxWidth: '100vw',
+      panelClass: 'stm-modal-panel',
+      autoFocus: false,
       disableClose: false
     });
 
@@ -137,7 +140,10 @@ export class EmailTemplatesListComponent implements OnInit, OnDestroy {
 
   editTemplate(template: EmailTemplate) {
     const dialogRef = this.dialog.open(EmailTemplateCreateModalComponent, {
-      width: '900px',
+      width: '880px',
+      maxWidth: '100vw',
+      panelClass: 'stm-modal-panel',
+      autoFocus: false,
       disableClose: false,
       data: { template }
     });

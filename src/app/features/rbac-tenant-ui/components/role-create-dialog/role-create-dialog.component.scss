@@ -1,0 +1,52 @@
+// Modal "Crear nuevo rol" (capa propia, no MatDialog) con el formato estándar:
+// radio 14px, header 56px, campos 34px, footer fijo y pantalla completa abajo de 640px.
+@use '../../../settings/styles/settings-modal' as stm;
+
+@include stm.chrome;
+
+// El host vive dentro de la página: no debe ocupar espacio en el flujo.
+:host {
+  display: contents;
+}
+
+.rcd-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.32);
+}
+
+.rcd-panel {
+  width: min(480px, 100%);
+  height: auto;
+  max-height: 90vh;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.35);
+}
+
+// El form envuelve cuerpo y footer: mantiene el scroll solo en el cuerpo.
+.rcd-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+@media (max-width: 639px) {
+  .rcd-backdrop {
+    padding: 0;
+  }
+
+  .rcd-panel {
+    width: 100vw;
+    height: var(--app-h, 100dvh);
+    max-height: var(--app-h, 100dvh);
+    border-radius: 0;
+    box-shadow: none;
+  }
+}

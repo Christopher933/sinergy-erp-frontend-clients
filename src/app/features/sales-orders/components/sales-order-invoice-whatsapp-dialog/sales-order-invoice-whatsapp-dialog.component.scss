@@ -1,199 +1,27 @@
+// Enviar factura por WhatsApp con el formato de modales (ver styles/_dialog-sheet.scss).
 @use '../../styles/dialog-sheet' as sheet;
 
-:host {
-  display: block;
-}
+@include sheet.so-modal('app-sales-order-invoice-whatsapp-dialog', 480px);
 
-@include sheet.so-dialog-sheet('app-sales-order-invoice-whatsapp-dialog');
-
-@media (max-width: 639.98px) {
-  .wa-dialog__actions {
-    margin-top: auto;
-    padding-top: 1rem;
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-
-  .wa-dialog {
-    display: flex;
-    flex-direction: column;
-  }
-}
-
-.wa-dialog {
-  padding: 1.15rem 1.2rem 1.1rem;
-  color: #0f172a;
-}
-
-.wa-dialog__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-
-  h2 {
-    margin: 0.15rem 0 0;
-    font-size: 1.15rem;
-    font-weight: 600;
-  }
-}
-
-.wa-dialog__eyebrow {
-  margin: 0;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #15803d;
-}
-
-.wa-dialog__lead,
-.wa-dialog__status {
-  margin: 0.35rem 0 0;
-  font-size: 0.84rem;
-  line-height: 1.4;
-  color: #64748b;
-}
-
-.wa-dialog__close {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border: 0;
-  border-radius: 8px;
-  background: #f8fafc;
-  color: #475569;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: #f1f5f9;
-  }
-}
-
-.wa-dialog__warn {
-  margin: 0.9rem 0 0;
-  padding: 0.65rem 0.75rem;
-  border-radius: 10px;
-  background: #fff7ed;
-  color: #9a3412;
-  font-size: 0.82rem;
-}
-
-.wa-dest {
-  display: flex;
-  gap: 0.25rem;
-  margin-top: 1rem;
-  padding: 0.2rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: #f8fafc;
-
-  button {
-    flex: 1;
-    height: 2.15rem;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: #64748b;
-    font: inherit;
-    font-size: 0.84rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  button.is-active {
-    background: #fff;
-    color: #14532d;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-  }
-}
-
-.wa-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin-top: 1rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #64748b;
-
-  input,
-  select {
-    height: 2.5rem;
-    padding: 0 0.75rem;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    background: #fff;
-    color: #0f172a;
-    font: inherit;
-    font-size: 0.9rem;
-    font-weight: 500;
-  }
-
-  input:focus,
-  select:focus {
-    outline: 2px solid #bbf7d0;
-    border-color: #86efac;
-  }
-
-  small {
-    font-weight: 500;
-    color: #94a3b8;
-  }
-}
-
+// Adjuntos que se envían (chips).
 .wa-files {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0.9rem 0 0;
+  gap: 6px;
+  margin: 0;
   padding: 0;
   list-style: none;
 
   li {
-    padding: 0.28rem 0.55rem;
+    max-width: 100%;
+    padding: 3px 9px;
+    overflow: hidden;
     border-radius: 999px;
     background: #f0fdf4;
     color: #166534;
-    font-size: 0.72rem;
-    font-weight: 600;
-  }
-}
-
-.wa-dialog__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 1.1rem;
-}
-
-.wa-btn {
-  height: 2.4rem;
-  padding: 0 0.95rem;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-}
-
-.wa-btn--ghost {
-  background: #fff;
-  border-color: #e2e8f0;
-  color: #475569;
-}
-
-.wa-btn--send {
-  background: #16a34a;
-  color: #fff;
-
-  &:hover:not(:disabled) {
-    background: #15803d;
+    font-size: 12px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }

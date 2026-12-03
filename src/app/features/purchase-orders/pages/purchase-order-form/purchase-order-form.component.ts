@@ -57,6 +57,7 @@ import {
   normalizeVendorCostCurrency,
 } from '../../../settings/utils/vendor-cost-currency.util';
 import { isFiscalFlagOn } from '../../../settings/utils/fiscal-tax-flags.util';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-purchase-order-form',
@@ -115,6 +116,7 @@ export class PurchaseOrderFormComponent implements OnInit, OnDestroy {
     private purchaseOrderService: PurchaseOrderService,
     private taxCalculator: TaxCalculatorService,
     private vendorService: VendorService,
+    private toast: ToastService,
   ) {}
 
   ngOnInit(): void {
@@ -467,7 +469,7 @@ export class PurchaseOrderFormComponent implements OnInit, OnDestroy {
     const uomCurrency = normalizeVendorCostCurrency(u.currency);
     const order = this.orderCurrency;
     if (uomCurrency && order && uomCurrency !== order) {
-      alert(currencyMismatchMessage(order, uomCurrency));
+      this.toast.warning(currencyMismatchMessage(order, uomCurrency));
     }
     this.lineItems.at(index).patchValue({
       uom_id: u.uom_id,
@@ -533,7 +535,7 @@ export class PurchaseOrderFormComponent implements OnInit, OnDestroy {
     if (this.orderForm.invalid) {
       this.orderForm.markAllAsTouched();
       const pedimentoMessage = this.orderForm.get('pedimento_number')?.errors?.['pedimentoFormat']?.message;
-      alert(pedimentoMessage || 'Por favor, completa todos los campos requeridos');
+      this.toast.warning(pedimentoMessage || 'Por favor, completa todos los campos requeridos');
       return;
     }
 
@@ -544,12 +546,12 @@ export class PurchaseOrderFormComponent implements OnInit, OnDestroy {
       const id = this.route.snapshot.paramMap.get('id')!;
       this.purchaseOrderService.updateOrder(id, dto).subscribe({
         next: (updated) => {
-          alert('Orden actualizada exitosamente');
+          this.toast.success('Orden actualizada exitosamente');
           this.navigateToOrdersListWithSearch(updated);
           this.saving.set(false);
         },
         error: (error) => {
-          alert(`Error: ${error.message}`);
+          this.toast.error(resolveHttpErrorMessage(error, 'Ocurrió un error. Inténtalo de nuevo.'));
           this.saving.set(false);
         }
       });
@@ -558,11 +560,11 @@ export class PurchaseOrderFormComponent implements OnInit, OnDestroy {
 
     this.purchaseOrderService.createOrder(dto).subscribe({
       next: (order) => {
-        alert('Orden creada exitosamente');
+        this.toast.success('Orden creada exitosamente');
         this.navigateToOrdersListWithSearch(order);
       },
       error: (error) => {
-        alert(`Error: ${error.message}`);
+        this.toast.error(resolveHttpErrorMessage(error, 'Ocurrió un error. Inténtalo de nuevo.'));
         this.saving.set(false);
       }
     });

@@ -1,29 +1,42 @@
-<div class="dialog">
-  <div class="dialog__header">
+<div class="sx-modal">
+  <div class="sx-modal__header">
     <h2>Enviar por correo</h2>
-    <lucide-icon [img]="X" class="close cursor-pointer" (click)="close()"></lucide-icon>
+    <button type="button" class="sx-modal__close" aria-label="Cerrar" [disabled]="sending()" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  <div class="dialog__body">
-    <p class="dialog__hint">
+  <div class="sx-modal__body">
+    <p class="sx-modal__text send-format__hint">
       Se generará el PDF del formato <strong>{{ data.format.folio }}</strong> y se enviará como adjunto.
     </p>
 
-    <form [formGroup]="form" class="flex flex-col gap-4">
-      <app-input label="Correo de destino" [form_control]="form.controls['to_email']"></app-input>
+    <form [formGroup]="form" class="sx-modal__grid" novalidate>
+      <div class="sx-modal__full">
+        <app-input label="Correo de destino" [form_control]="form.controls['to_email']"></app-input>
+      </div>
       <app-input label="CC (separados por comas)" [form_control]="form.controls['cc']"></app-input>
-      <app-input label="CCO / BCC (separados por comas)" [form_control]="form.controls['bcc']"></app-input>
-      <app-input label="Asunto" [form_control]="form.controls['subject']"></app-input>
-      <app-input label="Mensaje" type="textarea" [form_control]="form.controls['message']"></app-input>
+      <app-input label="CCO (separados por comas)" [form_control]="form.controls['bcc']"></app-input>
+      <div class="sx-modal__full">
+        <app-input label="Asunto" [form_control]="form.controls['subject']"></app-input>
+      </div>
+      <div class="sx-modal__full">
+        <app-input label="Mensaje" type="textarea" [form_control]="form.controls['message']"></app-input>
+      </div>
     </form>
   </div>
 
-  <div class="dialog__footer">
-    <app-button
-      text="Enviar"
-      [loading]="sending()"
-      [fullWidth]="false"
-      (clicked)="send()">
-    </app-button>
+  <div class="sx-modal__footer">
+    <button type="button" class="sx-modal__btn sx-modal__btn--ghost" [disabled]="sending()" (click)="close()">
+      Cancelar
+    </button>
+    <button type="button" class="sx-modal__btn sx-modal__btn--primary" [disabled]="sending()" (click)="send()">
+      @if (sending()) {
+        <span class="sx-modal__spinner" aria-hidden="true"></span>
+        Enviando…
+      } @else {
+        Enviar
+      }
+    </button>
   </div>
 </div>

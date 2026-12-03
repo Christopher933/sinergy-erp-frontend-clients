@@ -616,8 +616,9 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.dialog
       .open(GlobalDiscountFormDialogComponent, {
-        width: '560px',
+        width: '640px',
         maxWidth: '95vw',
+        maxHeight: '90vh',
         panelClass: 'pos-dialog-panel',
         data: { discount: null },
       })

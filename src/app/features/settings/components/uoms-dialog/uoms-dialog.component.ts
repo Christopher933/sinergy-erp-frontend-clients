@@ -1,9 +1,8 @@
 import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { ProductService } from '../../services/product.service';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
+import { ToastService } from '../../../../core/services/toast.service';
 
 /** Borrador del formulario en línea (crear o editar). */
 interface UomDraft {
@@ -23,7 +22,7 @@ type UomEditor = { mode: 'create' } | { mode: 'edit'; id: string };
 })
 export class UomsDialogComponent implements OnInit {
   private readonly productService = inject(ProductService);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toast = inject(ToastService);
   private readonly host = inject(ElementRef<HTMLElement>);
   readonly dialogRef = inject(MatDialogRef<UomsDialogComponent>);
 
@@ -192,10 +191,7 @@ export class UomsDialogComponent implements OnInit {
   }
 
   private notify(message: string, type: 'success' | 'error'): void {
-    this.snackBar.openFromComponent(CustomSnackbarComponent, {
-      data: { message, type },
-      duration: 4000
-    });
+    this.toast.notify({ message, type, duration: 4000 });
   }
 
   private errorText(error: any, fallback: string): string {

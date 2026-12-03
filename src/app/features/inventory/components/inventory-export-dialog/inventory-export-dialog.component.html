@@ -1,21 +1,23 @@
-<div class="export-dialog">
-  <div class="export-dialog__header">
-    <h3 class="export-dialog__title">Descargar reporte Excel</h3>
+<div class="trf-modal export">
+  <header class="trf-modal__head">
+    <div class="trf-modal__heading">
+      <h2 class="trf-modal__title">Descargar reporte Excel</h2>
+    </div>
     <button
       type="button"
-      class="export-dialog__close"
+      class="trf-modal__close"
       aria-label="Cerrar"
       [disabled]="exporting()"
       (click)="cancel()">
-      <i class="fi fi-rr-cross-small"></i>
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
-  </div>
+  </header>
 
-  <div class="export-dialog__body">
-    <fieldset class="export-dialog__fieldset">
-      <legend class="export-dialog__label">Tipo de reporte</legend>
+  <div class="trf-modal__body">
+    <fieldset class="export__fieldset">
+      <legend class="export__label">Tipo de reporte</legend>
 
-      <label class="export-dialog__radio">
+      <label class="export__radio">
         <input
           type="radio"
           name="exportType"
@@ -25,11 +27,11 @@
           (change)="setExportType('batches')" />
         <span>
           <strong>Por lote</strong>
-          <span class="export-dialog__radio-hint">— una fila por lote</span>
+          <span class="export__radio-hint">Una fila por lote</span>
         </span>
       </label>
 
-      <label class="export-dialog__radio">
+      <label class="export__radio">
         <input
           type="radio"
           name="exportType"
@@ -39,40 +41,43 @@
           (change)="setExportType('summary')" />
         <span>
           <strong>Totalizado</strong>
-          <span class="export-dialog__radio-hint">— por producto/almacén</span>
+          <span class="export__radio-hint">Por producto y almacén</span>
         </span>
       </label>
     </fieldset>
 
-    <p class="export-dialog__filters-note">
+    <p class="export__note">
       Usará los filtros actuales del listado (búsqueda, razón social, sucursal y almacén).
     </p>
 
     @if (errorMessage()) {
-      <p class="export-dialog__error" role="alert">{{ errorMessage() }}</p>
+      <p class="export__error" role="alert">{{ errorMessage() }}</p>
     }
   </div>
 
-  <div class="export-dialog__footer">
-    <button
-      type="button"
-      class="export-dialog__btn export-dialog__btn--cancel"
-      [disabled]="exporting()"
-      (click)="cancel()">
-      Cancelar
-    </button>
-    <button
-      type="button"
-      class="export-dialog__btn export-dialog__btn--download"
-      [disabled]="!canDownload()"
-      (click)="download()">
-      @if (exporting()) {
-        <i class="fi fi-rr-spinner animate-spin" aria-hidden="true"></i>
-        Descargando...
-      } @else {
-        <i class="fi fi-rr-download" aria-hidden="true"></i>
-        Descargar
-      }
-    </button>
-  </div>
+  <footer class="trf-modal__foot">
+    <div class="trf-modal__foot-actions">
+      <button
+        type="button"
+        class="trf-btn export__ghost"
+        [disabled]="exporting()"
+        (click)="cancel()">
+        Cancelar
+      </button>
+      <button
+        type="button"
+        class="trf-btn trf-btn--primary"
+        [disabled]="!canDownload()"
+        [attr.aria-busy]="exporting()"
+        (click)="download()">
+        @if (exporting()) {
+          <span class="export__spinner" aria-hidden="true"></span>
+          Descargando…
+        } @else {
+          <i class="fi fi-rr-download" aria-hidden="true"></i>
+          Descargar
+        }
+      </button>
+    </div>
+  </footer>
 </div>

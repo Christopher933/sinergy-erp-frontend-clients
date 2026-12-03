@@ -1,9 +1,9 @@
-<div class="cancel-dialog">
-  <div class="cancel-dialog__header">
-    <h3 class="cancel-dialog__title">Cancelar orden de venta</h3>
+<div class="so-modal">
+  <div class="so-modal__header">
+    <h2 class="so-modal__title">Cancelar orden de venta</h2>
     <button
       type="button"
-      class="cancel-dialog__close"
+      class="so-modal__close"
       aria-label="Cerrar"
       [disabled]="saving()"
       (click)="close()">
@@ -11,39 +11,40 @@
     </button>
   </div>
 
-  <div class="cancel-dialog__body">
-    <p class="cancel-dialog__text">
-      Se cancelará la orden <strong>#{{ folioLabel }}</strong>.
-      Si hay lotes asignados, se liberan al inventario.
-      @if (data.restoresQuotation) {
-        La cotización vuelve a Creada y se puede convertir de nuevo.
-      } @else {
-        Esta acción no se puede deshacer.
+  <div class="so-modal__body">
+    <div class="so-modal__stack">
+      <p class="so-modal__text">
+        Se cancelará la orden <strong>#{{ folioLabel }}</strong>.
+        Si hay lotes asignados, se liberan al inventario.
+        @if (data.restoresQuotation) {
+          La cotización vuelve a Creada y se puede convertir de nuevo.
+        } @else {
+          Esta acción no se puede deshacer.
+        }
+      </p>
+      @if (errorMessage()) {
+        <p class="so-modal__alert" role="alert">{{ errorMessage() }}</p>
       }
-    </p>
-    @if (errorMessage()) {
-      <p class="cancel-dialog__error" role="alert">{{ errorMessage() }}</p>
-    }
+    </div>
   </div>
 
-  <div class="cancel-dialog__footer">
+  <div class="so-modal__footer">
     <button
       type="button"
-      class="cancel-dialog__btn cancel-dialog__btn--back"
+      class="so-modal__btn so-modal__btn--ghost"
       [disabled]="saving()"
       (click)="close()">
       Volver
     </button>
     <button
       type="button"
-      class="cancel-dialog__btn cancel-dialog__btn--danger"
+      class="so-modal__btn so-modal__btn--danger"
       [disabled]="saving()"
       (click)="confirm()">
       @if (saving()) {
-        <i class="fi fi-rr-spinner animate-spin" aria-hidden="true"></i>
+        <span class="so-modal__spinner" aria-hidden="true"></span>
         Cancelando...
       } @else {
-        <i class="fi fi-rr-cross-circle" aria-hidden="true"></i>
         Cancelar orden
       }
     </button>

@@ -83,8 +83,8 @@ export class ContractHoaPaymentsComponent implements OnInit {
 
   downloadReceipt(payment: HoaPayment): void {
     this.paymentService.downloadReceipt(this.contractId, payment.id, 'hoa').subscribe({
-      next: (blob) => {
-        openInvoicePdfViewer(this.dialog, URL.createObjectURL(blob), `Recibo ${payment.payment_number}`);
+      next: ({ blob, filename }) => {
+        openInvoicePdfViewer(this.dialog, URL.createObjectURL(blob), `Recibo ${payment.payment_number}`, filename);
       },
       error: () => {
         this.interceptorService.openSnackbar({

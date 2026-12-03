@@ -4,8 +4,7 @@ import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angula
 import { Role, RoleDefinition } from '../../models';
 import { RoleService } from '../../services/role.service';
 import { ButtonComponent } from '../../../../core/components/button/button.component';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
+import { ToastService } from '../../../../core/services/toast.service';
 
 @Component({
   selector: 'app-role-edit-form',
@@ -150,7 +149,7 @@ export class RoleEditFormComponent implements OnInit, OnChanges {
   constructor(
     private fb: FormBuilder,
     private roleService: RoleService,
-    private snackBar: MatSnackBar
+    private toast: ToastService
   ) {
     this.roleForm = this.createForm();
   }
@@ -204,12 +203,10 @@ export class RoleEditFormComponent implements OnInit, OnChanges {
 
     this.roleService.updateRole(this.role.id, roleDefinition).subscribe({
       next: (updatedRole) => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { 
-            message: 'Rol actualizado correctamente', 
-            type: 'success' 
-          },
-          duration: 3000
+        this.toast.notify({
+          message: 'Rol actualizado correctamente',
+          type: 'success',
+          duration: 3000,
         });
         
         this.isEditing = false;
@@ -218,12 +215,10 @@ export class RoleEditFormComponent implements OnInit, OnChanges {
       },
       error: (error) => {
         console.error('Error updating role:', error);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { 
-            message: error.error?.message || 'Error al actualizar el rol', 
-            type: 'error' 
-          },
-          duration: 5000
+        this.toast.notify({
+          message: error.error?.message || 'Error al actualizar el rol',
+          type: 'error',
+          duration: 5000,
         });
         this.saving = false;
       }
@@ -245,12 +240,10 @@ export class RoleEditFormComponent implements OnInit, OnChanges {
 
     this.roleService.deleteRole(this.role.id).subscribe({
       next: () => {
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { 
-            message: 'Rol eliminado correctamente', 
-            type: 'success' 
-          },
-          duration: 3000
+        this.toast.notify({
+          message: 'Rol eliminado correctamente',
+          type: 'success',
+          duration: 3000,
         });
         
         this.showDeleteConfirm = false;
@@ -259,12 +252,10 @@ export class RoleEditFormComponent implements OnInit, OnChanges {
       },
       error: (error) => {
         console.error('Error deleting role:', error);
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { 
-            message: error.error?.message || 'Error al eliminar el rol', 
-            type: 'error' 
-          },
-          duration: 5000
+        this.toast.notify({
+          message: error.error?.message || 'Error al eliminar el rol',
+          type: 'error',
+          duration: 5000,
         });
         this.deleting = false;
       }

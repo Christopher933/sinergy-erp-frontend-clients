@@ -1,71 +1,67 @@
-<div class="dialog">
-
-  <!-- HEADER -->
-  <div class="dialog__header">
-    <h2>Create address</h2>
-
-    <lucide-icon
-      name="x"
-      [img]="X"
-      class="close cursor-pointer"
-      (click)="closeDialog()">
-    </lucide-icon>
+<div class="sx-modal">
+  <div class="sx-modal__header">
+    <h2>Nueva dirección</h2>
+    <button type="button" class="sx-modal__close" aria-label="Cerrar" [disabled]="loading()" (click)="closeDialog()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  <!-- BODY -->
-  <div class="dialog__body">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" [formGroup]="form">
+  <div class="sx-modal__body">
+    <form class="sx-modal__grid" [formGroup]="form" novalidate>
+      <div class="sx-modal__full">
+        <app-input
+          label="Calle y número"
+          placeholder="Ej. Av. Revolución 123, Int. 4B"
+          [form_control]="form.controls['street_address']">
+        </app-input>
+      </div>
 
       <app-input
-        label="Street address"
-        placeholder="e.g. 123 Main St, Apt 4B"
-        [form_control]="form.controls['street_address']">
-      </app-input>
-
-      <app-input
-        label="City"
-        placeholder="e.g. Tijuana"
+        label="Ciudad"
+        placeholder="Ej. Tijuana"
         [form_control]="form.controls['city']">
       </app-input>
 
       <app-input
-        label="State"
-        placeholder="e.g. Baja California"
+        label="Estado"
+        placeholder="Ej. Baja California"
         [form_control]="form.controls['state']">
       </app-input>
 
       <app-input
-        label="Postal code"
-        placeholder="e.g. 22000"
+        label="Código postal"
+        placeholder="Ej. 22000"
         [form_control]="form.controls['postal_code']">
       </app-input>
 
       <app-input
-        label="Country"
-        placeholder="e.g. Mexico"
+        label="País"
+        placeholder="Ej. México"
         [form_control]="form.controls['country']">
       </app-input>
 
-      <div class="md:col-span-2">
+      <div class="sx-modal__full">
         <app-input
-          label="Notes"
-          [type]="'textarea'"
-          placeholder="e.g. Gate code, delivery instructions..."
+          label="Notas"
+          type="textarea"
+          placeholder="Ej. Código de acceso, indicaciones de entrega…"
           [form_control]="form.controls['notes']">
         </app-input>
       </div>
-
-    </div>
+    </form>
   </div>
 
-  <!-- FOOTER -->
-  <div class="dialog__footer">
-    <app-button
-      text="Create address"
-      custom_class="btn_primary"
-      [loading]="loading()"
-      (click)="submit()">
-    </app-button>
+  <div class="sx-modal__footer">
+    <button type="button" class="sx-modal__btn sx-modal__btn--ghost" [disabled]="loading()" (click)="closeDialog()">
+      Cancelar
+    </button>
+    <button type="button" class="sx-modal__btn sx-modal__btn--primary" [disabled]="loading()" (click)="submit()">
+      @if (loading()) {
+        <span class="sx-modal__spinner" aria-hidden="true"></span>
+        Guardando…
+      } @else {
+        Crear dirección
+      }
+    </button>
   </div>
-
 </div>

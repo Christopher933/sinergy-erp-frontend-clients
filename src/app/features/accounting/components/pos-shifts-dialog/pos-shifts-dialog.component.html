@@ -1,41 +1,44 @@
-<div class="shifts-dialog">
-  <div class="shifts-dialog__header">
-    <div>
-      <h2>Cortes de la sucursal</h2>
-      <p>
+<div class="acc-modal">
+  <div class="acc-modal__head">
+    <div class="acc-modal__heading">
+      <h2 class="acc-modal__title">Cortes de la sucursal</h2>
+      <p class="acc-modal__sub">
         {{ shifts().length }}
         {{ shifts().length === 1 ? 'corte global' : 'cortes globales' }}
         · {{ partialsConfig().totalResults }}
         {{ partialsConfig().totalResults === 1 ? 'parcial' : 'parciales' }}
       </p>
     </div>
-    <button type="button" class="close-btn" (click)="close()" aria-label="Cerrar">×</button>
+    <button type="button" class="acc-modal__close" (click)="close()" aria-label="Cerrar">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  <div class="shifts-dialog__filters" role="tablist" aria-label="Tipo de corte">
+  <!-- Pestañas subrayadas fijas: el scroll vive solo en el cuerpo -->
+  <div class="acc-modal__tabs" role="tablist" aria-label="Tipo de corte">
     <button
       type="button"
       role="tab"
-      class="filter-chip"
-      [class.filter-chip--active]="view() === 'globals'"
+      class="acc-modal__tab"
+      [class.is-active]="view() === 'globals'"
       [attr.aria-selected]="view() === 'globals'"
       (click)="setView('globals')">
       Cortes globales
-      <span class="filter-chip__count">{{ shifts().length }}</span>
+      <span class="acc-modal__count">{{ shifts().length }}</span>
     </button>
     <button
       type="button"
       role="tab"
-      class="filter-chip"
-      [class.filter-chip--active]="view() === 'partials'"
+      class="acc-modal__tab"
+      [class.is-active]="view() === 'partials'"
       [attr.aria-selected]="view() === 'partials'"
       (click)="setView('partials')">
       Cortes parciales
-      <span class="filter-chip__count">{{ partialsConfig().totalResults }}</span>
+      <span class="acc-modal__count">{{ partialsConfig().totalResults }}</span>
     </button>
   </div>
 
-  <div class="shifts-dialog__body">
+  <div class="acc-modal__body">
     @if (view() === 'globals') {
       <app-datatable-wrapper [config]="globalsConfig()" [rowTemplate]="globalsTemplate">
       </app-datatable-wrapper>

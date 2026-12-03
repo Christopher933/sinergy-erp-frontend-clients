@@ -32,7 +32,7 @@ import { BranchModalComponent } from '../../../settings/components/branch-modal/
 import { FiscalConfigurationService } from '../../../settings/services/fiscal-configuration.service';
 import { FiscalConfiguration } from '../../../settings/models/fiscal-configuration.model';
 import { isFiscalFlagOn } from '../../../settings/utils/fiscal-tax-flags.util';
-import { VendorDetailModalComponent } from '../../../settings/components/vendor-detail-modal/vendor-detail-modal.component';
+import { VendorDetailModalComponent, VENDOR_FORM_DIALOG_CONFIG } from '../../../settings/components/vendor-detail-modal/vendor-detail-modal.component';
 import { VendorService } from '../../../settings/services/vendor.service';
 import { Vendor } from '../../../settings/models/vendor.model';
 import { WarehouseDetailModalComponent } from '../../../settings/components/warehouse-detail-modal/warehouse-detail-modal.component';
@@ -1502,9 +1502,8 @@ export class OrderDetailDialogComponent {
 
     const openModal = (vendor: Vendor) => {
       this.dialog.open(VendorDetailModalComponent, {
+        ...VENDOR_FORM_DIALOG_CONFIG,
         data: { vendor },
-        width: '80vw',
-        maxWidth: '1000px',
       }).afterClosed().subscribe((savedVendor?: Vendor) => {
         if (!savedVendor) {
           return;

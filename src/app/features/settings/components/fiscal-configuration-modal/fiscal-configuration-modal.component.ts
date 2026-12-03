@@ -3,7 +3,6 @@ import { firstValueFrom } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { finalize } from 'rxjs/operators';
 import { FiscalConfigurationService } from '../../services/fiscal-configuration.service';
 import { BranchService } from '../../services/branch.service';
@@ -26,7 +25,6 @@ import {
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { SelectComponent } from '../../../../core/components/select/select.component';
-import { CustomSnackbarComponent } from '../../../../core/components/custom-snackbar/custom-snackbar.component';
 import { BranchModalComponent } from '../branch-modal/branch-modal.component';
 import { Eye, EyeOff, Plus, X } from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
@@ -40,6 +38,7 @@ import {
   isBrandHex,
   normalizeBrandHex,
 } from '../../../../core/brand/brand-nav-colors';
+import { ToastService } from '../../../../core/services/toast.service';
 
 type FiscalModalTab = 'configuracion' | 'csd' | 'impuestos' | 'cotizaciones' | 'publico' | 'sucursales' | 'logo';
 
@@ -187,7 +186,7 @@ export class FiscalConfigurationModalComponent implements OnInit {
     private fb: FormBuilder,
     private fiscalConfigService: FiscalConfigurationService,
     private branchService: BranchService,
-    private snackBar: MatSnackBar,
+    private toast: ToastService,
     private dialog: MatDialog,
     private cdr: ChangeDetectorRef,
     private authService: AuthService,
@@ -332,17 +331,19 @@ export class FiscalConfigurationModalComponent implements OnInit {
             }
             input.value = '';
             this.cdr.detectChanges();
-            this.snackBar.openFromComponent(CustomSnackbarComponent, {
-              data: { message: 'Logo subido correctamente', type: 'success' },
-              duration: 3000
+            this.toast.notify({
+              message: 'Logo subido correctamente',
+              type: 'success',
+              duration: 3000,
             });
           },
           error: (error) => {
             this.uploadingLogo.set(false);
             input.value = '';
-            this.snackBar.openFromComponent(CustomSnackbarComponent, {
-              data: { message: error.error?.message || 'Logo subido, pero no se pudo refrescar la vista', type: 'error' },
-              duration: 4000
+            this.toast.notify({
+              message: error.error?.message || 'Logo subido, pero no se pudo refrescar la vista',
+              type: 'error',
+              duration: 4000,
             });
           }
         });
@@ -350,9 +351,10 @@ export class FiscalConfigurationModalComponent implements OnInit {
       error: (error) => {
         this.uploadingLogo.set(false);
         input.value = '';
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: error.error?.message || 'Error al subir logo', type: 'error' },
-          duration: 5000
+        this.toast.notify({
+          message: error.error?.message || 'Error al subir logo',
+          type: 'error',
+          duration: 5000,
         });
       }
     });
@@ -370,8 +372,9 @@ export class FiscalConfigurationModalComponent implements OnInit {
 
     if (next && !this.logoUrl) {
       input.checked = false;
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: { message: 'Sube un logo antes de usarlo como logo del sistema', type: 'error' },
+      this.toast.notify({
+        message: 'Sube un logo antes de usarlo como logo del sistema',
+        type: 'error',
         duration: 4000,
       });
       return;
@@ -392,13 +395,11 @@ export class FiscalConfigurationModalComponent implements OnInit {
           this.savingSystemLogo.set(false);
           this.systemLogoService.refresh(true);
           this.cdr.detectChanges();
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: {
-              message: this.useAsSystemLogo
-                ? 'Este logo se usa en el menú del sistema'
-                : 'El menú vuelve a mostrar Pólux',
-              type: 'success',
-            },
+          this.toast.notify({
+            message: this.useAsSystemLogo
+              ? 'Este logo se usa en el menú del sistema'
+              : 'El menú vuelve a mostrar Pólux',
+            type: 'success',
             duration: 3000,
           });
         },
@@ -406,11 +407,9 @@ export class FiscalConfigurationModalComponent implements OnInit {
           input.checked = this.useAsSystemLogo;
           this.savingSystemLogo.set(false);
           this.cdr.detectChanges();
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: {
-              message: error.error?.message || 'No se pudo actualizar el logo del sistema',
-              type: 'error',
-            },
+          this.toast.notify({
+            message: error.error?.message || 'No se pudo actualizar el logo del sistema',
+            type: 'error',
             duration: 4000,
           });
         },
@@ -507,8 +506,9 @@ export class FiscalConfigurationModalComponent implements OnInit {
           return;
         }
         if (announce) {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: this.logoMaskSavedMessage(desired), type: 'success' },
+          this.toast.notify({
+            message: this.logoMaskSavedMessage(desired),
+            type: 'success',
             duration: 3000,
           });
         }
@@ -524,8 +524,9 @@ export class FiscalConfigurationModalComponent implements OnInit {
         this.cdr.detectChanges();
         const raw = error?.error?.message;
         const message = Array.isArray(raw) ? raw[0] : raw;
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: message || 'No se pudo guardar la máscara del logo', type: 'error' },
+        this.toast.notify({
+          message: message || 'No se pudo guardar la máscara del logo',
+          type: 'error',
           duration: 4000,
         });
       },
@@ -746,11 +747,9 @@ export class FiscalConfigurationModalComponent implements OnInit {
           this.systemLogoService.refresh(true);
         }
         const restored = payload.brand_color_start === null;
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: this.brandSavedMessage(restored),
-            type: 'success',
-          },
+        this.toast.notify({
+          message: this.brandSavedMessage(restored),
+          type: 'success',
           duration: 3500,
         });
         this.cdr.detectChanges();
@@ -760,11 +759,9 @@ export class FiscalConfigurationModalComponent implements OnInit {
         this.cdr.detectChanges();
         const raw = error?.error?.message;
         const message = Array.isArray(raw) ? raw[0] : raw;
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: {
-            message: message || 'No se pudieron guardar los colores del menú',
-            type: 'error',
-          },
+        this.toast.notify({
+          message: message || 'No se pudieron guardar los colores del menú',
+          type: 'error',
           duration: 4000,
         });
       },
@@ -829,9 +826,10 @@ export class FiscalConfigurationModalComponent implements OnInit {
 
   openBranchModal(branch?: Branch): void {
     if (!this.data.fiscalConfig) {
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: { message: 'Debes guardar la configuración fiscal antes de agregar sucursales', type: 'error' },
-        duration: 3000
+      this.toast.notify({
+        message: 'Debes guardar la configuración fiscal antes de agregar sucursales',
+        type: 'error',
+        duration: 3000,
       });
       return;
     }
@@ -974,8 +972,9 @@ export class FiscalConfigurationModalComponent implements OnInit {
   /** Lee el .cer (de selector o arrastrado) y lo deja en el formulario en base64. */
   private async applyCerFile(file: File, input: HTMLInputElement | null): Promise<void> {
     if (!isCerFile(file)) {
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: { message: 'Selecciona un archivo .cer válido', type: 'error' },
+      this.toast.notify({
+        message: 'Selecciona un archivo .cer válido',
+        type: 'error',
         duration: 4000,
       });
       if (input) input.value = '';
@@ -989,8 +988,9 @@ export class FiscalConfigurationModalComponent implements OnInit {
       this.hasDigitalSealStored = false;
       this.cdr.detectChanges();
     } catch {
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: { message: 'No se pudo leer el archivo .cer', type: 'error' },
+      this.toast.notify({
+        message: 'No se pudo leer el archivo .cer',
+        type: 'error',
         duration: 4000,
       });
       if (input) input.value = '';
@@ -1007,8 +1007,9 @@ export class FiscalConfigurationModalComponent implements OnInit {
   /** Lee la llave privada (de selector o arrastrada) y la deja en el formulario en base64. */
   private async applyKeyFile(file: File, input: HTMLInputElement | null): Promise<void> {
     if (!isKeyFile(file)) {
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: { message: 'Selecciona un archivo .key o .pem válido', type: 'error' },
+      this.toast.notify({
+        message: 'Selecciona un archivo .key o .pem válido',
+        type: 'error',
         duration: 4000,
       });
       if (input) input.value = '';
@@ -1022,8 +1023,9 @@ export class FiscalConfigurationModalComponent implements OnInit {
       this.hasPrivateKeyStored = false;
       this.cdr.detectChanges();
     } catch {
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: { message: 'No se pudo leer el archivo de llave privada', type: 'error' },
+      this.toast.notify({
+        message: 'No se pudo leer el archivo de llave privada',
+        type: 'error',
         duration: 4000,
       });
       if (input) input.value = '';
@@ -1169,8 +1171,9 @@ export class FiscalConfigurationModalComponent implements OnInit {
       },
       error: (error) => {
         this.finkokStatusLoading = false;
-        this.snackBar.openFromComponent(CustomSnackbarComponent, {
-          data: { message: error.error?.message || 'Error al consultar Finkok', type: 'error' },
+        this.toast.notify({
+          message: error.error?.message || 'Error al consultar Finkok',
+          type: 'error',
           duration: 5000,
         });
         this.cdr.detectChanges();
@@ -1184,11 +1187,9 @@ export class FiscalConfigurationModalComponent implements OnInit {
 
   registerInFinkok(): void {
     if (!this.hasStoredCsdForFinkokAlta()) {
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: {
-          message: 'Guarda el CSD (.cer, .key y contraseña) en la razón antes de registrar en Finkok.',
-          type: 'error',
-        },
+      this.toast.notify({
+        message: 'Guarda el CSD (.cer, .key y contraseña) en la razón antes de registrar en Finkok.',
+        type: 'error',
         duration: 6000,
       });
       return;
@@ -1213,11 +1214,9 @@ export class FiscalConfigurationModalComponent implements OnInit {
     const configId = this.data.fiscalConfig?.id;
     if (this.finkokRegisterLoading || !this.canUpdateFinkok) return;
     if (!configId) {
-      this.snackBar.openFromComponent(CustomSnackbarComponent, {
-        data: {
-          message: 'No se encontró el id de la razón. Cierra el modal y ábrelo de nuevo.',
-          type: 'error',
-        },
+      this.toast.notify({
+        message: 'No se encontró el id de la razón. Cierra el modal y ábrelo de nuevo.',
+        type: 'error',
         duration: 6000,
       });
       return;
@@ -1243,24 +1242,20 @@ export class FiscalConfigurationModalComponent implements OnInit {
           this.mergeFiscalConfig(updated);
           this.finkokStatusResult = null;
           const registered = this.data.fiscalConfig?.finkok_registration_status === 'registered';
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: {
-              message: registered
-                ? 'Razón emisora registrada / vinculada con Finkok correctamente'
-                : mode === 'link_only'
-                  ? 'El RFC aún no está en Finkok. Usa Registrar en Finkok para darlo de alta.'
-                  : 'Operación completada. El badge sigue pendiente; verifica o vuelve a registrar.',
-              type: registered ? 'success' : 'warning',
-            },
+          this.toast.notify({
+            message: registered
+              ? 'Razón emisora registrada / vinculada con Finkok correctamente'
+              : mode === 'link_only'
+              ? 'El RFC aún no está en Finkok. Usa Registrar en Finkok para darlo de alta.'
+              : 'Operación completada. El badge sigue pendiente; verifica o vuelve a registrar.',
+            type: registered ? 'success' : 'warning',
             duration: registered ? 4000 : 8000,
           });
         },
         error: (error) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: {
-              message: resolveHttpErrorMessage(error, 'Error al registrar en Finkok'),
-              type: 'error',
-            },
+          this.toast.notify({
+            message: resolveHttpErrorMessage(error, 'Error al registrar en Finkok'),
+            type: 'error',
             duration: 6000,
           });
         },
@@ -1292,17 +1287,19 @@ export class FiscalConfigurationModalComponent implements OnInit {
     if (this.isNew) {
       this.fiscalConfigService.createFiscalConfiguration(payload).subscribe({
         next: (config) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: 'Configuración fiscal creada correctamente', type: 'success' },
-            duration: 3000
+          this.toast.notify({
+            message: 'Configuración fiscal creada correctamente',
+            type: 'success',
+            duration: 3000,
           });
           this.saving.set(false);
           this.dialogRef.close(config);
         },
         error: (error) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: resolveHttpErrorMessage(error, 'Error al crear configuración fiscal'), type: 'error' },
-            duration: 5000
+          this.toast.notify({
+            message: resolveHttpErrorMessage(error, 'Error al crear configuración fiscal'),
+            type: 'error',
+            duration: 5000,
           });
           this.saving.set(false);
         }
@@ -1310,9 +1307,10 @@ export class FiscalConfigurationModalComponent implements OnInit {
     } else {
       this.fiscalConfigService.updateFiscalConfiguration(this.data.fiscalConfig!.id, payload).subscribe({
         next: (config) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: 'Configuración fiscal actualizada correctamente', type: 'success' },
-            duration: 3000
+          this.toast.notify({
+            message: 'Configuración fiscal actualizada correctamente',
+            type: 'success',
+            duration: 3000,
           });
           this.saving.set(false);
           this.data.fiscalConfig = config;
@@ -1322,9 +1320,10 @@ export class FiscalConfigurationModalComponent implements OnInit {
           this.dialogRef.close(config);
         },
         error: (error) => {
-          this.snackBar.openFromComponent(CustomSnackbarComponent, {
-            data: { message: resolveHttpErrorMessage(error, 'Error al actualizar configuración fiscal'), type: 'error' },
-            duration: 5000
+          this.toast.notify({
+            message: resolveHttpErrorMessage(error, 'Error al actualizar configuración fiscal'),
+            type: 'error',
+            duration: 5000,
           });
           this.saving.set(false);
         }

@@ -55,3 +55,7 @@ Panel de la orden compacto y en bloques: folio arriba, datos en una fila de cuat
 Vista jefe: badges de estado (Pendientes, En curso, Surtidas, Faltante) y de posición filtran la lista. La card no lista productos; **Ver productos** abre un modal centrado para agregar cantidades y confirmar. La lista de surtido scrollea dentro de la pantalla.
 
 Admin: pestaña **Avance** junto a Mesa. Totales de `stats` (en mesa, tareas pendientes, en curso, listos para armar, surtidas hoy, faltante, piso), embudo por etapa, carga por almacén y pedidos con almacenes que faltan.
+## 2026-12-02 — Modales con el formato nuevo
+
+- **Agregar a un viaje** (`add-to-shipping-dialog`) con el formato de "Crear cliente": parcial `styles/_wc-modal.scss` (panel `wcm-modal-panel` vía `addPanelClass`, aplica también cuando lo abre Órdenes de venta), header de 56px, lista de viajes en el cuerpo con scroll, footer fijo y pantalla completa en celular. Ancho 480px. Mismo API.
+

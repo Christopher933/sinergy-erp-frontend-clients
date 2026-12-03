@@ -2,6 +2,12 @@
 
 Componente `app-customer-edit-modal` (`components/customer-edit-modal/`). Se abre con `CUSTOMER_FORM_DIALOG_CONFIG` (panelClass `customer-edit-dialog`) desde el listado, el detalle, contratos y POS.
 
+## 2026-12-02 — Modales con el formato nuevo
+
+- Partial compartido `customers/styles/_modal.scss` (`@include modal.shell('<host>')`): mismo formato que "Crear cliente" (header 56px, cuerpo con único scroll, campos de 34px / 40px en teléfono, grid de 2 columnas, pie fijo Cancelar / acción con spinner, radio 14px, pantalla completa bajo 640px).
+- Migrados: asignar ruta, actividad del cliente, dirección del cliente, aviso de duplicado (compacto 420px), descargar Excel (compacto 420px), subir documento (640px).
+- Por qué: que todos los modales se vean y midan igual que el formulario de cliente aprobado.
+
 ## 2026-12-02 — Formulario responsive
 
 - Modal: radio 14px, sombra `0 24px 60px -20px rgba(15,23,42,.35)`, encabezado de 56px con título y botón cerrar fantasma de 32px.

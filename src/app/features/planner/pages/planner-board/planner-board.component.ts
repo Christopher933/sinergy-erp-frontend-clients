@@ -178,9 +178,10 @@ export class PlannerBoardComponent implements OnInit {
     const target = addDays(currentDate, 7);
     this.dialog
       .open(PlannerMoveWeekDialogComponent, {
-        width: '440px',
+        width: '480px',
+        maxWidth: '96vw',
         autoFocus: false,
-        panelClass: 'planner-move-week-dialog',
+        panelClass: 'plm-modal-panel',
         data: {
           folio: card.folio,
           customerName: card.customer_name,

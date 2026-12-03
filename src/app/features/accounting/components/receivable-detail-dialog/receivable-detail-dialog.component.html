@@ -1,27 +1,39 @@
-<div class="receivable-detail-dialog">
-  <div class="receivable-detail-dialog__header">
-    <div>
-      <h2>{{ data.razonSocial }}</h2>
-      <div class="receivable-detail-dialog__meta">
-        @if (data.fiscalRfc) {
-          <span>RFC: {{ data.fiscalRfc }}</span>
-        }
-        @if (detail()) {
-          <span>{{ detail()!.pending_order_count_mxn ?? 0 }} OV · {{ formatCurrency(detail()!.amount_pending_mxn ?? detail()!.amount_pending, 'MXN') }}</span>
-          <span>{{ detail()!.pending_order_count_usd ?? 0 }} OV · {{ formatCurrency(detail()!.amount_pending_usd ?? 0, 'USD') }}</span>
-        }
-      </div>
+<div class="acc-modal">
+  <div class="acc-modal__head">
+    <div class="acc-modal__heading">
+      <h2 class="acc-modal__title">{{ data.razonSocial }}</h2>
+      @if (data.fiscalRfc) {
+        <p class="acc-modal__sub">RFC: {{ data.fiscalRfc }}</p>
+      }
     </div>
-    <button type="button" class="close-btn" (click)="close()" aria-label="Cerrar">×</button>
+    <button type="button" class="acc-modal__close" (click)="close()" aria-label="Cerrar">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  <div class="receivable-detail-dialog__body">
+  <div class="acc-modal__body">
+    @if (detail(); as d) {
+      <!-- Franja de resumen: pendiente por moneda -->
+      <div class="acc-strip">
+        <div class="acc-strip__item">
+          <span class="acc-strip__label">Pendiente MXN</span>
+          <span class="acc-strip__value">{{ formatCurrency(d.amount_pending_mxn ?? d.amount_pending, 'MXN') }}</span>
+          <span class="acc-strip__note">{{ d.pending_order_count_mxn ?? 0 }} OV</span>
+        </div>
+        <div class="acc-strip__item">
+          <span class="acc-strip__label">Pendiente USD</span>
+          <span class="acc-strip__value">{{ formatCurrency(d.amount_pending_usd ?? 0, 'USD') }}</span>
+          <span class="acc-strip__note">{{ d.pending_order_count_usd ?? 0 }} OV</span>
+        </div>
+      </div>
+    }
+
     @if (loading()) {
-      <p class="loading-text"><app-spinner></app-spinner></p>
+      <div class="acc-modal__state"><app-spinner></app-spinner></div>
     } @else if (!detail()?.orders?.length) {
-      <p class="loading-text">No hay órdenes pendientes para esta razón social.</p>
+      <p class="acc-modal__state">No hay órdenes pendientes para esta razón social.</p>
     } @else {
-      <table class="detail-table">
+      <table class="acc-table">
         <thead>
           <tr>
             <th>Folio</th>
@@ -29,14 +41,14 @@
             <th>Cliente</th>
             <th>Vendedor</th>
             <th>Moneda</th>
-            <th>Total</th>
+            <th class="is-num">Total</th>
             <th>Entrega</th>
           </tr>
         </thead>
         <tbody>
           @for (row of detail()!.orders; track row.id) {
             <tr>
-              <td>
+              <td class="acc-table__lead">
                 <div class="folio-actions">
                   <button
                     type="button"
@@ -70,12 +82,12 @@
                   </button>
                 </div>
               </td>
-              <td>{{ formatDate(row.created_at) }}</td>
-              <td>{{ row.customer_display_name || '—' }}</td>
-              <td>{{ sellerLabel(row) }}</td>
-              <td>{{ orderCurrency(row) }}</td>
-              <td>{{ formatCurrency(row.total, orderCurrency(row)) }}</td>
-              <td>{{ formatDate(row.expected_delivery_date || row.delivery_date) }}</td>
+              <td data-label="Fecha">{{ formatDate(row.created_at) }}</td>
+              <td data-label="Cliente">{{ row.customer_display_name || '—' }}</td>
+              <td data-label="Vendedor">{{ sellerLabel(row) }}</td>
+              <td data-label="Moneda">{{ orderCurrency(row) }}</td>
+              <td data-label="Total" class="is-num">{{ formatCurrency(row.total, orderCurrency(row)) }}</td>
+              <td data-label="Entrega">{{ formatDate(row.expected_delivery_date || row.delivery_date) }}</td>
             </tr>
           }
         </tbody>
