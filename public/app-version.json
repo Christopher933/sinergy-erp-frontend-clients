@@ -1,12 +1,36 @@
 {
-  "version": "0.0.279",
-  "buildId": "0.0.279-1796336580754",
-  "builtAt": "2026-12-03T22:23:00.754Z",
+  "version": "0.0.280",
+  "buildId": "0.0.280-1796339083788",
+  "builtAt": "2026-12-03T23:04:43.788Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "El menú avisa si falta instalar la impresora de tickets (QZ Tray) y la descarga desde Pólux; en caja, los anticipos también tienen el ojo para ver la cotización.",
+      "message": "En Ventas en caja, el detalle de una venta tiene el botón Volver a la lista y la ventana siempre se puede cerrar.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "En Editar cliente, la razón social ya solo está en Información fiscal (antes salía repetida).",
+      "module": "customers",
+      "moduleLabel": "Clientes"
+    },
+    {
+      "scope": "frontend",
+      "message": "Al continuar un folio en el punto de venta, el carrito muestra el cliente real de ese documento; Editar ya abre al mismo cliente que se ve.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
+    },
+    {
+      "scope": "backend",
+      "message": "Un anticipo con productos que aún no se cobra ya se puede regresar a ventas: se cancela su venta y se libera la mercancía; al reenviarlo a caja se vuelve a crear la venta.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "La impresión de tickets va firmada por Pólux: QZ Tray deja marcar Recordar + Permitir una sola vez por computadora y ya no pregunta en cada ticket.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

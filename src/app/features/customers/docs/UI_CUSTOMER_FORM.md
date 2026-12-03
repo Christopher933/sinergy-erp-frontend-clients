@@ -2,6 +2,10 @@
 
 Componente `app-customer-edit-modal` (`components/customer-edit-modal/`). Se abre con `CUSTOMER_FORM_DIALOG_CONFIG` (panelClass `customer-edit-dialog`) desde el listado, el detalle, contratos y POS.
 
+## 2026-12-03 — Razón social solo en Información fiscal
+
+En "Editar cliente" la razón social salía dos veces (Información del cliente e Información fiscal), con el mismo campo `fiscal_razon_social`. Se quitó de Información del cliente; queda en Información fiscal junto al RFC, con la nota de escribirla exacta como en la CSF.
+
 ## 2026-12-02 — Modales con el formato nuevo
 
 - Partial compartido `customers/styles/_modal.scss` (`@include modal.shell('<host>')`): mismo formato que "Crear cliente" (header 56px, cuerpo con único scroll, campos de 34px / 40px en teléfono, grid de 2 columnas, pie fijo Cancelar / acción con spinner, radio 14px, pantalla completa bajo 640px).

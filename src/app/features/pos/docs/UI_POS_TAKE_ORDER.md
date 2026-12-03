@@ -1,5 +1,13 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-03 — Folios: cliente del mismo documento
+
+Al continuar o copiar un folio, el nombre del cliente en el carrito sale del mismo documento que su id (detalle de la venta o cotización), no de la fila de la lista. Antes, con COT-000405 → OSV-000845, el carrito decía "Nilda Janet" (cliente de la cotización) pero trabajaba con "PUBLICO EN GENERAL" (cliente de la venta), y Editar abría a ese otro cliente.
+
+## 2026-12-03 — Ventas en caja: volver a la lista
+
+En el detalle de una venta dentro de "Ventas en caja", "Ocultar" pasa a un botón visible "← Volver a la lista" (Esc también regresa). El fondo de la ventana es `position: fixed` con z-index 1250 para que ninguna capa del POS (header, carrito) tape la X ni ese botón.
+
 ## 2026-12-03 — Editar el cliente elegido
 
 Con un cliente registrado en el carrito, junto a "Cambiar" está **Editar**: abre su ficha en Datos fiscales (`CustomerEditModalComponent`) para corregir RFC, régimen o CP sin buscarlo otra vez, y vuelve a leer sus datos fiscales al cerrar.

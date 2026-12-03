@@ -207,12 +207,14 @@ export class PosReceiptPrintService {
     const { certificateUrl, signUrl } = environment.qzTray!;
 
     qz.security.setSignatureAlgorithm('SHA512');
-    qz.security.setCertificatePromise((resolve, reject) => {
-      void this.fetchQzCertificate(certificateUrl).then(resolve).catch(reject);
+    // Si el servidor aún no tiene el certificado, se sigue imprimiendo sin firma (QZ pide
+    // permiso como antes) en lugar de fallar la impresión.
+    qz.security.setCertificatePromise((resolve) => {
+      void this.fetchQzCertificate(certificateUrl).then(resolve).catch(() => resolve(''));
     });
     qz.security.setSignaturePromise((toSign) => {
-      return (resolve, reject) => {
-        void this.signQzRequest(signUrl, toSign).then(resolve).catch(reject);
+      return (resolve) => {
+        void this.signQzRequest(signUrl, toSign).then(resolve).catch(() => resolve(''));
       };
     });
 

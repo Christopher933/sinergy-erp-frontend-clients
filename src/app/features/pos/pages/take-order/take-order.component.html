@@ -133,7 +133,7 @@
                 <span class="pos-caja-modal__count">{{ cajaQueue().length }}</span>
               }
             </div>
-            <p>{{ expandedCajaTicket() ? 'El detalle usa todo el ancho.' : 'Abre Información para ver los productos y regresarla a ventas.' }}</p>
+            <p>{{ expandedCajaTicket() ? 'Esc o "Volver a la lista" para regresar.' : 'Abre Información para ver los productos y regresarla a ventas.' }}</p>
           </div>
           <div class="pos-caja-modal__tools">
             <button
@@ -176,7 +176,11 @@
                     <strong>{{ cajaMoney(ticket.amount_pending ?? ticket.total ?? 0, ticket) }}</strong>
                     <span>{{ ticket.kind === 'advance' ? 'Anticipo' : 'Por cobrar' }}</span>
                   </p>
-                  <button type="button" class="pos-caja-sheet__back" (click)="closeCajaCard()">Ocultar</button>
+                  <!-- Regresa a la lista de ventas en caja (también con Esc). -->
+                  <button type="button" class="pos-caja-sheet__back" (click)="closeCajaCard()">
+                    <lucide-icon [img]="ChevronLeft" [size]="15" />
+                    Volver a la lista
+                  </button>
                 </div>
               </header>
               @if (ticket.lines?.length) {

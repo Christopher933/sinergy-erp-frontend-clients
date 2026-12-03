@@ -2,6 +2,10 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-03 — QZ Tray firmado
+
+`environment.qzTray.signingEnabled = true` (producción y local). `PosReceiptPrintService` pide el certificado y la firma al backend (`/api/tenant/qz/*`); si fallan, sigue sin firma en lugar de romper la impresión. Con firma, QZ deja recordar "Allow" en cada computadora. Detalle: `src/api/qz/docs/UI_QZ_SIGNING.md` del backend.
+
 ## 2026-12-03 — Instalar la impresora desde Pólux y ojo en anticipos
 
 - **Impresora de tickets (QZ Tray):** en el menú, arriba del tipo de cambio, un indicador para usuarios de POS en computadoras Windows/Mac: verde "Impresora lista" o ámbar "Instalar impresora". Al tocarlo abre una ventana con la descarga del instalador oficial de QZ Tray 2.2.4 (Windows .exe; Mac .pkg Intel o Apple) y 3 pasos. "Ya lo instalé" vuelve a revisar, y también revisa solo al regresar a la ventana. La revisión usa `PosReceiptPrintService.checkConnector()` (conecta sin imprimir, 6 s máximo). En iPad/celular no aparece (QZ no existe ahí).

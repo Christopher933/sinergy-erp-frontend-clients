@@ -51,6 +51,7 @@ import {
   Warehouse,
   Hash,
   Pencil,
+  ChevronLeft,
 } from 'lucide-angular';
 import { PosOverlayHostDirective } from '../../directives/pos-overlay-host.directive';
 import {
@@ -180,6 +181,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly ChevronRight = ChevronRight;
   readonly X = X;
   readonly Pencil = Pencil;
+  readonly ChevronLeft = ChevronLeft;
   readonly RefreshCw = RefreshCw;
   readonly Store = Store;
   readonly LayoutGrid = LayoutGrid;

@@ -13,6 +13,8 @@ export const environment = {
   /** QZ Tray: activar cuando el backend exponga certificado + firma (ver docs QZ Signing). */
   qzTray: {
     ...defaultQzTrayConfig,
+    signingEnabled: true,
+    certificateUrl: 'http://localhost:3001/api/tenant/qz/digital-certificate',
     signUrl: 'http://localhost:3001/api/tenant/qz/sign',
   } satisfies QzTrayEnvironmentConfig,
 };

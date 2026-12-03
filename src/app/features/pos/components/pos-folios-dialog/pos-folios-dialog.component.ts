@@ -659,16 +659,16 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
     const payload = (detail ?? {}) as {
       header?: {
         customer_id?: number | string;
-        customer?: { id?: number | string; is_walk_in?: boolean };
-        customer_summary?: { id?: number | string; is_walk_in?: boolean };
+        customer?: PickParty;
+        customer_summary?: PickParty;
         walk_in_name?: string | null;
         walk_in_rfc?: string | null;
         line_items?: Array<QuotationLineItem | SalesOrderLineItem>;
       };
       line_items?: Array<QuotationLineItem | SalesOrderLineItem>;
       customer_id?: number | string;
-      customer?: { id?: number | string; is_walk_in?: boolean };
-      customer_summary?: { id?: number | string; is_walk_in?: boolean };
+      customer?: PickParty;
+      customer_summary?: PickParty;
       walk_in_name?: string | null;
       walk_in_rfc?: string | null;
     };
@@ -683,11 +683,16 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
     const walkInName =
       'walk_in_name' in header && header.walk_in_name ? String(header.walk_in_name) : '';
     const walkInRfc = 'walk_in_rfc' in header && header.walk_in_rfc ? String(header.walk_in_rfc) : '';
+    // El nombre sale del mismo documento que el id (antes salía de la fila de la lista y,
+    // en un anticipo ya convertido, el carrito mostraba al cliente de la cotización pero
+    // trabajaba con el de la venta).
+    const documentName = partyFrom(customer, summary).customerName;
+    const customerName = customer || summary ? documentName : row.customerName;
     return {
       slot: 1,
       folio: row.folio,
       customerId,
-      customerName: walkIn ? walkInName || 'Público en General' : row.customerName,
+      customerName: walkIn ? walkInName || 'Público en General' : customerName,
       walkInName,
       walkInRfc,
       lines: lines.filter((line) => line.quantity > 0),
@@ -716,6 +721,16 @@ function cleanName(value?: string | null): string {
 function isPublicName(value: string): boolean {
   return PUBLIC_NAMES.has(value.trim().toLowerCase());
 }
+
+/** Cliente como viene en el detalle de la venta o cotización. */
+type PickParty = {
+  id?: number | string;
+  is_walk_in?: boolean;
+  name?: string;
+  lastname?: string;
+  company_name?: string;
+  display_name?: string;
+};
 
 function joinPerson(source?: { name?: string; lastname?: string } | null): string {
   return [cleanName(source?.name), cleanName(source?.lastname)].filter(Boolean).join(' ');

@@ -101,15 +101,6 @@
         </app-customer-group-dropdown>
       </div>
 
-      <!-- Mismo control que tab Información Fiscal: fiscal_razon_social -->
-      <div class="col-span-2">
-        <app-input
-          label="Razón social"
-          placeholder="Como aparece en la CSF"
-          [form_control]="form.controls['fiscal_razon_social']">
-        </app-input>
-      </div>
-
       @if (canEditStatus) {
         <div class="col-span-2">
           <label class="block text-sm font-medium text-gray-700 mb-1" for="customer-status-id">
