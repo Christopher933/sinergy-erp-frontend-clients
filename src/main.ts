@@ -23,9 +23,24 @@ document.addEventListener('gesturechange', blockPinch, { passive: false });
 // desplazamiento y el scroll se trababa (sobre todo al abrir el teclado en el login).
 // El pellizco ya lo cubren `gesturestart/gesturechange` (iOS) y user-scalable=no (Android).
 
-// Alto de pantalla: se usa 100dvh (CSS). En la app instalada de iOS, innerHeight y los
-// elementos `position: fixed` miden menos que la pantalla (no cuentan la barra de estado)
-// y dejaban una franja abajo; 100dvh sí llega hasta abajo. Por eso no se calcula aquí.
+// Alto de pantalla (--app-h; en CSS por defecto 100dvh). En el iPhone con la app instalada,
+// innerHeight, 100dvh y `position: fixed` a veces no cuentan la barra de estado (franja gris
+// abajo) y sumarla a mano se pasaba (la barra verde se iba con el scroll). Ahí la app
+// siempre ocupa la pantalla completa, así que se toma el alto de `screen`. iPad (pantalla
+// dividida, ventanas), Android y navegador se quedan con 100dvh.
+const nav = navigator as Navigator & { standalone?: boolean };
+if (nav.standalone === true && Math.min(screen.width, screen.height) < 768) {
+  const fitAppHeight = () => {
+    const portrait = window.matchMedia('(orientation: portrait)').matches;
+    const height = portrait
+      ? Math.max(screen.width, screen.height)
+      : Math.min(screen.width, screen.height);
+    document.documentElement.style.setProperty('--app-h', `${height}px`);
+  };
+  fitAppHeight();
+  window.addEventListener('resize', fitAppHeight);
+  window.addEventListener('orientationchange', () => window.setTimeout(fitAppHeight, 150));
+}
 
 bootstrapApplication(App, appConfig)
   .catch((err) => console.error(err));

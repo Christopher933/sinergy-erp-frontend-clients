@@ -1,5 +1,11 @@
 # UI — App instalable (PWA)
 
+## 2026-12-03 — La barra verde ya no se desplaza (iPhone instalado)
+
+- Sumar la barra de estado a `100dvh` hacía el marco más alto que la pantalla: la página se desplazaba y la barra verde quedaba bajo la hora.
+- Ahora `--app-h` es `100dvh` y, solo en iPhone con la app instalada, `main.ts` lo fija con el alto de `screen` (la app siempre ocupa la pantalla completa). iPad, Android y navegador se quedan en `100dvh`.
+- Con el marco de la app (`.has-app-chrome`), `html` y `body` no se desplazan (`overflow: hidden`); cada vista tiene su propio scroll.
+
 ## 2026-12-02 — Sin franja gris abajo en iOS instalado (todas las vistas)
 
 - Causa: en iPhone/iPad con la app instalada `100dvh` no incluye la barra de estado, así que el marco de la app (y el menú en celular) terminaba ~55pt arriba del borde y se veía el fondo gris de la página. Ahora hay una variable `--app-h` en `styles.scss` (100dvh; en iOS instalado `100dvh + env(safe-area-inset-top)`), que usa `.layout-shell` y las reglas que ya leían `var(--app-h, 100dvh)` (menú, modales a pantalla completa). Navegador y Android sin cambio.

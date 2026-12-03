@@ -1,5 +1,9 @@
 # Estructura base de vistas (Pólux)
 
+## 2026-12-03 — Paginador más simple
+
+`.lp-cards__pager` sin caja alrededor: dos botones iguales con borde (el desactivado solo se atenúa) y la página al centro. Antes un botón era gris relleno y el otro solo texto, y se veía disparejo.
+
 ## 2026-12-02 — Paginador de tarjetas nuevo
 
 - `.lp-cards__pager`: barra blanca (borde, radio 12px) con la página al centro ("2 / 140") y los botones anchos a los lados con flecha (‹ Anterior · Siguiente ›), 38px de alto, deshabilitado en gris claro. Aplica a todas las vistas con tarjetas (mismo HTML).

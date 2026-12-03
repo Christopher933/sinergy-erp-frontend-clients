@@ -1,14 +1,14 @@
 {
-  "version": "0.0.271",
-  "buildId": "0.0.271-1796288283417",
-  "builtAt": "2026-12-03T08:58:03.417Z",
+  "version": "0.0.272",
+  "buildId": "0.0.272-1796321459974",
+  "builtAt": "2026-12-03T18:10:59.974Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "El historial de versiones muestra una sola entrada por actualización: ya no se intercalan versiones del servidor sin cambios.",
-      "module": "settings",
-      "moduleLabel": "Configuración"
+      "message": "En iPhone con la app instalada la barra verde de arriba ya no se desplaza con la página, y el paginador en celular es más simple: dos botones iguales y la página al centro.",
+      "module": "platform",
+      "moduleLabel": "Plataforma"
     }
   ]
 }

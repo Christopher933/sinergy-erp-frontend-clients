@@ -1256,34 +1256,23 @@ body {
    modales a pantalla completa dejaban una franja abajo. 100dvh sí llega al borde. */
 .cdk-overlay-container,
 .cdk-global-overlay-wrapper {
-  height: 100dvh !important;
+  height: var(--app-h, 100dvh) !important;
 }
 
 /* Alto real de la pantalla para el marco de la app, el menú y los modales a pantalla
-   completa (`var(--app-h)`). En iPhone/iPad con la app instalada 100dvh no incluye la
-   barra de estado y se quedaba corto: abajo aparecía una franja gris en todas las vistas
-   (y en el menú). Ahí se suma esa barra. En navegador y Android queda en 100dvh. */
+   completa (`var(--app-h)`). Por defecto 100dvh. En el iPhone con la app instalada main.ts
+   lo fija con el alto de la pantalla: ahí 100dvh a veces no cuenta la barra de estado
+   (franja gris abajo) y sumarla con calc() se pasaba (la página se desplazaba y la barra
+   verde se escondía bajo la hora). */
 :root {
   --app-h: 100dvh;
 }
 
-@supports (-webkit-touch-callout: none) {
-  @media (display-mode: standalone) {
-    :root {
-      --app-h: calc(100dvh + env(safe-area-inset-top, 0px));
-    }
-  }
-}
-
-/* iPhone/iPad con la app instalada (barra de estado translúcida): el alto que reporta
-   el navegador no incluye la barra de estado, así que 100dvh se queda corto por abajo
-   (el fondo oscuro y las hojas inferiores no llegaban al borde). Solo iOS: en Android
-   100dvh ya es la pantalla completa. */
-@supports (-webkit-touch-callout: none) {
-  @media (display-mode: standalone) {
-    .cdk-overlay-container,
-    .cdk-global-overlay-wrapper {
-      height: calc(100dvh + env(safe-area-inset-top, 0px)) !important;
-    }
-  }
+/* Con el marco de la app la página nunca se desplaza: cada vista tiene su propio scroll.
+   Así, aunque el alto venga mal, la barra verde de arriba no se va con el scroll. */
+html.has-app-chrome,
+body.has-app-chrome {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
