@@ -1043,14 +1043,14 @@ main,
 .cdk-overlay-pane.px-upd-panel .mat-mdc-dialog-container,
 .mat-mdc-dialog-panel.px-upd-panel .mat-mdc-dialog-container {
   padding: 0 !important;
-  border-radius: 1.4rem !important;
+  border-radius: 16px !important;
   overflow: hidden !important;
 }
 
 .cdk-overlay-pane.px-upd-panel .mat-mdc-dialog-surface,
 .mat-mdc-dialog-panel.px-upd-panel .mat-mdc-dialog-surface {
   padding: 0 !important;
-  border-radius: 1.4rem !important;
+  border-radius: 16px !important;
   overflow: hidden !important;
   background: #fff !important;
   box-shadow:
@@ -1151,10 +1151,56 @@ main,
    completa quedaba debajo del reloj. El panel del modal deja libre la barra de
    estado (se ve el fondo oscuro); cada pie de modal ya libra la barra de inicio.
    Solo paneles de diálogo: los menús y autocompletes no se mueven. */
-@media (max-width: 767px) {
+@media (max-width: 768px) {
   .cdk-overlay-pane:has(> .mat-mdc-dialog-container) {
     box-sizing: border-box;
     padding-top: env(safe-area-inset-top, 0px);
+  }
+}
+
+/* iPad y tablets (táctil, ≥769px): ningún modal pisa la hora ni la barra de inicio.
+   El contenedor del overlay deja libres las áreas seguras (+8px) y el modal se centra
+   dentro de ese espacio; su alto máximo es ese espacio. Los modales con posición fija
+   propia (detalles de OV/OC/cotización y lote) tienen su regla abajo. */
+@media (min-width: 769px) and (hover: none), (min-width: 769px) and (pointer: coarse) {
+  .cdk-global-overlay-wrapper:has(> .cdk-overlay-pane > .mat-mdc-dialog-container) {
+    box-sizing: border-box;
+    padding:
+      calc(env(safe-area-inset-top, 0px) + 8px)
+      calc(env(safe-area-inset-right, 0px) + 8px)
+      calc(env(safe-area-inset-bottom, 0px) + 8px)
+      calc(env(safe-area-inset-left, 0px) + 8px) !important;
+  }
+
+  .cdk-global-overlay-wrapper > .cdk-overlay-pane:has(> .mat-mdc-dialog-container) {
+    max-height: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .cdk-overlay-pane.batch-detail-dialog-container,
+  .mat-mdc-dialog-panel.batch-detail-dialog-container {
+    top: calc(50% + (env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 2) !important;
+    max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* iPad / app instalada: los detalles de OC y cotización ocupaban casi toda la altura y
+   el borde de arriba quedaba bajo la hora. Se descuentan las áreas seguras y el panel
+   se centra dentro del espacio libre. La OV ya dejaba margen; se le pone el mismo tope. */
+@media (min-width: 769px) {
+  .cdk-overlay-pane.order-detail-dialog-container:has(app-order-detail-dialog),
+  .mat-mdc-dialog-panel.order-detail-dialog-container:has(app-order-detail-dialog),
+  .cdk-overlay-pane.order-detail-dialog-container:has(app-quotation-detail-dialog),
+  .mat-mdc-dialog-panel.order-detail-dialog-container:has(app-quotation-detail-dialog) {
+    top: calc(50% + (env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 2) !important;
+    height: calc(100dvh - 0.75rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+    max-height: calc(100dvh - 0.75rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .cdk-overlay-pane.order-detail-dialog-container:has(app-sales-order-detail-dialog),
+  .mat-mdc-dialog-panel.order-detail-dialog-container:has(app-sales-order-detail-dialog) {
+    top: calc(50% + (env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) / 2) !important;
+    max-height: min(1026px, calc(100dvh - 0.75rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))) !important;
   }
 }
 

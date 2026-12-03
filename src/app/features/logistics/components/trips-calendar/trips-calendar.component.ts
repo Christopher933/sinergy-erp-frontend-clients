@@ -77,7 +77,7 @@ export class TripsCalendarComponent {
   readonly weekdays = WEEKDAY_SHORT;
   readonly chipLimit = MONTH_CHIP_LIMIT;
 
-  readonly mode = input<CalendarMode>('week');
+  readonly mode = input<CalendarMode>('month');
   /** Fecha ancla (YYYY-MM-DD). */
   readonly anchor = input<string>(toIsoDate(new Date()));
   readonly branchId = input<string>('');

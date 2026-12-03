@@ -1,7 +1,7 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { LucideAngularModule, ArrowRight, CircleArrowUp, History, Sparkles } from 'lucide-angular';
+import { LucideAngularModule, ArrowRight, CircleArrowUp, Sparkles } from 'lucide-angular';
 import { AuthService } from '../../services/auth.service';
 import { SETTINGS_PERMISSIONS } from '../../../features/settings/config/permissions.config';
 
@@ -18,465 +18,567 @@ export interface AppUpdateDialogData {
   changes?: AppUpdateChange[];
 }
 
+interface UpdateGroup {
+  key: string;
+  label: string;
+  tone: string;
+  items: string[];
+}
+
+/** Tonos de los módulos (punto y etiqueta); se asignan por orden de aparición. */
+const GROUP_TONES = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#ef4444'];
+
 @Component({
   selector: 'app-update-dialog',
   standalone: true,
   imports: [CommonModule, MatDialogModule, LucideAngularModule],
   template: `
     <div class="px-upd" (animationend)="settleAnimation($event)">
-      <div class="px-upd__mesh" aria-hidden="true"></div>
-      <div class="px-upd__shine" aria-hidden="true"></div>
+      <!-- Lado izquierdo: identidad, resumen y módulos (filtro) -->
+      <aside class="px-upd__side">
+        <div class="px-upd__glow" aria-hidden="true"></div>
 
-      <div class="px-upd__inner">
-        <div class="px-upd__icon" aria-hidden="true">
-          <span class="px-upd__icon-ring"></span>
-          <span class="px-upd__icon-core">
-            <lucide-icon [img]="Sparkles" [size]="22" [strokeWidth]="2.1"></lucide-icon>
+        <div class="px-upd__brand">
+          <span class="px-upd__icon" aria-hidden="true">
+            <lucide-icon [img]="Sparkles" [size]="20" [strokeWidth]="2.1"></lucide-icon>
           </span>
+          <div class="px-upd__brand-text">
+            <span class="px-upd__meta">
+              Pólux
+              @if (data.version) {
+                <span class="px-upd__ver">v{{ data.version }}</span>
+              }
+            </span>
+            <h2 class="px-upd__title">Hay una nueva actualización</h2>
+          </div>
         </div>
 
-        <p class="px-upd__kicker">Pólux</p>
-        <h2 class="px-upd__title">Hay una actualización</h2>
-
-        <p class="px-upd__lead">
-          Hay una nueva versión de Pólux disponible.
-        </p>
-
-        @if (data.version) {
-          <div class="px-upd__chip">
-            <span class="px-upd__dot" aria-hidden="true"></span>
-            Versión {{ data.version }}
-          </div>
-        }
-
-        @if (changes.length) {
-          <ul class="px-upd__changes">
-            @for (change of changes; track $index) {
-              <li>
-                @if (change.moduleLabel) {
-                  <span class="px-upd__scope">{{ change.moduleLabel }}</span>
-                } @else if (hasMixedScopes) {
-                  <span class="px-upd__scope">{{ scopeLabel(change.scope) }}</span>
-                }
-                {{ change.message }}
-              </li>
+        @if (total()) {
+          <p class="px-upd__summary">
+            <strong>{{ total() }}</strong> {{ total() === 1 ? 'cambio' : 'cambios' }}
+            @if (groups().length > 1) {
+              en <strong>{{ groups().length }}</strong> módulos
             }
-          </ul>
+          </p>
+
+          @if (groups().length > 1) {
+            <nav class="px-upd__nav" aria-label="Módulos con cambios">
+              <button type="button" class="px-upd__nav-item" [class.is-on]="!filter()" (click)="filter.set(null)">
+                <span class="px-upd__nav-dot px-upd__nav-dot--all" aria-hidden="true"></span>
+                <span class="px-upd__nav-label">Todos</span>
+                <span class="px-upd__nav-count">{{ total() }}</span>
+              </button>
+              @for (group of groups(); track group.key) {
+                <button
+                  type="button"
+                  class="px-upd__nav-item"
+                  [class.is-on]="filter() === group.key"
+                  (click)="filter.set(filter() === group.key ? null : group.key)">
+                  <span class="px-upd__nav-dot" [style.background]="group.tone" aria-hidden="true"></span>
+                  <span class="px-upd__nav-label">{{ group.label }}</span>
+                  <span class="px-upd__nav-count">{{ group.items.length }}</span>
+                </button>
+              }
+            </nav>
+          }
         }
 
-        @if (canOpenHistory) {
-          <button type="button" class="px-upd__history" (click)="openHistory()">
-            <lucide-icon [img]="History" [size]="15" [strokeWidth]="2.2"></lucide-icon>
-            Ver todas las versiones
-            <lucide-icon [img]="ArrowRight" [size]="15" [strokeWidth]="2.2"></lucide-icon>
+        <div class="px-upd__side-foot">
+          <p class="px-upd__hint">Al actualizar se recarga la página. Guarda lo que estés capturando.</p>
+          @if (canOpenHistory) {
+            <button type="button" class="px-upd__history" (click)="openHistory()">
+              Ver todas las versiones
+              <lucide-icon [img]="ArrowRight" [size]="14" [strokeWidth]="2.2"></lucide-icon>
+            </button>
+          }
+        </div>
+      </aside>
+
+      <!-- Panel de detalle: cambios agrupados por módulo -->
+      <section class="px-upd__main">
+        <header class="px-upd__main-head">
+          <h3>Qué cambió</h3>
+          @if (filter()) {
+            <button type="button" class="px-upd__clear" (click)="filter.set(null)">Ver todos</button>
+          }
+        </header>
+
+        <div class="px-upd__list">
+          @for (group of visibleGroups(); track group.key) {
+            <div class="px-upd__group">
+              @if (groups().length > 1 || group.label !== 'General') {
+                <p class="px-upd__group-title">
+                  <span class="px-upd__nav-dot" [style.background]="group.tone" aria-hidden="true"></span>
+                  {{ group.label }}
+                </p>
+              }
+              <ul>
+                @for (item of group.items; track $index) {
+                  <li [style.--tone]="group.tone">{{ item }}</li>
+                }
+              </ul>
+            </div>
+          } @empty {
+            <div class="px-upd__empty">
+              <strong>Mejoras de estabilidad y rendimiento</strong>
+              <span>Esta versión trae ajustes internos para que Pólux funcione mejor.</span>
+            </div>
+          }
+        </div>
+
+        <footer class="px-upd__footer">
+          <button type="button" class="px-upd__btn px-upd__btn--ghost" (click)="close(false)">Más tarde</button>
+          <button type="button" class="px-upd__btn px-upd__btn--go" (click)="close(true)">
+            <lucide-icon [img]="CircleArrowUp" [size]="16" [strokeWidth]="2.3"></lucide-icon>
+            Actualizar ahora
           </button>
-        }
-
-        <p class="px-upd__hint">
-          Actualiza ahora para obtener los últimos cambios y evitar errores por caché.
-        </p>
-      </div>
-
-      <div class="px-upd__footer">
-        <button type="button" class="px-upd__btn px-upd__btn--ghost" (click)="close(false)">
-          Más tarde
-        </button>
-        <button type="button" class="px-upd__btn px-upd__btn--go" (click)="close(true)">
-          <lucide-icon [img]="CircleArrowUp" [size]="16" [strokeWidth]="2.4"></lucide-icon>
-          Actualizar ahora
-        </button>
-      </div>
+        </footer>
+      </section>
     </div>
   `,
   styles: [`
-    :host {
-      display: block;
-    }
+    :host { display: block; }
 
     .px-upd {
-      position: relative;
-      overflow: hidden;
+      display: grid;
+      grid-template-columns: 17rem minmax(0, 1fr);
+      height: min(34rem, 86vh);
       background: #fff;
-      animation: px-upd-in 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: px-upd-in 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
-    .px-upd__mesh {
-      position: absolute;
-      inset: 0 0 auto;
-      height: 9.5rem;
-      pointer-events: none;
-      background:
-        radial-gradient(18rem 9rem at 12% -20%, rgba(99, 102, 241, 0.22), transparent 70%),
-        radial-gradient(16rem 8rem at 92% -10%, rgba(124, 58, 237, 0.16), transparent 68%),
-        linear-gradient(180deg, #f8f7ff 0%, #ffffff 100%);
-    }
-
-    .px-upd__shine {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: linear-gradient(90deg, #4338ca 0%, #6366f1 45%, #8b5cf6 100%);
-      background-size: 200% 100%;
-      animation: px-upd-bar 2.8s ease-in-out infinite;
-    }
-
-    .px-upd__inner {
+    /* ---------- Lado izquierdo ---------- */
+    .px-upd__side {
       position: relative;
-      padding: 2rem 1.85rem 0.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      min-height: 0;
+      padding: 1.35rem 1rem 1rem 1.25rem;
+      overflow: hidden;
+      color: #e0e7ff;
+      background: linear-gradient(165deg, #312e81 0%, #4338ca 55%, #5b21b6 100%);
+    }
+
+    .px-upd__glow {
+      position: absolute;
+      inset: -30% -40% auto auto;
+      width: 16rem;
+      height: 16rem;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(167, 139, 250, 0.45), transparent 65%);
+      pointer-events: none;
+    }
+
+    .px-upd__brand {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
     }
 
     .px-upd__icon {
-      position: relative;
-      width: 3.35rem;
-      height: 3.35rem;
-      margin-bottom: 1.15rem;
-      animation: px-upd-pop 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
-    }
-
-    .px-upd__icon-ring {
-      position: absolute;
-      inset: -5px;
-      border-radius: 1.15rem;
-      border: 1px solid rgba(99, 102, 241, 0.28);
-      animation: px-upd-pulse 2.4s ease-in-out infinite;
-    }
-
-    .px-upd__icon-core {
-      position: relative;
+      flex: none;
       display: grid;
       place-items: center;
-      width: 100%;
-      height: 100%;
-      color: #eef2ff;
-      border-radius: 1rem;
-      background: linear-gradient(155deg, #4338ca 0%, #6366f1 48%, #7c3aed 100%);
-      box-shadow:
-        0 12px 24px rgba(79, 70, 229, 0.32),
-        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 0.8rem;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
     }
 
-    .px-upd__kicker {
-      margin: 0 0 0.35rem;
+    .px-upd__brand-text { min-width: 0; }
+
+    .px-upd__meta {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
       font-size: 0.6875rem;
       font-weight: 600;
-      letter-spacing: 0.16em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: #6366f1;
-      animation: px-upd-up 0.45s ease 0.12s both;
+      color: #c7d2fe;
+    }
+
+    .px-upd__ver {
+      padding: 0.05rem 0.4rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      font-size: 0.625rem;
+      letter-spacing: 0.02em;
+      text-transform: none;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
     }
 
     .px-upd__title {
-      margin: 0 0 0.7rem;
-      font-size: 1.375rem;
+      margin: 0.15rem 0 0;
+      font-size: 1rem;
       font-weight: 600;
-      letter-spacing: -0.038em;
-      line-height: 1.2;
-      color: #0f172a;
-      animation: px-upd-up 0.45s ease 0.16s both;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      color: #fff;
     }
 
-    .px-upd__lead {
-      margin: 0 0 1rem;
-      font-size: 0.9375rem;
-      line-height: 1.55;
-      color: #475569;
-      animation: px-upd-up 0.45s ease 0.2s both;
-    }
-
-    .px-upd__chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin-bottom: 0.95rem;
-      padding: 0.42rem 0.85rem 0.42rem 0.7rem;
-      border-radius: 999px;
-      background: #eef2ff;
-      border: 1px solid #c7d2fe;
+    .px-upd__summary {
+      position: relative;
+      margin: 0;
       font-size: 0.8125rem;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      color: #4338ca;
-      animation: px-upd-up 0.45s ease 0.24s both;
+      color: #c7d2fe;
     }
 
-    .px-upd__dot {
-      width: 0.45rem;
-      height: 0.45rem;
+    .px-upd__summary strong { color: #fff; font-weight: 600; }
+
+    .px-upd__nav {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-height: 0;
+      margin: 0 -0.35rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+    }
+
+    .px-upd__nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      width: 100%;
+      min-height: 2rem;
+      padding: 0.3rem 0.5rem;
+      border: 0;
+      border-radius: 0.55rem;
+      background: transparent;
+      color: #e0e7ff;
+      font: inherit;
+      font-size: 0.8125rem;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .px-upd__nav-item:hover { background: rgba(255, 255, 255, 0.08); }
+    .px-upd__nav-item.is-on { background: rgba(255, 255, 255, 0.16); color: #fff; font-weight: 600; }
+    .px-upd__nav-item:focus-visible { outline: 2px solid #c7d2fe; outline-offset: -2px; }
+
+    .px-upd__nav-dot {
+      flex: none;
+      width: 0.5rem;
+      height: 0.5rem;
       border-radius: 50%;
-      background: #6366f1;
-      box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.55);
-      animation: px-upd-live 1.8s ease-out infinite;
+    }
+
+    .px-upd__nav-dot--all { background: linear-gradient(135deg, #a5b4fc, #f0abfc); }
+
+    .px-upd__nav-label {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .px-upd__nav-count {
+      min-width: 1.25rem;
+      padding: 0 0.35rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .px-upd__side-foot {
+      position: relative;
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
     }
 
     .px-upd__hint {
-      margin: 0.85rem 0 0;
-      font-size: 0.8125rem;
-      line-height: 1.55;
-      color: #94a3b8;
-      animation: px-upd-up 0.45s ease 0.28s both;
-    }
-
-    .px-upd__changes {
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-      max-height: 12rem;
-      margin: 0 0 0.35rem;
-      padding: 0;
-      overflow: auto;
-      list-style: none;
-    }
-
-    .px-upd__changes li {
-      position: relative;
-      padding-left: 0.85rem;
-      font-size: 0.8125rem;
-      line-height: 1.4;
-      color: #334155;
-    }
-
-    .px-upd__changes li::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      top: 0.42rem;
-      width: 0.35rem;
-      height: 0.35rem;
-      border-radius: 50%;
-      background: #6366f1;
-    }
-
-    .px-upd__scope {
-      margin-right: 0.3rem;
-      font-size: 0.6875rem;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: #4f46e5;
+      margin: 0;
+      font-size: 0.75rem;
+      line-height: 1.45;
+      color: #a5b4fc;
     }
 
     .px-upd__history {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: 0.45rem;
-      width: 100%;
-      margin-top: 0.85rem;
-      min-height: 2.5rem;
-      padding: 0.55rem 0.9rem;
-      border: 1.5px solid #c7d2fe;
-      border-radius: 0.8rem;
-      background: #f5f3ff;
-      color: #3730a3;
+      gap: 0.35rem;
+      align-self: flex-start;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: #fff;
+      font: inherit;
       font-size: 0.8125rem;
       font-weight: 600;
-      letter-spacing: -0.01em;
       cursor: pointer;
-      transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
     }
 
-    .px-upd__history:hover {
-      background: #eef2ff;
-      border-color: #a5b4fc;
-      transform: translateY(-1px);
+    .px-upd__history:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .px-upd__history:focus-visible { outline: 2px solid #c7d2fe; outline-offset: 2px; border-radius: 4px; }
+
+    /* ---------- Panel de detalle ---------- */
+    .px-upd__main {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
     }
 
-    .px-upd__history:focus-visible {
-      outline: 2px solid #6366f1;
-      outline-offset: 2px;
+    .px-upd__main-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 3.25rem;
+      padding: 0 1.35rem;
+      border-bottom: 1px solid #eef0f4;
     }
+
+    .px-upd__main-head h3 {
+      margin: 0;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    .px-upd__clear {
+      padding: 0.2rem 0.55rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 999px;
+      background: #fff;
+      color: #4338ca;
+      font: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .px-upd__list {
+      flex: 1;
+      min-height: 0;
+      padding: 0.9rem 1.35rem 1rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .px-upd__group + .px-upd__group { margin-top: 1rem; }
+
+    .px-upd__group-title {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin: 0 0 0.45rem;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #64748b;
+    }
+
+    .px-upd__group ul {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .px-upd__group li {
+      padding: 0.55rem 0.75rem;
+      border: 1px solid #eef0f4;
+      border-left: 3px solid var(--tone, #6366f1);
+      border-radius: 0.55rem;
+      background: #fafbfd;
+      font-size: 0.8125rem;
+      line-height: 1.45;
+      color: #334155;
+    }
+
+    .px-upd__empty {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      padding: 1rem;
+      border: 1px dashed #e2e8f0;
+      border-radius: 0.75rem;
+      font-size: 0.8125rem;
+      color: #64748b;
+    }
+
+    .px-upd__empty strong { color: #0f172a; font-weight: 600; }
 
     .px-upd__footer {
-      position: relative;
       display: flex;
-      gap: 0.75rem;
-      margin-top: 1.5rem;
-      padding: 1.15rem 1.85rem 1.5rem;
-      animation: px-upd-up 0.45s ease 0.32s both;
+      justify-content: flex-end;
+      gap: 0.6rem;
+      padding: 0.85rem 1.35rem;
+      border-top: 1px solid #eef0f4;
+      background: #fff;
     }
 
     .px-upd__btn {
-      flex: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.45rem;
-      min-height: 2.85rem;
-      padding: 0.7rem 1rem;
-      border-radius: 0.9rem;
-      font-size: 0.875rem;
+      gap: 0.4rem;
+      height: 2.25rem;
+      padding: 0 1rem;
+      border-radius: 0.6rem;
+      font: inherit;
+      font-size: 0.8125rem;
       font-weight: 600;
-      letter-spacing: -0.01em;
+      white-space: nowrap;
       cursor: pointer;
-      transition:
-        transform 0.18s ease,
-        box-shadow 0.18s ease,
-        background 0.18s ease,
-        border-color 0.18s ease;
+      transition: background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
     }
 
-    .px-upd__btn:focus-visible {
-      outline: 2px solid #6366f1;
-      outline-offset: 2px;
-    }
+    .px-upd__btn:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
 
     .px-upd__btn--ghost {
-      color: #4338ca;
+      color: #334155;
       background: #fff;
-      border: 1.5px solid #c7d2fe;
+      border: 1px solid #e2e8f0;
     }
 
-    .px-upd__btn--ghost:hover {
-      background: #eef2ff;
-      border-color: #a5b4fc;
-      transform: translateY(-1px);
-    }
+    .px-upd__btn--ghost:hover { background: #f8fafc; border-color: #cbd5e1; }
 
     .px-upd__btn--go {
       color: #fff;
       border: 0;
-      background: linear-gradient(135deg, #4338ca 0%, #6366f1 48%, #7c3aed 100%);
-      box-shadow: 0 10px 22px rgba(79, 70, 229, 0.32);
+      background: linear-gradient(135deg, #4338ca 0%, #6366f1 55%, #7c3aed 100%);
+      box-shadow: 0 8px 18px -6px rgba(79, 70, 229, 0.55);
     }
 
-    .px-upd__btn--go:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 14px 26px rgba(79, 70, 229, 0.4);
-    }
-
-    .px-upd__btn:active {
-      transform: translateY(0);
-    }
+    .px-upd__btn--go:hover { box-shadow: 0 10px 22px -6px rgba(79, 70, 229, 0.7); }
 
     @keyframes px-upd-in {
-      from {
-        opacity: 0;
-        translate: 0 10px;
-        scale: 0.97;
-      }
-      to {
-        opacity: 1;
-        translate: 0 0;
-        scale: 1;
-      }
+      from { opacity: 0; translate: 0 8px; }
+      to { opacity: 1; translate: 0 0; }
     }
 
-    @keyframes px-upd-up {
-      from {
-        opacity: 0;
-        translate: 0 8px;
-      }
-      to {
-        opacity: 1;
-        translate: 0 0;
-      }
+    /* Tablet angosta: el lado izquierdo se hace más estrecho. */
+    @media (max-width: 860px) {
+      .px-upd { grid-template-columns: 14.5rem minmax(0, 1fr); }
     }
 
-    @keyframes px-upd-pop {
-      from {
-        opacity: 0;
-        scale: 0.72;
-      }
-      to {
-        opacity: 1;
-        scale: 1;
-      }
-    }
-
-    @keyframes px-upd-bar {
-      0%, 100% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-    }
-
-    @keyframes px-upd-pulse {
-      0%, 100% { opacity: 0.55; scale: 1; }
-      50% { opacity: 1; scale: 1.06; }
-    }
-
-    @keyframes px-upd-live {
-      0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.5); }
-      70% { box-shadow: 0 0 0 7px rgba(99, 102, 241, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
-    }
-
-    /* Celular: hoja inferior compacta; la lista de cambios por módulo scrollea sola. */
+    /* Celular: hoja inferior. Arriba la identidad y los módulos como chips con scroll lateral. */
     @media (max-width: 640px) {
-      .px-upd__inner {
-        padding: 1.4rem 1.15rem 0.25rem;
+      .px-upd {
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        max-height: 88dvh;
       }
 
-      .px-upd__icon {
-        width: 2.75rem;
-        height: 2.75rem;
-        margin-bottom: 0.8rem;
+      .px-upd__side {
+        flex: none;
+        gap: 0.7rem;
+        padding: 1rem 1rem 0.85rem;
       }
 
-      .px-upd__changes {
-        max-height: 38vh;
-        overflow-y: auto;
-        overscroll-behavior: contain;
+      .px-upd__summary { display: none; }
+
+      .px-upd__nav {
+        flex-direction: row;
+        gap: 0.35rem;
+        margin: 0 -1rem;
+        padding: 0 1rem;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
       }
+
+      .px-upd__nav::-webkit-scrollbar { display: none; }
+
+      .px-upd__nav-item {
+        flex: none;
+        width: auto;
+        min-height: 1.85rem;
+        padding: 0.2rem 0.6rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .px-upd__nav-label { overflow: visible; }
+
+      .px-upd__side-foot { display: none; }
+
+      .px-upd__main { flex: 1; min-height: 0; }
+
+      .px-upd__main-head { min-height: 2.75rem; padding: 0 1rem; }
+
+      .px-upd__list { padding: 0.75rem 1rem; max-height: 46dvh; }
 
       .px-upd__footer {
-        flex-direction: column-reverse;
-        gap: 0.5rem;
-        padding: 0.85rem 1.15rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+        padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
       }
 
-      .px-upd__btn {
-        width: 100%;
-        height: 44px;
-        justify-content: center;
-      }
+      .px-upd__btn { flex: 1; height: 2.75rem; font-size: 0.875rem; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .px-upd,
-      .px-upd__shine,
-      .px-upd__icon,
-      .px-upd__icon-ring,
-      .px-upd__dot,
-      .px-upd__kicker,
-      .px-upd__title,
-      .px-upd__lead,
-      .px-upd__chip,
-      .px-upd__hint,
-      .px-upd__footer {
-        animation: none;
-      }
+      .px-upd { animation: none; }
     }
   `]
 })
 export class AppUpdateDialogComponent {
   readonly Sparkles = Sparkles;
   readonly CircleArrowUp = CircleArrowUp;
-  readonly History = History;
   readonly ArrowRight = ArrowRight;
+
+  /** Módulo seleccionado en el lado izquierdo; null = todos. */
+  readonly filter = signal<string | null>(null);
+
+  /** Cambios agrupados por módulo, en el orden en que aparecen. */
+  readonly groups = computed<UpdateGroup[]>(() => {
+    const raw = Array.isArray(this.data?.changes) ? this.data.changes : [];
+    const cleaned = raw
+      .map((change) => ({
+        scope: change?.scope === 'backend' ? 'backend' : 'frontend',
+        message: String(change?.message ?? '').trim(),
+        label: String(change?.moduleLabel ?? '').trim(),
+      }))
+      .filter((change) => change.message);
+    const mixedScopes = new Set(cleaned.map((c) => c.scope)).size > 1;
+
+    const byKey = new Map<string, UpdateGroup>();
+    for (const change of cleaned) {
+      const label = change.label || (mixedScopes ? (change.scope === 'backend' ? 'Servidor' : 'Aplicación') : 'General');
+      let group = byKey.get(label);
+      if (!group) {
+        group = { key: label, label, tone: GROUP_TONES[byKey.size % GROUP_TONES.length], items: [] };
+        byKey.set(label, group);
+      }
+      group.items.push(change.message);
+    }
+    return [...byKey.values()];
+  });
+
+  readonly total = computed(() => this.groups().reduce((sum, g) => sum + g.items.length, 0));
+
+  readonly visibleGroups = computed(() => {
+    const key = this.filter();
+    return key ? this.groups().filter((g) => g.key === key) : this.groups();
+  });
 
   constructor(
     private dialogRef: MatDialogRef<AppUpdateDialogComponent, boolean>,
     private authService: AuthService,
     @Inject(MAT_DIALOG_DATA) public data: AppUpdateDialogData
   ) {}
-
-  get changes(): Array<{ scope: 'frontend' | 'backend'; message: string; moduleLabel: string }> {
-    if (!Array.isArray(this.data?.changes)) {
-      return [];
-    }
-    return this.data.changes
-      .map((change) => ({
-        scope: change?.scope === 'backend' ? 'backend' as const : 'frontend' as const,
-        message: String(change?.message ?? '').trim(),
-        moduleLabel: String(change?.moduleLabel ?? '').trim(),
-      }))
-      .filter((change) => change.message);
-  }
-
-  get hasMixedScopes(): boolean {
-    return new Set(this.changes.map((change) => change.scope)).size > 1;
-  }
 
   get canOpenHistory(): boolean {
     if (!this.authService.token) {
@@ -486,10 +588,6 @@ export class AppUpdateDialogComponent {
       this.authService.hasGrantedPermission(SETTINGS_PERMISSIONS.systemVersions.viewMenu) ||
       this.authService.hasGrantedPermission(SETTINGS_PERMISSIONS.systemVersions.view);
     return canReadVersions && this.authService.hasPermission(SETTINGS_PERMISSIONS.viewMenu);
-  }
-
-  scopeLabel(scope: 'frontend' | 'backend'): string {
-    return scope === 'backend' ? 'Servidor' : 'Aplicación';
   }
 
   openHistory(): void {
@@ -502,22 +600,11 @@ export class AppUpdateDialogComponent {
     this.dialogRef.close(reload);
   }
 
-  /**
-   * Firefox reinicia una animación de `transform` si un hijo también anima
-   * `transform`. Al terminar la entrada se quita para que el aviso no reaparezca.
-   */
+  /** Firefox puede repetir la animación de entrada; al terminar se quita. */
   settleAnimation(event: AnimationEvent): void {
     const target = event.target as HTMLElement | null;
-    if (!target?.classList) {
-      return;
+    if (target?.classList?.contains('px-upd')) {
+      target.style.animation = 'none';
     }
-    if (
-      target.classList.contains('px-upd__shine') ||
-      target.classList.contains('px-upd__icon-ring') ||
-      target.classList.contains('px-upd__dot')
-    ) {
-      return;
-    }
-    target.style.animation = 'none';
   }
 }

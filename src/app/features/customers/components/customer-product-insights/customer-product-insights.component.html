@@ -1,129 +1,131 @@
 <div class="insights">
   @if (loading()) {
-    <div class="insights__loading">
+    <div class="cd-card insights__state">
       <app-spinner></app-spinner>
     </div>
   } @else if (error()) {
-    <app-pollux-error-state
-      [compact]="true"
-      title="No se pudieron cargar los productos"
-      fallback="No pudimos cargar los productos de este cliente. Inténtalo de nuevo."
-      (retry)="loadInsights()" />
-  } @else {
-    <div class="insights__grid">
-      <section class="insights__panel">
-        <h3 class="insights__title">Productos más comprados</h3>
-        @if (mostPurchased().length === 0) {
-          <p class="insights__empty">Aún no hay compras registradas</p>
-        } @else {
-          <div class="product-carousel">
-            @if (purchasedOverflow()) {
-              <button
-                type="button"
-                class="product-carousel__nav product-carousel__nav--prev"
-                [disabled]="!purchasedCanPrev()"
-                aria-label="Ver productos anteriores"
-                (click)="scrollRow('purchased', -1)">
-                <lucide-icon [img]="ChevronLeft" [size]="18"></lucide-icon>
-              </button>
-              <button
-                type="button"
-                class="product-carousel__nav product-carousel__nav--next"
-                [disabled]="!purchasedCanNext()"
-                aria-label="Ver productos siguientes"
-                (click)="scrollRow('purchased', 1)">
-                <lucide-icon [img]="ChevronRight" [size]="18"></lucide-icon>
-              </button>
-            }
-            <div
-              #purchasedTrack
-              class="product-row"
-              (scroll)="onRowScroll('purchased', purchasedTrack)">
-              @for (item of mostPurchased(); track item.product_id) {
-                <button type="button" class="product-card" (click)="openProduct(item)">
-                  <div class="product-card__photo">
-                    @if (hasPhoto(item)) {
-                      <img
-                        [src]="item.photo!"
-                        [alt]="productName(item)"
-                        loading="lazy"
-                        (load)="onPhotoLoad()"
-                        (error)="onPhotoError(item.product_id)" />
-                    } @else {
-                      <div class="product-card__placeholder">
-                        <lucide-icon [img]="Package" [size]="28"></lucide-icon>
-                      </div>
-                    }
-                  </div>
-                  <span class="product-card__name">{{ productName(item) }}</span>
-                  @if (item.sku) {
-                    <span class="product-card__sku">{{ item.sku }}</span>
-                  }
-                  <span class="product-card__meta">{{ timesOrderedLabel(item) }}</span>
-                </button>
-              }
-            </div>
-          </div>
-        }
-      </section>
-
-      <section class="insights__panel">
-        <h3 class="insights__title">Productos que le pueden interesar</h3>
-        @if (recommended().length === 0) {
-          <p class="insights__empty">{{ recommendedEmptyMessage() }}</p>
-        } @else {
-          <div class="product-carousel">
-            @if (recommendedOverflow()) {
-              <button
-                type="button"
-                class="product-carousel__nav product-carousel__nav--prev"
-                [disabled]="!recommendedCanPrev()"
-                aria-label="Ver productos anteriores"
-                (click)="scrollRow('recommended', -1)">
-                <lucide-icon [img]="ChevronLeft" [size]="18"></lucide-icon>
-              </button>
-              <button
-                type="button"
-                class="product-carousel__nav product-carousel__nav--next"
-                [disabled]="!recommendedCanNext()"
-                aria-label="Ver productos siguientes"
-                (click)="scrollRow('recommended', 1)">
-                <lucide-icon [img]="ChevronRight" [size]="18"></lucide-icon>
-              </button>
-            }
-            <div
-              #recommendedTrack
-              class="product-row"
-              (scroll)="onRowScroll('recommended', recommendedTrack)">
-              @for (item of recommended(); track item.product_id) {
-                <button type="button" class="product-card" (click)="openProduct(item)">
-                  <div class="product-card__photo">
-                    @if (hasPhoto(item)) {
-                      <img
-                        [src]="item.photo!"
-                        [alt]="productName(item)"
-                        loading="lazy"
-                        (load)="onPhotoLoad()"
-                        (error)="onPhotoError(item.product_id)" />
-                    } @else {
-                      <div class="product-card__placeholder">
-                        <lucide-icon [img]="Package" [size]="28"></lucide-icon>
-                      </div>
-                    }
-                  </div>
-                  <span class="product-card__name">{{ productName(item) }}</span>
-                  @if (item.sku) {
-                    <span class="product-card__sku">{{ item.sku }}</span>
-                  }
-                  @if (item.reason_label) {
-                    <span [class]="reasonChipClass(item.reason)">{{ item.reason_label }}</span>
-                  }
-                </button>
-              }
-            </div>
-          </div>
-        }
-      </section>
+    <div class="cd-card insights__state">
+      <app-pollux-error-state
+        [compact]="true"
+        title="No se pudieron cargar los productos"
+        fallback="No pudimos cargar los productos de este cliente. Inténtalo de nuevo."
+        (retry)="loadInsights()" />
     </div>
+  } @else {
+    <!-- Más comprados: ranking compacto con participación -->
+    <section class="cd-card pi-card">
+      <div class="cd-card__head">
+        <span class="pi-head-icon pi-head-icon--blue">
+          <lucide-icon [img]="TrendingUp" [size]="13"></lucide-icon>
+        </span>
+        <h3>Productos más comprados</h3>
+        @if (mostPurchased().length) {
+          <span class="cd-card__count">{{ mostPurchased().length }}</span>
+          <span class="pi-head-total" title="Monto acumulado de estos productos">
+            {{ formatMoney(purchasedTotalAmount()) }}
+          </span>
+        }
+      </div>
+
+      @if (mostPurchased().length === 0) {
+        <p class="pi-empty">Aún no hay compras registradas</p>
+      } @else {
+        <ol class="pi-rank">
+          @for (row of purchasedRows(); track row.item.product_id) {
+            <li>
+              <button type="button" class="pi-rank__row" (click)="openProduct(row.item)">
+                <span class="pi-rank__pos" [class.is-top]="row.rank <= 3">{{ row.rank }}</span>
+
+                <span class="pi-avatar" [attr.data-tone]="avatarTone(row.item)">
+                  @if (hasPhoto(row.item)) {
+                    <img
+                      [src]="row.item.photo!"
+                      [alt]="productName(row.item)"
+                      loading="lazy"
+                      (error)="onPhotoError(row.item.product_id)" />
+                  } @else {
+                    {{ initials(row.item) }}
+                  }
+                </span>
+
+                <span class="pi-rank__main">
+                  <span class="pi-rank__name">{{ productName(row.item) }}</span>
+                  <span class="pi-rank__meta">
+                    @if (row.item.sku) {
+                      <span class="pi-mono">{{ row.item.sku }}</span>
+                    }
+                    @if (row.item.last_purchased_at) {
+                      <span class="pi-rank__date">Últ. {{ row.item.last_purchased_at | date: 'MMM d yy' }}</span>
+                    }
+                  </span>
+                  <span class="pi-bar" aria-hidden="true">
+                    <span class="pi-bar__fill" [style.width.%]="row.share"></span>
+                  </span>
+                </span>
+
+                <span class="pi-rank__nums">
+                  <span class="pi-rank__amount">{{ formatMoney(row.item.total_amount) }}</span>
+                  <span class="pi-rank__qty">
+                    {{ timesLabel(row.item) }}@if (row.item.total_quantity) {<span class="pi-sep">·</span>{{ quantityLabel(row.item) }}}
+                  </span>
+                </span>
+              </button>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+
+    <!-- Sugerencias: mosaicos compactos en rejilla -->
+    <section class="cd-card pi-card">
+      <div class="cd-card__head">
+        <span class="pi-head-icon pi-head-icon--violet">
+          <lucide-icon [img]="Sparkles" [size]="13"></lucide-icon>
+        </span>
+        <h3>Productos que le pueden interesar</h3>
+        @if (recommended().length) {
+          <span class="cd-card__count">{{ recommended().length }}</span>
+        }
+      </div>
+
+      @if (recommended().length === 0) {
+        <p class="pi-empty">{{ recommendedEmptyMessage() }}</p>
+      } @else {
+        <div class="pi-tiles">
+          @for (item of recommended(); track item.product_id) {
+            <button type="button" class="pi-tile" (click)="openProduct(item)">
+              <span class="pi-avatar pi-avatar--lg" [attr.data-tone]="avatarTone(item)">
+                @if (hasPhoto(item)) {
+                  <img
+                    [src]="item.photo!"
+                    [alt]="productName(item)"
+                    loading="lazy"
+                    (error)="onPhotoError(item.product_id)" />
+                } @else {
+                  {{ initials(item) }}
+                }
+              </span>
+              <span class="pi-tile__body">
+                <span class="pi-tile__name">{{ productName(item) }}</span>
+                <span class="pi-tile__meta">
+                  @if (item.sku) {
+                    <span class="pi-mono">{{ item.sku }}</span>
+                  }
+                  @if (categoryLabel(item); as cat) {
+                    <span class="pi-tile__cat">{{ cat }}</span>
+                  }
+                </span>
+                @if (item.reason_label) {
+                  <span class="pi-chip" [class.pi-chip--sub]="isSubcategoryReason(item)">
+                    {{ item.reason_label }}
+                  </span>
+                }
+              </span>
+              <lucide-icon class="pi-tile__go" [img]="ChevronRight" [size]="14"></lucide-icon>
+            </button>
+          }
+        </div>
+      }
+    </section>
   }
 </div>

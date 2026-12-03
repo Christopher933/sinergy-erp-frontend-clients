@@ -1,5 +1,11 @@
 # UI — App instalable (PWA)
 
+## 2026-12-02 — Modales sin pisar la hora (iPad y celular)
+
+- iPad/tablets táctiles (≥769px): el contenedor del overlay deja libres las áreas seguras + 8px y el modal se centra ahí, con alto máximo de ese espacio (`styles.scss`).
+- Detalles de OC y cotización (y el de lote): ocupaban casi toda la altura con posición fija y el borde de arriba quedaba bajo la hora; ahora descuentan las áreas seguras. La OV recibe el mismo tope.
+- Celular: la regla de `padding-top` con el área segura en los modales sube de ≤767px a ≤768px.
+
 ## 2026-12-02 — iPad / tablet: espacio para la barra de estado
 
 En iPad con la app instalada (≥1024px usa el layout de escritorio, sin la barra móvil) la hora, señal y batería se dibujaban encima de la app. `.layout-shell` deja `env(safe-area-inset-top/left/right)` de relleno desde 1024px; en computadora vale 0 y en celular ya lo resolvía la barra móvil. Android (Samsung) normalmente reporta 0 porque su barra de estado no se superpone.

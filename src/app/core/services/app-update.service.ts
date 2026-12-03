@@ -135,8 +135,8 @@ export class AppUpdateService {
       restoreFocus: false,
       panelClass: 'px-upd-panel',
       backdropClass: 'px-upd-backdrop',
-      width: '440px',
-      maxWidth: '92vw',
+      width: '760px',
+      maxWidth: '94vw',
       enterAnimationDuration: 1,
       exitAnimationDuration: 120
     });

@@ -93,7 +93,7 @@ export class LogisticsBoardComponent {
   readonly driverId = signal('');
   readonly page = signal(1);
   readonly limit = signal(DEFAULT_LIMIT);
-  readonly calendarMode = signal<CalendarMode>('week');
+  readonly calendarMode = signal<CalendarMode>('month');
   readonly calendarAnchor = signal(toIsoDate(new Date()));
   /** Día elegido en el calendario: fecha sugerida para "Nuevo viaje". */
   private readonly calendarDay = signal<string | null>(null);
@@ -221,9 +221,9 @@ export class LogisticsBoardComponent {
     this.page.set(page > 0 ? page : 1);
     this.limit.set(limit > 0 ? limit : DEFAULT_LIMIT);
 
-    // Calendario: `mode` y `date`; se respeta el `month=YYYY-MM` de los enlaces viejos.
+    // Calendario: mes por defecto (`mode=week` para semana) y `date`; se respeta el `month=YYYY-MM` de los enlaces viejos.
     const legacyMonth = /^\d{4}-\d{2}$/.test(params['month'] || '') ? `${params['month']}-01` : '';
-    this.calendarMode.set(params['mode'] === 'month' || (legacyMonth && !params['mode']) ? 'month' : 'week');
+    this.calendarMode.set(params['mode'] === 'week' ? 'week' : 'month');
     const anchor = parseIsoDate(params['date']) ? params['date'] : legacyMonth || this.todayIso;
     this.calendarAnchor.set(anchor);
 
@@ -332,7 +332,7 @@ export class LogisticsBoardComponent {
 
   // ---------- Calendario ----------
   onCalendarMode(mode: CalendarMode): void {
-    this.patchQuery({ mode: mode === 'month' ? 'month' : null, month: null });
+    this.patchQuery({ mode: mode === 'week' ? 'week' : null, month: null });
   }
 
   onCalendarAnchor(iso: string): void {

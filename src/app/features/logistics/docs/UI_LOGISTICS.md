@@ -1,5 +1,10 @@
 # UI — Logística (lista y calendario)
 
+## 2026-12-02 — Calendario en Mes por defecto y detalle de viaje centrado
+
+- El calendario abre en vista Mes; `mode=week` en la URL abre Semana (antes era al revés).
+- Detalle de viaje: el contenido quedaba ~10px más angosto que el panel y se veía cargado a la izquierda; ahora llena el panel (`_logistics-modal.scss`). Su alto respeta las áreas seguras.
+
 Vista principal de Control logístico: `pages/logistics-board/` (`app-logistics-board`), ruta `/logistics/trips`. Calendario: `components/trips-calendar/`. Tarjeta móvil: `components/trip-card/` (ver `UI_TRIP_CARD.md`). Menú lateral: `layout/logistics-shell.component.*`. Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`.
 
 ## 2026-12-02 — Logística unificada (lista y calendario)

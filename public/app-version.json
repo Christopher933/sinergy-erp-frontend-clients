@@ -1,56 +1,32 @@
 {
-  "version": "0.0.262",
-  "buildId": "0.0.262-1796263177309",
-  "builtAt": "2026-12-03T01:59:37.309Z",
+  "version": "0.0.263",
+  "buildId": "0.0.263-1796264031193",
+  "builtAt": "2026-12-03T02:13:51.193Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Contratos ya no carga dos veces al abrir la lista.",
-      "module": "contracts",
-      "moduleLabel": "Contratos"
+      "message": "Rediseñamos en la ficha del cliente los productos más comprados y los sugeridos: ahora son más compactos y muestran monto, compras y última compra.",
+      "module": "customers",
+      "moduleLabel": "Clientes"
     },
     {
       "scope": "frontend",
-      "message": "En iPad el menú ya no tapa el usuario ni el botón de salir.",
+      "message": "El aviso de nueva versión es más compacto: cambios por módulo con panel de detalle.",
       "module": "platform",
       "moduleLabel": "Plataforma"
     },
     {
       "scope": "frontend",
-      "message": "En pagos, enganche y HOA cada acción tiene su propio ícono y nombre; revertir, cancelar y eliminar piden confirmación.",
-      "module": "contracts",
-      "moduleLabel": "Contratos"
+      "message": "En iPad y celular los modales ya no tapan la hora ni la barra de estado.",
+      "module": "platform",
+      "moduleLabel": "Plataforma"
     },
     {
       "scope": "frontend",
-      "message": "Logística en una sola vista: lista y calendario (semana/mes), menú más angosto en iPad y fecha del nuevo viaje sin encimarse",
+      "message": "El calendario de Logística abre en vista Mes y el detalle de viaje sale centrado.",
       "module": "logistics",
       "moduleLabel": "Logística"
-    },
-    {
-      "scope": "frontend",
-      "message": "La primera tarjeta de indicadores ya no tiene la barra de color pegada al menú.",
-      "module": "platform",
-      "moduleLabel": "Plataforma"
-    },
-    {
-      "scope": "frontend",
-      "message": "Los contratos se clasifican en Pago de contado, Contado en parcialidades y Financiamiento en todo el sistema.",
-      "module": "contracts",
-      "moduleLabel": "Contratos"
-    },
-    {
-      "scope": "frontend",
-      "message": "Nuevo módulo Notificaciones: recordatorios de pago vencidos por WhatsApp y correo, programables o manuales.",
-      "module": "settings",
-      "moduleLabel": "Configuración"
-    },
-    {
-      "scope": "frontend",
-      "message": "Botón para enviar recordatorio de pago en cuotas vencidas.",
-      "module": "contracts",
-      "moduleLabel": "Contratos"
     }
   ]
 }

@@ -25,6 +25,15 @@ $lgm-field: "input:is([type='text'], [type='email'], [type='number'], [type='tel
 // ---------- Panel de Material ----------
 @mixin panel($host) {
   ::ng-deep .cdk-overlay-pane:has(#{$host}) {
+    // El contenido llena el panel a lo ancho: si no, quedaba ~10px más angosto y el
+    // modal se veía cargado a la izquierda (detalle de viaje en iPad).
+    .mat-mdc-dialog-container,
+    .mat-mdc-dialog-inner-container,
+    .mat-mdc-dialog-surface {
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+
     .mat-mdc-dialog-container {
       padding: 0 !important;
     }
