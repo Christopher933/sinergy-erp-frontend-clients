@@ -1,26 +1,14 @@
 {
-  "version": "0.0.276",
-  "buildId": "0.0.276-1796333006669",
-  "builtAt": "2026-12-03T21:23:26.669Z",
+  "version": "0.0.277",
+  "buildId": "0.0.277-1796333625221",
+  "builtAt": "2026-12-03T21:33:45.221Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "En el punto de venta, con un cliente ya elegido aparece Editar para corregir su RFC o datos fiscales sin buscarlo otra vez.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
-    },
-    {
-      "scope": "backend",
-      "message": "Cuentas por cobrar solo muestra clientes con crédito; las ventas de contado pendientes en caja ya no salen ahí.",
-      "module": "accounting",
-      "moduleLabel": "Contabilidad"
-    },
-    {
-      "scope": "frontend",
-      "message": "Caja y cuentas con diseño nuevo: pestañas arriba, filtros compactos, números más chicos y tabla o tarjetas en todas las secciones.",
-      "module": "accounting",
-      "moduleLabel": "Contabilidad"
+      "message": "Usuarios tiene el header nuevo: flecha a Configuración, título con subtítulo y botón Nuevo usuario.",
+      "module": "settings",
+      "moduleLabel": "Configuración"
     }
   ]
 }

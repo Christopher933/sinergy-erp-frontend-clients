@@ -1,3 +1,8 @@
+// Header y regreso con las piezas comunes de Configuración (set-back).
+@use '../../../settings/styles/settings-page' as sp;
+
+@include sp.base;
+
 :host {
   display: block;
   height: 100%;
@@ -12,13 +17,8 @@
 }
 
 .users-page__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  display: block;
   flex-shrink: 0;
-  padding: 12px;
-  border-bottom: 1px solid #e5e7eb;
 }
 
 .users-page__heading {
@@ -139,10 +139,6 @@
     height: auto;
   }
 
-  .users-page__header {
-    padding: 10px 12px;
-    gap: 8px;
-  }
 
   .users-page__heading {
     gap: 8px;

@@ -1,27 +1,19 @@
 <div
   class="users-page"
   [class.users-page--detail-open]="!!(selectedUserId$ | async)">
-  <div class="users-page__header">
-    <div class="users-page__heading">
-      <app-back-button (clicked)="goBackToSettings()"></app-back-button>
-      <h1 class="users-page__title">Gestión de Usuarios</h1>
-    </div>
-    <app-button
-      text="+ Crear Usuario"
-      variant="primary"
-      size="sm"
-      [fullWidth]="false"
-      (clicked)="openCreateUserDialog()">
-    </app-button>
-  </div>
+  <!-- Header estándar (UI_LIST_PAGE_STANDARD.md): regreso a Configuración, título con línea y acción. -->
+  <app-page-header class="users-page__header" title="Usuarios" subtitle="Accesos, roles y punto de venta de cada persona">
+    <button pageTabs type="button" class="set-back" aria-label="Volver a configuración" data-tip="Configuración" (click)="goBackToSettings()">
+      <lucide-icon [img]="ArrowLeft" [size]="15"></lucide-icon>
+    </button>
+    <button pageActions type="button" class="lp-btn lp-btn--primary" (click)="openCreateUserDialog()">
+      <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+      Nuevo usuario
+    </button>
+  </app-page-header>
 
   <div class="users-page__body">
     <div class="users-page__list">
-      <!-- Header -->
-      <div class="px-3 py-2 border-b border-gray-200 flex-shrink-0">
-        <h2 class="text-base font-semibold text-gray-900">Usuarios</h2>
-      </div>
-
       <!-- Search and Filter Section -->
       <div class="px-3 py-2 border-b border-gray-200 space-y-2 flex-shrink-0">
         <!-- Search Input and Status Filter -->

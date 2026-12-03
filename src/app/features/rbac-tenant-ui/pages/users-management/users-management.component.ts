@@ -10,7 +10,6 @@ import { RoleService } from '../../services/role.service';
 import { UserSearchFilterComponent } from '../../components/user-search-filter/user-search-filter.component';
 import { UserDetailsComponent } from '../../components/user-details/user-details.component';
 import { BackButtonComponent } from '../../../../core/components/back-button/back-button.component';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { MatDialog } from '@angular/material/dialog';
 import { UserDetailModalComponent } from '../../components/user-detail-modal/user-detail-modal.component';
 import { PermissionSyncService } from '../../../../core/services/permission-sync.service';
@@ -25,14 +24,19 @@ import { ToastService } from '../../../../core/services/toast.service';
  * 
  * Requirements: 2.1, 3.1, 4.1, 5.1
  */
+import { PageHeaderComponent } from '../../../../core/components/list-page';
+import { LucideAngularModule, ArrowLeft, Plus } from 'lucide-angular';
+
 @Component({
   selector: 'app-users-management',
   standalone: true,
-  imports: [CommonModule, UserSearchFilterComponent, UserDetailsComponent, BackButtonComponent, ButtonComponent, EmptyStageComponent],
+  imports: [CommonModule, UserSearchFilterComponent, UserDetailsComponent, BackButtonComponent, EmptyStageComponent, PageHeaderComponent, LucideAngularModule],
   templateUrl: './users-management.component.html',
   styleUrl: './users-management.component.scss'
 })
 export class UsersManagementComponent implements OnInit, OnDestroy {
+  readonly ArrowLeft = ArrowLeft;
+  readonly Plus = Plus;
   // Observable streams from state service
   users$: Observable<User[]>;
   filteredUsers$: Observable<User[]>;
