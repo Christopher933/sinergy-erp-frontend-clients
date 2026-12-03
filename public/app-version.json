@@ -1,26 +1,20 @@
 {
-  "version": "0.0.265",
-  "buildId": "0.0.265-1796267031497",
-  "builtAt": "2026-12-03T03:03:51.497Z",
+  "version": "0.0.266",
+  "buildId": "0.0.266-1796269842654",
+  "builtAt": "2026-12-03T03:50:42.654Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Logística sin menú lateral: secciones como pestañas arriba.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "message": "En iPad y celular los PDF (tickets, órdenes, recibos) se ven ajustados a la pantalla, con zoom.",
+      "module": "platform",
+      "moduleLabel": "Plataforma"
     },
     {
       "scope": "frontend",
-      "message": "En el mapa del viaje, la transferencia muestra una tarjeta con sus productos y destino.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
-    },
-    {
-      "scope": "frontend",
-      "message": "La barra de avance de la transferencia llega completa al recibirse.",
-      "module": "inventory",
-      "moduleLabel": "Inventario"
+      "message": "En celular la barra del catálogo ya no se aprieta: la sucursal pasó a Filtros.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     }
   ]
 }

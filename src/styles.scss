@@ -320,8 +320,8 @@ main,
   z-index: 2;
   width: min(1040px, 96vw) !important;
   max-width: 96vw !important;
-  height: 92vh !important;
-  max-height: 92vh !important;
+  height: 92dvh !important;
+  max-height: 92dvh !important;
 }
 
 .cdk-overlay-pane.invoice-pdf-dialog-panel .mat-mdc-dialog-container,
@@ -333,7 +333,7 @@ main,
   padding: 0 !important;
   overflow: hidden !important;
   height: 100% !important;
-  max-height: 92vh !important;
+  max-height: 92dvh !important;
   border-radius: 12px !important;
 }
 

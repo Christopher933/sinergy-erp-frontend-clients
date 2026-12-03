@@ -3682,3 +3682,52 @@
   }
 }
 
+
+// ---------- Celular (2026-12-02): barra del catálogo sin apretarse ----------
+// La sucursal pasa al panel de Filtros; "Filtros" queda como ícono; el conteo se
+// oculta en pantallas angostas. En iPad (≥768px) la barra queda igual.
+.pos-filters__field--branch {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .pos-catalog__filters {
+    gap: 0.35rem;
+  }
+
+  .pos-catalog__filters > .pos-branch-select {
+    display: none;
+  }
+
+  .pos-filters__field--branch {
+    display: flex;
+  }
+
+  .pos-search {
+    min-width: 0;
+    padding: 0 0.45rem;
+  }
+
+  .pos-filters__btn {
+    gap: 0.2rem;
+    padding: 0 0.45rem;
+
+    .pos-filters__label {
+      display: none;
+    }
+  }
+
+  .pos-view-toggle button {
+    width: 30px;
+  }
+}
+
+@media (max-width: 430px) {
+  .pos-catalog__toolbar {
+    gap: 0.35rem;
+  }
+
+  .pos-catalog__hint {
+    display: none;
+  }
+}

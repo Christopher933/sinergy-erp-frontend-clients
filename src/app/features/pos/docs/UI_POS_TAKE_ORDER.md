@@ -1,5 +1,9 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-02 — Barra del catálogo en celular
+
+- En celular (<768px) la barra de búsqueda se apretaba (sobre todo en pantallas chicas). La sucursal pasa al panel de Filtros, "Filtros" queda solo como ícono y abajo de 430px se oculta el conteo de productos. En iPad la barra queda igual.
+
 ## 2026-12-02 — Lista sin botón Agregar
 
 En la vista de lista (tarjetas en celular/iPad) se quitó el botón "+" de cada tarjeta: tocar la tarjeta agrega el producto, con las mismas reglas (sin stock, sin precio, solo cotizar). La tarjeta bloqueada se sigue viendo en gris.
@@ -98,3 +102,4 @@ Tarjeta del catálogo rearmada: nombre más chico, **Nº pieza** en violeta (ya 
 Chrome Translate partía el DOM de Angular y apilaba **Cambiar** / **Existente** (y nombres/precios). La app queda en `lang="es"` con `translate="no"` / `notranslate` para que el navegador no la traduzca.
 
 Los anticipos que caja devolvió salen en **Tickets** (`kind: "advance"`). Al abrirlos se carga la cotización y **Enviar a caja** reabre el diálogo de anticipo con el monto anterior.
+

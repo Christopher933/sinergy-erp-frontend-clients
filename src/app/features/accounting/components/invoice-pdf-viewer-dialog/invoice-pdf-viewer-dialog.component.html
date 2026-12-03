@@ -13,6 +13,33 @@
       </button>
     </div>
   </div>
-  <!-- El visor ocupa todo el cuerpo; el PDF trae su propio scroll y zoom -->
-  <iframe data-allow-zoom class="pdf-viewer__frame" [src]="pdfUrl" [title]="title"></iframe>
+
+  @if (useCanvas) {
+    <!-- Táctil (iPad, iPhone, Android): hojas dibujadas con pdf.js, ajustadas al ancho -->
+    <div class="pdf-viewer__body">
+      <div #pages class="pdf-viewer__pages"></div>
+      @if (loading()) {
+        <div class="pdf-viewer__state">Cargando PDF…</div>
+      } @else if (error(); as message) {
+        <div class="pdf-viewer__state">{{ message }}</div>
+      }
+      @if (!loading() && !error()) {
+        <div class="pdf-viewer__zoom" role="group" aria-label="Zoom">
+          <button type="button" aria-label="Alejar" [disabled]="zoom() <= 0.5" (click)="zoomOut()">
+            <lucide-icon [img]="Minus" [size]="16"></lucide-icon>
+          </button>
+          <span>{{ zoomLabel() }}</span>
+          <button type="button" aria-label="Acercar" [disabled]="zoom() >= 3" (click)="zoomIn()">
+            <lucide-icon [img]="Plus" [size]="16"></lucide-icon>
+          </button>
+          <button type="button" aria-label="Ajustar al ancho" [disabled]="zoom() === 1" (click)="fitWidth()">
+            <lucide-icon [img]="Maximize2" [size]="15"></lucide-icon>
+          </button>
+        </div>
+      }
+    </div>
+  } @else {
+    <!-- Computadora: visor del navegador, con su propio scroll y zoom -->
+    <iframe data-allow-zoom class="pdf-viewer__frame" [src]="pdfUrl" [title]="title"></iframe>
+  }
 </div>

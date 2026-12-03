@@ -365,7 +365,7 @@
         </div>
         @if (browseBranches().length > 0) {
           <select
-            class="pos-warehouse-filter"
+            class="pos-warehouse-filter pos-branch-select"
             aria-label="Consultar existencia de otra sucursal"
             [ngModel]="catalogBranchId()"
             (ngModelChange)="onCatalogBranch($event)">
@@ -385,7 +385,7 @@
             title="Bodega y productos sin inventario"
             (click)="toggleCatalogFilters($event)">
             <lucide-icon [img]="ListFilter" [size]="16" />
-            <span>Filtros</span>
+            <span class="pos-filters__label">Filtros</span>
             @if (catalogFiltersCount() > 0) {
               <span class="pos-filters__count">{{ catalogFiltersCount() }}</span>
             }
@@ -397,6 +397,21 @@
               role="dialog"
               aria-label="Filtros del catálogo"
               (click)="$event.stopPropagation()">
+              @if (browseBranches().length > 0) {
+                <!-- Celular: la sucursal vive aquí (en la barra no cabe) -->
+                <label class="pos-filters__field pos-filters__field--branch">
+                  <span>Sucursal</span>
+                  <select
+                    class="pos-warehouse-filter"
+                    aria-label="Consultar existencia de otra sucursal"
+                    [ngModel]="catalogBranchId()"
+                    (ngModelChange)="onCatalogBranch($event)">
+                    @for (branch of browseBranches(); track branch.id) {
+                      <option [value]="branch.id">{{ branch.display_name || branch.code }}</option>
+                    }
+                  </select>
+                </label>
+              }
               <label class="pos-filters__field">
                 <span>Bodega</span>
                 <select

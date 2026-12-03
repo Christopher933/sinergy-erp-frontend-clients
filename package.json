@@ -1,6 +1,6 @@
 {
   "name": "sinergy-erp-frontend-clients",
-  "version": "0.0.265",
+  "version": "0.0.266",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -46,6 +46,7 @@
     "lucide-angular": "^0.563.0",
     "ngx-infinite-scroll": "^21.0.0",
     "ngx-skeleton-loader": "^12.0.0",
+    "pdfjs-dist": "^4.10.38",
     "primeicons": "^7.0.0",
     "primeng": "^21.1.5",
     "rxjs": "~7.8.0",
