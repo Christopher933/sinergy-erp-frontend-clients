@@ -59,7 +59,10 @@
                   <time class="vr-date" [attr.datetime]="entry.item.released_at" [title]="formatReleasedAt(entry.item.released_at)">
                     {{ entry.date ? (entry.date | date:'MMM d yy') : entry.item.released_at }}
                   </time>
-                  <span class="vr-channel">{{ channelLabel(entry.item.channel) }}</span>
+                  <!-- Las versiones de un deploy completo (app + servidor) no llevan etiqueta de canal. -->
+                  @if (entry.item.channel !== 'full') {
+                    <span class="vr-channel">{{ channelLabel(entry.item.channel) }}</span>
+                  }
                   <lucide-icon class="vr-chevron" [img]="ChevronDown" [size]="16" aria-hidden="true"></lucide-icon>
                 </span>
                 @if (hasOwnTitle(entry.item)) {

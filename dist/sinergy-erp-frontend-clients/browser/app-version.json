@@ -1,12 +1,14 @@
 {
-  "version": "0.0.270",
-  "buildId": "0.0.270-1796278922507",
-  "builtAt": "2026-12-03T06:22:02.507Z",
+  "version": "0.0.271",
+  "buildId": "0.0.271-1796288283417",
+  "builtAt": "2026-12-03T08:58:03.417Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Cambios en versiones"
+      "message": "El historial de versiones muestra una sola entrada por actualización: ya no se intercalan versiones del servidor sin cambios.",
+      "module": "settings",
+      "moduleLabel": "Configuración"
     }
   ]
 }
