@@ -1,5 +1,10 @@
 # UI — App instalable (PWA)
 
+## 2026-12-03 — Sin contenido cortado abajo (iPhone instalado)
+
+- `.layout-shell` ahora es `position: fixed` (arriba, a lo ancho): con `html`/`body` en `overflow: hidden`, el marco en el flujo quedaba recortado al alto que reporta iOS y lo último de cada vista no se veía.
+- `.main-workspace` en celular deja abajo `env(safe-area-inset-bottom)` para que el paginador y las últimas tarjetas no queden bajo la barra de inicio.
+
 ## 2026-12-03 — La barra verde ya no se desplaza (iPhone instalado)
 
 - Sumar la barra de estado a `100dvh` hacía el marco más alto que la pantalla: la página se desplazaba y la barra verde quedaba bajo la hora.

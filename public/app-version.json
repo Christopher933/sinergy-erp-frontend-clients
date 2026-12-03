@@ -1,12 +1,12 @@
 {
-  "version": "0.0.272",
-  "buildId": "0.0.272-1796321459974",
-  "builtAt": "2026-12-03T18:10:59.974Z",
+  "version": "0.0.273",
+  "buildId": "0.0.273-1796321747987",
+  "builtAt": "2026-12-03T18:15:47.987Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "En iPhone con la app instalada la barra verde de arriba ya no se desplaza con la página, y el paginador en celular es más simple: dos botones iguales y la página al centro.",
+      "message": "En iPhone con la app instalada ya no se corta lo de abajo: el paginador y las últimas tarjetas quedan arriba de la barra de inicio.",
       "module": "platform",
       "moduleLabel": "Plataforma"
     }

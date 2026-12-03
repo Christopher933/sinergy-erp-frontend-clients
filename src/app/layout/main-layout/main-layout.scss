@@ -5,6 +5,13 @@
   // Alto real de la pantalla (styles.scss): en iOS instalado incluye la barra de estado.
   height: var(--app-h, 100dvh);
   overflow: hidden;
+  // Fijo arriba: html/body no se desplazan (overflow: hidden) y un elemento en el flujo
+  // quedaba recortado al alto que reporta iOS (más corto que la pantalla en la app
+  // instalada). Fijo, el marco llega hasta abajo sin crear scroll en la página.
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
   // Mismo color de arriba del menú: pinta el hueco de la barra del sistema en el celular.
   background: var(--brand-nav-start, #1e1b4b);
 }
@@ -68,7 +75,8 @@
   min-height: 0;
 
   @media (max-width: 1023px) {
-    padding: 0.5rem 0.75rem 1rem;
+    // Abajo se deja libre la barra de inicio del iPhone (env() vale 0 donde no hay).
+    padding: 0.5rem 0.75rem calc(1rem + env(safe-area-inset-bottom, 0px));
   }
 
   @media (min-width: 1024px) {
