@@ -15,6 +15,14 @@ export interface POSCartItem {
   uom_id: string;
   uom_name: string;
   quantity: number;
+  /**
+   * Producto por medida (covers…): medida de la pieza en la unidad del producto. La cantidad
+   * ya va en esa unidad (piezas × medida) y unit_price es el precio por unidad, así totales,
+   * listas y descuentos no cambian. Piezas = quantity / measure. Null en líneas normales.
+   */
+  measure?: number | null;
+  /** Medidas habilitadas del producto (solo para "+ Medida" desde el carrito). */
+  measure_options?: number[];
   weight?: number;
   unit_price: number;
   iva_percentage: number;
@@ -80,6 +88,8 @@ export interface PosSaleInProgressLine {
   uom_id?: string;
   uom_name?: string;
   quantity: number;
+  /** Medida vendida (producto por medida); quantity ya es piezas × medida. */
+  measure?: number | null;
   unit_price: number;
   iva_percentage?: number;
   ieps_percentage?: number;

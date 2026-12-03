@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, Inject, OnInit, ChangeDetectorRef, NgZone } from '@angular/core';
+import { Component, EventEmitter, Output, Inject, OnInit, ChangeDetectorRef, NgZone, signal } from '@angular/core';
 import { forkJoin, of } from 'rxjs';
 import { finalize, catchError } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
@@ -83,12 +83,89 @@ export class ProductDetailModalComponent implements OnInit {
     return !!this.product?.uoms?.some((uom) => !!uom.id?.trim());
   }
 
+  // ── Medidas (venta por medida) ──────────────────────────────────────────────
+  // Estado de la pestaña en signals (la app no usa zone.js).
+  readonly measureEnabled = signal(false);
+  readonly measureOptions = signal<number[]>([]);
+  readonly measureDraft = signal('');
+  readonly savingMeasures = signal(false);
+  /** Medidas comunes para habilitar con un clic. */
+  readonly measurePresets = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
+
+  /** Unidad en la que se cobra la medida: la unidad base del producto (p. ej. pie). */
+  get measureUnitLabel(): string {
+    const base = (this.product?.uoms ?? []).find((uom) => uom.is_base) ?? this.product?.uoms?.[0];
+    return base?.uom?.name || base?.uom_catalog?.name || base?.name || 'unidad';
+  }
+
+  get measureCustomOptions(): number[] {
+    return this.measureOptions().filter((value) => !this.measurePresets.includes(value));
+  }
+
+  isMeasureOn(value: number): boolean {
+    return this.measureOptions().includes(value);
+  }
+
+  formatMeasure(value: number): string {
+    return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(3)));
+  }
+
+  private syncMeasuresFromProduct(): void {
+    this.measureEnabled.set(!!this.product?.sells_by_measure);
+    this.measureOptions.set([...(this.product?.measure_options ?? [])].map(Number).sort((a, b) => a - b));
+    this.measureDraft.set('');
+  }
+
+  toggleMeasure(value: number): void {
+    this.measureOptions.update((list) =>
+      list.includes(value) ? list.filter((v) => v !== value) : [...list, value].sort((a, b) => a - b),
+    );
+  }
+
+  addMeasureDraft(): void {
+    const value = Math.round(Number(String(this.measureDraft()).replace(',', '.')) * 1000) / 1000;
+    if (!Number.isFinite(value) || value <= 0) {
+      this.showNotification('Escribe una medida mayor a 0', 'error');
+      return;
+    }
+    if (!this.isMeasureOn(value)) this.toggleMeasure(value);
+    this.measureDraft.set('');
+  }
+
+  saveMeasures(): void {
+    if (!this.product?.id || this.savingMeasures()) return;
+    const enabled = this.measureEnabled();
+    const options = this.measureOptions();
+    if (enabled && options.length === 0) {
+      this.showNotification('Habilita al menos una medida o desactiva la venta por medida', 'error');
+      return;
+    }
+    this.savingMeasures.set(true);
+    this.productService.updateProduct(this.product.id, { sells_by_measure: enabled, measure_options: options })
+      .pipe(finalize(() => this.savingMeasures.set(false)))
+      .subscribe({
+        next: () => {
+          if (this.product) {
+            this.product.sells_by_measure = enabled;
+            this.product.measure_options = options;
+          }
+          this.showNotification(enabled ? 'Medidas guardadas' : 'Venta por medida desactivada');
+          this.productUpdated.emit();
+          this.cdr.detectChanges();
+        },
+        error: (err) => this.showNotification(err?.error?.message || 'No se pudieron guardar las medidas', 'error'),
+      });
+  }
+
   get tabs(): TabItem[] {
     const productLocked = !this.isPersistedProduct;
     const uomLocked = productLocked || !this.hasAssignedUoms;
     const tabs: TabItem[] = [
       { id: 'detalles', title: 'General' },
       { id: 'uoms', title: 'Unidades', disabled: productLocked },
+      ...(this.product?.item_kind !== 'service'
+        ? [{ id: 'medidas', title: 'Medidas', disabled: productLocked }]
+        : []),
       { id: 'precios', title: 'Precios', disabled: uomLocked },
       { id: 'descuentos', title: 'Descuentos', disabled: uomLocked },
     ];
@@ -130,6 +207,9 @@ export class ProductDetailModalComponent implements OnInit {
     }
     if (tabId === 'precios' && this.isPersistedProduct) {
       this.loadProductPrices();
+    }
+    if (tabId === 'medidas' && this.isPersistedProduct) {
+      this.syncMeasuresFromProduct();
     }
     if (tabId === 'costos' && this.isPersistedProduct && this.canViewMargin) {
       this.loadVendorCosts();

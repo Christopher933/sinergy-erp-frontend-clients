@@ -8,6 +8,8 @@ export interface PosCartSlotLine {
   productId: string;
   productUomId: string;
   quantity: number;
+  /** Medida (producto por medida); la cantidad ya es piezas × medida. */
+  measure?: number | null;
   priceListId?: string | null;
   productDiscountId?: string | null;
   priceDiscountPercentage?: number;

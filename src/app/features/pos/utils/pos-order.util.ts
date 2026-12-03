@@ -55,6 +55,9 @@ export function mapCartLineToOrderLine(item: POSCartItem): SalesOrderFormData['l
   const priceDiscount = item.product_discount_id
     ? 0
     : normalizePriceDiscountPercent(item.price_discount_percentage);
+  if (item.measure) {
+    line.measure = Number(item.measure);
+  }
   if (item.product_discount_id) {
     line.product_discount_id = item.product_discount_id;
   } else if (priceDiscount > 0) {
@@ -119,6 +122,7 @@ export function mapInProgressLineToCartItem(line: {
   uom_id?: string;
   uom_name?: string;
   quantity: number;
+  measure?: number | string | null;
   unit_price: number;
   iva_percentage?: number;
   ieps_percentage?: number;
@@ -137,6 +141,7 @@ export function mapInProgressLineToCartItem(line: {
     uom_id: line.uom_id || line.product_uom_id,
     uom_name: line.uom_name || 'Pieza',
     quantity: Number(line.quantity),
+    measure: line.measure ? Number(line.measure) : null,
     unit_price: Number(line.unit_price),
     iva_percentage: Number(line.iva_percentage ?? 0),
     ieps_percentage: Number(line.ieps_percentage ?? 0),

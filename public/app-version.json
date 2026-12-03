@@ -1,14 +1,14 @@
 {
-  "version": "0.0.273",
-  "buildId": "0.0.273-1796321747987",
-  "builtAt": "2026-12-03T18:15:47.987Z",
+  "version": "0.0.274",
+  "buildId": "0.0.274-1796326518305",
+  "builtAt": "2026-12-03T19:35:18.305Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "En iPhone con la app instalada ya no se corta lo de abajo: el paginador y las últimas tarjetas quedan arriba de la barra de inicio.",
-      "module": "platform",
-      "moduleLabel": "Plataforma"
+      "message": "Productos por medida: en el producto se habilitan sus medidas (pestaña Medidas) y en el punto de venta se elige la medida y piezas; se cobra precio por unidad × medida y el carrito agrupa las medidas del producto.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     }
   ]
 }

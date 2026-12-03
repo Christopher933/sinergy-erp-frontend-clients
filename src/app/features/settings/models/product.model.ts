@@ -186,6 +186,10 @@ export interface Product {
   subcategory_id?: string | null;
   base_uom_id?: string | null;
   is_active?: boolean;
+  /** Se vende por medida (covers…): el POS pide la medida y cobra precio × medida. */
+  sells_by_measure?: boolean;
+  /** Medidas habilitadas, en la unidad base del producto (p. ej. pies). */
+  measure_options?: number[] | null;
   created_at: string;
   updated_at: string;
 
@@ -215,6 +219,8 @@ export interface CreateProductDto {
   item_kind?: ProductItemKind;
   base_uom_id?: string;
   base_uom_catalog_id?: string;
+  sells_by_measure?: boolean;
+  measure_options?: number[];
 }
 
 export interface UpdateProductDto extends Partial<CreateProductDto> {

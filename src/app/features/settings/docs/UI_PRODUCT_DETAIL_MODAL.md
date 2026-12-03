@@ -2,6 +2,10 @@
 
 Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
 
+## 2026-12-03 — Pestaña Medidas
+
+Nueva pestaña **Medidas** (no aparece en servicios): interruptor "Se vende por medida" y medidas habilitadas con un clic (2–20) o escritas a mano. Guarda `sells_by_measure` y `measure_options` del producto. La medida está en la unidad base del producto (p. ej. pie). Detalle: `src/api/products/docs/UI_PRODUCT_VARIABLE_MEASURES.md` del backend.
+
 ## 2026-12-02 — Rediseño con el estándar de modales
 
 Qué cambió y por qué: el modal de producto era largo, con tablas y botones de varios tamaños. Ahora sigue el estándar común de modales (plano, igual que las vistas de listado).

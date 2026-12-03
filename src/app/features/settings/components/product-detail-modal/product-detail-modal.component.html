@@ -300,6 +300,59 @@
         </div>
       }
 
+      <!-- Medidas: venta por medida (covers…). El POS pide la medida y cobra precio × medida. -->
+      @if (activeTab === 'medidas') {
+        <div class="pdm-pane" role="tabpanel">
+          <section class="pdm-section">
+            <label class="pdm-measure-switch">
+              <input type="checkbox" [checked]="measureEnabled()" (change)="measureEnabled.set($any($event.target).checked)">
+              <span class="pdm-measure-switch__track" aria-hidden="true"></span>
+              <span class="pdm-measure-switch__text">
+                <strong>Se vende por medida</strong>
+                <small>Un solo producto para todos los tamaños. En el punto de venta se elige la medida y se cobra el precio por {{ measureUnitLabel }} × la medida.</small>
+              </span>
+            </label>
+          </section>
+
+          @if (measureEnabled()) {
+            <section class="pdm-section">
+              <div class="pdm-section__head">
+                <h3 class="pdm-section__title">Medidas habilitadas <span class="pdm-measure-unit">({{ measureUnitLabel }})</span></h3>
+                <span class="pdm-measure-count">{{ measureOptions().length }} {{ measureOptions().length === 1 ? 'medida' : 'medidas' }}</span>
+              </div>
+              <p class="pdm-hint">Toca para habilitar o quitar. Solo estas aparecen al venderlo.</p>
+
+              <div class="pdm-measure-grid">
+                @for (value of measurePresets; track value) {
+                  <button type="button" class="pdm-measure-opt" [class.is-on]="isMeasureOn(value)" [attr.aria-pressed]="isMeasureOn(value)" (click)="toggleMeasure(value)">
+                    {{ formatMeasure(value) }}
+                  </button>
+                }
+                @for (value of measureCustomOptions; track value) {
+                  <button type="button" class="pdm-measure-opt is-on" aria-pressed="true" (click)="toggleMeasure(value)">
+                    {{ formatMeasure(value) }}
+                  </button>
+                }
+              </div>
+
+              <div class="pdm-measure-add">
+                <input class="pdm-input form-input" type="number" min="0" step="0.5" inputmode="decimal"
+                  placeholder="Otra medida (p. ej. 24 o 7.5)"
+                  [value]="measureDraft()" (input)="measureDraft.set($any($event.target).value)"
+                  (keydown.enter)="addMeasureDraft()">
+                <button type="button" class="pdm-btn pdm-btn--soft pdm-btn--sm" (click)="addMeasureDraft()">
+                  <i class="fi fi-rr-plus" aria-hidden="true"></i> Agregar
+                </button>
+              </div>
+
+              @if (product.prices && product.prices.length > 0) {
+                <p class="pdm-hint">Ejemplo: con precio {{ product.prices[0].price | currency:'MXN':'symbol-narrow':'1.2-2' }} por {{ measureUnitLabel }}, la medida {{ formatMeasure(measureOptions()[0] || 6) }} cuesta {{ (product.prices[0].price * (measureOptions()[0] || 6)) | currency:'MXN':'symbol-narrow':'1.2-2' }} por pieza.</p>
+              }
+            </section>
+          }
+        </div>
+      }
+
       <!-- Precios -->
       @if (activeTab === 'precios') {
         <div class="pdm-pane" role="tabpanel">
@@ -640,6 +693,15 @@
             <span class="pdm-spin pdm-spin--light" aria-hidden="true"></span> Guardando...
           } @else {
             Guardar UOMs
+          }
+        </button>
+      } @else if (activeTab === 'medidas') {
+        <button class="pdm-btn pdm-btn--ghost" (click)="hide()" type="button">Cerrar</button>
+        <button class="pdm-btn pdm-btn--primary" (click)="saveMeasures()" [disabled]="savingMeasures()" type="button">
+          @if (savingMeasures()) {
+            <span class="pdm-spin pdm-spin--light" aria-hidden="true"></span> Guardando...
+          } @else {
+            Guardar medidas
           }
         </button>
       } @else {

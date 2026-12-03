@@ -1,5 +1,12 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-03 — Productos por medida
+
+- Al tocar un producto con `sells_by_measure`, se abre el selector: medidas habilitadas (con el precio por pieza), piezas, "Agregar" o "Agregar y otra medida".
+- Cada medida es una línea con `measure`; `quantity` = piezas × medida en la unidad del producto y `unit_price` por unidad, así totales, listas y descuentos no cambian. El contador de la línea es de piezas.
+- El carrito agrupa las medidas del mismo producto bajo un encabezado con su total, "+ Medida" y "Quitar todo"; cada medida se puede quitar sola.
+- `measure` viaja en la orden, en la cotización, en los carritos guardados y al regresar un ticket.
+
 ## 2026-12-02 — Barra del catálogo en celular
 
 - En celular (<768px) la barra de búsqueda se apretaba (sobre todo en pantallas chicas). La sucursal pasa al panel de Filtros, "Filtros" queda solo como ícono y abajo de 430px se oculta el conteo de productos. En iPad la barra queda igual.

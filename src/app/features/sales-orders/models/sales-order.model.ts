@@ -588,6 +588,8 @@ export interface SalesOrderFormData {
     product_id: string;
     product_uom_id: string;
     quantity: number;
+    /** Medida vendida (producto por medida). */
+    measure?: number;
     unit_price: number;
     discount_percentage?: number;
     product_discount_id?: string;

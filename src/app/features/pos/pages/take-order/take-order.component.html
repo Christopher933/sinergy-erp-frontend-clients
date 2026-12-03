@@ -941,11 +941,40 @@
         <div class="pos-cart__panel pos-cart__panel--products">
       <div class="pos-cart__lines" [class.pos-cart__lines--empty]="posService.cart().items.length === 0">
         @for (item of posService.cart().items; track $index; let i = $index) {
-          <article class="pos-line" [class.pos-line--off]="hasPriceDiscount(item)">
+          @if (isMeasureGroupStart(i)) {
+            <!-- Producto por medida: encabezado del grupo con el total de todas sus medidas. -->
+            <div class="pos-mgroup">
+              <div class="pos-mgroup__info">
+                <h4 class="pos-mgroup__name">{{ item.product_name }}</h4>
+                <p class="pos-mgroup__meta">
+                  {{ item.product_sku }} · {{ measureGroupCount(i) }} {{ measureGroupCount(i) === 1 ? 'medida' : 'medidas' }}
+                </p>
+              </div>
+              <span class="pos-mgroup__total">{{ formatCurrency(measureGroupTotal(i)) }}</span>
+              <div class="pos-mgroup__actions">
+                <button type="button" class="pos-mgroup__btn" (click)="addMeasureFromLine(i)">
+                  <lucide-icon [img]="Plus" class="pos-ic pos-ic--xs" /> Medida
+                </button>
+                <button type="button" class="pos-mgroup__btn pos-mgroup__btn--danger" (click)="removeMeasureGroup(i)" aria-label="Quitar el producto con todas sus medidas">
+                  <lucide-icon [img]="Trash2" class="pos-ic pos-ic--xs" /> Quitar todo
+                </button>
+              </div>
+            </div>
+          }
+          <article class="pos-line" [class.pos-line--off]="hasPriceDiscount(item)" [class.pos-line--measure]="!!item.measure">
             <div class="pos-line__top">
               <div class="pos-line__info">
+                @if (item.measure) {
+                  <h4 class="pos-line__name">Medida {{ formatMeasureValue(item.measure) }} {{ item.uom_name }}</h4>
+                  <p class="pos-line__meta pos-line__meta--measure">
+                    {{ formatMeasureValue(linePieces(item)) }} pz × {{ formatCurrency(item.unit_price * item.measure) }}
+                    <span class="pos-line__meta-sep" aria-hidden="true">·</span>
+                    {{ formatCurrency(item.unit_price) }} por {{ item.uom_name }}
+                  </p>
+                } @else {
                 <h4 class="pos-line__name">{{ item.product_name }}</h4>
-                <p class="pos-line__meta">
+                }
+                <p class="pos-line__meta" [class.pos-line__meta--hidden]="!!item.measure">
                   @if (item.without_inventory) {
                     <span class="pos-line__no-stock">Sin inventario</span>
                     <span class="pos-line__meta-sep" aria-hidden="true">·</span>
@@ -1082,6 +1111,27 @@
                     }
                   </div>
                 }
+                @if (item.measure) {
+                  <!-- Producto por medida: el contador es de piezas (cada pieza suma su medida). -->
+                  <div class="pos-qty" role="group" [attr.aria-label]="'Piezas de medida ' + formatMeasureValue(item.measure)">
+                    <button type="button" class="pos-qty__btn" (click)="updateMeasurePieces(i, linePieces(item) - 1)" aria-label="Quitar una pieza">
+                      <lucide-icon [img]="Minus" class="pos-ic pos-ic--xs" />
+                    </button>
+                    <input
+                      class="pos-qty__input"
+                      type="number"
+                      [value]="linePieces(item)"
+                      (change)="updateMeasurePieces(i, +$any($event.target).value)"
+                      min="1"
+                      step="1"
+                      inputmode="numeric"
+                      aria-label="Piezas"
+                    />
+                    <button type="button" class="pos-qty__btn" (click)="updateMeasurePieces(i, linePieces(item) + 1)" aria-label="Agregar una pieza">
+                      <lucide-icon [img]="Plus" class="pos-ic pos-ic--xs" />
+                    </button>
+                  </div>
+                } @else {
                 <div class="pos-qty" role="group" [attr.aria-label]="'Cantidad de ' + item.product_name">
                   <button
                     type="button"
@@ -1107,6 +1157,7 @@
                     <lucide-icon [img]="Plus" class="pos-ic pos-ic--xs" />
                   </button>
                 </div>
+                }
               </div>
               <div class="pos-line__price">
                 @if (hasLineDiscount(item)) {
@@ -1310,6 +1361,57 @@
       </div>
     </aside>
   </div>
+
+  @if (measurePicker(); as mp) {
+    <!-- Producto por medida: elegir medida y piezas. Se cobra precio por unidad × medida. -->
+    <div class="pos-shortcuts-backdrop pos-measure-backdrop" (click)="closeMeasurePicker()">
+      <div class="pos-measure" role="dialog" aria-modal="true" aria-labelledby="pos-measure-title" (click)="$event.stopPropagation()">
+        <header class="pos-measure__head">
+          <div>
+            <h2 id="pos-measure-title">{{ mp.product_name || mp.name }}</h2>
+            <p>{{ formatCurrency(measureUnitPrice(mp)) }} por {{ catalogUomLabel(mp) }} · elige la medida</p>
+          </div>
+          <button type="button" class="pos-measure__close" (click)="closeMeasurePicker()" aria-label="Cerrar">
+            <lucide-icon [img]="X" class="pos-ic pos-ic--xs" />
+          </button>
+        </header>
+
+        <div class="pos-measure__grid">
+          @for (value of mp.measure_options; track value) {
+            <button type="button" class="pos-measure__opt" [class.is-on]="measurePick() === value" [attr.aria-pressed]="measurePick() === value" (click)="measurePick.set(value)">
+              <strong>{{ formatMeasureValue(value) }}</strong>
+              <small>{{ formatCurrency(measureUnitPrice(mp) * value) }}</small>
+            </button>
+          }
+        </div>
+
+        <div class="pos-measure__foot">
+          <div class="pos-qty" role="group" aria-label="Piezas">
+            <button type="button" class="pos-qty__btn" (click)="setMeasurePieces(measurePieces() - 1)" aria-label="Quitar una pieza">
+              <lucide-icon [img]="Minus" class="pos-ic pos-ic--xs" />
+            </button>
+            <input class="pos-qty__input" type="number" min="1" step="1" inputmode="numeric" aria-label="Piezas"
+              [value]="measurePieces()" (change)="setMeasurePieces(+$any($event.target).value)">
+            <button type="button" class="pos-qty__btn" (click)="setMeasurePieces(measurePieces() + 1)" aria-label="Agregar una pieza">
+              <lucide-icon [img]="Plus" class="pos-ic pos-ic--xs" />
+            </button>
+          </div>
+          <span class="pos-measure__sum">
+            @if (measurePick()) {
+              {{ measurePieces() }} pz × {{ formatMeasureValue(measurePick()) }} = {{ formatCurrency(measureUnitPrice(mp) * (measurePick() || 0) * measurePieces()) }}
+            } @else {
+              Sin medida
+            }
+          </span>
+        </div>
+
+        <div class="pos-measure__actions">
+          <button type="button" class="pos-measure__btn" [disabled]="!measurePick()" (click)="confirmMeasure(true)">Agregar y otra medida</button>
+          <button type="button" class="pos-measure__btn pos-measure__btn--primary" [disabled]="!measurePick()" (click)="confirmMeasure()">Agregar</button>
+        </div>
+      </div>
+    </div>
+  }
 
   @if (shortcutsOpen()) {
     <div class="pos-shortcuts-backdrop" (click)="shortcutsOpen.set(false)">

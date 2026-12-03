@@ -96,7 +96,8 @@ export class POSService {
       (i) =>
         i.product_id === item.product_id &&
         i.product_uom_id === item.product_uom_id &&
-        (i.product_discount_id ?? null) === (item.product_discount_id ?? null)
+        (i.product_discount_id ?? null) === (item.product_discount_id ?? null) &&
+        (i.measure ?? null) === (item.measure ?? null)
     );
 
     let updatedItems: POSCartItem[];
@@ -115,8 +116,17 @@ export class POSService {
         return i;
       });
     } else {
-      // Add new item
-      updatedItems = [...currentCart.items, item];
+      // Add new item. Una medida nueva de un producto por medida va junto a sus otras
+      // medidas, para que el carrito las muestre agrupadas bajo el producto.
+      const lastSibling = item.measure
+        ? currentCart.items.reduce(
+            (last, i, index) => (i.measure && i.product_id === item.product_id ? index : last),
+            -1,
+          )
+        : -1;
+      updatedItems = lastSibling >= 0
+        ? [...currentCart.items.slice(0, lastSibling + 1), item, ...currentCart.items.slice(lastSibling + 1)]
+        : [...currentCart.items, item];
     }
 
     this.updateCart(updatedItems);

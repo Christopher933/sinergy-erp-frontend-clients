@@ -1684,6 +1684,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
         }
         let item = this.buildCartItem(product, {
           quantity: line.quantity,
+          measure: line.measure ?? null,
           product_discount_id: discount?.id ?? null,
           selected_discount: discount,
         });
@@ -1786,6 +1787,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       productId: item.product_id,
       productUomId: item.product_uom_id,
       quantity: item.quantity,
+      measure: item.measure ?? null,
       priceListId: item.selected_price_list_id || null,
       productDiscountId: item.product_discount_id ?? null,
       priceDiscountPercentage: item.price_discount_percentage || 0,
@@ -2164,6 +2166,10 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       this.notifyError('Este producto no tiene precio configurado', 3000);
       return;
     }
+    if (product.sells_by_measure && (product.measure_options?.length ?? 0) > 0) {
+      this.openMeasurePicker(product);
+      return;
+    }
 
     this.commitProductToCart(product, {
       quantity: 1,
@@ -2193,10 +2199,135 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     return label || 'Pieza';
   }
 
+  // ── Producto por medida (covers…) ───────────────────────────────────────────
+  // Al agregarlo se elige la medida y las piezas. La línea guarda cantidad = piezas × medida
+  // (en la unidad del producto) y el precio por unidad; el carrito agrupa sus medidas.
+  readonly measurePicker = signal<any | null>(null);
+  readonly measurePick = signal<number | null>(null);
+  readonly measurePieces = signal(1);
+
+  openMeasurePicker(product: any): void {
+    const options: number[] = product.measure_options ?? [];
+    this.measurePicker.set(product);
+    this.measurePick.set(options.length === 1 ? options[0] : null);
+    this.measurePieces.set(1);
+  }
+
+  closeMeasurePicker(): void {
+    this.measurePicker.set(null);
+  }
+
+  measureUnitPrice(product: any): number {
+    return Number(product?.suggested_unit_price ?? product?.cost ?? 0);
+  }
+
+  setMeasurePieces(value: number): void {
+    const pieces = Math.floor(Number(value));
+    this.measurePieces.set(Number.isFinite(pieces) && pieces > 0 ? Math.min(pieces, 9999) : 1);
+  }
+
+  /** Agrega la medida elegida. Con keepOpen deja el selector abierto para otra medida. */
+  confirmMeasure(keepOpen = false): void {
+    const product = this.measurePicker();
+    const measure = this.measurePick();
+    if (!product || !measure) {
+      this.notifyInfo('Elige una medida', 2500);
+      return;
+    }
+    const pieces = this.measurePieces();
+    this.commitProductToCart(product, {
+      quantity: Math.round(pieces * measure * 1000) / 1000,
+      measure,
+      product_discount_id: null,
+      selected_discount: null,
+    });
+    if (keepOpen) {
+      this.measurePick.set(null);
+      this.measurePieces.set(1);
+    } else {
+      this.closeMeasurePicker();
+    }
+  }
+
+  formatMeasureValue(value: number | null | undefined): string {
+    const n = Number(value ?? 0);
+    return Number.isInteger(n) ? String(n) : String(Number(n.toFixed(3)));
+  }
+
+  /** Piezas de una línea por medida. */
+  linePieces(item: POSCartItem): number {
+    return item.measure ? Math.round((item.quantity / item.measure) * 1000) / 1000 : item.quantity;
+  }
+
+  updateMeasurePieces(index: number, pieces: number): void {
+    const item = this.posService.cart().items[index];
+    if (!item?.measure) return;
+    this.updateQuantity(index, pieces > 0 ? Math.round(pieces * item.measure * 1000) / 1000 : 0);
+  }
+
+  /** Primera línea de un grupo de medidas del mismo producto (ahí va el encabezado). */
+  isMeasureGroupStart(index: number): boolean {
+    const items = this.posService.cart().items;
+    const item = items[index];
+    if (!item?.measure) return false;
+    const prev = items[index - 1];
+    return !(prev?.measure && prev.product_id === item.product_id);
+  }
+
+  private measureGroupIndexes(index: number): number[] {
+    const items = this.posService.cart().items;
+    const productId = items[index]?.product_id;
+    const indexes: number[] = [];
+    for (let i = index; i < items.length && items[i].measure && items[i].product_id === productId; i++) {
+      indexes.push(i);
+    }
+    return indexes;
+  }
+
+  measureGroupCount(index: number): number {
+    return this.measureGroupIndexes(index).length;
+  }
+
+  measureGroupTotal(index: number): number {
+    const items = this.posService.cart().items;
+    return this.measureGroupIndexes(index).reduce((sum, i) => sum + Number(items[i].line_total || 0), 0);
+  }
+
+  removeMeasureGroup(index: number): void {
+    const indexes = this.measureGroupIndexes(index);
+    for (let k = indexes.length - 1; k >= 0; k--) {
+      this.removeItem(indexes[k]);
+    }
+  }
+
+  /** "+ Medida" desde el carrito: abre el selector con los datos de la línea. */
+  addMeasureFromLine(index: number): void {
+    const item = this.posService.cart().items[index];
+    if (!item) return;
+    this.openMeasurePicker({
+      product_id: item.product_id,
+      product_name: item.product_name,
+      product_sku: item.product_sku,
+      product_uom_id: item.product_uom_id,
+      uom_id: item.uom_id,
+      uom_name: item.uom_name,
+      suggested_unit_price: item.suggested_unit_price ?? item.unit_price,
+      suggested_iva_percentage: item.suggested_iva_percentage,
+      suggested_ieps_percentage: item.suggested_ieps_percentage,
+      pricing_options: item.pricing_options ?? [],
+      applicable_discounts: item.applicable_discounts ?? [],
+      measure_options: item.measure_options ?? [],
+      total_available_quantity: item.without_inventory ? 0 : 1,
+      has_price: true,
+      sells_by_measure: true,
+    });
+  }
+
   private commitProductToCart(
     product: any,
     selection: {
       quantity: number;
+      measure?: number | null;
       product_discount_id: string | null;
       selected_discount: PosApplicableDiscount | null;
     }
@@ -2216,6 +2347,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     product: any,
     selection: {
       quantity: number;
+      measure?: number | null;
       product_discount_id: string | null;
       selected_discount: PosApplicableDiscount | null;
     }
@@ -2229,6 +2361,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       uom_id: product.uom_id || productUomId,
       uom_name: product.uom_name || 'Pieza',
       quantity: Math.max(0.001, selection.quantity),
+      measure: selection.measure ?? null,
+      measure_options: Array.isArray(product.measure_options) ? product.measure_options : undefined,
       unit_price: Number(product.suggested_unit_price ?? product.cost ?? 0),
       iva_percentage: this.saleIvaPercent(),
       ieps_percentage: 0,
@@ -3706,6 +3840,10 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
             has_price: row.suggested_unit_price != null || row.cost != null,
             total_available_quantity: Number(row.total_available_quantity ?? row.available_quantity ?? 0),
             measure_totals: Array.isArray(row.measure_totals) ? row.measure_totals : [],
+            sells_by_measure: row.sells_by_measure === true,
+            measure_options: Array.isArray(row.measure_options)
+              ? row.measure_options.map(Number).filter((n: number) => n > 0)
+              : [],
             pricing_options: normalizePosPricingOptions(collectPosPricingOptions(row)),
             product_uom_id: row.product_uom_id || row.uom_id || '',
             applicable_discounts: Array.isArray(row.applicable_discounts) ? row.applicable_discounts : [],

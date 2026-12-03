@@ -1176,3 +1176,120 @@ textarea.pdm-input:not(#pm-none),
     animation-duration: 1.5s;
   }
 }
+
+// ── Medidas (venta por medida) ────────────────────────────────────────────────
+.pdm-measure-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &__track {
+    position: relative;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 22px;
+    margin-top: 1px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    transition: background-color 0.15s ease;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+      transition: transform 0.15s ease;
+    }
+  }
+
+  input:checked + &__track {
+    background: #4f46e5;
+
+    &::after {
+      transform: translateX(16px);
+    }
+  }
+
+  input:focus-visible + &__track {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 2px;
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.82rem;
+    color: #0f172a;
+
+    small {
+      font-size: 0.75rem;
+      color: #64748b;
+      line-height: 1.4;
+    }
+  }
+}
+
+.pdm-measure-unit {
+  font-weight: 500;
+  color: #64748b;
+}
+
+.pdm-measure-count {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.pdm-measure-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 0.4rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.pdm-measure-opt {
+  height: 38px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+
+  &:hover {
+    border-color: #a5b4fc;
+  }
+
+  &.is-on {
+    border-color: #4f46e5;
+    background: #eef2ff;
+    color: #3730a3;
+  }
+}
+
+.pdm-measure-add {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+
+  .pdm-input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
