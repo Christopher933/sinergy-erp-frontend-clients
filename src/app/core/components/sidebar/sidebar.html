@@ -193,36 +193,89 @@
 </aside>
 
 @if (printerHelpOpen()) {
-    <!-- Instalar el conector de impresora (QZ Tray) desde Pólux, sin ir a la sucursal. -->
+    <!-- Impresora de tickets (QZ Tray): instalar desde Pólux y qué hacer con el aviso de permiso. -->
     <div class="printer-help-backdrop" (click)="printerHelpOpen.set(false)">
         <div class="printer-help" role="dialog" aria-modal="true" aria-labelledby="printer-help-title" (click)="$event.stopPropagation()">
             <header class="printer-help__head">
-                <span class="printer-help__badge" aria-hidden="true">
+                <span class="printer-help__badge" [class.is-ready]="printerState() === 'ready'" aria-hidden="true">
                     <lucide-icon [img]="icons.Printer" class="w-5 h-5"></lucide-icon>
                 </span>
                 <div>
-                    <h2 id="printer-help-title">Instala la impresora de tickets</h2>
-                    <p>Para imprimir tickets en la impresora térmica, esta computadora necesita QZ Tray (gratis, una sola vez).</p>
+                    @if (printerState() === 'ready') {
+                        <h2 id="printer-help-title">¡Listo! La impresora está conectada</h2>
+                        <p>La primera vez que imprimas en esta computadora, QZ Tray te va a pedir permiso. Hazlo así una sola vez y ya no vuelve a salir.</p>
+                    } @else {
+                        <h2 id="printer-help-title">Instala la impresora de tickets</h2>
+                        <p>Para imprimir tickets en la impresora térmica, esta computadora necesita QZ Tray (gratis, una sola vez).</p>
+                    }
                 </div>
                 <button type="button" class="printer-help__close" (click)="printerHelpOpen.set(false)" aria-label="Cerrar">
                     <lucide-icon [img]="icons.X" class="w-4 h-4"></lucide-icon>
                 </button>
             </header>
 
-            <ol class="printer-help__steps">
-                <li><strong>Descarga</strong> el instalador para {{ printerOs === 'mac' ? 'Mac' : 'Windows' }}.</li>
-                <li><strong>Ábrelo e instala</strong> con las opciones que trae. Puede pedir la contraseña de administrador.</li>
-                <li><strong>Regresa a Pólux</strong>: se conecta solo. Elige la impresora en POS Caja.</li>
-            </ol>
+            @if (printerState() !== 'ready') {
+                <ol class="printer-help__steps">
+                    <li><strong>Descarga</strong> el instalador para {{ printerOs === 'mac' ? 'Mac' : 'Windows' }}.</li>
+                    <li><strong>Ábrelo e instala</strong> con las opciones que trae. Puede pedir la contraseña de administrador.</li>
+                    <li><strong>Regresa a Pólux</strong> y toca "Ya lo instalé". Elige la impresora en POS Caja.</li>
+                </ol>
+            }
+
+            <!-- Aviso de QZ dibujado: qué marcar y dónde dar clic. -->
+            <section class="qz-guide" aria-label="Qué hacer con el aviso de QZ Tray">
+                <p class="qz-guide__title">
+                    {{ printerState() === 'ready' ? 'Cuando veas este aviso:' : 'Después, en la primera impresión verás este aviso:' }}
+                </p>
+                <div class="qz-mock" aria-hidden="true">
+                    <div class="qz-mock__bar">
+                        <span class="qz-mock__logo"></span>
+                        Action Required
+                        <span class="qz-mock__x">✕</span>
+                    </div>
+                    <div class="qz-mock__body">
+                        <span class="qz-mock__shield">✓</span>
+                        <div>
+                            <p>A website wants to connect to QZ Tray</p>
+                            <strong>Polux ERP</strong>
+                        </div>
+                    </div>
+                    <div class="qz-mock__buttons">
+                        <span class="qz-mock__btn qz-mock__btn--allow">
+                            <span class="qz-mock__num">2</span>
+                            ✔ Allow
+                        </span>
+                        <span class="qz-mock__btn">⦸ Block</span>
+                    </div>
+                    <div class="qz-mock__foot">
+                        <span class="qz-mock__check">
+                            <span class="qz-mock__num">1</span>
+                            <span class="qz-mock__box">✔</span>
+                            Remember this decision
+                        </span>
+                    </div>
+                </div>
+                <ol class="qz-guide__steps">
+                    <li><span class="qz-guide__num">1</span>Marca la casilla <strong>Remember this decision</strong>.</li>
+                    <li><span class="qz-guide__num">2</span>Da clic en <strong>Allow</strong>.</li>
+                </ol>
+                <p class="qz-guide__note">
+                    Listo: esa computadora ya no vuelve a preguntar. Si el aviso dice <em>"anonymous request"</em> y <strong>Allow</strong> se pone gris al marcar la casilla, actualiza Pólux (recarga la página) y vuelve a imprimir; si sigue igual, avisa a soporte.
+                </p>
+            </section>
 
             <div class="printer-help__actions">
-                <button type="button" class="printer-help__btn" [disabled]="printerState() === 'checking'" (click)="checkPrinterConnector()">
-                    {{ printerState() === 'checking' ? 'Revisando…' : 'Ya lo instalé' }}
-                </button>
-                <a class="printer-help__btn printer-help__btn--primary" [href]="printerDownloadUrl" target="_blank" rel="noopener">
-                    <lucide-icon [img]="icons.Download" class="w-4 h-4"></lucide-icon>
-                    Descargar QZ Tray
-                </a>
+                @if (printerState() === 'ready') {
+                    <button type="button" class="printer-help__btn printer-help__btn--primary" (click)="printerHelpOpen.set(false)">Entendido</button>
+                } @else {
+                    <button type="button" class="printer-help__btn" [disabled]="printerState() === 'checking'" (click)="checkPrinterConnector()">
+                        {{ printerState() === 'checking' ? 'Revisando…' : 'Ya lo instalé' }}
+                    </button>
+                    <a class="printer-help__btn printer-help__btn--primary" [href]="printerDownloadUrl" target="_blank" rel="noopener">
+                        <lucide-icon [img]="icons.Download" class="w-4 h-4"></lucide-icon>
+                        Descargar QZ Tray
+                    </a>
+                }
             </div>
             @if (printerState() === 'missing') {
                 <p class="printer-help__note">Si ya está instalado, ábrelo desde el menú Inicio (QZ Tray) y toca "Ya lo instalé".</p>
@@ -230,4 +283,3 @@
         </div>
     </div>
 }
-

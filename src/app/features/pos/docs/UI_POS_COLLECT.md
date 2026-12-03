@@ -2,6 +2,10 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-03 — Instrucciones del permiso de QZ Tray
+
+La ventana de la impresora (indicador del menú) muestra un dibujo del aviso de QZ con los dos pasos: ① marcar **Remember this decision**, ② clic en **Allow**. Antes de instalar aparece como "lo que verás"; al detectar QZ ("Ya lo instalé") la ventana pasa a "¡Listo!" con esas instrucciones. El indicador verde también la abre. Si el aviso dice "anonymous request" con Allow gris, la firma no está activa: recargar Pólux o avisar a soporte.
+
 ## 2026-12-03 — QZ Tray firmado
 
 `environment.qzTray.signingEnabled = true` (producción y local). `PosReceiptPrintService` pide el certificado y la firma al backend (`/api/tenant/qz/*`); si fallan, sigue sin firma en lugar de romper la impresión. Con firma, QZ deja recordar "Allow" en cada computadora. Detalle: `src/api/qz/docs/UI_QZ_SIGNING.md` del backend.

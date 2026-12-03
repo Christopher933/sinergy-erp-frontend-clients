@@ -568,8 +568,8 @@ export class Sidebar implements OnInit, OnDestroy {
   async checkPrinterConnector(): Promise<void> {
     this.printerState.set('checking');
     const ready = await this.receiptPrint.checkConnector();
+    // Si la ventana está abierta, al detectar QZ se queda abierta con las instrucciones del permiso.
     this.printerState.set(ready ? 'ready' : 'missing');
-    if (ready) this.printerHelpOpen.set(false);
   }
 
   get printerDownloadUrl(): string {
@@ -586,8 +586,9 @@ export class Sidebar implements OnInit, OnDestroy {
     return 'Instalar impresora de tickets';
   }
 
+  /** Abre la ventana: instalar (si falta) o qué hacer con el aviso de permiso (si ya está). */
   onPrinterChipClick(): void {
-    if (this.printerState() === 'ready') return;
+    if (this.printerState() === 'checking') return;
     this.printerHelpOpen.set(true);
   }
 
