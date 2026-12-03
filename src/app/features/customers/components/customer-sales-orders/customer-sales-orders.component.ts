@@ -184,6 +184,8 @@ export class CustomerSalesOrdersComponent implements OnInit {
           this.dialog,
           URL.createObjectURL(blob),
           `TICKET-${order.folio || 'orden'}`,
+          `TICKET-${order.folio || 'orden'}.pdf`,
+          'ticket',
         );
       },
       error: () => {
@@ -198,7 +200,20 @@ export class CustomerSalesOrdersComponent implements OnInit {
   }
 
   orderDocumentLabel(kind: 'original' | 'delivery'): string {
-    return kind === 'delivery' ? 'Entrega' : 'Orden';
+    return kind === 'delivery' ? 'PDF de entrega' : 'PDF de orden';
+  }
+
+  /** Abre el PDF de la orden (o de entrega) en el visor del sistema, encima de la ficha. */
+  openOrderDocument(
+    order: SalesOrder,
+    doc: { kind: 'original' | 'delivery'; url: string | null; file_name: string },
+    event: Event,
+  ): void {
+    event.stopPropagation();
+    if (!doc.url) return;
+    const prefix = doc.kind === 'delivery' ? 'ENTREGA' : 'ORDEN';
+    const name = `${prefix}-${order.folio || 'orden'}`;
+    openInvoicePdfViewer(this.dialog, doc.url, name, doc.file_name || `${name}.pdf`);
   }
 
   loadOrders(page = 1): void {

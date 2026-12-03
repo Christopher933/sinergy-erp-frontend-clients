@@ -2,6 +2,10 @@
 
 Diálogos de `features/accounting/components/` y su parcial compartido `styles/_acc-modal.scss`. Referencia visual: modal "Crear cliente" (`features/customers/components/customer-edit-modal/`). Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`.
 
+## 2026-12-02 — Visor de PDF: tamaño ticket
+
+`openInvoicePdfViewer(..., size)` acepta `'page'` (por defecto, 1200px para hoja carta) o `'ticket'` (460px, clase `invoice-pdf-dialog-panel--ticket`) para PDFs de 80 mm. El nombre de descarga del ticket queda `TICKET-<folio>.pdf`.
+
 ## 2026-12-02 — Modales con el formato nuevo
 
 - **Parcial `_acc-modal.scss`:** `panel` (radio 14px, sombra suave, alto máximo 90vh, pantalla completa < 640px) y `chrome` (header de 56px con título + cerrar de 32px, pestañas subrayadas, chips de 28px, cuerpo 16px 20px con el único scroll, franja de resumen, tabla densa que pasa a tarjetas en celular, campos de 34px, footer fijo con spinner).

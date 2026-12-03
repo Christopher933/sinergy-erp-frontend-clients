@@ -1,10 +1,11 @@
 <!-- Logística (Dashboard + Viajes). Estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
 <div class="list-page lb">
-  <app-page-header title="Logística" subtitle="Viajes y salidas">
-    <nav pageTabs class="list-tabs" role="tablist" aria-label="Vista">
+  <app-page-header title="Logística">
+    <app-logistics-tabs pageTabs />
+    <div pageActions class="lb-view" role="tablist" aria-label="Vista">
       <button type="button" role="tab" [class.is-on]="view() === 'list'" [attr.aria-selected]="view() === 'list'" (click)="setView('list')">Lista</button>
       <button type="button" role="tab" [class.is-on]="view() === 'calendar'" [attr.aria-selected]="view() === 'calendar'" (click)="setView('calendar')">Calendario</button>
-    </nav>
+    </div>
     <button
       pageActions
       *hasPermission="permissions.create"

@@ -1,3 +1,4 @@
+import { LogisticsTabsComponent } from '../../components/logistics-tabs/logistics-tabs.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
@@ -37,7 +38,8 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-drivers-list',
   standalone: true,
-  imports: [LucideAngularModule, PageHeaderComponent, StatStripComponent, FilterChipsComponent, SearchComponent],
+  imports: [
+    LogisticsTabsComponent,LucideAngularModule, PageHeaderComponent, StatStripComponent, FilterChipsComponent, SearchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './drivers-list.component.html',
   styleUrl: './drivers-list.component.scss',

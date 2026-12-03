@@ -1,6 +1,6 @@
 <!-- Choferes. Estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md (referencia visual: Logística › Viajes) -->
 <div class="list-page dl">
-  <app-page-header title="Choferes" subtitle="Usuarios marcados como chofer · licencia y RFC en su ficha"></app-page-header>
+  <app-page-header title="Logística"><app-logistics-tabs pageTabs /></app-page-header>
 
   <app-stat-strip
     [items]="loading() ? [] : statItems()"

@@ -114,6 +114,13 @@
   min-width: 0;
   padding-right: 12px;
 
+  // El último paso mide lo que su texto: la barra llega hasta el final (antes cada paso
+  // ocupaba un tercio y "Recibida" quedaba a dos tercios, como si faltara avance).
+  &:last-child {
+    flex: 0 0 auto;
+    padding-right: 0;
+  }
+
   // Línea que une con el siguiente paso.
   &:not(:last-child)::after {
     content: '';

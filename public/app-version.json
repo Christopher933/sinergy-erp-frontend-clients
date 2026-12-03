@@ -1,32 +1,26 @@
 {
-  "version": "0.0.264",
-  "buildId": "0.0.264-1796265698510",
-  "builtAt": "2026-12-03T02:41:38.510Z",
+  "version": "0.0.265",
+  "buildId": "0.0.265-1796267031497",
+  "builtAt": "2026-12-03T03:03:51.497Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Detalle de viaje rediseñado: resumen claro, itinerario en línea de tiempo y botones de estado.",
+      "message": "Logística sin menú lateral: secciones como pestañas arriba.",
       "module": "logistics",
       "moduleLabel": "Logística"
     },
     {
       "scope": "frontend",
-      "message": "Flota y Choferes tienen nuevo diseño: números arriba, tabla más clara, acciones con íconos y tarjetas en iPad y celular.",
+      "message": "En el mapa del viaje, la transferencia muestra una tarjeta con sus productos y destino.",
       "module": "logistics",
       "moduleLabel": "Logística"
     },
     {
       "scope": "frontend",
-      "message": "Rastreo GPS rediseñado: números por estado, búsqueda y lista de unidades junto al mapa, también en iPad y celular.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
-    },
-    {
-      "scope": "frontend",
-      "message": "Rutas e Instrucciones de Logística tienen un diseño nuevo, más claro y cómodo en iPad y celular.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "message": "La barra de avance de la transferencia llega completa al recibirse.",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { LogisticsTabsComponent } from '../../components/logistics-tabs/logistics-tabs.component';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ArrowLeftRight, ClipboardCheck, Info, LucideAngularModule, Package, Truck } from 'lucide-angular';
@@ -10,7 +11,8 @@ import { PageHeaderComponent } from '../../../../core/components/list-page';
 @Component({
   selector: 'app-transfer-process',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule, PageHeaderComponent],
+  imports: [
+    LogisticsTabsComponent,RouterLink, LucideAngularModule, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './transfer-process.component.html',
   styleUrl: './transfer-process.component.scss',

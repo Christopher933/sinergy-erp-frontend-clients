@@ -7,7 +7,8 @@
   [class.rp--detail]="mobileDetail()"
 >
   @if (asPage()) {
-    <app-page-header title="Rutas" subtitle="Rutas de reparto y los clientes que las usan">
+    <app-page-header title="Logística">
+    <app-logistics-tabs pageTabs />
       <button pageActions type="button" class="lp-btn lp-btn--primary" aria-label="Nueva ruta" (click)="openCreate()">
         <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
         <span class="rp-btn-label">Nueva ruta</span>

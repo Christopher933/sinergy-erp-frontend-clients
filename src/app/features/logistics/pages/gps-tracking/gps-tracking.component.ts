@@ -1,3 +1,4 @@
+import { LogisticsTabsComponent } from '../../components/logistics-tabs/logistics-tabs.component';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -60,7 +61,8 @@ const LIGHT_MAP_STYLE = [
 @Component({
   selector: 'app-gps-tracking',
   standalone: true,
-  imports: [LucideAngularModule, PageHeaderComponent, StatStripComponent],
+  imports: [
+    LogisticsTabsComponent,LucideAngularModule, PageHeaderComponent, StatStripComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './gps-tracking.component.html',
   styleUrl: './gps-tracking.component.scss',

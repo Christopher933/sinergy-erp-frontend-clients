@@ -71,6 +71,8 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
   @Input() vehicle: ShippingMapVehicle | null = null;
 
   @Output() focusFailed = new EventEmitter<string>();
+  /** Clic en el punto de una transferencia: la vista muestra su propia tarjeta de detalle. */
+  @Output() transferSelected = new EventEmitter<string>();
 
   @ViewChild('mapHost') mapHost?: ElementRef<HTMLDivElement>;
 
@@ -349,7 +351,14 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
             strokeWeight: 2,
           },
         });
-        marker.addListener('click', () => this.openPointInfo(p, marker));
+        marker.addListener('click', () => {
+          if (p.kind === 'transfer' && this.transferSelected.observed) {
+            this.infoWindow?.close();
+            this.ngZone.run(() => this.transferSelected.emit(p.id.slice('transfer:'.length)));
+            return;
+          }
+          this.openPointInfo(p, marker);
+        });
         this.markers.push(marker);
         this.markerById.set(p.id, marker);
       });

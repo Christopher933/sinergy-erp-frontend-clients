@@ -15,7 +15,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
-import { Check, CircleAlert, Locate, LucideAngularModule, MapPin, Plus, RefreshCw, Warehouse, X } from 'lucide-angular';
+import { ArrowRight, Check, CircleAlert, Locate, LucideAngularModule, MapPin, Plus, RefreshCw, Warehouse, X } from 'lucide-angular';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
@@ -52,6 +52,9 @@ import { AddShippingTransfersDialogComponent } from '../add-shipping-transfers-d
 import { BranchLocationDialogComponent } from '../branch-location-dialog/branch-location-dialog.component';
 import { shippingRouteLabels } from '../../utils/trip-card.util';
 import { ToastService } from '../../../../core/services/toast.service';
+import { InventoryTransferService } from '../../../inventory/services/inventory-transfer.service';
+import { InventoryTransfer } from '../../../inventory/models/inventory-transfer.model';
+import { transferStatusLabel } from '../../../inventory/utils/transfer-status.util';
 
 @Component({
   selector: 'app-shipping-view',
@@ -87,6 +90,7 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   readonly Check = Check;
   readonly CircleAlert = CircleAlert;
   readonly Warehouse = Warehouse;
+  readonly ArrowRight = ArrowRight;
   readonly permissions = SHIPPING_PERMISSIONS;
 
   panel = signal<'route' | 'carta'>('route');
@@ -105,6 +109,10 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   focusedPointId = signal<string | null>(null);
   /** Qué dato de la tripulación se está cambiando (muestra el select en su tarjeta). */
   editingCrew = signal<'driver' | 'truck' | null>(null);
+  /** Tarjeta de detalle de la transferencia elegida en el mapa o en el itinerario. */
+  selectedTransferId = signal<string | null>(null);
+  transferInfo = signal<InventoryTransfer | null>(null);
+  transferInfoLoading = signal(false);
 
   @ViewChild(ShippingMapComponent) private routeMap?: ShippingMapComponent;
 
@@ -120,6 +128,7 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
     private gpsTracking: GpsTrackingService,
     private auth: AuthService,
     private toastService: ToastService,
+    private transferService: InventoryTransferService,
     private dialog: MatDialog,
     private router: Router
   ) {}
@@ -520,6 +529,7 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
 
   locate(pointId: string): void {
     this.focusedPointId.set(pointId);
+    if (pointId.startsWith('transfer:')) this.selectTransfer(pointId.slice('transfer:'.length));
     if (this.routeMap?.focus(pointId)) return;
     this.toastService.notify({
       message: 'Esa parada no tiene ubicación en el mapa',
@@ -922,6 +932,77 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
     const message = err?.error?.message;
     if (Array.isArray(message)) return message.join('. ');
     return message || fallback;
+  }
+
+  // ---------- Tarjeta de transferencia en el mapa ----------
+
+  selectTransfer(transferId: string): void {
+    this.focusedPointId.set(`transfer:${transferId}`);
+    if (this.selectedTransferId() === transferId && this.transferInfo()) return;
+    this.selectedTransferId.set(transferId);
+    this.transferInfo.set(null);
+    this.transferInfoLoading.set(true);
+    this.transferService
+      .getTransferById(transferId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (transfer) => {
+          if (this.selectedTransferId() !== transferId) return;
+          this.transferInfo.set(transfer);
+          this.transferInfoLoading.set(false);
+        },
+        error: () => {
+          if (this.selectedTransferId() !== transferId) return;
+          this.transferInfoLoading.set(false);
+        },
+      });
+  }
+
+  closeTransferCard(): void {
+    this.selectedTransferId.set(null);
+    this.transferInfo.set(null);
+  }
+
+  /** Datos de la parada que ya vienen con el viaje (se ven mientras carga el detalle). */
+  selectedTransferStop(): ShippingTransfer | null {
+    const id = this.selectedTransferId();
+    return (this.shipping()?.transfers ?? []).find((item) => item.id === id) ?? null;
+  }
+
+  transferStatus(status: string | null | undefined): string {
+    return transferStatusLabel(status);
+  }
+
+  /** Productos de la transferencia: resumen por producto o, si no viene, sus líneas. */
+  transferProducts(transfer: InventoryTransfer): Array<{ name: string; sku: string; qty: string }> {
+    if (transfer.products?.length) {
+      return transfer.products.map((p) => ({
+        name: p.product_name,
+        sku: p.product_sku,
+        qty: `${this.formatQty(p.quantity)} ${p.uom_name || ''}`.trim(),
+      }));
+    }
+    if (transfer.lines?.length) {
+      return transfer.lines.map((line) => ({
+        name: line.product_name || transfer.product_name,
+        sku: line.product_sku || transfer.product_sku,
+        qty: `${this.formatQty(line.quantity)} ${line.uom_name || transfer.uom_name || ''}`.trim(),
+      }));
+    }
+    if (!transfer.product_name) return [];
+    return [
+      {
+        name: transfer.product_name,
+        sku: transfer.product_sku,
+        qty: `${this.formatQty(transfer.total_quantity)} ${transfer.uom_name || ''}`.trim(),
+      },
+    ];
+  }
+
+  private formatQty(value: string | number | null | undefined): string {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return String(value ?? '');
+    return n.toLocaleString('es-MX', { maximumFractionDigits: 3 });
   }
 
   // ---------- Presentación del encabezado y resumen ----------

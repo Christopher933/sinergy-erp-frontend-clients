@@ -1,3 +1,4 @@
+import { LogisticsTabsComponent } from '../../components/logistics-tabs/logistics-tabs.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -42,6 +43,7 @@ const DEFAULT_LIMIT = 20;
   selector: 'app-trucks-list',
   standalone: true,
   imports: [
+    LogisticsTabsComponent,
     LucideAngularModule,
     HasPermissionDirective,
     PageHeaderComponent,

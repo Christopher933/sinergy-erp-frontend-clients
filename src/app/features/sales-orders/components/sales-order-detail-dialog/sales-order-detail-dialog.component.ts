@@ -2069,7 +2069,7 @@ export class SalesOrderDetailDialogComponent {
       next: (blob) => {
         this.downloadingTicketPdf.set(false);
         this.cdr.detectChanges();
-        openInvoicePdfViewer(this.dialog, URL.createObjectURL(blob), `TICKET-${folio}`);
+        openInvoicePdfViewer(this.dialog, URL.createObjectURL(blob), `TICKET-${folio}`, `TICKET-${folio}.pdf`, 'ticket');
         if (!this.hasTicketDocument()) {
           this.loadOrder();
         }

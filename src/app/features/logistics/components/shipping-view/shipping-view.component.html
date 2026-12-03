@@ -322,12 +322,9 @@
                       </div>
                     </div>
                     <strong class="sv-pt__name">{{ transferTitle(transfer) }}</strong>
-                    <p class="sv-pt__meta">
-                      {{ transfer.destination_warehouse_name || 'Sin almacén' }}
-                      @if (transfer.total_quantity != null) {
-                        · {{ transfer.total_quantity }} uds
-                      }
-                    </p>
+                    @if (transfer.destination_warehouse_name) {
+                      <p class="sv-pt__meta">Almacén {{ transfer.destination_warehouse_name }}</p>
+                    }
                     <p class="sv-pt__addr">{{ transfer.destination_address || 'Sin dirección del almacén' }}</p>
                     @if (!transferCanLocate(transfer)) {
                       <p class="sv-pt__warn">Sin dirección ni ubicación del almacén</p>
@@ -365,7 +362,70 @@
           [transfers]="s.transfers || []"
           [vehicle]="vehicle()"
           (focusFailed)="onLocateFailed()"
+          (transferSelected)="selectTransfer($event)"
         ></app-shipping-map>
+
+        @if (selectedTransferId(); as tid) {
+          <div class="sv-tcard" role="dialog" aria-label="Detalle de la transferencia">
+            <header class="sv-tcard__head">
+              <span class="sv-tcard__kind">Transferencia</span>
+              <strong>{{ transferInfo()?.folio || selectedTransferStop()?.folio }}</strong>
+              @if (transferInfo()?.status || selectedTransferStop()?.status; as st) {
+                <span class="sv-pill" data-tone="info">{{ transferStatus(st) }}</span>
+              }
+              <button type="button" class="sv-tool sv-tcard__close" aria-label="Cerrar" (click)="closeTransferCard()">
+                <lucide-icon [img]="X" [size]="15" [strokeWidth]="2"></lucide-icon>
+              </button>
+            </header>
+
+            <div class="sv-tcard__route">
+              <div>
+                <span>Sale de</span>
+                <strong>{{ selectedTransferStop()?.source_branch_name || transferInfo()?.source_warehouse?.billing_branch_code || '—' }}</strong>
+                <small>{{ transferInfo()?.source_warehouse?.name || selectedTransferStop()?.source_warehouse_name || '' }}</small>
+              </div>
+              <lucide-icon [img]="ArrowRight" [size]="15" [strokeWidth]="2" aria-hidden="true"></lucide-icon>
+              <div>
+                <span>Llega a</span>
+                <strong>{{ selectedTransferStop()?.destination_branch_name || transferInfo()?.destination_warehouse?.billing_branch_code || '—' }}</strong>
+                <small>{{ transferInfo()?.destination_warehouse?.name || selectedTransferStop()?.destination_warehouse_name || '' }}</small>
+              </div>
+            </div>
+            @if (selectedTransferStop()?.destination_address) {
+              <p class="sv-tcard__addr">{{ selectedTransferStop()?.destination_address }}</p>
+            }
+
+            <div class="sv-tcard__products">
+              <span class="sv-tcard__label">Qué se transfiere</span>
+              @if (transferInfoLoading()) {
+                <p class="sv-tcard__muted">Cargando productos…</p>
+              } @else if (transferInfo(); as t) {
+                <ul>
+                  @for (p of transferProducts(t); track $index) {
+                    <li>
+                      <div>
+                        <strong>{{ p.name }}</strong>
+                        @if (p.sku) {
+                          <small>{{ p.sku }}</small>
+                        }
+                      </div>
+                      <span>{{ p.qty }}</span>
+                    </li>
+                  } @empty {
+                    <li class="sv-tcard__muted">Sin productos registrados.</li>
+                  }
+                </ul>
+                @if (t.notes) {
+                  <p class="sv-tcard__note">{{ t.notes }}</p>
+                }
+              } @else {
+                <p class="sv-tcard__muted">No se pudo cargar el detalle.</p>
+              }
+            </div>
+
+            <button type="button" class="sv-btn sv-btn--block" (click)="openTransferDetail(tid)">Ver transferencia completa</button>
+          </div>
+        }
       </div>
     </div>
   </div>

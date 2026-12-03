@@ -1,5 +1,11 @@
 # UI — Logística (lista y calendario)
 
+## 2026-12-02 — Pestañas arriba y tarjeta de transferencia en el mapa
+
+- Se quitó el menú lateral blanco de Logística (doble navegación). Cada vista muestra en su header "Logística" y las pestañas Viajes · Rastreo GPS · Rutas · Flota y remolques · Choferes · Instrucciones (`components/logistics-tabs`, según permisos). Se quitó el subtítulo "Viajes y salidas"; Lista/Calendario pasa a un control segmentado junto a "Nuevo viaje".
+- Detalle de viaje: la parada de transferencia ya no muestra "N uds" (no aportaba); solo sucursal, almacén y dirección.
+- Mapa del viaje: al tocar el punto de una transferencia (o ubicarla desde el itinerario) ya no sale el globo de Google; se abre una tarjeta propia con folio, estado, sale de → llega a, dirección, productos con cantidad y unidad, nota y "Ver transferencia completa".
+
 ## 2026-12-02 — Detalle de viaje rediseñado
 
 - Encabezado: fecha, "Viaje #…" con su estado y una línea "fecha · N paradas · km". El select "Cambiar estado…" pasa a botones con acción clara (Iniciar ruta, Marcar completado, Cancelar viaje) con confirmación; recalcular distancia queda como ícono.

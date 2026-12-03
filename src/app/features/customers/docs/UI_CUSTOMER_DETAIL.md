@@ -1,5 +1,13 @@
 # UI — Ficha de cliente
 
+## 2026-12-02 — PDF de orden dentro del sistema
+
+En las órdenes del cliente, el botón que decía «Orden» / «Entrega» abría el PDF en otra pestaña. Ahora dice «PDF de orden» / «PDF de entrega» y lo abre en el visor del sistema (como la factura), con título y descarga `ORDEN-<folio>` / `ENTREGA-<folio>`.
+
+## 2026-12-02 — Ticket en tamaño real
+
+Al picar Ticket en las órdenes del cliente, el PDF (papel térmico de 80 mm) se abría en el visor de facturas de 1200px y se estiraba hasta verse gigante. Ahora el visor abre angosto (460px) y centrado con `size: 'ticket'`. Igual en el detalle de la orden y en el POS.
+
 ## 2026-12-02 — Header de app en celular
 
 En celular (<768px) el header era el de escritorio apretado (flecha suelta, botón ancho "Editar cliente"). Ahora:

@@ -10,14 +10,29 @@ export interface InvoicePdfViewerData {
   fileName?: string | null;
 }
 
+/** `page`: hoja carta (facturas, órdenes). `ticket`: papel térmico de 80 mm, visor angosto. */
+export type InvoicePdfViewerSize = 'page' | 'ticket';
+
 /** Muestra un PDF dentro del sistema (visor grande), encima del detalle que esté abierto. */
-export function openInvoicePdfViewer(dialog: MatDialog, url: string, title?: string, fileName?: string | null): void {
+export function openInvoicePdfViewer(
+  dialog: MatDialog,
+  url: string,
+  title?: string,
+  fileName?: string | null,
+  size: InvoicePdfViewerSize = 'page',
+): void {
+  // El ticket mide 80 mm: en un visor ancho el PDF se estira a lo ancho y se ve gigante.
+  const width = size === 'ticket' ? 'min(460px, 96vw)' : 'min(1200px, 96vw)';
+  const panelClass = ['invoice-pdf-dialog-panel', 'acc-modal-panel'];
+  if (size === 'ticket') {
+    panelClass.push('invoice-pdf-dialog-panel--ticket');
+  }
   dialog.open(InvoicePdfViewerDialogComponent, {
-    width: 'min(1200px, 96vw)',
+    width,
     maxWidth: '96vw',
     height: '92vh',
     maxHeight: '92vh',
-    panelClass: ['invoice-pdf-dialog-panel', 'acc-modal-panel'],
+    panelClass,
     autoFocus: false,
     data: { url, title, fileName } satisfies InvoicePdfViewerData,
   });

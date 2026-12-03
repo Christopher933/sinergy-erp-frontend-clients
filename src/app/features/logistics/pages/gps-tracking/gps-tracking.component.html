@@ -1,6 +1,7 @@
 <!-- Rastreo GPS. Estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
 <div class="list-page gps">
-  <app-page-header title="Rastreo GPS" subtitle="Posición de las unidades">
+  <app-page-header title="Logística">
+    <app-logistics-tabs pageTabs />
     @if (updatedLabel()) {
       <span pageActions class="gps-updated lp-num">{{ updatedLabel() }}</span>
     }

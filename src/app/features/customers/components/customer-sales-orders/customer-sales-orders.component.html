@@ -145,14 +145,13 @@
     }
     @if (order.downloads?.order_document; as doc) {
       @if (doc.url) {
-        <a
+        <!-- Se abre en el visor del sistema, igual que la factura. -->
+        <button
+          type="button"
           class="order-file"
-          [href]="doc.url"
-          target="_blank"
-          rel="noopener"
-          (click)="$event.stopPropagation()">
+          (click)="openOrderDocument(order, doc, $event)">
           {{ orderDocumentLabel(doc.kind) }}
-        </a>
+        </button>
       }
     }
     @if (!hasFiles(order)) {

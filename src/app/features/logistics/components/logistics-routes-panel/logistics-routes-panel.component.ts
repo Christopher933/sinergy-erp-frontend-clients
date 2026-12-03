@@ -1,3 +1,4 @@
+import { LogisticsTabsComponent } from '../logistics-tabs/logistics-tabs.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -47,6 +48,7 @@ const STATUS_LABELS: Record<Exclude<RouteStatusFilter, ''>, string> = {
   selector: 'app-logistics-routes-panel',
   standalone: true,
   imports: [
+    LogisticsTabsComponent,
     RouterLink,
     LucideAngularModule,
     PageHeaderComponent,

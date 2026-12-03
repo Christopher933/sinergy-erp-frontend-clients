@@ -1,3 +1,4 @@
+import { LogisticsTabsComponent } from '../../components/logistics-tabs/logistics-tabs.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -55,6 +56,7 @@ const DEFAULT_LIMIT = 20;
   selector: 'app-logistics-board',
   standalone: true,
   imports: [
+    LogisticsTabsComponent,
     LucideAngularModule,
     HasPermissionDirective,
     PageHeaderComponent,

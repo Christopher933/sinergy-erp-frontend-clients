@@ -1,5 +1,9 @@
 # Transferencias de inventario (UI)
 
+## 2026-12-02 — Barra de avance completa
+
+- Detalle de transferencia: el último paso (Recibida) ocupaba un tercio del ancho y la barra parecía incompleta. Ahora mide lo que su texto y la barra llega al final.
+
 Vista `/transfers` (`components/transfer-list/`) y sus modales `create-transfer-dialog/` y `transfer-detail-dialog/`. Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`.
 
 ## 2026-12-02 — Modales con el formato nuevo

@@ -21,6 +21,11 @@
   }
 }
 
+// Ticket térmico (80 mm): visor angosto y centrado para que el PDF se vea a su tamaño.
+::ng-deep .cdk-overlay-pane.acc-modal-panel.invoice-pdf-dialog-panel.invoice-pdf-dialog-panel--ticket {
+  width: min(460px, 96vw) !important;
+}
+
 @media (max-width: 639.98px) {
   ::ng-deep .cdk-overlay-pane.acc-modal-panel.invoice-pdf-dialog-panel {
     width: 100vw !important;

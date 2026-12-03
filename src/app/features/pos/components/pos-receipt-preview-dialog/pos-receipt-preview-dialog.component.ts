@@ -175,7 +175,7 @@ export class PosReceiptPreviewDialogComponent implements OnInit {
     this.salesOrderService.downloadTicketPdf(orderId).subscribe({
       next: (blob) => {
         this.downloadingPdf.set(false);
-        openInvoicePdfViewer(this.dialog, URL.createObjectURL(blob), 'Ticket');
+        openInvoicePdfViewer(this.dialog, URL.createObjectURL(blob), 'Ticket', 'Ticket.pdf', 'ticket');
       },
       error: () => {
         this.downloadingPdf.set(false);
