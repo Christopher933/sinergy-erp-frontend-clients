@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -359,6 +359,70 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
 
   isTransferSelected(id: string): boolean {
     return this.selectedTransferIds.has(id);
+  }
+
+  // ── Lista de transferencias del paso 2 ─────────────────────────────────────
+  /** Más antiguas primero: son las que llevan más tiempo esperando salir. */
+  readonly sortedTransfers = computed(() =>
+    [...this.pendingTransfers()].sort(
+      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+    ),
+  );
+
+  get allTransfersSelected(): boolean {
+    const list = this.pendingTransfers();
+    return list.length > 0 && list.every((transfer) => this.selectedTransferIds.has(transfer.id));
+  }
+
+  toggleAllTransfers(): void {
+    this.selectedTransferIds = this.allTransfersSelected
+      ? new Set()
+      : new Set(this.pendingTransfers().map((transfer) => transfer.id));
+  }
+
+  /** Días completos desde que se creó la transferencia. */
+  transferAgeDays(transfer: InventoryTransfer): number {
+    const created = new Date(transfer.created_at);
+    if (Number.isNaN(created.getTime())) return 0;
+    const start = new Date(created.getFullYear(), created.getMonth(), created.getDate()).getTime();
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    return Math.max(0, Math.round((today - start) / 86_400_000));
+  }
+
+  transferAgeLabel(transfer: InventoryTransfer): string {
+    const days = this.transferAgeDays(transfer);
+    if (days === 0) return 'Hoy';
+    if (days === 1) return 'Ayer';
+    return `Hace ${days} días`;
+  }
+
+  transferProductCount(transfer: InventoryTransfer): number {
+    return transfer.products_count ?? transfer.products?.length ?? (transfer.product_name ? 1 : 0);
+  }
+
+  /** Nombres de los primeros productos para reconocer la transferencia de un vistazo. */
+  transferProductsPreview(transfer: InventoryTransfer): string {
+    const names = (transfer.products ?? []).map((product) => product.product_name).filter(Boolean);
+    if (!names.length && transfer.product_name) names.push(transfer.product_name);
+    const shown = names.slice(0, 2).join(' · ');
+    const rest = this.transferProductCount(transfer) - Math.min(names.length, 2);
+    return rest > 0 ? `${shown} +${rest}` : shown;
+  }
+
+  transferCreator(transfer: InventoryTransfer): string {
+    return transfer.created_by_user?.name?.trim() || transfer.created_by_user?.email || 'Sin usuario';
+  }
+
+  transferCreatorInitials(transfer: InventoryTransfer): string {
+    const parts = this.transferCreator(transfer).split(/s+/).filter(Boolean);
+    return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
+  }
+
+  transferDestination(transfer: InventoryTransfer): string {
+    const warehouse = transfer.destination_warehouse;
+    const branch = warehouse?.billing_branch_city || warehouse?.billing_branch_code || '';
+    return [warehouse?.name || 'Destino', branch].filter(Boolean).join(' · ');
   }
 
   private clearOrderSelection(): void {

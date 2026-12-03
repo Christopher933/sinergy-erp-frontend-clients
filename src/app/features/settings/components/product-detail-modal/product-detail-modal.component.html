@@ -308,8 +308,8 @@
               <input type="checkbox" [checked]="measureEnabled()" (change)="measureEnabled.set($any($event.target).checked)">
               <span class="pdm-measure-switch__track" aria-hidden="true"></span>
               <span class="pdm-measure-switch__text">
-                <strong>Se vende por medida</strong>
-                <small>Un solo producto para todos los tamaños. En el punto de venta se elige la medida y se cobra el precio por {{ measureUnitLabel }} × la medida.</small>
+                <strong>Se vende por tamaño</strong>
+                <small>Un solo producto para todos sus tamaños. En el punto de venta se elige el tamaño y se cobra el precio por {{ measureUnitLabel }} × el tamaño.</small>
               </span>
             </label>
           </section>
@@ -317,8 +317,8 @@
           @if (measureEnabled()) {
             <section class="pdm-section">
               <div class="pdm-section__head">
-                <h3 class="pdm-section__title">Medidas habilitadas <span class="pdm-measure-unit">({{ measureUnitLabel }})</span></h3>
-                <span class="pdm-measure-count">{{ measureOptions().length }} {{ measureOptions().length === 1 ? 'medida' : 'medidas' }}</span>
+                <h3 class="pdm-section__title">Tamaños que vendes <span class="pdm-measure-unit">({{ measureUnitLabel }})</span></h3>
+                <span class="pdm-measure-count">{{ measureOptions().length }} {{ measureOptions().length === 1 ? 'tamaño' : 'tamaños' }}</span>
               </div>
               <p class="pdm-hint">Toca para habilitar o quitar. Solo estas aparecen al venderlo.</p>
 
@@ -337,7 +337,7 @@
 
               <div class="pdm-measure-add">
                 <input class="pdm-input form-input" type="number" min="0" step="0.5" inputmode="decimal"
-                  placeholder="Otra medida (p. ej. 24 o 7.5)"
+                  placeholder="Otro tamaño (p. ej. 24 o 7.5)"
                   [value]="measureDraft()" (input)="measureDraft.set($any($event.target).value)"
                   (keydown.enter)="addMeasureDraft()">
                 <button type="button" class="pdm-btn pdm-btn--soft pdm-btn--sm" (click)="addMeasureDraft()">
@@ -346,7 +346,7 @@
               </div>
 
               @if (product.prices && product.prices.length > 0) {
-                <p class="pdm-hint">Ejemplo: con precio {{ product.prices[0].price | currency:'MXN':'symbol-narrow':'1.2-2' }} por {{ measureUnitLabel }}, la medida {{ formatMeasure(measureOptions()[0] || 6) }} cuesta {{ (product.prices[0].price * (measureOptions()[0] || 6)) | currency:'MXN':'symbol-narrow':'1.2-2' }} por pieza.</p>
+                <p class="pdm-hint">Ejemplo: con precio {{ product.prices[0].price | currency:'MXN':'symbol-narrow':'1.2-2' }} por {{ measureUnitLabel }}, el tamaño {{ formatMeasure(measureOptions()[0] || 6) }} cuesta {{ (product.prices[0].price * (measureOptions()[0] || 6)) | currency:'MXN':'symbol-narrow':'1.2-2' }} por pieza.</p>
               }
             </section>
           }
@@ -701,7 +701,7 @@
           @if (savingMeasures()) {
             <span class="pdm-spin pdm-spin--light" aria-hidden="true"></span> Guardando...
           } @else {
-            Guardar medidas
+            Guardar tamaños
           }
         </button>
       } @else {

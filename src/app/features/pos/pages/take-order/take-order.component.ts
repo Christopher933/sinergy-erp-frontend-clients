@@ -2231,7 +2231,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     const product = this.measurePicker();
     const measure = this.measurePick();
     if (!product || !measure) {
-      this.notifyInfo('Elige una medida', 2500);
+      this.notifyInfo('Elige un tamaño', 2500);
       return;
     }
     const pieces = this.measurePieces();

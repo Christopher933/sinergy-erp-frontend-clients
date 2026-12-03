@@ -947,15 +947,15 @@
               <div class="pos-mgroup__info">
                 <h4 class="pos-mgroup__name">{{ item.product_name }}</h4>
                 <p class="pos-mgroup__meta">
-                  {{ item.product_sku }} · {{ measureGroupCount(i) }} {{ measureGroupCount(i) === 1 ? 'medida' : 'medidas' }}
+                  {{ item.product_sku }} · {{ measureGroupCount(i) }} {{ measureGroupCount(i) === 1 ? 'tamaño' : 'tamaños' }}
                 </p>
               </div>
               <span class="pos-mgroup__total">{{ formatCurrency(measureGroupTotal(i)) }}</span>
               <div class="pos-mgroup__actions">
                 <button type="button" class="pos-mgroup__btn" (click)="addMeasureFromLine(i)">
-                  <lucide-icon [img]="Plus" class="pos-ic pos-ic--xs" /> Medida
+                  <lucide-icon [img]="Plus" class="pos-ic pos-ic--xs" /> Tamaño
                 </button>
-                <button type="button" class="pos-mgroup__btn pos-mgroup__btn--danger" (click)="removeMeasureGroup(i)" aria-label="Quitar el producto con todas sus medidas">
+                <button type="button" class="pos-mgroup__btn pos-mgroup__btn--danger" (click)="removeMeasureGroup(i)" aria-label="Quitar el producto con todos sus tamaños">
                   <lucide-icon [img]="Trash2" class="pos-ic pos-ic--xs" /> Quitar todo
                 </button>
               </div>
@@ -965,7 +965,7 @@
             <div class="pos-line__top">
               <div class="pos-line__info">
                 @if (item.measure) {
-                  <h4 class="pos-line__name">Medida {{ formatMeasureValue(item.measure) }} {{ item.uom_name }}</h4>
+                  <h4 class="pos-line__name">Tamaño {{ formatMeasureValue(item.measure) }} {{ item.uom_name }}</h4>
                   <p class="pos-line__meta pos-line__meta--measure">
                     {{ formatMeasureValue(linePieces(item)) }} pz × {{ formatCurrency(item.unit_price * item.measure) }}
                     <span class="pos-line__meta-sep" aria-hidden="true">·</span>
@@ -1113,7 +1113,7 @@
                 }
                 @if (item.measure) {
                   <!-- Producto por medida: el contador es de piezas (cada pieza suma su medida). -->
-                  <div class="pos-qty" role="group" [attr.aria-label]="'Piezas de medida ' + formatMeasureValue(item.measure)">
+                  <div class="pos-qty" role="group" [attr.aria-label]="'Piezas de tamaño ' + formatMeasureValue(item.measure)">
                     <button type="button" class="pos-qty__btn" (click)="updateMeasurePieces(i, linePieces(item) - 1)" aria-label="Quitar una pieza">
                       <lucide-icon [img]="Minus" class="pos-ic pos-ic--xs" />
                     </button>
@@ -1369,7 +1369,7 @@
         <header class="pos-measure__head">
           <div>
             <h2 id="pos-measure-title">{{ mp.product_name || mp.name }}</h2>
-            <p>{{ formatCurrency(measureUnitPrice(mp)) }} por {{ catalogUomLabel(mp) }} · elige la medida</p>
+            <p>{{ formatCurrency(measureUnitPrice(mp)) }} por {{ catalogUomLabel(mp) }} · elige el tamaño</p>
           </div>
           <button type="button" class="pos-measure__close" (click)="closeMeasurePicker()" aria-label="Cerrar">
             <lucide-icon [img]="X" class="pos-ic pos-ic--xs" />
@@ -1400,13 +1400,13 @@
             @if (measurePick()) {
               {{ measurePieces() }} pz × {{ formatMeasureValue(measurePick()) }} = {{ formatCurrency(measureUnitPrice(mp) * (measurePick() || 0) * measurePieces()) }}
             } @else {
-              Sin medida
+              Sin tamaño
             }
           </span>
         </div>
 
         <div class="pos-measure__actions">
-          <button type="button" class="pos-measure__btn" [disabled]="!measurePick()" (click)="confirmMeasure(true)">Agregar y otra medida</button>
+          <button type="button" class="pos-measure__btn" [disabled]="!measurePick()" (click)="confirmMeasure(true)">Agregar y otro tamaño</button>
           <button type="button" class="pos-measure__btn pos-measure__btn--primary" [disabled]="!measurePick()" (click)="confirmMeasure()">Agregar</button>
         </div>
       </div>

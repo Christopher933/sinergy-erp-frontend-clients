@@ -1,5 +1,9 @@
 # UI — Logística (lista y calendario)
 
+## 2026-12-03 — Nuevo viaje: transferencias más claras
+
+En el paso Transferencias de "Nuevo viaje" cada fila muestra folio, antigüedad ("Hoy", "Ayer", "Hace N días"; ámbar desde 3 días), destino, cuántos productos y sus primeros nombres, notas, y quién la creó con fecha y hora. Ya no muestra cantidades (sin unidades no decían nada). Van de la más antigua a la más nueva y hay "Seleccionar todas".
+
 ## 2026-12-02 — Pestañas arriba y tarjeta de transferencia en el mapa
 
 - Se quitó el menú lateral blanco de Logística (doble navegación). Cada vista muestra en su header "Logística" y las pestañas Viajes · Rastreo GPS · Rutas · Flota y remolques · Choferes · Instrucciones (`components/logistics-tabs`, según permisos). Se quitó el subtítulo "Viajes y salidas"; Lista/Calendario pasa a un control segmentado junto a "Nuevo viaje".

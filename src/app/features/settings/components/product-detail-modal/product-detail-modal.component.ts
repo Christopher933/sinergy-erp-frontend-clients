@@ -125,7 +125,7 @@ export class ProductDetailModalComponent implements OnInit {
   addMeasureDraft(): void {
     const value = Math.round(Number(String(this.measureDraft()).replace(',', '.')) * 1000) / 1000;
     if (!Number.isFinite(value) || value <= 0) {
-      this.showNotification('Escribe una medida mayor a 0', 'error');
+      this.showNotification('Escribe un tamaño mayor a 0', 'error');
       return;
     }
     if (!this.isMeasureOn(value)) this.toggleMeasure(value);
@@ -137,7 +137,7 @@ export class ProductDetailModalComponent implements OnInit {
     const enabled = this.measureEnabled();
     const options = this.measureOptions();
     if (enabled && options.length === 0) {
-      this.showNotification('Habilita al menos una medida o desactiva la venta por medida', 'error');
+      this.showNotification('Habilita al menos un tamaño o desactiva la venta por tamaño', 'error');
       return;
     }
     this.savingMeasures.set(true);
@@ -149,11 +149,11 @@ export class ProductDetailModalComponent implements OnInit {
             this.product.sells_by_measure = enabled;
             this.product.measure_options = options;
           }
-          this.showNotification(enabled ? 'Medidas guardadas' : 'Venta por medida desactivada');
+          this.showNotification(enabled ? 'Tamaños guardados' : 'Venta por tamaño desactivada');
           this.productUpdated.emit();
           this.cdr.detectChanges();
         },
-        error: (err) => this.showNotification(err?.error?.message || 'No se pudieron guardar las medidas', 'error'),
+        error: (err) => this.showNotification(err?.error?.message || 'No se pudieron guardar los tamaños', 'error'),
       });
   }
 
@@ -164,7 +164,7 @@ export class ProductDetailModalComponent implements OnInit {
       { id: 'detalles', title: 'General' },
       { id: 'uoms', title: 'Unidades', disabled: productLocked },
       ...(this.product?.item_kind !== 'service'
-        ? [{ id: 'medidas', title: 'Medidas', disabled: productLocked }]
+        ? [{ id: 'medidas', title: 'Tamaños', disabled: productLocked }]
         : []),
       { id: 'precios', title: 'Precios', disabled: uomLocked },
       { id: 'descuentos', title: 'Descuentos', disabled: uomLocked },

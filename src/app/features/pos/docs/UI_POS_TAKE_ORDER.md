@@ -1,5 +1,9 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-03 — Textos: tamaño en lugar de medida
+
+El selector, el grupo del carrito ("+ Tamaño", "N tamaños") y las líneas ("Tamaño 6 pie") dicen tamaño. Solo texto; `measure` no cambia.
+
 ## 2026-12-03 — Productos por medida
 
 - Al tocar un producto con `sells_by_measure`, se abre el selector: medidas habilitadas (con el precio por pieza), piezas, "Agregar" o "Agregar y otra medida".

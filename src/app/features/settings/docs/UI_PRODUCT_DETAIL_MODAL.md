@@ -2,6 +2,10 @@
 
 Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
 
+## 2026-12-03 — "Medidas" pasa a "Tamaños"
+
+A petición: "Medidas" se confundía con unidades y medidas de lotes. La pestaña, el interruptor ("Se vende por tamaño") y los avisos dicen tamaño. Solo cambia el texto; los campos siguen siendo `sells_by_measure` y `measure_options`.
+
 ## 2026-12-03 — Pestaña Medidas
 
 Nueva pestaña **Medidas** (no aparece en servicios): interruptor "Se vende por medida" y medidas habilitadas con un clic (2–20) o escritas a mano. Guarda `sells_by_measure` y `measure_options` del producto. La medida está en la unidad base del producto (p. ej. pie). Detalle: `src/api/products/docs/UI_PRODUCT_VARIABLE_MEASURES.md` del backend.

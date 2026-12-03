@@ -148,17 +148,46 @@
           } @else if (!pendingTransfers().length) {
             <p class="hint">No hay transferencias pendientes en esta sucursal.</p>
           } @else {
-            <div class="order-list">
-              @for (transfer of pendingTransfers(); track transfer.id) {
-                <label class="transfer-row" [class.is-on]="isTransferSelected(transfer.id)">
+            <!-- Más antiguas primero. Cada fila: folio + antigüedad, destino, productos (cuántos y
+                 cuáles), quién la creó y cuándo. Sin cantidades: no dicen nada al armar el viaje. -->
+            <label class="trf-all">
+              <input type="checkbox" [checked]="allTransfersSelected" (change)="toggleAllTransfers()" />
+              Seleccionar todas ({{ pendingTransfers().length }})
+            </label>
+            <div class="order-list trf-list">
+              @for (transfer of sortedTransfers(); track transfer.id) {
+                <label class="trf-row" [class.is-on]="isTransferSelected(transfer.id)">
                   <input
                     type="checkbox"
+                    class="trf-row__check"
                     [checked]="isTransferSelected(transfer.id)"
                     (change)="toggleTransfer(transfer.id)"
                   />
-                  <span class="order-row__folio">{{ transfer.folio }}</span>
-                  <span>{{ transfer.destination_warehouse?.name || 'Destino' }}</span>
-                  <span class="transfer-row__qty">{{ transfer.total_quantity }}</span>
+                  <span class="trf-row__main">
+                    <span class="trf-row__line">
+                      <strong class="trf-row__folio">{{ transfer.folio }}</strong>
+                      <span class="trf-row__age" [class.is-old]="transferAgeDays(transfer) >= 3" [class.is-new]="transferAgeDays(transfer) === 0">
+                        {{ transferAgeLabel(transfer) }}
+                      </span>
+                      <span class="trf-row__dest">→ {{ transferDestination(transfer) }}</span>
+                    </span>
+                    <span class="trf-row__products">
+                      <span class="trf-row__count">{{ transferProductCount(transfer) }} {{ transferProductCount(transfer) === 1 ? 'producto' : 'productos' }}</span>
+                      @if (transferProductsPreview(transfer); as preview) {
+                        <span class="trf-row__names" [title]="preview">{{ preview }}</span>
+                      }
+                    </span>
+                    @if (transfer.notes) {
+                      <span class="trf-row__notes" [title]="transfer.notes">{{ transfer.notes }}</span>
+                    }
+                  </span>
+                  <span class="trf-row__who">
+                    <span class="trf-row__avatar" aria-hidden="true">{{ transferCreatorInitials(transfer) }}</span>
+                    <span class="trf-row__who-text">
+                      <span class="trf-row__name">{{ transferCreator(transfer) }}</span>
+                      <time class="trf-row__date" [attr.datetime]="transfer.created_at">{{ transfer.created_at | date:'MMM d yy · h:mm a' }}</time>
+                    </span>
+                  </span>
                 </label>
               }
             </div>

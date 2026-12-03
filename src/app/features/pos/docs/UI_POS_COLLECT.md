@@ -2,6 +2,10 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-03 — Ver detalle desde el cobro
+
+En el panel de cobro, junto a "Para envío", el botón **Detalle** (ojito) abre la orden completa (`SalesOrderDetailDialogComponent`) sin cerrar el cobro. No aparece en anticipos.
+
 ## 2026-12-02 — Caja móvil
 
 Caja ya sirve en celular y tablet (<1024px), como el punto de venta. Escritorio (≥1024px) igual.

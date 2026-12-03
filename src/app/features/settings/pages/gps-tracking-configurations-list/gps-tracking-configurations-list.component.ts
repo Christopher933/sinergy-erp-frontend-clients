@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, signal, TemplateRef, ViewChild } from '@angular/core';
+import { Component, computed, OnInit, signal, TemplateRef, ViewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { LucideAngularModule, CheckCircle2, Edit2, Power, Radio, Trash2 } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
+import { LucideAngularModule, ArrowLeft, Edit2, MapPin, Plus, Power, Radio, Trash2 } from 'lucide-angular';
+import { PageHeaderComponent, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IDatatableConfig } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
@@ -13,18 +14,51 @@ import { GpsTrackingConfigurationModalComponent } from '../../components/gps-tra
 @Component({
   selector: 'app-gps-tracking-configurations-list',
   standalone: true,
-  imports: [CommonModule, ButtonComponent, DatatableWrapperComponent, LucideAngularModule],
+  imports: [CommonModule, RouterLink, PageHeaderComponent, StatStripComponent, DatatableWrapperComponent, LucideAngularModule],
   templateUrl: './gps-tracking-configurations-list.component.html',
   styleUrl: './gps-tracking-configurations-list.component.scss',
 })
 export class GpsTrackingConfigurationsListComponent implements OnInit {
   @ViewChild('tableTemplate') tableTemplate!: TemplateRef<unknown>;
 
-  readonly CheckCircle2 = CheckCircle2;
+  readonly ArrowLeft = ArrowLeft;
+  readonly MapPin = MapPin;
+  readonly Plus = Plus;
   readonly Edit2 = Edit2;
   readonly Power = Power;
   readonly Radio = Radio;
   readonly Trash2 = Trash2;
+
+  // Estado que lee la plantilla (sin zone.js): signals.
+  readonly configurations = signal<GpsTrackingConfiguration[]>([]);
+
+  /** Stats con lo ya cargado (sin llamadas extra al API). */
+  readonly stats = computed<StatStripItem[]>(() => {
+    const rows = this.configurations();
+    const active = rows.find((row) => row.is_active) ?? null;
+    const lastOk = active?.last_test_result?.ok;
+    return [
+      { key: 'total', label: 'Cuentas', count: rows.length, meta: 'Configuraciones registradas', clickable: false },
+      {
+        key: 'active',
+        label: 'En uso',
+        count: active ? 1 : 0,
+        meta: active ? active.name : 'Ninguna activa: no se ve la posición',
+        tone: active ? 'good' : 'late',
+        clickable: false,
+      },
+      {
+        key: 'test',
+        label: 'Última prueba',
+        amount: !active || lastOk === undefined ? '—' : lastOk ? 'Conectada' : 'Sin conexión',
+        meta: active?.last_test_result?.unit_count != null
+          ? `${active.last_test_result.unit_count} camiones en la cuenta`
+          : 'Prueba la conexión para verla',
+        tone: lastOk === false ? 'late' : undefined,
+        clickable: false,
+      },
+    ];
+  });
 
   table_config = signal<IDatatableConfig>({
     rows: [],
@@ -32,8 +66,8 @@ export class GpsTrackingConfigurationsListComponent implements OnInit {
       { name: 'Nombre', prop: 'name', sortable: true, canAutoResize: true, width: 200 },
       { name: 'Usuario', prop: 'username', sortable: true, canAutoResize: true, width: 180 },
       { name: 'Estado', prop: 'is_active', sortable: true, canAutoResize: true, width: 110 },
-      { name: 'Última prueba', prop: 'last_test_result', sortable: false, canAutoResize: true, width: 240 },
-      { name: 'Acciones', prop: 'actions', sortable: false, canAutoResize: true, width: 180 },
+      { name: 'Última prueba', prop: 'last_test_result', sortable: false, canAutoResize: true, width: 260 },
+      { name: '', prop: 'actions', sortable: false, canAutoResize: false, width: 150 },
     ],
     externalPaging: false,
     externalSorting: false,
@@ -126,6 +160,7 @@ export class GpsTrackingConfigurationsListComponent implements OnInit {
     this.table_config.update((current) => ({ ...current, loading: true }));
     this.gpsConfig.list().subscribe({
       next: (rows) => {
+        this.configurations.set(rows);
         this.table_config.update((current) => ({
           ...current,
           rows,
@@ -134,6 +169,7 @@ export class GpsTrackingConfigurationsListComponent implements OnInit {
         }));
       },
       error: (err) => {
+        this.configurations.set([]);
         this.table_config.update((current) => ({ ...current, loading: false, rows: [] }));
         this.toastError(err, 'No se pudo cargar el rastreo GPS');
       },

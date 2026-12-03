@@ -822,6 +822,16 @@
             </div>
             <div class="cobranza-drawer__tools">
               @if (!isAdvanceSale(sale)) {
+                <!-- Ver la orden completa (productos, cliente, notas) sin salir del cobro. -->
+                <button
+                  type="button"
+                  class="cobranza-drawer__ship"
+                  data-tip="Ver detalle de la orden"
+                  aria-label="Ver detalle de la orden"
+                  (click)="openSaleDetail($event, sale.id)">
+                  <lucide-icon [img]="Eye" [size]="13" />
+                  Detalle
+                </button>
                 <button
                   type="button"
                   class="cobranza-drawer__ship"

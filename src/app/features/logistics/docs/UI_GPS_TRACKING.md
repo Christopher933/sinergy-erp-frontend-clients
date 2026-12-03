@@ -2,6 +2,10 @@
 
 Vista: `pages/gps-tracking/` (`app-gps-tracking`), ruta `/logistics/tracking` (permisos `GPS_TRACKING_PERMISSIONS.viewMenu | read`, sin cambios). Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. Referencia visual: Logística (`pages/logistics-board/`).
 
+## 2026-12-03 — Configuración de rastreo con el diseño nuevo
+
+La página de cuentas de 3D Tracking (`settings/pages/gps-tracking-configurations-list`, ruta `/settings/gps-tracking`) pasa a la estructura base: encabezado con regreso a Configuración y "Nueva configuración", stats (cuentas, en uso, última prueba), tabla en escritorio y tarjetas abajo de 1280px, y vacío con explicación. Acciones: probar conexión, activar, editar, eliminar.
+
 ## 2026-12-02 — Rediseño de Rastreo GPS (panel de unidades + mapa)
 
 - **Qué cambió**: la vista oscura se rehízo con la estructura estándar: `app-page-header` ("Rastreo GPS", hora de la última consulta y botón Actualizar) + `app-stat-strip` con 4 números que filtran: Unidades, En movimiento, Detenidas y Sin señal.
