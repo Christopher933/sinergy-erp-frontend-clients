@@ -1,74 +1,101 @@
-.avg-cost-tab {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-}
+// Rep. ventas a costo promedio (pestaña de Caja y cuentas).
+// Estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md · clases .lp-* en core/styles/_list-page.scss
 
-.avg-cost-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-}
+$border: #e5e7eb;
+$soft: #f1f5f9;
+$ink: #0f172a;
+$body: #334155;
+$muted: #64748b;
+$faint: #94a3b8;
+$accent: #2563eb;
 
-.avg-cost-heading {
-  flex: 1 1 32rem;
+:host {
+  display: block;
   min-width: 0;
 }
 
-.avg-cost-title-row {
+.avg {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.avg-cost-title {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: #0f172a;
+// ---------- Barra de búsqueda y acciones ---------------------------------------
+.avg-field {
+  width: 260px;
 }
 
-.avg-cost-caption {
-  margin: 0.2rem 0 0;
+.avg-field input:not(#lp-none) {
+  width: 100%;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 0.55rem !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 6px !important;
+  background: #fff;
+  color: $body;
+  font-size: 0.75rem !important;
+  line-height: 26px !important;
+  box-shadow: none !important;
+
+  &:focus {
+    outline: none;
+    border-color: #a5b4fc !important;
+  }
+}
+
+.avg-caption {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  color: $faint;
+}
+
+.avg-export {
+  flex-shrink: 0;
+
+  i {
+    font-size: 0.8rem;
+    line-height: 1;
+  }
+}
+
+.avg-hint {
+  margin: 0 0 0.4rem;
   font-size: 0.75rem;
-  color: #94a3b8;
+  line-height: 1.4;
+  color: $muted;
+
+  &--warn {
+    color: #b45309;
+  }
 }
 
-.avg-cost-hint {
+.avg-empty {
+  padding: 1.5rem 0.25rem;
   margin: 0;
-  max-width: 46rem;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: #64748b;
+  font-size: 0.8rem;
+  color: $muted;
 }
 
-/* Ayuda del reporte: ícono i con panel flotante */
+// Ayuda (i): panel flotante con la explicación y la leyenda de tipos/estatus.
 .avg-info {
   position: relative;
   display: inline-flex;
 }
 
 .avg-info__btn {
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 28px;
   padding: 0;
-  border: 1px solid #cbd5e1;
-  border-radius: 50%;
-  background: #fff;
-  color: #64748b;
-  font: italic 700 0.6875rem/1 Georgia, 'Times New Roman', serif;
-  cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  color: $muted;
+  font: italic 600 0.78rem/1 Georgia, 'Times New Roman', serif;
 
   &:hover,
   &:focus-visible {
     border-color: #a5b4fc;
-    background: #eef2ff;
     color: #4338ca;
     outline: none;
   }
@@ -76,19 +103,19 @@
 
 .avg-info__panel {
   position: absolute;
-  top: calc(100% + 0.5rem);
-  left: -0.5rem;
+  top: calc(100% + 0.4rem);
+  left: 0;
   z-index: 30;
   display: none;
   flex-direction: column;
-  gap: 0.35rem;
-  width: min(23rem, 80vw);
-  padding: 0.75rem 0.9rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  gap: 0.3rem;
+  width: min(24rem, calc(100vw - 2rem));
+  padding: 0.7rem 0.85rem;
+  border: 1px solid $border;
+  border-radius: 10px;
   background: #fff;
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
-  font-size: 0.75rem;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+  font-size: 0.72rem;
   font-weight: 400;
   line-height: 1.45;
   color: #475569;
@@ -103,179 +130,107 @@
 .avg-info__heading {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #0f172a;
+  color: $ink;
 }
 
 .avg-info__item {
+  position: relative;
   display: block;
   padding-left: 0.7rem;
-  position: relative;
 
   &::before {
     content: '';
     position: absolute;
+    top: 0.55em;
     left: 0;
-    top: 0.5em;
     width: 3px;
     height: 3px;
     border-radius: 50%;
-    background: #94a3b8;
+    background: $faint;
   }
 }
 
-.avg-cost-export {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 32px;
-  padding: 0 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  font-family: inherit;
-  border-radius: 8px;
-  border: 1px solid #c7d2fe;
-  background: #fff;
-  color: #4338ca;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: #eef2ff;
-    border-color: #a5b4fc;
-  }
-
-  &:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
-  }
-}
-
-.avg-cost-legend {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin-top: 0.65rem;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid #eef2f6;
-  border-radius: 10px;
-  background: #fafbfc;
-}
-
-.avg-cost-legend__row {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-width: 0;
-}
-
-.avg-cost-legend__label {
-  flex: 0 0 3.4rem;
-  font-size: 0.625rem;
+.avg-info__legend-label {
+  margin-top: 0.3rem;
+  font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: $faint;
 }
 
-/* Una sola línea; si no cabe, se desplaza en horizontal. */
-.avg-cost-legend__badges {
+.avg-info__legend {
   display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
-  padding-bottom: 2px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  flex-wrap: wrap;
+  gap: 0.25rem;
 }
 
-.avg-cost-summary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
+// ---------- Stats compactas --------------------------------------------------
+.avg-stats {
+  margin-bottom: 0.45rem;
 }
 
-.avg-cost-summary__card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  padding: 0.65rem 0.8rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: #fff;
-}
+:host ::ng-deep .avg-stats {
+  .list-strip {
+    overflow: hidden;
+    border: 1px solid $border;
+    border-radius: 10px;
+  }
 
-.avg-cost-summary__label {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #64748b;
-}
+  .list-strip__card {
+    padding: 0.32rem 0.75rem 0.38rem;
+  }
 
-.avg-cost-summary__value {
-  font-size: 1.2rem;
-  line-height: 1.2;
-  color: #0f172a;
-}
+  .list-strip__card .list-strip__label {
+    font-size: 0.62rem;
+  }
 
-.avg-cost-summary__card .margin-pill {
-  align-self: flex-start;
-  margin-top: 0.35rem;
-}
+  .list-strip__card .list-strip__count {
+    font-size: 0.92rem;
+  }
 
-.avg-cost-search__input {
-  width: min(100%, 28rem);
-  min-height: 2.5rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: #334155;
-  background: #fff;
+  .list-strip__card .list-strip__amount {
+    font-size: 0.84rem;
+  }
 
-  &:focus {
-    outline: none;
-    border-color: #a5b4fc;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  .list-strip__card .list-strip__meta {
+    font-size: 0.68rem;
   }
 }
 
-/*
- * La tabla es ancha (12 columnas). En pantallas chicas o con zoom el scroll horizontal
- * quedaba al final de la lista y parecía que faltaban columnas. Se limita el alto para
- * que la barra horizontal siempre se vea, y el encabezado y el cliente quedan fijos.
- */
-:host ::ng-deep .datatable-wrapper .datatable-container .datatable-scroll {
-  max-height: max(24rem, calc(var(--app-h, 100vh) - 16rem));
+// ---------- Tabla (≥1280px) --------------------------------------------------
+// 10 columnas: Documento queda fija a la izquierda; montos a la derecha con
+// números tabulares. Si no cabe, la tabla se desplaza dentro de su caja.
+:host ::ng-deep .avg-table .datatable-wrapper .datatable-container .datatable-scroll {
   overflow-x: auto !important;
   overflow-y: auto !important;
 }
 
-:host ::ng-deep .datatable-wrapper .datatable-container .datatable-table {
+:host ::ng-deep .avg-table .datatable-wrapper .datatable-container .datatable-table {
   width: 100%;
-  /* El datatable-wrapper define min-width: max-content; en Firefox eso hace crecer la tabla sin límite y la lista no se ve. */
-  min-width: 1310px !important;
+  /* El wrapper define min-width: max-content; en Firefox la tabla crecía sin límite. */
+  min-width: 1088px !important;
   max-width: none;
   table-layout: fixed;
-  font-size: 12px;
+  font-size: 0.75rem;
 
   thead th {
     position: sticky;
     top: 0;
     z-index: 3;
-    padding: 8px !important;
-    font-size: 11px;
+    padding: 6px 8px !important;
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
     line-height: 14px;
     text-align: left;
+    text-transform: uppercase;
   }
 
   thead th:first-child,
   tbody tr td:first-child {
     position: sticky;
     left: 0;
-    box-shadow: 1px 0 0 #e5e7eb;
+    box-shadow: 1px 0 0 $border;
   }
 
   thead th:first-child {
@@ -291,13 +246,13 @@
     background-color: #fafafa;
   }
 
-  thead th:nth-child(n + 7) {
+  thead th:nth-child(n + 5) {
     text-align: right !important;
   }
 
   tbody tr td {
-    padding: 6px 8px !important;
-    font-size: 12px;
+    padding: 5px 8px !important;
+    font-size: 0.75rem;
     line-height: 1.25;
     vertical-align: middle;
     overflow: hidden;
@@ -305,21 +260,48 @@
     white-space: nowrap;
   }
 
-  tbody tr td:nth-child(n + 7) {
+  tbody tr td:nth-child(n + 5) {
     text-align: right !important;
   }
 
-  tbody tr td.avg-cost-cell--margin {
-    white-space: normal !important;
+  tbody tr td.avg-cell--margin {
     overflow: visible;
   }
+}
+
+.avg-cell {
+  color: $body;
+}
+
+.avg-cell--num {
+  font-variant-numeric: tabular-nums;
+}
+
+.avg-cell--strong {
+  color: $ink;
+  font-weight: 600;
+}
+
+.avg-customer {
+  color: $ink;
+  font-weight: 500;
+}
+
+.avg-doc {
+  color: $ink;
+  font-weight: 600;
+}
+
+.avg-negative {
+  color: #be123c !important;
+  font-weight: 600;
 }
 
 .doc-link {
   padding: 0;
   border: 0;
   background: none;
-  color: #4338ca;
+  color: $accent;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -329,24 +311,25 @@
   }
 }
 
+// Tipo: etiqueta pequeña con punto de color (misma paleta que antes).
 .tag {
   --tag-dot: #94a3b8;
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.3rem;
   max-width: 100%;
-  height: 1.4rem;
-  padding: 0 0.55rem;
-  border: 1px solid #e8edf3;
-  border-radius: 7px;
-  background: #fafbfc;
+  height: 1.15rem;
+  padding: 0 0.4rem;
+  border-radius: 5px;
+  background: $soft;
   color: #475569;
-  font-size: 0.6875rem;
-  font-weight: 500;
+  font-size: 0.68rem;
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
-  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tag__dot {
@@ -374,55 +357,65 @@
 .tag[data-status='4'] { --tag-dot: #60a5fa; }
 .tag[data-status='5'] { --tag-dot: #fb923c; }
 
+// Estatus bajo el tipo: texto pequeño con el color del estatus.
+.avg-status {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: $muted;
+
+  &[data-status='1'] { color: #047857; }
+  &[data-status='2'] { color: #7c3aed; }
+  &[data-status='3'] { color: #e11d48; }
+  &[data-status='4'] { color: #2563eb; }
+  &[data-status='5'] { color: #c2410c; }
+}
+
 .fx-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  height: 1.4rem;
-  padding: 0 0.5rem;
-  border-radius: 999px;
-  border: 1px solid #e8edf3;
-  background: #f8fafc;
+  gap: 0.3rem;
+  height: 1.15rem;
+  padding: 0 0.4rem;
+  border-radius: 5px;
+  background: $soft;
   color: #475569;
-  font-size: 0.6875rem;
+  font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
   line-height: 1;
   white-space: nowrap;
 
   &[data-currency='USD'] {
-    border-color: #d1fae5;
-    background: #f0fdf9;
+    background: #ecfdf5;
     color: #047857;
   }
 }
 
 .fx-badge__rate {
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
 }
 
 .margin-stack {
   display: inline-flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.16rem;
+  gap: 0.1rem;
 }
 
 .margin-pill {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   width: fit-content;
-  height: 1.25rem;
-  padding: 0 0.45rem;
-  border-radius: 999px;
-  font-size: 0.6875rem;
+  height: 1.1rem;
+  padding: 0 0.4rem;
+  border-radius: 5px;
+  background: $soft;
+  color: $muted;
+  font-size: 0.66rem;
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  background: #f1f5f9;
-  color: #64748b;
+  white-space: nowrap;
 
   &[data-tone='good'] {
     background: #ecfdf5;
@@ -435,34 +428,68 @@
   }
 
   &[data-tone='bad'] {
-    background: #fef2f2;
-    color: #b91c1c;
+    background: #fff1f2;
+    color: #be123c;
   }
 }
 
 .margin-money {
-  font-size: 0.6875rem;
-  font-weight: 600;
+  font-size: 0.68rem;
   font-variant-numeric: tabular-nums;
-  color: #64748b;
+  color: $muted;
 }
 
-.avg-cost-cell {
-  color: #1e293b;
+// ---------- Táctil (< 1024px): controles de 34px ------------------------------
+@media (max-width: 1023px) {
+  .avg .avg-filters.list-filters {
+    align-items: flex-start;
+  }
+
+  .avg-field {
+    flex: 1 1 160px;
+    width: auto;
+  }
+
+  .avg-field input:not(#lp-none) {
+    height: 34px !important;
+    min-height: 34px !important;
+    line-height: 32px !important;
+    border-radius: 8px !important;
+    font-size: 0.85rem !important;
+  }
+
+  .avg-info__btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .avg-export {
+    height: 34px;
+  }
+
+  .avg-caption {
+    flex: 1 1 100%;
+    order: 3;
+  }
 }
 
-.avg-cost-cell--num {
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-}
+@media (max-width: 640px) {
+  .avg-field input:not(#lp-none) {
+    font-size: 16px !important; // iOS no hace zoom al enfocar
+  }
 
-.avg-cost-cell--negative {
-  color: #b91c1c;
-  font-weight: 600;
-}
+  // En celular el panel de ayuda toma el ancho de la fila de filtros (no se sale).
+  .avg-filters .list-filters__fields {
+    position: relative;
+  }
 
-@media (max-width: 900px) {
-  .avg-cost-summary {
-    grid-template-columns: 1fr 1fr;
+  .avg-info {
+    position: static;
+  }
+
+  .avg-info__panel {
+    right: 0;
+    left: 0;
+    width: auto;
   }
 }

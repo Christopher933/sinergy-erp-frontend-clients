@@ -1,5 +1,9 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-03 — Editar el cliente elegido
+
+Con un cliente registrado en el carrito, junto a "Cambiar" está **Editar**: abre su ficha en Datos fiscales (`CustomerEditModalComponent`) para corregir RFC, régimen o CP sin buscarlo otra vez, y vuelve a leer sus datos fiscales al cerrar.
+
 ## 2026-12-03 — Textos: tamaño en lugar de medida
 
 El selector, el grupo del carrito ("+ Tamaño", "N tamaños") y las líneas ("Tamaño 6 pie") dicen tamaño. Solo texto; `measure` no cambia.

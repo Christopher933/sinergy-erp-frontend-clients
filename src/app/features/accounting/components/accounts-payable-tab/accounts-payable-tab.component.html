@@ -1,145 +1,192 @@
-<div class="payable-tab">
-  <div class="payable-toolbar">
-    <div class="payable-view-toggle" role="tablist" aria-label="Moneda de cuentas por pagar">
-      @for (view of views; track view.id) {
-        <button
-          type="button"
-          role="tab"
-          class="payable-view-toggle__btn"
-          [class.payable-view-toggle__btn--active]="currencyView() === view.id"
-          [attr.aria-selected]="currencyView() === view.id"
-          [disabled]="tableConfig().loading"
-          (click)="setCurrencyView(view.id)">
-          {{ view.label }}
-        </button>
-      }
+<div class="ap-tab">
+  <!-- Resumen compacto (estándar de vistas): solo informa, no filtra -->
+  @if (summary() || tableConfig().loading) {
+    <app-stat-strip
+      class="ap-stats"
+      [items]="stats()"
+      [loading]="tableConfig().loading && !summary()">
+    </app-stat-strip>
+  }
+
+  <!-- Moneda, búsqueda, periodo y Excel en una sola fila de 28px (34px táctil) -->
+  <div class="ap-toolbar">
+    <div class="ap-toolbar__fields">
+      <div
+        class="ap-seg"
+        role="tablist"
+        aria-label="Moneda de cuentas por pagar"
+        [title]="currencyView() === 'all' ? 'Ambos muestra pesos y dólares. El total en pesos usa el tipo de cambio del sistema.' : ''">
+        @for (view of views; track view.id) {
+          <button
+            type="button"
+            role="tab"
+            class="ap-seg__btn"
+            [class.is-on]="currencyView() === view.id"
+            [attr.aria-selected]="currencyView() === view.id"
+            [disabled]="tableConfig().loading"
+            (click)="setCurrencyView(view.id)">
+            {{ view.label }}
+          </button>
+        }
+      </div>
+
+      <input
+        type="search"
+        class="ap-search"
+        [formControl]="searchControl"
+        placeholder="Buscar proveedor"
+        title="Buscar por nombre o razón social"
+        aria-label="Buscar proveedor por nombre o razón social" />
+
+      <span class="ap-period" [title]="periodCaption()">{{ periodCaption() }}</span>
     </div>
 
     <button
       type="button"
-      class="payable-export"
+      class="lp-btn ap-export"
       [disabled]="exporting() || tableConfig().loading"
-      [title]="currencyView() === 'all' ? 'El Excel abre en Ambos, trae Ambos detallado y arriba el tipo de cambio del sistema' : 'Descarga la lista de esta vista'"
+      [title]="currencyView() === 'all' ? 'El Excel abre en Ambos, trae la hoja Ambos detallado con cada orden y arriba el tipo de cambio del sistema' : 'Descarga la lista de esta vista'"
       (click)="downloadExcel()">
+      <svg class="ap-export__icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+        <path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
       {{ exporting() ? 'Descargando…' : 'Descargar Excel' }}
     </button>
   </div>
 
-  @if (currencyView() === 'all') {
-    <p class="payable-hint">Ambos muestra pesos y dólares. El total en pesos usa el tipo de cambio del sistema. El Excel abre en Ambos y trae la hoja Ambos detallado con cada orden.</p>
-  }
-
-  <p class="payable-hint">{{ periodCaption() }}</p>
-
-  @if (summary()) {
-    <app-list-stat-strip
-      label="Resumen de cuentas por pagar"
-      [cards]="statCards()"
-      [columns]="statCards().length"
-      [loading]="tableConfig().loading"
-      [ready]="true">
-    </app-list-stat-strip>
-  }
-
-  <div class="payable-search">
-    <input
-      type="search"
-      class="payable-search__input"
-      [formControl]="searchControl"
-      placeholder="Buscar por nombre o razón social"
-      aria-label="Buscar proveedor" />
-  </div>
-
+  <!-- Tabla (≥1280px) -->
   <app-datatable-wrapper
+    class="ap-table lp-desktop-only"
     [config]="tableConfig()"
     [rowTemplate]="tableTemplate"
     (pageChange)="onPageChange($event)"
     (rowClick)="openVendorPurchaseOrders($event.data)">
   </app-datatable-wrapper>
+
+  <!-- Tarjetas (< 1280px): forma única .lp-card de _list-page.scss -->
+  <div class="lp-mobile-only">
+    @if (tableConfig().loading) {
+      <div class="lp-cards" aria-busy="true">
+        @for (slot of [0, 1, 2, 3]; track slot) {
+          <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
+        }
+      </div>
+    } @else if (!rows().length) {
+      <div class="ap-empty">
+        <p class="ap-empty__title">{{ tableConfig().emptyState.title }}</p>
+        <p class="ap-empty__sub">{{ tableConfig().emptyState.subtitle }}</p>
+      </div>
+    } @else {
+      <div class="lp-cards">
+        @for (item of rows(); track item.vendor_id) {
+          <button type="button" class="lp-card" (click)="openVendorPurchaseOrders(item)">
+            <span class="lp-card__row">
+              <span class="lp-card__title" [title]="vendorLabel(item)">{{ vendorLabel(item) }}</span>
+              <span class="lp-card__side">{{ orderCountLabel(item) }}</span>
+            </span>
+            <span class="lp-card__row">
+              <span class="lp-card__amount">{{ totalMoney(item) }} <small class="lp-card__cur">MXN total</small></span>
+              @if (creditLabel(item); as credit) {
+                <span class="lp-card__side ap-credit" [title]="'Saldo a favor: ' + credit">A favor {{ credit }}</span>
+              }
+            </span>
+            <span class="lp-card__meta" [title]="cardMeta(item)">{{ cardMeta(item) }}</span>
+          </button>
+        }
+      </div>
+
+      @if (totalPages() > 1) {
+        <div class="lp-cards__pager">
+          <button type="button" class="lp-btn" [disabled]="currentPage() <= 1" (click)="goToPage(currentPage() - 1)">Anterior</button>
+          <span>{{ currentPage() }} / {{ totalPages() }}</span>
+          <button type="button" class="lp-btn" [disabled]="currentPage() >= totalPages()" (click)="goToPage(currentPage() + 1)">Siguiente</button>
+        </div>
+      }
+    }
+  </div>
 </div>
 
 <ng-template #tableTemplate let-item="$implicit">
-  <td class="px-2 py-2">
-    <div class="vendor-cell">
+  <td>
+    <div class="lp-cell">
       <button
         type="button"
-        class="row-link"
+        class="lp-cell__main ap-link"
         title="Ver órdenes pendientes en esta pantalla"
         (click)="openVendorPurchaseOrders(item); $event.stopPropagation()">
         {{ vendorLabel(item) }}
       </button>
       @if (vendorSecondary(item)) {
-        <span class="vendor-cell__meta">{{ vendorSecondary(item) }}</span>
+        <span class="lp-cell__sub" [title]="vendorSecondary(item)">{{ vendorSecondary(item) }}</span>
       }
     </div>
   </td>
 
   @if (showsMxn()) {
-    <td class="px-2 py-2">
-      <div class="money-cell">
-        <span class="money-cell__amount">{{ formatMoney(item.amount_pending_mxn, 'MXN') }}</span>
-        <span class="currency-badge currency-badge--mxn">{{ item.pending_order_count_mxn }} OC</span>
+    <td class="ap-num">
+      <div class="lp-cell ap-num__cell">
+        <span class="lp-num ap-amount" [class.lp-muted]="!item.amount_pending_mxn">{{ formatMoney(item.amount_pending_mxn, 'MXN') }}</span>
+        <span class="ap-count">{{ item.pending_order_count_mxn ?? 0 }} OC</span>
       </div>
     </td>
   }
 
   @if (showsUsd()) {
-    <td class="px-2 py-2">
-      <div class="money-cell">
-        <span class="money-cell__amount">{{ formatMoney(item.amount_pending_usd, 'USD') }}</span>
-        <span class="currency-badge currency-badge--usd">{{ item.pending_order_count_usd }} OC</span>
+    <td class="ap-num">
+      <div class="lp-cell ap-num__cell">
+        <span class="lp-num ap-amount" [class.lp-muted]="!item.amount_pending_usd">{{ formatMoney(item.amount_pending_usd, 'USD') }}</span>
+        <span class="ap-count">{{ item.pending_order_count_usd ?? 0 }} OC</span>
       </div>
     </td>
   }
 
-  <td class="px-2 py-2">
-    <div class="money-cell">
+  <td class="ap-num">
+    <div class="lp-cell ap-num__cell">
       @if (showsMxn()) {
-        <span class="money-cell__amount">{{ formatMoney(item.credit_balance_mxn, 'MXN') }}</span>
+        <span class="lp-num ap-amount ap-amount--credit" [class.lp-muted]="!item.credit_balance_mxn">{{ formatMoney(item.credit_balance_mxn, 'MXN') }}</span>
       }
       @if (showsUsd() && showsMxn()) {
-        <span class="currency-badge currency-badge--usd">{{ formatMoney(item.credit_balance_usd, 'USD') }}</span>
+        <span class="ap-count">{{ formatMoney(item.credit_balance_usd, 'USD') }} USD</span>
       }
       @if (showsUsd() && !showsMxn()) {
-        <span class="money-cell__amount">{{ formatMoney(item.credit_balance_usd, 'USD') }}</span>
+        <span class="lp-num ap-amount ap-amount--credit" [class.lp-muted]="!item.credit_balance_usd">{{ formatMoney(item.credit_balance_usd, 'USD') }}</span>
       }
     </div>
   </td>
 
-  <td class="px-2 py-2">
-    <span class="rate-cell">{{ exchangeRateText() }}</span>
+  <td class="ap-num">
+    <span class="lp-num lp-muted">{{ exchangeRateText() }}</span>
   </td>
 
-  <td class="px-2 py-2">
-    <span class="money-cell__amount">{{ totalMoney(item) }}</span>
+  <td class="ap-num">
+    <span class="lp-num ap-amount ap-amount--total">{{ totalMoney(item) }}</span>
   </td>
 
-  <td class="px-2 py-2">
-    <div class="progress-stack">
+  <td>
+    <div class="ap-progress">
       @if (showsMxn()) {
-        <div class="progress-line">
-          <span class="currency-badge currency-badge--mxn">MXN</span>
-          <div class="progress-bar">
-            <div
-              class="progress-bar__fill progress-bar__fill--{{ progressColor(item.progress_percentage_mxn) }}"
-              [style.width.%]="barWidth(item.progress_percentage_mxn)">
-            </div>
-          </div>
-          <span class="progress-cell__pct">{{ item.progress_percentage_mxn | number:'1.0-0' }}%</span>
+        <div class="ap-progress__line">
+          <span class="ap-progress__cur">MXN</span>
+          <span class="ap-progress__bar">
+            <span
+              class="ap-progress__fill ap-progress__fill--{{ progressColor(item.progress_percentage_mxn) }}"
+              [style.width.%]="barWidth(item.progress_percentage_mxn)"></span>
+          </span>
+          <span class="ap-progress__pct">{{ item.progress_percentage_mxn | number:'1.0-0' }}%</span>
         </div>
       }
       @if (showsUsd()) {
-        <div class="progress-line">
-          <span class="currency-badge currency-badge--usd">USD</span>
-          <div class="progress-bar">
-            <div
-              class="progress-bar__fill progress-bar__fill--{{ progressColor(item.progress_percentage_usd) }}"
-              [style.width.%]="barWidth(item.progress_percentage_usd)">
-            </div>
-          </div>
-          <span class="progress-cell__pct">{{ item.progress_percentage_usd | number:'1.0-0' }}%</span>
+        <div class="ap-progress__line">
+          <span class="ap-progress__cur">USD</span>
+          <span class="ap-progress__bar">
+            <span
+              class="ap-progress__fill ap-progress__fill--{{ progressColor(item.progress_percentage_usd) }}"
+              [style.width.%]="barWidth(item.progress_percentage_usd)"></span>
+          </span>
+          <span class="ap-progress__pct">{{ item.progress_percentage_usd | number:'1.0-0' }}%</span>
         </div>
       }
     </div>
   </td>
+  <td class="ap-go"><span class="lp-row-go" aria-hidden="true">›</span></td>
 </ng-template>

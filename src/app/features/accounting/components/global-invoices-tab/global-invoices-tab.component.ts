@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
+import { StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { SalesOrderDetailDialogComponent } from '../../../sales-orders/components/sales-order-detail-dialog/sales-order-detail-dialog.component';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -22,7 +23,7 @@ import { openInvoicePdfViewer } from '../invoice-pdf-viewer-dialog/invoice-pdf-v
 @Component({
   selector: 'app-global-invoices-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, StatStripComponent],
   templateUrl: './global-invoices-tab.component.html',
   styleUrl: './global-invoices-tab.component.scss',
 })
@@ -44,6 +45,50 @@ export class GlobalInvoicesTabComponent implements OnInit, OnChanges {
   readonly allSelected = computed(() => {
     const orders = this.page()?.orders ?? [];
     return orders.length > 0 && orders.every((order) => this.selected().has(order.id));
+  });
+
+  /** Tira de stats compacta: órdenes, total y estado de la factura del mes. */
+  readonly stats = computed<StatStripItem[]>(() => {
+    const data = this.page();
+    if (!data) return [];
+    const selected = this.selected().size;
+    const items: StatStripItem[] = [
+      {
+        key: 'orders',
+        label: 'Órdenes',
+        count: data.orders_count,
+        meta: data.period_label || null,
+        clickable: false,
+      },
+      {
+        key: 'total',
+        label: 'Total',
+        amount:
+          data.orders_total != null && data.currency ? this.formatMoney(data.orders_total, data.currency) : '—',
+        meta: this.canSelectOrders() && data.orders.length ? `${selected} de ${data.orders.length} marcadas` : null,
+        clickable: false,
+      },
+    ];
+    const invoice = data.invoice;
+    if (invoice) {
+      items.push({
+        key: 'invoice',
+        label: 'Factura',
+        amount: this.invoiceFolio(),
+        meta: this.stampLabel(invoice.stamp_status),
+        tone: invoice.stamp_status === 'stamped' ? 'good' : invoice.stamp_status === 'cancel_error' ? 'late' : 'default',
+        clickable: false,
+      });
+    } else {
+      items.push({
+        key: 'invoice',
+        label: 'Factura',
+        amount: data.cancelled_invoice ? 'Cancelada' : 'Sin factura',
+        meta: data.cancelled_invoice ? this.cancelledFolio() || null : null,
+        clickable: false,
+      });
+    }
+    return items;
   });
 
   constructor(
@@ -241,6 +286,17 @@ export class GlobalInvoicesTabComponent implements OnInit, OnChanges {
     return [invoice.series, invoice.folio].filter(Boolean).join(' ') || 'Factura público en general';
   }
 
+  /** SAT · total · proceso de la factura vigente, en una línea. */
+  invoiceMeta(): string {
+    const invoice = this.page()?.invoice;
+    if (!invoice) return '';
+    const parts: string[] = [];
+    if (invoice.sat_status) parts.push(`SAT ${invoice.sat_status}`);
+    if (invoice.total) parts.push(this.formatMoney(invoice.total, invoice.currency));
+    if (invoice.process_folio) parts.push(`Proceso ${invoice.process_folio}`);
+    return parts.join(' · ');
+  }
+
   stampLabel(status: string | null): string {
     switch (status) {
       case 'stamped':
@@ -256,37 +312,70 @@ export class GlobalInvoicesTabComponent implements OnInit, OnChanges {
     }
   }
 
-  statusClass(status: string): string {
-    const base = 'dt-status-pill';
+  /** Tonos de .lp-status[data-tone] (punto + texto). */
+  statusTone(status: string): 'good' | 'warn' | 'bad' | 'info' | 'neutral' {
     switch (status) {
       case 'Creada':
-        return `${base} dt-status-pill--info`;
-      case 'En Selección':
-        return `${base} dt-status-pill--warning`;
       case 'Lista para entrega':
       case 'En Camino':
-        return `${base} dt-status-pill--sky`;
+        return 'info';
+      case 'En Selección':
+        return 'warn';
       case 'Surtida':
-        return `${base} dt-status-pill--success`;
+        return 'good';
       case 'Cancelada':
-        return `${base} dt-status-pill--danger`;
+        return 'bad';
       default:
-        return `${base} dt-status-pill--neutral`;
+        return 'neutral';
     }
   }
 
-  paymentClass(status: string): string {
-    const base = 'dt-status-pill';
+  paymentTone(status: string): 'good' | 'warn' | 'bad' | 'neutral' {
     switch (status) {
       case 'Pagado':
-        return `${base} dt-status-pill--success`;
+        return 'good';
       case 'Parcial':
-        return `${base} dt-status-pill--warning`;
+        return 'warn';
       case 'Pendiente':
-        return `${base} dt-status-pill--danger`;
+        return 'bad';
       default:
-        return `${base} dt-status-pill--neutral`;
+        return 'neutral';
     }
+  }
+
+  stampTone(status: string | null): 'good' | 'warn' | 'bad' {
+    switch (status) {
+      case 'stamped':
+        return 'good';
+      case 'cancelled':
+      case 'cancel_error':
+        return 'bad';
+      default:
+        return 'warn';
+    }
+  }
+
+  /** Desglose del total en una línea: descuento, IVA e IEPS (solo los que existen). */
+  totalBreakdown(order: GlobalInvoiceOrderRow): string {
+    const currency = order.currency;
+    const parts: string[] = [];
+    if (order.discount_total) parts.push(`Desc. ${this.formatMoney(order.discount_total, currency)}`);
+    if (order.iva_total) parts.push(`IVA ${this.formatMoney(order.iva_total, currency)}`);
+    if (order.ieps_total) parts.push(`IEPS ${this.formatMoney(order.ieps_total, currency)}`);
+    return parts.join(' · ');
+  }
+
+  /** Forma de pago en una línea (para tarjetas y títulos). */
+  paymentSummary(order: GlobalInvoiceOrderRow): string {
+    if (this.showBreakdown(order)) {
+      const lines = order.payment_lines.map((line) => `${line.label} ${this.lineAmount(line)}`);
+      return [order.payment_breakdown_label || 'Mixto', ...lines].join(' · ');
+    }
+    return order.payment_method_label || '';
+  }
+
+  cardMeta(order: GlobalInvoiceOrderRow): string {
+    return [order.general_status, order.company_name, this.paymentSummary(order)].filter(Boolean).join(' · ');
   }
 
   @HostListener('document:keydown.escape')
@@ -334,15 +423,18 @@ export class GlobalInvoicesTabComponent implements OnInit, OnChanges {
     return lines;
   }
 
+  /** Fecha con el formato de la app: "Aug 3 26" ('MMM d yy'), en la zona de la razón social. */
   formatDate(value: string): string {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '';
-    return new Intl.DateTimeFormat('es-MX', {
-      day: '2-digit',
+    const parts = new Intl.DateTimeFormat('en-US', {
+      day: 'numeric',
       month: 'short',
-      year: 'numeric',
+      year: '2-digit',
       timeZone: this.page()?.policy?.timezone || 'America/Tijuana',
-    }).format(date);
+    }).formatToParts(date);
+    const pick = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? '';
+    return `${pick('month')} ${pick('day')} ${pick('year')}`;
   }
 
   currencyCode(currency: string | null | undefined): string {

@@ -1,169 +1,173 @@
 @if (branchMissing()) {
-  <div class="accounting-empty">
+  <div class="ps-empty">
     <p>Selecciona una sucursal para ver el resumen de puntos de venta.</p>
   </div>
 } @else {
-  <div class="pos-summary-layout">
-    <aside class="collection-card">
-      <div class="collection-card__lead">
-        <div class="collection-card__head">
-          <div class="collection-card__icon" aria-hidden="true">
-            <i class="fi fi-rr-credit-card"></i>
-          </div>
-          <div class="collection-card__head-text">
-            <h3 class="collection-card__title">Caja</h3>
-            <p class="collection-card__terminal">
-              {{ collectionTerminal().terminal_name || 'Sin terminal asignada' }}
-            </p>
-          </div>
-        </div>
+  <div class="ps-tab">
+    <!-- Caja: tira compacta (antes tarjeta grande). Cada celda abre su diálogo. -->
+    <app-stat-strip class="ps-strip" [items]="stats()" (select)="onStatSelect($event)"></app-stat-strip>
 
-        <button
-          type="button"
-          class="collection-card__hero"
-          (click)="openCollections('all')"
-          [attr.aria-label]="'Ver ' + collectionTerminal().orders_collected + ' órdenes cobradas'">
-          <span class="collection-card__hero-label">Total cobrado</span>
-          <span class="collection-card__hero-amount">
-            {{ formatCurrency(collectionTerminal().amount_collected) }}
-          </span>
-          <span class="collection-card__hero-meta">
-            {{ collectionTerminal().orders_collected }} órdenes · ver detalle
-            <i class="fi fi-rr-angle-right" aria-hidden="true"></i>
-          </span>
-        </button>
-      </div>
-
-      <div class="collection-card__body">
-        <div class="collection-card__metrics">
-          <button
-            type="button"
-            class="collection-metric collection-metric--all"
-            (click)="openCollections('all')">
-            <span class="collection-metric__label">Órdenes cobradas</span>
-            <span class="collection-metric__value">{{ collectionTerminal().orders_collected }}</span>
-          </button>
-
-          <button
-            type="button"
-            class="collection-metric collection-metric--walk-in"
-            (click)="openCollections('walk_in')">
-            <span class="collection-metric__label">Público en General</span>
-            <span class="collection-metric__value">{{ collectionTerminal().walk_in_count }}</span>
-          </button>
-
-          <button
-            type="button"
-            class="collection-metric collection-metric--invoiced"
-            (click)="openCollections('invoiced')">
-            <span class="collection-metric__label">Facturadas</span>
-            <span class="collection-metric__value">{{ collectionTerminal().invoiced_count }}</span>
-          </button>
-        </div>
-
-        <div class="collection-card__shifts">
-          <button type="button" class="collection-shift-stat collection-shift-stat--btn" (click)="openShifts('globals')">
-            <span class="collection-shift-stat__label">Cortes globales</span>
-            <span class="collection-shift-stat__value">{{ collectionTerminal().daily_shifts_count }}</span>
-            <span class="collection-shift-stat__hint">Consultar</span>
-          </button>
-          <button type="button" class="collection-shift-stat collection-shift-stat--btn" (click)="openShifts('partials')">
-            <span class="collection-shift-stat__label">Cortes parciales</span>
-            <span class="collection-shift-stat__value">{{ collectionTerminal().partial_shifts_count }}</span>
-            <span class="collection-shift-stat__hint">Consultar</span>
-          </button>
-          <button
-            type="button"
-            class="collection-shift-stat collection-shift-stat--btn"
-            [disabled]="!collectionTerminal().open_daily_shift"
-            (click)="openShifts('globals', collectionTerminal().open_daily_shift?.id)">
-            <span class="collection-shift-stat__label">Corte abierto</span>
-            <span class="collection-shift-stat__value collection-shift-stat__value--text">
-              {{ collectionOpenShiftLabel() }}
-            </span>
-          </button>
-        </div>
-
-        <p class="collection-card__hint">
-          Total del corte
+    <section class="ps-section">
+      <header class="ps-section__head">
+        <h3 class="ps-section__title">Órdenes que entraron</h3>
+        <span class="ps-section__meta lp-num">
           @if (consultedDay()) {
-            del {{ consultedDay() }}
-          } @else {
-            de este día
-          }. No incluye dinero de otro corte.
-        </p>
-      </div>
-    </aside>
+            {{ consultedDay() }} ·
+          }
+          {{ tableConfig().rows.length }} {{ tableConfig().rows.length === 1 ? 'orden' : 'órdenes' }}
+        </span>
+      </header>
 
-    <div class="pos-summary-section">
-      <h3 class="pos-summary-section__title">
-        Órdenes que entraron
-        @if (consultedDay()) {
-          <span class="pos-summary-section__day">{{ consultedDay() }}</span>
-        }
-      </h3>
       @if (loadError()) {
-        <p class="pos-summary-error">No se pudo cargar el resumen de este día. Recarga la página.</p>
+        <p class="ps-error">No se pudo cargar el resumen de este día. Recarga la página.</p>
       }
-      <div class="pos-summary-table-wrap">
+
+      <!-- Escritorio (≥ 1280px): tabla -->
+      <div class="ps-table lp-desktop-only">
         <app-datatable-wrapper
           [config]="tableConfig()"
           [rowTemplate]="tableTemplate"
           (rowClick)="onOrderRow($event)">
         </app-datatable-wrapper>
       </div>
-    </div>
+
+      <!-- Tarjetas (< 1280px): forma única .lp-card. Div con role=button porque lleva botones dentro. -->
+      <div class="lp-mobile-only">
+        @if (tableConfig().loading) {
+          <div class="lp-cards" aria-busy="true">
+            @for (n of [1, 2]; track n) {
+              <div class="lp-card lp-card--skeleton"></div>
+            }
+          </div>
+        } @else if (!tableConfig().rows.length) {
+          <div class="ps-empty ps-empty--inline">
+            <p class="ps-empty__title">{{ tableConfig().emptyState.title }}</p>
+            <p>{{ tableConfig().emptyState.subtitle }}</p>
+          </div>
+        } @else {
+          <div class="lp-cards">
+            @for (item of cardRows(); track item.id) {
+              <div
+                class="lp-card"
+                role="button"
+                tabindex="0"
+                (click)="openOrder(item)"
+                (keydown.enter)="$event.target === $event.currentTarget && openOrder(item)">
+                <span class="lp-card__row">
+                  <span class="lp-card__title">{{ item.folio || 'Sin folio' }}</span>
+                  <span class="lp-status" [attr.data-tone]="isCollected(item) ? 'good' : 'warn'">
+                    {{ paymentLabel(item) }}
+                  </span>
+                </span>
+                <span class="lp-card__row">
+                  <span class="lp-card__amount">
+                    {{ formatCurrency(item.total) }}
+                    @if (hasPending(item)) {
+                      <small class="ps-card-pending">Pend. {{ formatCurrency(item.amount_pending) }}</small>
+                    }
+                  </span>
+                  <span class="lp-card__side">{{ formatTime(item.created_at) }}</span>
+                </span>
+                <span class="lp-card__row">
+                  <span class="lp-card__meta" [title]="cardMeta(item)">
+                    @if (isForShipping(item)) {
+                      <span class="lp-tag ps-tag--ship">Envío</span>
+                    }
+                    {{ cardMeta(item) }}
+                    @if (item.has_advance) {
+                      · Anticipo {{ formatCurrency(item.advance_given) }}
+                    }
+                  </span>
+                  <span class="lp-card__actions">
+                    <ng-container [ngTemplateOutlet]="rowActions" [ngTemplateOutletContext]="{ $implicit: item }"></ng-container>
+                  </span>
+                </span>
+              </div>
+            }
+          </div>
+
+          @if (cardPageCount() > 1) {
+            <div class="lp-cards__pager">
+              <button type="button" class="lp-btn" [disabled]="cardPage() === 1" (click)="setCardPage(cardPage() - 1)">
+                Anterior
+              </button>
+              <span>{{ cardPage() }} / {{ cardPageCount() }}</span>
+              <button
+                type="button"
+                class="lp-btn"
+                [disabled]="cardPage() >= cardPageCount()"
+                (click)="setCardPage(cardPage() + 1)">
+                Siguiente
+              </button>
+            </div>
+          }
+        }
+      </div>
+    </section>
   </div>
 }
 
+<!-- Acciones de fila (tabla y tarjeta): ticket y PDF de factura. No abren la orden. -->
+<ng-template #rowActions let-item>
+  <button
+    type="button"
+    class="ps-act"
+    matTooltip="Ver el ticket de compra"
+    matTooltipClass="folio-action-tooltip"
+    matTooltipPosition="above"
+    aria-label="Ver el ticket de compra"
+    (click)="openTicket(item); $event.stopPropagation()">
+    <i class="fi fi-rr-eye" aria-hidden="true"></i>
+  </button>
+  <button
+    type="button"
+    class="ps-act ps-act--text"
+    [disabled]="openingPdfId() === item.id"
+    matTooltip="Ver el PDF de la factura"
+    matTooltipClass="folio-action-tooltip"
+    matTooltipPosition="above"
+    aria-label="Ver el PDF de la factura"
+    (click)="openInvoicePdf(item); $event.stopPropagation()">
+    PDF
+  </button>
+</ng-template>
+
 <ng-template #tableTemplate let-item="$implicit">
-  <td class="px-2 py-2">
-    <div class="folio-actions">
-      <button
-        type="button"
-        class="folio-action folio-action--eye"
-        matTooltip="Ver el ticket de compra"
-        matTooltipClass="folio-action-tooltip"
-        matTooltipPosition="above"
-        aria-label="Ver el ticket de compra"
-        (click)="openTicket(item)">
-        <i class="fi fi-rr-eye" aria-hidden="true"></i>
-      </button>
-      <button
-        type="button"
-        class="folio-action folio-action--pdf"
-        [disabled]="openingPdfId() === item.id"
-        matTooltip="Ver el PDF de la factura"
-        matTooltipClass="folio-action-tooltip"
-        matTooltipPosition="above"
-        aria-label="Ver el PDF de la factura"
-        (click)="openInvoicePdf(item)">
-        PDF
-      </button>
+  <td>
+    <div class="ps-folio">
       <span
-        class="detail-link-btn"
+        class="ps-folio__link"
         matTooltip="Abrir la orden de venta"
         matTooltipClass="folio-action-tooltip"
         matTooltipPosition="above">{{ item.folio || 'Sin folio' }}</span>
       @if (isForShipping(item)) {
-        <span class="ship-chip">Envío</span>
+        <span class="lp-tag ps-tag--ship">Envío</span>
       }
+      <span class="ps-folio__actions">
+        <ng-container [ngTemplateOutlet]="rowActions" [ngTemplateOutletContext]="{ $implicit: item }"></ng-container>
+      </span>
     </div>
   </td>
-  <td class="px-2 py-2">{{ formatTime(item.created_at) }}</td>
-  <td class="px-2 py-2">
-    <p class="dt-cell-primary m-0">{{ item.customer_display_name || 'Sin cliente' }}</p>
+  <td><span class="lp-cell__sub lp-num">{{ formatTime(item.created_at) }}</span></td>
+  <td>
+    <div class="lp-cell">
+      <span class="lp-cell__main ps-cell-main" [title]="item.customer_display_name || ''">
+        {{ item.customer_display_name || 'Sin cliente' }}
+      </span>
+    </div>
   </td>
-  <td class="px-2 py-2">{{ originLabel(item) }}</td>
-  <td class="px-2 py-2">{{ item.terminal_name || '—' }}</td>
-  <td class="px-2 py-2">
-    <p class="dt-cell-amount m-0">{{ formatCurrency(item.total) }}</p>
+  <td><span class="lp-tag">{{ originLabel(item) }}</span></td>
+  <td><span class="lp-cell__sub" [title]="item.terminal_name || ''">{{ item.terminal_name || '—' }}</span></td>
+  <td class="ps-money ps-money--strong">{{ formatCurrency(item.total) }}</td>
+  <td class="ps-money">
+    @if (item.has_advance) {
+      {{ formatCurrency(item.advance_given) }}
+    } @else {
+      <span class="lp-muted">—</span>
+    }
   </td>
-  <td class="px-2 py-2">{{ item.has_advance ? formatCurrency(item.advance_given) : '—' }}</td>
-  <td class="px-2 py-2">{{ formatCurrency(item.amount_pending) }}</td>
-  <td class="px-2 py-2">
-    <span class="payment-pill" [class.payment-pill--paid]="isCollected(item)">
-      {{ paymentLabel(item) }}
-    </span>
+  <td class="ps-money" [class.ps-money--warn]="hasPending(item)">{{ formatCurrency(item.amount_pending) }}</td>
+  <td>
+    <span class="lp-status" [attr.data-tone]="isCollected(item) ? 'good' : 'warn'">{{ paymentLabel(item) }}</span>
   </td>
 </ng-template>

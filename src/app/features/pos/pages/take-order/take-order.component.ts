@@ -50,6 +50,7 @@ import {
   Store,
   Warehouse,
   Hash,
+  Pencil,
 } from 'lucide-angular';
 import { PosOverlayHostDirective } from '../../directives/pos-overlay-host.directive';
 import {
@@ -178,6 +179,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly ChevronDown = ChevronDown;
   readonly ChevronRight = ChevronRight;
   readonly X = X;
+  readonly Pencil = Pencil;
   readonly RefreshCw = RefreshCw;
   readonly Store = Store;
   readonly LayoutGrid = LayoutGrid;
@@ -3298,6 +3300,12 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       switchMap(() => this.currentCustomerSnapshot(true)),
       catchError(() => of(null)),
     );
+  }
+
+  /** Botón Editar del cliente elegido: abre su ficha en Datos fiscales y vuelve a leerlos. */
+  editSelectedCustomer(): void {
+    if (!this.selectedCustomerId()) return;
+    this.editSelectedCustomerFromDialog().subscribe();
   }
 
   clearCustomerFromCart(): void {

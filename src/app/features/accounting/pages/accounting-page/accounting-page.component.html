@@ -1,129 +1,106 @@
-<div class="accounting-page">
-  <div class="accounting-content">
-    <div class="accounting-header">
-      <h2 class="accounting-title">Caja y cuentas</h2>
-    </div>
-
-    <nav class="accounting-nav" aria-label="Secciones de caja y cuentas">
-      <app-tab
-        [tabs]="menuTabs"
-        [activeTabId]="activeTab()"
-        (tabChange)="onTabChange($event)">
-      </app-tab>
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page accounting-page">
+  <app-page-header title="Caja y cuentas">
+    <!-- Secciones como pestañas del header (la explicación de cada una va en el tooltip). -->
+    <nav pageTabs class="list-tabs acc-tabs" aria-label="Secciones de caja y cuentas">
+      @for (tab of menuTabs; track tab.id) {
+        <button
+          type="button"
+          [class.is-on]="activeTab() === tab.id"
+          [attr.aria-current]="activeTab() === tab.id ? 'page' : null"
+          [attr.data-tip]="tab.hint?.summary || null"
+          (click)="onTabChange(tab.id)">
+          {{ tab.title }}
+        </button>
+      }
     </nav>
+  </app-page-header>
 
+  @if (showPosSummary()) {
+    <app-stat-strip [items]="posStats()"></app-stat-strip>
+  }
+
+  <div class="list-body acc-body">
     @if (showPeriodFilters()) {
-      <div class="accounting-toolbar">
-        @if (activeTab() === 'receivable') {
-          <div class="accounting-filters__field accounting-filters__field--search">
-            <label class="accounting-filters__label" for="accounting-receivable-search">Buscar</label>
-            <input
-              id="accounting-receivable-search"
-              type="search"
-              class="accounting-filters__input"
-              [ngModel]="receivableSearchDraft"
-              (ngModelChange)="onReceivableSearch($event)"
-              placeholder="Razón social o RFC"
-              aria-label="Buscar cuentas por cobrar" />
-          </div>
-        }
+      <!-- Filtros de 28px (34px en táctil): búsqueda, razón social o sucursal, periodo. -->
+      <div class="list-filters acc-filters">
+        <div class="list-filters__fields">
+          @if (activeTab() === 'receivable') {
+            <div class="lp-field acc-field acc-field--search">
+              <input
+                id="accounting-receivable-search"
+                type="search"
+                class="acc-input"
+                [ngModel]="receivableSearchDraft"
+                (ngModelChange)="onReceivableSearch($event)"
+                placeholder="Buscar razón social o RFC"
+                aria-label="Buscar cuentas por cobrar" />
+            </div>
+          }
 
-        @if (showRazonFilter()) {
-          <div class="accounting-filters__field">
-            <label class="accounting-filters__label" for="accounting-fiscal">Razón social</label>
-            <select
-              id="accounting-fiscal"
-              class="accounting-filters__select"
-              [ngModel]="fiscalConfigurationId()"
-              (ngModelChange)="onFiscalModelChange($event)">
-              <option value="">Todas</option>
-              @for (fc of fiscalOptions(); track fc.id) {
-                <option [value]="fc.id">{{ fc.razon_social }}</option>
-              }
-            </select>
-          </div>
-        }
+          @if (showRazonFilter()) {
+            <div class="lp-field acc-field">
+              <select
+                id="accounting-fiscal"
+                class="acc-select"
+                aria-label="Razón social"
+                [ngModel]="fiscalConfigurationId()"
+                (ngModelChange)="onFiscalModelChange($event)">
+                <option value="">Todas las razones sociales</option>
+                @for (fc of fiscalOptions(); track fc.id) {
+                  <option [value]="fc.id">{{ fc.razon_social }}</option>
+                }
+              </select>
+            </div>
+          }
 
-        @if (!showRazonFilter() && activeTab() !== 'payable') {
-        <div class="accounting-filters__field">
-          <label class="accounting-filters__label" for="accounting-branch">
-            Sucursal
-            @if (branchRequired()) {
-              <span class="accounting-filters__required">*</span>
-            }
-          </label>
-          <select
-            id="accounting-branch"
-            class="accounting-filters__select"
-            [ngModel]="billingBranchId()"
-            (ngModelChange)="onBranchModelChange($event)"
-            [attr.aria-required]="branchRequired()">
-            @if (branchOptional()) {
-              <option value="">Todas las sucursales</option>
-            } @else {
-              <option value="" disabled>Selecciona sucursal</option>
-            }
-            @for (b of branches(); track b.id) {
-              <option [value]="b.id">{{ branchLabel(b) }}</option>
-            }
-          </select>
+          @if (!showRazonFilter() && activeTab() !== 'payable') {
+            <div class="lp-field acc-field" [class.acc-field--required]="branchRequired() && !billingBranchId()">
+              <select
+                id="accounting-branch"
+                class="acc-select"
+                aria-label="Sucursal"
+                [ngModel]="billingBranchId()"
+                (ngModelChange)="onBranchModelChange($event)"
+                [attr.aria-required]="branchRequired()">
+                @if (branchOptional()) {
+                  <option value="">Todas las sucursales</option>
+                } @else {
+                  <option value="" disabled>Selecciona sucursal</option>
+                }
+                @for (b of branches(); track b.id) {
+                  <option [value]="b.id">{{ branchLabel(b) }}</option>
+                }
+              </select>
+            </div>
+          }
+
+          <app-report-period-selector
+            class="zn-period-drop acc-period"
+            [period]="selectorPeriod()"
+            [dateFrom]="dateFrom()"
+            [dateTo]="dateTo()"
+            [includeYear]="false"
+            [dayOnly]="posDayOnlyFilters()"
+            [monthAndRange]="monthAndRangeFilters()"
+            dateFromId="accounting-date-from"
+            dateToId="accounting-date-to"
+            ariaLabel="Periodo contable"
+            (periodChange)="onPeriodChange($event)"
+            (rangeChange)="onRangeChange($event)" />
+
+          @if (activeTab() === 'payable' && (period() === 'month' || period() === 'range')) {
+            <button type="button" class="list-filters__clear" (click)="clearPayablePeriod()">
+              Todo el saldo
+            </button>
+          }
         </div>
-        }
 
-        @if (activeTab() === 'payable' && (period() === 'month' || period() === 'range')) {
-          <button type="button" class="accounting-filters__clear" (click)="clearPayablePeriod()">
-            Todo el saldo
-          </button>
-        }
-
-        <app-report-period-selector
-          class="zn-period-drop"
-          [period]="selectorPeriod()"
-          [dateFrom]="dateFrom()"
-          [dateTo]="dateTo()"
-          [includeYear]="false"
-          [dayOnly]="posDayOnlyFilters()"
-          [monthAndRange]="monthAndRangeFilters()"
-          dateFromId="accounting-date-from"
-          dateToId="accounting-date-to"
-          ariaLabel="Periodo contable"
-          (periodChange)="onPeriodChange($event)"
-          (rangeChange)="onRangeChange($event)" />
-        <button type="button" class="accounting-refresh" (click)="refreshView()" aria-label="Actualizar" title="Actualizar">
+        <button type="button" class="lp-btn acc-refresh" (click)="refreshView()" aria-label="Actualizar" data-tip="Actualizar">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />
           </svg>
         </button>
-      </div>
-    }
-
-    @if (showPosSummary()) {
-      <div class="accounting-summary" aria-label="Resumen del día">
-        <article class="summary-card">
-          <span class="summary-card__label">Entraron</span>
-          <strong class="summary-card__value">{{ posSummary().orders_entered }}</strong>
-          <span class="summary-card__meta">{{ formatMoney(posSummary().amount_entered) }}</span>
-        </article>
-        <article class="summary-card">
-          <span class="summary-card__label">Cobrado</span>
-          <strong class="summary-card__value">{{ formatMoney(posSummary().amount_collected) }}</strong>
-          <span class="summary-card__meta">{{ posSummary().orders_collected }} órdenes</span>
-        </article>
-        <article class="summary-card">
-          <span class="summary-card__label">Por cobrar</span>
-          <strong class="summary-card__value">{{ formatMoney(posSummary().amount_pending) }}</strong>
-          <span class="summary-card__meta">{{ posSummary().orders_pending }} órdenes</span>
-        </article>
-        <article class="summary-card summary-card--shipping">
-          <span class="summary-card__label">Para envío</span>
-          <strong class="summary-card__value">{{ posSummary().orders_for_shipping }}</strong>
-          <span class="summary-card__meta">
-            {{ formatMoney(posSummary().amount_for_shipping) }}
-            @if (posSummary().orders_for_shipping_pending) {
-              · {{ posSummary().orders_for_shipping_pending }} por cobrar
-            }
-          </span>
-        </article>
       </div>
     }
 

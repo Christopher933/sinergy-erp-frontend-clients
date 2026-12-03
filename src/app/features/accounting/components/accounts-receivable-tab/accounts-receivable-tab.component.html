@@ -1,12 +1,26 @@
-<div class="receivable-tab">
-  <div class="receivable-toolbar">
-    <div class="receivable-view-toggle" role="tablist" aria-label="Moneda de cuentas por cobrar">
+<div class="ar-tab">
+  <!-- Resumen compacto (estándar de vistas): solo informa, no filtra -->
+  @if (summary() || tableConfig().loading) {
+    <app-stat-strip
+      class="ar-stats"
+      [items]="stats()"
+      [loading]="tableConfig().loading && !summary()">
+    </app-stat-strip>
+  }
+
+  <!-- Moneda + Excel en una sola fila de 28px (34px táctil) -->
+  <div class="ar-toolbar">
+    <div
+      class="ar-seg"
+      role="tablist"
+      aria-label="Moneda de cuentas por cobrar"
+      [title]="currencyView() === 'all' ? 'Ambos muestra pesos y dólares. El total en pesos usa el tipo de cambio del sistema.' : ''">
       @for (view of views; track view.id) {
         <button
           type="button"
           role="tab"
-          class="receivable-view-toggle__btn"
-          [class.receivable-view-toggle__btn--active]="currencyView() === view.id"
+          class="ar-seg__btn"
+          [class.is-on]="currencyView() === view.id"
           [attr.aria-selected]="currencyView() === view.id"
           [disabled]="tableConfig().loading"
           (click)="setCurrencyView(view.id)">
@@ -17,70 +31,100 @@
 
     <button
       type="button"
-      class="receivable-export"
+      class="lp-btn ar-export"
       [disabled]="exporting() || tableConfig().loading"
-      [title]="currencyView() === 'all' ? 'El Excel abre en Ambos, trae Ambos detallado y arriba el tipo de cambio del sistema' : 'Descarga la lista de esta vista'"
+      [title]="currencyView() === 'all' ? 'El Excel abre en Ambos, trae la hoja Ambos detallado con cada orden y arriba el tipo de cambio del sistema' : 'Descarga la lista de esta vista'"
       (click)="downloadExcel()">
+      <svg class="ar-export__icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+        <path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
       {{ exporting() ? 'Descargando…' : 'Descargar Excel' }}
     </button>
   </div>
 
-  @if (currencyView() === 'all') {
-    <p class="receivable-hint">Ambos muestra pesos y dólares. El total en pesos usa el tipo de cambio del sistema. El Excel abre en Ambos y trae la hoja Ambos detallado con cada orden.</p>
-  }
-
-  @if (summary()) {
-    <app-list-stat-strip
-      label="Resumen de cuentas por cobrar"
-      [cards]="statCards()"
-      [columns]="statCards().length"
-      [loading]="tableConfig().loading"
-      [ready]="true">
-    </app-list-stat-strip>
-  }
-
+  <!-- Tabla (≥1280px) -->
   <app-datatable-wrapper
+    class="ar-table lp-desktop-only"
     [config]="tableConfig()"
     [rowTemplate]="tableTemplate"
     (pageChange)="onPageChange($event)"
     (rowClick)="openReceivableDetail($event.data)">
   </app-datatable-wrapper>
+
+  <!-- Tarjetas (< 1280px): forma única .lp-card de _list-page.scss -->
+  <div class="lp-mobile-only">
+    @if (tableConfig().loading) {
+      <div class="lp-cards" aria-busy="true">
+        @for (slot of [0, 1, 2, 3]; track slot) {
+          <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
+        }
+      </div>
+    } @else if (!rows().length) {
+      <div class="ar-empty">
+        <p class="ar-empty__title">{{ tableConfig().emptyState.title }}</p>
+        <p class="ar-empty__sub">{{ tableConfig().emptyState.subtitle }}</p>
+      </div>
+    } @else {
+      <div class="lp-cards">
+        @for (item of rows(); track item.razon_social + (item.fiscal_rfc ?? '')) {
+          <button type="button" class="lp-card" (click)="openReceivableDetail(item)">
+            <span class="lp-card__row">
+              <span class="lp-card__title" [title]="item.razon_social">{{ item.razon_social }}</span>
+              <span class="lp-tag ar-rfc" [class.ar-rfc--empty]="!item.fiscal_rfc">{{ item.fiscal_rfc || 'Sin RFC' }}</span>
+            </span>
+            <span class="lp-card__row">
+              <span class="lp-card__amount">{{ totalMoney(item) }} <small class="lp-card__cur">MXN total</small></span>
+              <span class="lp-card__side">{{ orderCountLabel(item) }}</span>
+            </span>
+            <span class="lp-card__meta">{{ cardMeta(item) }}</span>
+          </button>
+        }
+      </div>
+
+      @if (totalPages() > 1) {
+        <div class="lp-cards__pager">
+          <button type="button" class="lp-btn" [disabled]="currentPage() <= 1" (click)="goToPage(currentPage() - 1)">Anterior</button>
+          <span>{{ currentPage() }} / {{ totalPages() }}</span>
+          <button type="button" class="lp-btn" [disabled]="currentPage() >= totalPages()" (click)="goToPage(currentPage() + 1)">Siguiente</button>
+        </div>
+      }
+    }
+  </div>
 </div>
 
 <ng-template #tableTemplate let-item="$implicit">
-  <td class="px-2 py-2">
-    <div class="account-cell">
-      <button type="button" class="row-link" [title]="item.razon_social" (click)="openReceivableDetail(item); $event.stopPropagation()">
+  <td>
+    <div class="lp-cell">
+      <button type="button" class="lp-cell__main ar-link" [title]="item.razon_social" (click)="openReceivableDetail(item); $event.stopPropagation()">
         {{ item.razon_social }}
       </button>
-      <span class="rfc-badge" [class.rfc-badge--empty]="!item.fiscal_rfc">
-        {{ item.fiscal_rfc || 'Sin RFC' }}
-      </span>
+      <span class="lp-tag ar-rfc" [class.ar-rfc--empty]="!item.fiscal_rfc">{{ item.fiscal_rfc || 'Sin RFC' }}</span>
     </div>
   </td>
 
   @if (showsMxn()) {
-    <td class="px-2 py-2">
-      <div class="money-cell">
-        <span class="money-cell__amount">{{ formatMoney(item.amount_pending_mxn, 'MXN') }}</span>
-        <span class="currency-badge currency-badge--mxn">{{ item.pending_order_count_mxn }} OV</span>
+    <td class="ar-num">
+      <div class="lp-cell ar-num__cell">
+        <span class="lp-num ar-amount" [class.lp-muted]="!item.amount_pending_mxn">{{ formatMoney(item.amount_pending_mxn, 'MXN') }}</span>
+        <span class="ar-count">{{ item.pending_order_count_mxn ?? 0 }} OV</span>
       </div>
     </td>
   }
 
   @if (showsUsd()) {
-    <td class="px-2 py-2">
-      <div class="money-cell">
-        <span class="money-cell__amount">{{ formatMoney(item.amount_pending_usd, 'USD') }}</span>
-        <span class="currency-badge currency-badge--usd">{{ item.pending_order_count_usd }} OV</span>
+    <td class="ar-num">
+      <div class="lp-cell ar-num__cell">
+        <span class="lp-num ar-amount" [class.lp-muted]="!item.amount_pending_usd">{{ formatMoney(item.amount_pending_usd, 'USD') }}</span>
+        <span class="ar-count">{{ item.pending_order_count_usd ?? 0 }} OV</span>
       </div>
     </td>
   }
 
-  <td class="px-2 py-2">
-    <span class="rate-cell">{{ exchangeRateText() }}</span>
+  <td class="ar-num">
+    <span class="lp-num lp-muted">{{ exchangeRateText() }}</span>
   </td>
-  <td class="px-2 py-2">
-    <span class="money-cell__amount">{{ totalMoney(item) }}</span>
+  <td class="ar-num">
+    <span class="lp-num ar-amount ar-amount--total">{{ totalMoney(item) }}</span>
   </td>
+  <td class="ar-go"><span class="lp-row-go" aria-hidden="true">›</span></td>
 </ng-template>

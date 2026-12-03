@@ -1,238 +1,299 @@
 @if (branchMissing()) {
-  <div class="accounting-empty">
+  <div class="pc-empty">
     <p>Selecciona una sucursal para ver las ventas.</p>
   </div>
 } @else {
-  <div class="pos-collections-tab">
-    <div class="pos-collections-tab__toolbar">
-      <div>
-        <h3 class="pos-collections-tab__title">Ventas cobradas</h3>
-        <p class="pos-collections-tab__subtitle">
-          <span>{{ listTotal() }}</span>
-          {{ listTotal() === 1 ? 'orden' : 'órdenes' }}
-          · {{ formatCurrency(filteredAmount()) }}
-          @if (periodCaption()) {
-            <span class="pos-collections-tab__period">{{ periodCaption() }}</span>
-          }
-          <span class="pos-collections-tab__period">Crédito: solo abonos cobrados</span>
-        </p>
-      </div>
-      <button
-        type="button"
-        class="pos-collections-tab__export"
-        [disabled]="exporting() || tableConfig().loading"
-        (click)="downloadExcel()">
-        {{ exporting() ? 'Descargando…' : 'Descargar Excel' }}
-      </button>
-    </div>
+  <div class="pc-tab">
+    <!-- Totales por forma de pago: tira compacta que filtra la tabla ("Total" quita el filtro). -->
+    <app-stat-strip
+      class="pc-strip"
+      [items]="stats()"
+      [activeKey]="paymentMethod()"
+      (select)="onStatSelect($event)">
+    </app-stat-strip>
 
-    <div class="pay-totals" aria-label="Totales por forma de pago">
-      @for (card of paymentMethodCards(); track card.key) {
-        <button
-          type="button"
-          [class]="'pay-total pay-total--' + card.key"
-          [class.pay-total--active]="paymentMethod() === card.key"
-          [attr.aria-pressed]="paymentMethod() === card.key"
-          [disabled]="tableConfig().loading"
-          (click)="togglePaymentMethod(card.key)">
-          <h4 class="pay-total__title">
-            <i class="fi {{ card.icon }}" aria-hidden="true"></i>
-            {{ card.label }}
-          </h4>
-          <dl class="pay-total__metrics">
-            <div>
-              <dt>Ventas</dt>
-              <dd>{{ card.totals.orders }}</dd>
-            </div>
-            <div>
-              <dt>Monto</dt>
-              <dd>{{ formatCurrency(card.totals.amount) }}</dd>
-            </div>
-          </dl>
-        </button>
-      }
-    </div>
+    <!-- Filtros 28px (34px táctil) -->
+    <div class="pc-filters">
+      <div class="pc-filters__fields">
+        <input
+          type="search"
+          class="pc-search"
+          placeholder="Folio, cliente o RFC"
+          aria-label="Buscar folio, cliente o RFC"
+          [ngModel]="search()"
+          (ngModelChange)="onSearchChange($event)"
+          autocomplete="off" />
 
-    <div class="pos-collections-tab__filters">
-      <div class="pos-collections-tab__chip-groups">
-        <div class="pos-collections-tab__chips" role="tablist" aria-label="Tipo de cliente">
+        <div class="pc-seg" role="tablist" aria-label="Tipo de cliente">
           @for (chip of filterChips(); track chip.type) {
             <button
               type="button"
               role="tab"
-              class="filter-chip"
-              [class.filter-chip--active]="customerType() === chip.type"
+              class="pc-seg__btn"
+              [class.is-on]="customerType() === chip.type"
               [attr.aria-selected]="customerType() === chip.type"
               [disabled]="tableConfig().loading"
               (click)="setCustomerType(chip.type)">
-              <i class="fi {{ chip.icon }}" aria-hidden="true"></i>
               {{ chip.label }}
-              <span class="filter-chip__count">{{ chip.count }}</span>
+              <span class="pc-count">{{ chip.count }}</span>
             </button>
           }
         </div>
-        <div class="pos-collections-tab__chips" role="group" aria-label="Envío y forma de pago">
+
+        <button
+          type="button"
+          class="lp-chip-toggle pc-toggle"
+          [class.is-on]="forShipping()"
+          [attr.aria-pressed]="forShipping()"
+          [disabled]="tableConfig().loading"
+          [matTooltip]="'Para envío: ' + formatCurrency(summary().shipping_amount)"
+          matTooltipPosition="above"
+          (click)="toggleShipping()">
+          Envío
+          <span class="pc-count">{{ summary().shipping_count }}</span>
+        </button>
+
+        @if (activeChips().length) {
           <button
             type="button"
-            class="filter-chip"
-            [class.filter-chip--active]="forShipping()"
-            [attr.aria-pressed]="forShipping()"
+            class="list-filters__clear pc-clear"
+            aria-label="Limpiar filtros"
+            matTooltip="Limpiar filtros"
+            matTooltipPosition="above"
             [disabled]="tableConfig().loading"
-            (click)="toggleShipping()">
-            <i class="fi fi-rr-truck" aria-hidden="true"></i>
-            Envío
-            <span class="filter-chip__count">{{ summary().shipping_count }}</span>
-            <span class="filter-chip__amount">{{ formatCurrency(summary().shipping_amount) }}</span>
+            (click)="clearFilters()">
+            Limpiar
           </button>
-          @for (chip of paymentFilters(); track chip.key) {
-            <button
-              type="button"
-              class="filter-chip"
-              [class.filter-chip--active]="paymentMethod() === chip.key"
-              [attr.aria-pressed]="paymentMethod() === chip.key"
-              [disabled]="tableConfig().loading"
-              (click)="togglePaymentMethod(chip.key)">
-              <i class="fi {{ chip.icon }}" aria-hidden="true"></i>
-              {{ chip.label }}
-              <span class="filter-chip__count">{{ chip.count }}</span>
-              <span class="filter-chip__amount">{{ formatCurrency(chip.amount) }}</span>
-            </button>
-          }
-        </div>
+        }
       </div>
-      <input
-        type="search"
-        class="pos-collections-tab__search"
-        placeholder="Buscar folio, cliente o RFC"
-        [ngModel]="search()"
-        (ngModelChange)="onSearchChange($event)"
-        autocomplete="off" />
+
+      <div class="pc-filters__end">
+        <span class="pc-result lp-num">
+          {{ listTotal() }} {{ listTotal() === 1 ? 'orden' : 'órdenes' }} · {{ formatCurrency(filteredAmount()) }}
+        </span>
+        <button
+          type="button"
+          class="lp-btn"
+          matTooltip="Descargar en Excel lo que muestra la tabla"
+          matTooltipPosition="above"
+          [disabled]="exporting() || tableConfig().loading"
+          (click)="downloadExcel()">
+          <i class="fi fi-rr-download" aria-hidden="true"></i>
+          {{ exporting() ? 'Descargando…' : 'Excel' }}
+        </button>
+      </div>
     </div>
 
+    <app-filter-chips [chips]="activeChips()" (remove)="removeChip($event)"></app-filter-chips>
+
+    <!-- Escritorio (≥ 1280px): tabla -->
     <app-datatable-wrapper
-      class="pos-collections-table"
+      class="pc-table lp-desktop-only"
       [config]="tableConfig()"
       [rowTemplate]="tableTemplate"
       (pageChange)="onPageChange($event)">
     </app-datatable-wrapper>
+
+    <!-- Tarjetas (< 1280px): forma única .lp-card. Div con role=button porque lleva botones dentro. -->
+    <div class="lp-mobile-only">
+      @if (tableConfig().loading && !tableConfig().rows.length) {
+        <div class="lp-cards" aria-busy="true">
+          @for (n of [1, 2]; track n) {
+            <div class="lp-card lp-card--skeleton"></div>
+          }
+        </div>
+      } @else if (!tableConfig().rows.length) {
+        <div class="pc-empty pc-empty--inline">
+          <p class="pc-empty__title">{{ tableConfig().emptyState.title }}</p>
+          <p>{{ tableConfig().emptyState.subtitle }}</p>
+        </div>
+      } @else {
+        <div class="lp-cards" [attr.aria-busy]="tableConfig().loading">
+          @for (item of tableConfig().rows; track $index) {
+            <div
+              class="lp-card"
+              role="button"
+              tabindex="0"
+              (click)="openSalesOrder(item)"
+              (keydown.enter)="$event.target === $event.currentTarget && openSalesOrder(item)">
+              <span class="lp-card__row">
+                <span class="lp-card__title">
+                  {{ item.folio || item.id?.substring(0, 8) }}
+                  <small class="pc-kind" [attr.data-kind]="saleKindLabel(item)">{{ saleKindLabel(item) }}</small>
+                </span>
+                <span class="lp-status" [attr.data-tone]="item.payment_status === 'Pagado' ? 'good' : 'neutral'">
+                  {{ item.payment_status || '—' }}
+                </span>
+              </span>
+              <span class="lp-card__row">
+                <span class="lp-card__amount">
+                  {{ formatCurrency(item.total) }}
+                  @if (item.has_advance) {
+                    <small class="lp-card__cur">Anticipo {{ formatCurrency(item.advance_given) }}</small>
+                  }
+                </span>
+                <span class="lp-card__side">{{ formatDate(item.collected_at) }}</span>
+              </span>
+              <span class="lp-card__row">
+                <span class="lp-card__meta" [title]="customerPrimary(item)">
+                  {{ customerPrimary(item) }} · {{ methodDetail(item) || methodLabel(item) }}
+                  @if (item.is_credit_payment) {
+                    · Abono
+                  }
+                  @if (isForShipping(item)) {
+                    · Envío
+                  }
+                  @if (item.has_stamped_invoice) {
+                    · CFDI
+                  }
+                </span>
+                @if (hasCollectedMoney(item)) {
+                  <span class="lp-card__actions">
+                    <ng-container [ngTemplateOutlet]="rowActions" [ngTemplateOutletContext]="{ $implicit: item }"></ng-container>
+                  </span>
+                }
+              </span>
+            </div>
+          }
+        </div>
+
+        @if (pageCount() > 1) {
+          <div class="lp-cards__pager">
+            <button
+              type="button"
+              class="lp-btn"
+              [disabled]="tableConfig().loading || tableConfig().page <= 1"
+              (click)="onPageChange({ page: tableConfig().page - 1, limit: tableConfig().limit })">
+              Anterior
+            </button>
+            <span>{{ tableConfig().page }} / {{ pageCount() }}</span>
+            <button
+              type="button"
+              class="lp-btn"
+              [disabled]="tableConfig().loading || tableConfig().page >= pageCount()"
+              (click)="onPageChange({ page: tableConfig().page + 1, limit: tableConfig().limit })">
+              Siguiente
+            </button>
+          </div>
+        }
+      }
+    </div>
   </div>
 }
 
+<!-- Acciones (tabla y tarjeta): ticket y PDF de factura. No abren la orden. -->
+<ng-template #rowActions let-item>
+  <button
+    type="button"
+    class="pc-act"
+    (click)="openTicket(item); $event.stopPropagation()"
+    matTooltip="Ver el ticket de compra"
+    matTooltipClass="folio-action-tooltip"
+    matTooltipPosition="above"
+    aria-label="Ver el ticket de compra">
+    <i class="fi fi-rr-eye" aria-hidden="true"></i>
+  </button>
+  <button
+    type="button"
+    class="pc-act pc-act--text"
+    [disabled]="openingPdfId() === orderId(item)"
+    (click)="openInvoicePdf(item); $event.stopPropagation()"
+    matTooltip="Ver el PDF de la factura"
+    matTooltipClass="folio-action-tooltip"
+    matTooltipPosition="above"
+    aria-label="Ver el PDF de la factura">
+    PDF
+  </button>
+</ng-template>
+
 <ng-template #tableTemplate let-item="$implicit">
   <td>
-    <div class="folio-cell">
-      <div class="folio-cell__top">
-        <button type="button" class="folio-link" (click)="openSalesOrder(item)">
+    <div class="lp-cell">
+      <span class="pc-folio">
+        <button type="button" class="pc-folio__link" (click)="openSalesOrder(item)">
           {{ item.folio || item.id?.substring(0, 8) }}
         </button>
         @if (hasCollectedMoney(item)) {
-          <button
-            type="button"
-            class="ticket-eye"
-            (click)="openTicket(item)"
-            matTooltip="Ver el ticket de compra"
-            matTooltipClass="folio-action-tooltip"
-            matTooltipPosition="above"
-            aria-label="Ver el ticket de compra">
-            <i class="fi fi-rr-eye" aria-hidden="true"></i>
-          </button>
-          <button
-            type="button"
-            class="ticket-pdf"
-            [disabled]="openingPdfId() === orderId(item)"
-            (click)="openInvoicePdf(item)"
-            matTooltip="Ver el PDF de la factura"
-            matTooltipClass="folio-action-tooltip"
-            matTooltipPosition="above"
-            aria-label="Ver el PDF de la factura">
-            PDF
-          </button>
+          <ng-container [ngTemplateOutlet]="rowActions" [ngTemplateOutletContext]="{ $implicit: item }"></ng-container>
         }
-      </div>
-      @if (sourceQuotationLabel(item)) {
-        <span class="folio-source">{{ sourceQuotationLabel(item) }}</span>
-      }
-      <span [class]="saleKindClass(item)">{{ saleKindLabel(item) }}</span>
+      </span>
+      <span class="lp-cell__sub pc-sub">
+        <span class="pc-kind" [attr.data-kind]="saleKindLabel(item)">{{ saleKindLabel(item) }}</span>
+        @if (sourceQuotationLabel(item)) {
+          · {{ sourceQuotationLabel(item) }}
+        }
+      </span>
     </div>
   </td>
   <td>
-    <div class="date-stack">
-      <div class="date-stack__row">
-        <span class="date-stack__label">Venta</span>
-        <span class="date-stack__value">{{ formatDate(item.created_at) }}</span>
-      </div>
-      <div class="date-stack__row">
-        <span class="date-stack__label">Pago</span>
-        <span class="date-stack__value">{{ formatPaymentDate(item.payment_date) }}</span>
-      </div>
-      <div class="date-stack__row">
-        <span class="date-stack__label">Cobro</span>
-        <span class="date-stack__value">{{ formatDate(item.collected_at) }}</span>
-      </div>
+    <div
+      class="lp-cell"
+      [matTooltip]="'Venta ' + formatDate(item.created_at) + ' · Pago ' + formatPaymentDate(item.payment_date) + ' · Cobro ' + formatDate(item.collected_at)"
+      matTooltipPosition="above">
+      <span class="pc-main lp-num">{{ formatDate(item.collected_at) }}</span>
+      <span class="lp-cell__sub pc-sub lp-num">
+        V {{ formatDate(item.created_at) }} · P {{ formatPaymentDate(item.payment_date) }}
+      </span>
       @if (shiftNote(item)) {
-        <span class="date-stack__shift">{{ shiftNote(item) }}</span>
+        <span class="pc-shift">{{ shiftNote(item) }}</span>
       }
     </div>
   </td>
   <td>
-    <div class="branch-cell" [title]="item.billing_branch?.label || ''">
-      <span class="branch-cell__city">{{ branchCity(item) }}</span>
+    <div class="lp-cell" [title]="customerPrimary(item)">
+      <span class="pc-main">{{ customerPrimary(item) }}</span>
+      @if (customerSecondary(item) || item.has_stamped_invoice || isForShipping(item)) {
+        <span class="lp-cell__sub pc-sub pc-inline">
+          @if (item.has_stamped_invoice) {
+            <span class="lp-tag pc-tag pc-tag--invoice">CFDI</span>
+          }
+          @if (isForShipping(item)) {
+            <span class="lp-tag pc-tag pc-tag--ship">Envío</span>
+          }
+          {{ customerSecondary(item) }}
+        </span>
+      }
+    </div>
+  </td>
+  <td>
+    <div class="lp-cell" [title]="item.billing_branch?.label || ''">
+      <span class="pc-main">{{ branchCity(item) }}</span>
       @if (branchCode(item)) {
-        <span class="branch-cell__code">{{ branchCode(item) }}</span>
+        <span class="lp-cell__sub pc-sub">{{ branchCode(item) }}</span>
       }
     </div>
   </td>
   <td>
-    <div class="customer-cell" [title]="customerPrimary(item)">
-      <span class="customer-cell__company">{{ customerPrimary(item) }}</span>
-      @if (customerSecondary(item)) {
-        <span class="customer-cell__person">{{ customerSecondary(item) }}</span>
-      }
-      @if (item.has_stamped_invoice) {
-        <span class="tag tag--invoice">CFDI</span>
-      }
-      @if (isForShipping(item)) {
-        <span class="tag tag--shipping">Envío</span>
-      }
+    <div class="lp-cell">
+      <span class="pc-main" [title]="'Vendedor: ' + personName(item.seller_user)">{{ personName(item.seller_user) }}</span>
+      <span class="lp-cell__sub pc-sub" [title]="'Cajero: ' + personName(item.collected_by_user)">
+        Cajero · {{ personName(item.collected_by_user) }}
+      </span>
     </div>
   </td>
   <td>
-    <div class="people">
-      <div class="people__row">
-        <span class="people__role">Vendedor</span>
-        <span class="people__name" [title]="personName(item.seller_user)">
-          {{ personName(item.seller_user) }}
-        </span>
-      </div>
-      <div class="people__row">
-        <span class="people__role">Cajero</span>
-        <span class="people__name" [title]="personName(item.collected_by_user)">
-          {{ personName(item.collected_by_user) }}
-        </span>
-      </div>
-    </div>
-  </td>
-  <td>
-    <div class="pay-cell" [title]="methodDetail(item) || methodLabel(item)">
-      <span [class]="methodClass(item)">{{ methodLabel(item) }}</span>
-      @if (item.is_credit_payment) {
-        <span class="tag tag--credit">Abono</span>
-      }
+    <div class="lp-cell" [title]="methodDetail(item) || methodLabel(item)">
+      <span class="pc-inline">
+        <span class="lp-tag">{{ methodLabel(item) }}</span>
+        @if (item.is_credit_payment) {
+          <span class="lp-tag pc-tag pc-tag--credit">Abono</span>
+        }
+      </span>
       @if (methodDetail(item)) {
-        <span class="pay-cell__detail">{{ methodDetail(item) }}</span>
+        <span class="lp-cell__sub pc-sub">{{ methodDetail(item) }}</span>
       }
     </div>
   </td>
-  <td class="money-cell">{{ formatCurrency(item.total) }}</td>
-  <td class="money-cell">
+  <td class="pc-money pc-money--strong">{{ formatCurrency(item.total) }}</td>
+  <td class="pc-money">
     @if (item.has_advance) {
-      <span class="advance-cell">{{ formatCurrency(item.advance_given) }}</span>
+      {{ formatCurrency(item.advance_given) }}
     } @else {
-      —
+      <span class="lp-muted">—</span>
     }
   </td>
   <td>
-    <span class="status-pill" [class.status-pill--paid]="item.payment_status === 'Pagado'">
+    <span class="lp-status" [attr.data-tone]="item.payment_status === 'Pagado' ? 'good' : 'neutral'">
       {{ item.payment_status || '—' }}
     </span>
   </td>

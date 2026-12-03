@@ -1,12 +1,11 @@
-import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, TemplateRef, ViewChild, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, TemplateRef, ViewChild, computed, signal } from '@angular/core';
+import { CommonModule, formatDate as ngFormatDate } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
-import { Banknote, CircleDollarSign, Users, Wallet } from 'lucide-angular';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
-import { ListStatCard, ListStatStripComponent } from '../../../../core/components/list-stat-strip/list-stat-strip.component';
+import { StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { IColumn, IDatatableConfig, IPaginationEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { ToastService } from '../../../../core/services/toast.service';
 import { formatUnitCurrency } from '../../../../core/utils/unit-money.util';
@@ -18,7 +17,7 @@ import { currencyViewFromQuery, pageFromQuery, replaceQuery } from '../../utils/
 @Component({
   selector: 'app-accounts-payable-tab',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DatatableWrapperComponent, ListStatStripComponent],
+  imports: [CommonModule, ReactiveFormsModule, DatatableWrapperComponent, StatStripComponent],
   templateUrl: './accounts-payable-tab.component.html',
   styleUrl: './accounts-payable-tab.component.scss',
 })
@@ -140,98 +139,110 @@ export class AccountsPayableTabComponent implements OnInit, OnChanges, OnDestroy
     return 'Saldo pendiente completo. Mes o Rango dejan solo esas fechas.';
   }
 
-  statCards(): ListStatCard[] {
+  /** Filas de la página actual (tarjetas en pantallas chicas). */
+  readonly rows = computed(() => (this.tableConfig().rows ?? []) as AccountsPayableVendorRow[]);
+  readonly currentPage = computed(() => Number(this.tableConfig().page) || 1);
+  readonly totalPages = computed(() => {
+    const cfg = this.tableConfig();
+    return Math.max(1, Math.ceil((Number(cfg.totalResults) || 0) / (Number(cfg.limit) || 20)));
+  });
+
+  /** Tira de stats compacta: proveedores, adeudos por moneda, total en pesos (TC como nota) y saldo a favor. */
+  readonly stats = computed<StatStripItem[]>(() => {
     const summary = this.summary();
     if (!summary) return [];
     const totalOrders = this.totalOrderCount();
-    const share = (count: number) => (totalOrders > 0 ? Math.min(100, Math.round((count / totalOrders) * 100)) : 0);
-    const cards: ListStatCard[] = [
+    const items: StatStripItem[] = [
       {
         key: 'vendors',
         label: 'Proveedores con saldo',
+        count: Number(summary.total_vendors ?? 0),
+        meta: 'Con órdenes de compra pendientes',
         hint: 'Proveedores con órdenes de compra pendientes.',
-        tone: 'slate',
-        icon: Users,
-        value: Number(summary.total_vendors ?? 0),
-        share: 100,
-        footer: 'Con saldo',
-        footerKind: 'quiet',
+        clickable: false,
       },
     ];
     if (this.showsMxn()) {
       const count = Number(summary.total_pending_orders_mxn ?? 0);
-      cards.push({
+      items.push({
         key: 'mxn',
         label: 'Adeudado en pesos',
+        amount: this.formatMoney(summary.total_amount_pending_mxn, 'MXN'),
+        meta: `${count} OC`,
         hint: 'Órdenes de compra pendientes en pesos.',
-        tone: 'indigo',
-        icon: CircleDollarSign,
-        value: count,
-        displayValue: this.formatMoney(summary.total_amount_pending_mxn, 'MXN'),
-        share: share(count),
-        footer: `${count} OC`,
-        footerKind: 'debt',
+        tone: 'late',
+        clickable: false,
       });
     }
     if (this.showsUsd()) {
       const count = Number(summary.total_pending_orders_usd ?? 0);
-      cards.push({
+      items.push({
         key: 'usd',
         label: 'Adeudado en dólares',
+        amount: this.formatMoney(summary.total_amount_pending_usd, 'USD'),
+        meta: `${count} OC`,
         hint: 'Órdenes de compra pendientes en dólares.',
-        tone: 'emerald',
-        icon: Banknote,
-        value: count,
-        displayValue: this.formatMoney(summary.total_amount_pending_usd, 'USD'),
-        share: share(count),
-        footer: `${count} OC`,
-        footerKind: 'debt',
+        tone: 'late',
+        clickable: false,
       });
     }
-    cards.push({
+    items.push({
       key: 'total',
       label: 'Total en pesos',
-      hint: 'Suma en pesos con el tipo de cambio del día.',
-      tone: 'sky',
-      icon: Wallet,
-      value: totalOrders,
-      displayValue: this.summaryTotalLabel(),
-      share: totalOrders > 0 ? 100 : 0,
-      footer: `${totalOrders} OC`,
-      footerLines: [`${totalOrders} OC`, this.exchangeRateCaption()],
-      footerKind: 'pill',
+      amount: this.summaryTotalLabel(),
+      meta: `${totalOrders} OC · ${this.exchangeRateCaption()}`,
+      hint: 'Suma en pesos con el tipo de cambio del sistema.',
+      clickable: false,
     });
+    // Saldo a favor en una sola celda: monto principal y la otra moneda como nota.
+    const creditMxn = this.formatMoney(summary.total_credit_balance_mxn, 'MXN');
+    const creditUsd = this.formatMoney(summary.total_credit_balance_usd, 'USD');
+    items.push({
+      key: 'credit',
+      label: 'Saldo a favor',
+      amount: this.showsMxn() ? creditMxn : creditUsd,
+      meta: this.showsMxn() && this.showsUsd() ? `${creditUsd} USD` : this.showsMxn() ? 'MXN' : 'USD',
+      hint: 'Saldo a favor del proveedor.',
+      tone: 'good',
+      clickable: false,
+    });
+    return items;
+  });
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages() || page === this.currentPage()) return;
+    this.onPageChange({ page, limit: this.tableConfig().limit });
+  }
+
+  /** "3 OC" con las órdenes visibles según la moneda elegida. */
+  orderCountLabel(row: AccountsPayableVendorRow): string {
+    const mxn = this.showsMxn() ? Number(row.pending_order_count_mxn ?? 0) : 0;
+    const usd = this.showsUsd() ? Number(row.pending_order_count_usd ?? 0) : 0;
+    return `${mxn + usd} OC`;
+  }
+
+  /** Saldo a favor para la tarjeta; vacío si no hay. */
+  creditLabel(row: AccountsPayableVendorRow): string {
+    const parts: string[] = [];
+    if (this.showsMxn() && Number(row.credit_balance_mxn ?? 0) > 0) {
+      parts.push(`${this.formatMoney(row.credit_balance_mxn, 'MXN')} MXN`);
+    }
+    if (this.showsUsd() && Number(row.credit_balance_usd ?? 0) > 0) {
+      parts.push(`${this.formatMoney(row.credit_balance_usd, 'USD')} USD`);
+    }
+    return parts.join(' · ');
+  }
+
+  /** Nota gris de la tarjeta: adeudo por moneda y progreso. */
+  cardMeta(row: AccountsPayableVendorRow): string {
+    const parts: string[] = [];
     if (this.showsMxn()) {
-      cards.push({
-        key: 'credit-mxn',
-        label: 'A favor en pesos',
-        hint: 'Saldo a favor del proveedor en pesos.',
-        tone: 'amber',
-        icon: CircleDollarSign,
-        value: 0,
-        displayValue: this.formatMoney(summary.total_credit_balance_mxn, 'MXN'),
-        share: 0,
-        shareLabel: 'MXN',
-        footer: 'Saldo a favor',
-        footerKind: 'ok',
-      });
+      parts.push(`${this.formatMoney(row.amount_pending_mxn, 'MXN')} MXN (${Math.round(this.barWidth(row.progress_percentage_mxn))}%)`);
     }
     if (this.showsUsd()) {
-      cards.push({
-        key: 'credit-usd',
-        label: 'A favor en dólares',
-        hint: 'Saldo a favor del proveedor en dólares.',
-        tone: 'amber',
-        icon: CircleDollarSign,
-        value: 0,
-        displayValue: this.formatMoney(summary.total_credit_balance_usd, 'USD'),
-        share: 0,
-        shareLabel: 'USD',
-        footer: 'Saldo a favor',
-        footerKind: 'ok',
-      });
+      parts.push(`${this.formatMoney(row.amount_pending_usd, 'USD')} USD (${Math.round(this.barWidth(row.progress_percentage_usd))}%)`);
     }
-    return cards;
+    return parts.join(' · ');
   }
 
   formatMoney(value: number | null | undefined, currency: 'MXN' | 'USD'): string {
@@ -393,53 +404,19 @@ export class AccountsPayableTabComponent implements OnInit, OnChanges, OnDestroy
   }
 
   private columnsFor(view: PayableCurrencyView): IColumn[] {
-    const vendor: IColumn = { name: 'Razón social', prop: 'vendor', sortable: false, canAutoResize: false, width: 260 };
-    const progress: IColumn = {
-      name: 'Progreso',
-      prop: 'progress',
-      sortable: false,
-      canAutoResize: false,
-      width: view === 'all' ? 280 : 220,
-    };
-    const mxn: IColumn = {
-      name: 'Monto adeudado en pesos',
-      prop: 'amount_pending_mxn',
-      sortable: false,
-      canAutoResize: false,
-      width: 220,
-    };
-    const usd: IColumn = {
-      name: 'Monto adeudado en dólares',
-      prop: 'amount_pending_usd',
-      sortable: false,
-      canAutoResize: false,
-      width: 230,
-    };
-    const credit: IColumn = {
-      name: 'Saldo a favor',
-      prop: 'credit_balance',
-      sortable: false,
-      canAutoResize: false,
-      width: 180,
-    };
-    const rate: IColumn = {
-      name: 'Tipo de cambio',
-      prop: 'exchange_rate',
-      sortable: false,
-      canAutoResize: false,
-      width: 140,
-    };
-    const total: IColumn = {
-      name: 'Total en pesos',
-      prop: 'amount_pending_total_mxn',
-      sortable: false,
-      canAutoResize: false,
-      width: 180,
-    };
+    // Sin ancho fijo en la razón social: toma el espacio libre; montos a la derecha.
+    const vendor: IColumn = { name: 'Razón social', prop: 'vendor', sortable: false };
+    const mxn: IColumn = { name: 'Adeudado MXN', prop: 'amount_pending_mxn', sortable: false, canAutoResize: false, width: 150, headerTitle: 'Monto adeudado en pesos' };
+    const usd: IColumn = { name: 'Adeudado USD', prop: 'amount_pending_usd', sortable: false, canAutoResize: false, width: 150, headerTitle: 'Monto adeudado en dólares' };
+    const credit: IColumn = { name: 'A favor', prop: 'credit_balance', sortable: false, canAutoResize: false, width: 140, headerTitle: 'Saldo a favor' };
+    const rate: IColumn = { name: 'TC', prop: 'exchange_rate', sortable: false, canAutoResize: false, width: 80, headerTitle: 'Tipo de cambio del sistema' };
+    const total: IColumn = { name: 'Total en pesos', prop: 'amount_pending_total_mxn', sortable: false, canAutoResize: false, width: 150 };
+    const progress: IColumn = { name: 'Progreso', prop: 'progress', sortable: false, canAutoResize: false, width: 150 };
+    const go: IColumn = { name: '', prop: 'go', sortable: false, canAutoResize: false, width: 32 };
 
-    if (view === 'mxn') return [vendor, mxn, credit, rate, total, progress];
-    if (view === 'usd') return [vendor, usd, credit, rate, total, progress];
-    return [vendor, mxn, usd, credit, rate, total, progress];
+    if (view === 'mxn') return [vendor, mxn, credit, rate, total, progress, go];
+    if (view === 'usd') return [vendor, usd, credit, rate, total, progress, go];
+    return [vendor, mxn, usd, credit, rate, total, progress, go];
   }
 
   private formatRate(rate: number): string {
@@ -468,14 +445,15 @@ export class AccountsPayableTabComponent implements OnInit, OnChanges, OnDestroy
   private formatInputDate(value: string): string {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
     if (!match) return value;
-    return `${match[3]}/${match[2]}/${match[1]}`;
+    // Formato de la app: 'MMM d yy' (p. ej. Aug 3 26)
+    return ngFormatDate(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])), 'MMM d yy', 'en-US');
   }
 
   private formatRateDate(value: string | null | undefined): string | null {
     if (!value) return null;
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
     if (!match) return value;
-    return `${match[3]}/${match[2]}/${match[1]}`;
+    return ngFormatDate(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])), 'MMM d yy', 'en-US');
   }
 
   private emptyStateFor(view: PayableCurrencyView): { title: string; subtitle: string } {

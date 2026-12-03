@@ -1,8 +1,9 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, TemplateRef, ViewChild, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, TemplateRef, ViewChild, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
+import { StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { IDatatableConfig } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { AccountingService } from '../../services/accounting.service';
 import {
@@ -30,7 +31,7 @@ import { openStampedInvoicePdf } from '../../utils/open-stamped-invoice-pdf';
 @Component({
   selector: 'app-pos-summary-tab',
   standalone: true,
-  imports: [CommonModule, DatatableWrapperComponent, MatTooltipModule],
+  imports: [CommonModule, DatatableWrapperComponent, MatTooltipModule, StatStripComponent],
   templateUrl: './pos-summary-tab.component.html',
   styleUrl: './pos-summary-tab.component.scss',
 })
@@ -50,18 +51,22 @@ export class PosSummaryTabComponent implements OnChanges {
   consultedDay = signal('');
   collectionTerminal = signal<CollectionTerminalSummary>(this.emptyCollectionTerminal());
 
+  /** Tarjetas (< 1280px): paginación local; la tabla de escritorio pinta todas las filas. */
+  readonly cardPageSize = 20;
+  cardPage = signal(1);
+
   tableConfig = signal<IDatatableConfig>({
     rows: [],
     columns: [
-      { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: false, width: 220 },
-      { name: 'Hora', prop: 'created_at', sortable: false, canAutoResize: false, width: 90 },
-      { name: 'Cliente', prop: 'customer_display_name', sortable: false, canAutoResize: false, width: 200 },
-      { name: 'Origen', prop: 'channel', sortable: false, canAutoResize: false, width: 110 },
-      { name: 'Terminal', prop: 'terminal_name', sortable: false, canAutoResize: false, width: 160 },
-      { name: 'Total', prop: 'total', sortable: false, canAutoResize: false, width: 110 },
-      { name: 'Anticipo', prop: 'advance_given', sortable: false, canAutoResize: false, width: 110 },
-      { name: 'Pendiente', prop: 'amount_pending', sortable: false, canAutoResize: false, width: 110 },
-      { name: 'Cobro', prop: 'payment_status', sortable: false, canAutoResize: false, width: 110 },
+      { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: false, width: 190 },
+      { name: 'Hora', prop: 'created_at', sortable: false, canAutoResize: false, width: 84 },
+      { name: 'Cliente', prop: 'customer_display_name', sortable: false, canAutoResize: true, width: 200 },
+      { name: 'Origen', prop: 'channel', sortable: false, canAutoResize: false, width: 92 },
+      { name: 'Terminal', prop: 'terminal_name', sortable: false, canAutoResize: false, width: 150 },
+      { name: 'Total', prop: 'total', sortable: false, canAutoResize: false, width: 112 },
+      { name: 'Anticipo', prop: 'advance_given', sortable: false, canAutoResize: false, width: 104 },
+      { name: 'Pendiente', prop: 'amount_pending', sortable: false, canAutoResize: false, width: 104 },
+      { name: 'Cobro', prop: 'payment_status', sortable: false, canAutoResize: false, width: 108 },
     ],
     externalPaging: false,
     externalSorting: false,
@@ -72,6 +77,43 @@ export class PosSummaryTabComponent implements OnChanges {
     emptyState: { title: 'Sin órdenes', subtitle: 'No entraron ventas de caja ni de sucursal en el día seleccionado' },
     columnMode: 'force',
     reorderable: false,
+  });
+
+  /** Tira compacta de la caja: cada celda abre el mismo diálogo que antes abrían las tarjetas grandes. */
+  stats = computed<StatStripItem[]>(() => {
+    const caja = this.collectionTerminal();
+    const day = this.consultedDay();
+    const open = caja.open_daily_shift;
+    return [
+      {
+        key: 'all',
+        label: 'Cobrado en caja',
+        count: caja.orders_collected,
+        amount: this.formatCurrency(caja.amount_collected),
+        meta: caja.terminal_name || 'Sin terminal asignada',
+        hint: `Total del corte ${day ? 'del ' + day : 'de este día'}. No incluye dinero de otro corte.`,
+      },
+      { key: 'walk_in', label: 'Público en general', count: caja.walk_in_count, meta: 'Ver detalle' },
+      { key: 'invoiced', label: 'Facturadas', count: caja.invoiced_count, meta: 'Ver detalle' },
+      { key: 'globals', label: 'Cortes globales', count: caja.daily_shifts_count, meta: 'Consultar' },
+      { key: 'partials', label: 'Cortes parciales', count: caja.partial_shifts_count, meta: 'Consultar' },
+      {
+        key: 'open',
+        label: 'Corte abierto',
+        meta: this.openShiftLabel(open),
+        hint: open ? 'Ver el corte' : 'Sin corte abierto',
+        clickable: !!open,
+      },
+    ];
+  });
+
+  cardPageCount = computed(() =>
+    Math.max(1, Math.ceil(this.tableConfig().rows.length / this.cardPageSize)),
+  );
+
+  cardRows = computed<PosEnteredOrder[]>(() => {
+    const start = (this.cardPage() - 1) * this.cardPageSize;
+    return (this.tableConfig().rows as PosEnteredOrder[]).slice(start, start + this.cardPageSize);
   });
 
   constructor(
@@ -94,8 +136,13 @@ export class PosSummaryTabComponent implements OnChanges {
     }
   }
 
-  formatCurrency(value: number): string {
-    return this.taxCalculator.formatCurrency(value);
+  formatCurrency(value: number | string | null | undefined): string {
+    const n = value == null ? 0 : Number(value);
+    return this.taxCalculator.formatCurrency(Number.isFinite(n) ? n : 0);
+  }
+
+  hasPending(order: PosEnteredOrder): boolean {
+    return Number(order.amount_pending ?? 0) > 0;
   }
 
   formatTime(value?: string): string {
@@ -115,6 +162,27 @@ export class PosSummaryTabComponent implements OnChanges {
 
   isCollected(order: PosEnteredOrder): boolean {
     return (order.amount_collected ?? 0) > 0 || order.payment_status === 'Pagado';
+  }
+
+  onStatSelect(key: string | null): void {
+    if (key === 'all' || key === 'walk_in' || key === 'invoiced') {
+      this.openCollections(key);
+    } else if (key === 'globals' || key === 'partials') {
+      this.openShifts(key);
+    } else if (key === 'open') {
+      this.openShifts('globals', this.collectionTerminal().open_daily_shift?.id);
+    }
+  }
+
+  setCardPage(page: number): void {
+    this.cardPage.set(Math.min(Math.max(1, page), this.cardPageCount()));
+  }
+
+  /** Meta gris de la tarjeta: cliente · origen · terminal. */
+  cardMeta(order: PosEnteredOrder): string {
+    return [order.customer_display_name || 'Sin cliente', this.originLabel(order), order.terminal_name]
+      .filter(Boolean)
+      .join(' · ');
   }
 
   isForShipping(order: PosEnteredOrder): boolean {
@@ -284,6 +352,7 @@ export class PosSummaryTabComponent implements OnChanges {
 
   private showEnteredOrders(orders: PosEnteredOrder[], summary: PosDaySummary): void {
     this.publishSummary(summary);
+    this.cardPage.set(1);
     this.tableConfig.update((cfg) => ({
       ...cfg,
       rows: orders,

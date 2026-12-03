@@ -1,221 +1,348 @@
-.payable-tab {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
+// Cuentas por pagar · estructura base de vistas (src/app/core/docs/UI_LIST_PAGE_STANDARD.md).
+// Stats compactos (app-stat-strip), fila de moneda + Excel a 28px (34px táctil),
+// tabla desde 1280px y tarjetas .lp-card abajo.
+
+:host {
+  display: block;
+  min-width: 0;
 }
 
-.payable-toolbar {
+.ap-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+// La tira de stats va dentro de la pestaña: caja con borde y radio 10px, sin sombra.
+.ap-stats {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
+
+  ::ng-deep .list-strip {
+    border-bottom: 0;
+  }
+}
+
+// ---------- Fila de herramientas ----------------------------------------------
+.ap-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
-.payable-view-toggle {
+// Control segmentado de moneda (28px escritorio / 34px táctil).
+.ap-seg {
   display: inline-flex;
+  align-items: stretch;
+  height: 28px;
   padding: 2px;
-  border-radius: 8px;
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e5e7eb;
+  border-radius: 7px;
+  background: #f8fafc;
 }
 
-.payable-view-toggle__btn {
-  border: 0;
-  background: transparent;
-  color: #4b5563;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  font-family: inherit;
-  padding: 0.32rem 0.75rem;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.payable-view-toggle__btn--active {
-  background: #4f46e5;
-  color: #fff;
-}
-
-.payable-view-toggle__btn:disabled {
-  cursor: default;
-}
-
-.payable-export {
+.ap-seg__btn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  height: 36px;
-  padding: 0 0.85rem;
-  font-size: 0.8125rem;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-size: 0.75rem;
   font-weight: 600;
-  font-family: inherit;
-  border-radius: 8px;
-  border: 1px solid #c7d2fe;
-  background: #fff;
-  color: #4338ca;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
 
-  &:hover:not(:disabled) {
-    background: #eef2ff;
-    border-color: #a5b4fc;
+  &:hover:not(.is-on):not(:disabled) {
+    color: #0f172a;
+  }
+
+  &.is-on {
+    background: #fff;
+    color: #2563eb;
+    box-shadow: 0 0 0 1px #dbe3ef;
   }
 
   &:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
+    cursor: default;
   }
 }
 
-.payable-hint {
-  margin: -0.35rem 0 0;
-  font-size: 0.8125rem;
-  color: #64748b;
+.ap-toolbar__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
-.rate-cell {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  color: #334155;
-}
-
-.payable-search {
-  max-width: 28rem;
-}
-
-.payable-search__input {
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0.65rem 0.85rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  font-size: 0.875rem;
-  color: #334155;
+// Búsqueda de 28px (220px), mismo aspecto que .lp-search.
+.ap-search:not(#lp-none) {
+  width: 220px;
+  max-width: 100%;
+  height: 28px;
+  min-height: 0;
+  padding: 0 0.6rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
   background: #fff;
-}
-
-.payable-search__input:focus {
+  color: #0f172a;
+  font: inherit;
+  font-size: 0.78rem;
   outline: none;
-  border-color: #a5b4fc;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  box-shadow: none;
+
+  &::placeholder {
+    color: #94a3b8;
+  }
+
+  &:focus {
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  }
 }
 
-:host ::ng-deep .datatable-wrapper {
-  margin-bottom: 0;
+// Nota corta del periodo (la frase completa en el title).
+.ap-period {
+  min-width: 0;
+  max-width: 22rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
 
-  .datatable-body-row,
-  tbody tr {
+.ap-export__icon {
+  flex-shrink: 0;
+}
+
+// ---------- Tabla (≥1280px) ---------------------------------------------------
+:host ::ng-deep .ap-table {
+  .datatable-wrapper {
+    margin-bottom: 0;
+  }
+
+  .datatable-row {
     cursor: pointer;
   }
+
+  .datatable-row:hover td {
+    background: #f8fafc;
+  }
+
+  .datatable-row td,
+  thead th {
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+  }
+
+  .datatable-table thead th {
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  // Columnas de montos alineadas a la derecha (todas menos razón social, progreso y flecha).
+  .datatable-table thead th:not(:first-child):not(:nth-last-child(-n + 2)) {
+    text-align: right;
+  }
 }
 
-.vendor-cell {
+.ap-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ap-num__cell {
+  align-items: flex-end;
+}
+
+.ap-amount {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #0f172a;
+
+  &.lp-muted {
+    font-weight: 500;
+    color: #94a3b8;
+  }
+
+  &--total {
+    color: #1e3a8a;
+  }
+
+  &--credit:not(.lp-muted) {
+    color: #047857;
+  }
+}
+
+// Progreso por moneda: barra fina de 4px + porcentaje.
+.ap-progress {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
+  gap: 0.2rem;
 }
 
-.vendor-cell__meta {
-  color: #64748b;
-  font-size: 0.75rem;
-  line-height: 1.2;
-}
-
-.row-link {
-  border: none;
-  background: transparent;
-  color: #1e293b;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 0;
-  text-align: left;
-}
-
-.row-link:hover {
-  color: #4f46e5;
-}
-
-.money-cell {
-  display: flex;
+.ap-progress__line {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) 2.4rem;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: 0.35rem;
 }
 
-.money-cell__amount {
+.ap-progress__cur {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #94a3b8;
+}
+
+.ap-progress__bar {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+
+.ap-progress__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #10b981;
+
+  &--warning {
+    background: #f59e0b;
+  }
+
+  &--danger {
+    background: #e11d48;
+  }
+}
+
+.ap-progress__pct {
+  font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #475569;
+}
+
+.ap-credit {
+  color: #047857;
+}
+
+.ap-count {
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  color: #64748b;
+}
+
+.ap-go {
+  width: 32px;
+  text-align: center;
+}
+
+// Razón social como botón con el aspecto de .lp-cell__main.
+.ap-link {
+  display: block;
+  font-family: inherit;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: #2563eb;
+  }
+}
+
+// ---------- Tarjetas (< 1280px) -----------------------------------------------
+.ap-empty {
+  padding: 2rem 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  text-align: center;
+}
+
+.ap-empty__title {
+  margin: 0;
+  font-size: 0.875rem;
   font-weight: 600;
   color: #0f172a;
 }
 
-.currency-badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 1.25rem;
-  padding: 0.05rem 0.45rem;
-  border-radius: 999px;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.currency-badge--mxn {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
-.currency-badge--usd {
-  background: #d1fae5;
-  color: #047857;
-}
-
-.progress-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.progress-line {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.progress-bar {
-  flex: 1;
-  height: 0.5rem;
-  background: #e2e8f0;
-  border-radius: 9999px;
-  overflow: hidden;
-}
-
-.progress-bar__fill {
-  height: 100%;
-  border-radius: 9999px;
-  transition: width 0.2s ease;
-}
-
-.progress-bar__fill--success {
-  background: #22c55e;
-}
-
-.progress-bar__fill--warning {
-  background: #eab308;
-}
-
-.progress-bar__fill--danger {
-  background: #ef4444;
-}
-
-.progress-cell__pct {
-  min-width: 2.4rem;
-  font-size: 0.75rem;
-  font-weight: 600;
+.ap-empty__sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
   color: #64748b;
-  text-align: right;
 }
 
+// ---------- Táctil (< 1024px): controles a 34px -------------------------------
+@media (max-width: 1023px) {
+  .ap-seg {
+    height: 34px;
+  }
+
+  .ap-seg__btn {
+    padding: 0 0.85rem;
+    font-size: 0.8rem;
+  }
+
+  .ap-export {
+    height: 34px;
+  }
+
+  // La búsqueda ocupa el espacio libre junto al segmentado.
+  .ap-search:not(#lp-none) {
+    flex: 1 1 160px;
+    width: auto;
+    height: 34px;
+  }
+
+  .ap-period {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
+// iOS hace zoom al enfocar inputs con texto < 16px.
+@media (max-width: 640px) {
+  .ap-search:not(#lp-none) {
+    font-size: 16px;
+  }
+}
+
+// Celular: el segmentado ocupa el ancho; el Excel baja a su propia línea a lo ancho.
+@media (max-width: 480px) {
+  .ap-seg {
+    flex: 1 1 100%;
+  }
+
+  .ap-export {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .ap-seg__btn {
+    flex: 1 1 0;
+    justify-content: center;
+    padding: 0 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-seg__btn {
+    transition: none;
+  }
+}

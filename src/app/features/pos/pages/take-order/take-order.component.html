@@ -885,6 +885,18 @@
               </span>
             </span>
           </button>
+          @if (hasSelectedCustomer()) {
+            <!-- Editar el cliente ya elegido (RFC, régimen, CP…) sin buscarlo otra vez. -->
+            <button
+              type="button"
+              class="pos-customer__search"
+              (click)="editSelectedCustomer()"
+              title="Editar datos del cliente"
+              aria-label="Editar datos del cliente">
+              <lucide-icon [img]="Pencil" class="pos-ic pos-ic--sm" />
+              Editar
+            </button>
+          }
           <button
             type="button"
             class="pos-customer__search notranslate"

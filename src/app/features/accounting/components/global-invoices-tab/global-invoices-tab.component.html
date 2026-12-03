@@ -1,60 +1,62 @@
-<div class="gi-tab">
-  <div class="gi-toolbar">
-    <div class="gi-field">
-      <label class="gi-label" for="global-invoice-month">Mes</label>
-      <input
-        id="global-invoice-month"
-        type="month"
-        class="gi-input"
-        [ngModel]="month()"
-        (ngModelChange)="onMonth($event)" />
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="gi">
+  <!-- Filtros de 28px (34px en táctil): mes, sucursal, actualizar, información y generar. -->
+  <div class="list-filters gi-filters">
+    <div class="list-filters__fields">
+      <div class="lp-field gi-field gi-field--month">
+        <input
+          id="global-invoice-month"
+          type="month"
+          aria-label="Mes"
+          [ngModel]="month()"
+          (ngModelChange)="onMonth($event)" />
+      </div>
+
+      <div class="lp-field gi-field gi-field--branch">
+        <select
+          id="global-invoice-branch"
+          aria-label="Sucursal"
+          [ngModel]="branchId()"
+          (ngModelChange)="onBranch($event)">
+          @if ((page()?.branches?.length ?? 0) !== 1) {
+            <option value="" disabled>Selecciona sucursal</option>
+          }
+          @for (branch of page()?.branches ?? []; track branch.id) {
+            <option [value]="branch.id">{{ branch.label }}</option>
+          }
+        </select>
+      </div>
+
+      <button type="button" class="lp-btn gi-icon-btn" (click)="refresh()" aria-label="Actualizar" data-tip="Actualizar">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="lp-btn gi-icon-btn gi-icon-btn--info"
+        aria-label="Información"
+        data-tip="Información"
+        (click)="infoOpen.set(true)">
+        i
+      </button>
     </div>
-
-    <button type="button" class="accounting-refresh" (click)="refresh()" aria-label="Actualizar" title="Actualizar">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />
-      </svg>
-    </button>
-
-    <div class="gi-field gi-field--branch">
-      <label class="gi-label" for="global-invoice-branch">Sucursal</label>
-      <select
-        id="global-invoice-branch"
-        class="gi-select"
-        [ngModel]="branchId()"
-        (ngModelChange)="onBranch($event)">
-        @if ((page()?.branches.length ?? 0) !== 1) {
-          <option value="" disabled>Selecciona sucursal</option>
-        }
-        @for (branch of page()?.branches ?? []; track branch.id) {
-          <option [value]="branch.id">{{ branch.label }}</option>
-        }
-      </select>
-    </div>
-
-    <button
-      type="button"
-      class="gi-info-btn"
-      (click)="infoOpen.set(true)">
-      <span class="gi-info-btn__mark" aria-hidden="true">i</span>
-      Información
-    </button>
 
     @if (showGenerate()) {
-      <div class="gi-generate">
-        <button
-          type="button"
-          class="page-create-btn"
-          [disabled]="generateDisabled()"
-          (click)="generate()">
-          {{ saving() ? 'Generando…' : 'Generar facturas' }}
-        </button>
-        @if (generateHint()) {
-          <p class="gi-hint">{{ generateHint() }}</p>
-        }
-      </div>
+      <button
+        type="button"
+        class="lp-btn lp-btn--primary gi-generate"
+        [disabled]="generateDisabled()"
+        (click)="generate()">
+        {{ saving() ? 'Generando…' : 'Generar factura' }}
+      </button>
     }
   </div>
+
+  @if (showGenerate() && generateHint()) {
+    <p class="gi-hint">{{ generateHint() }}</p>
+  }
 
   @if (infoOpen()) {
     <div class="gi-modal" (click)="infoOpen.set(false)">
@@ -80,82 +82,67 @@
   }
 
   @if (page(); as data) {
-    <p class="gi-caption">
-      {{ data.period_label }}
-      @if (data.orders_count) {
-        · {{ data.orders_count }} {{ data.orders_count === 1 ? 'orden' : 'órdenes' }}
-        @if (data.orders_total != null && data.currency) {
-          · {{ formatMoney(data.orders_total, data.currency) }}
-        }
-      }
-    </p>
+    @if (stats().length) {
+      <app-stat-strip class="gi-stats" [items]="stats()" />
+    }
 
     @if (data.invoice; as invoice) {
-      <article class="gi-card" [class.gi-card--pending]="invoice.status === 'pending' || invoice.stamp_status === 'cancel_pending'">
-        <div>
-          <p class="gi-card__kicker">Factura público en general</p>
-          <h3 class="gi-card__folio">{{ invoiceFolio() }}</h3>
-          <p class="gi-card__meta">
-            {{ stampLabel(invoice.stamp_status) }}
-            @if (invoice.sat_status) {
-              · SAT {{ invoice.sat_status }}
-            }
-            @if (invoice.total) {
-              · {{ formatMoney(invoice.total, invoice.currency) }}
-            }
-            @if (invoice.process_folio) {
-              · Proceso {{ invoice.process_folio }}
-            }
-          </p>
+      <!-- Factura vigente del mes: barra compacta con sus acciones. -->
+      <div class="gi-invoice" [class.gi-invoice--pending]="invoice.status === 'pending' || invoice.stamp_status === 'cancel_pending'">
+        <div class="gi-invoice__info">
+          <span class="lp-card__row gi-invoice__top">
+            <strong class="gi-invoice__folio">{{ invoiceFolio() }}</strong>
+            <span class="lp-status" [attr.data-tone]="stampTone(invoice.stamp_status)">{{ stampLabel(invoice.stamp_status) }}</span>
+          </span>
+          @if (invoiceMeta()) {
+            <span class="gi-invoice__meta lp-num">{{ invoiceMeta() }}</span>
+          }
           @if (invoice.uuid) {
-            <p class="gi-card__uuid">{{ invoice.uuid }}</p>
+            <span class="gi-invoice__uuid" [title]="invoice.uuid">{{ invoice.uuid }}</span>
           }
           @if (invoice.stamp_status === 'cancel_pending') {
-            <p class="gi-card__note">La cancelación está en proceso en el SAT. No se puede generar otra mientras esta siga vigente.</p>
+            <span class="gi-invoice__note">La cancelación está en proceso en el SAT. No se puede generar otra mientras esta siga vigente.</span>
           }
         </div>
-        <div class="gi-card__actions">
+        <div class="gi-invoice__actions">
           @if (canReadInvoice() && invoice.electronic_invoice_id && invoice.stamp_status) {
-            <button type="button" class="gi-secondary" (click)="openPdf()">PDF</button>
+            <button type="button" class="lp-btn" (click)="openPdf()">PDF</button>
           }
           @if (canCancel() && invoice.can_cancel) {
-            <button type="button" class="gi-danger" [disabled]="cancelling()" (click)="askCancel()">
+            <button type="button" class="lp-btn gi-btn--danger" [disabled]="cancelling()" (click)="askCancel()">
               {{ cancelling() ? 'Cancelando…' : 'Cancelar' }}
             </button>
           }
         </div>
-      </article>
+      </div>
 
       @if (confirmCancel()) {
-        <div class="gi-confirm">
+        <div class="gi-confirm" role="alertdialog" aria-label="Confirmar cancelación">
           <p>¿Cancelar la factura a público en general de {{ data.period_label }}? Cuando el SAT la cancele, las órdenes vuelven a esta lista y se puede timbrar otra.</p>
           <div class="gi-confirm__actions">
-            <button type="button" class="gi-secondary" (click)="confirmCancel.set(false)">Volver</button>
-            <button type="button" class="gi-danger" [disabled]="cancelling()" (click)="cancel()">
+            <button type="button" class="lp-btn" (click)="confirmCancel.set(false)">Volver</button>
+            <button type="button" class="lp-btn gi-btn--danger-solid" [disabled]="cancelling()" (click)="cancel()">
               Sí, cancelar
             </button>
           </div>
         </div>
       }
-    } @else if (data.cancelled_invoice; as cancelled) {
+    } @else if (data.cancelled_invoice) {
       <p class="gi-cancelled">
-        La factura de este mes se canceló
-        @if (cancelledFolio()) {
-          ({{ cancelledFolio() }})
-        }
-        . Las órdenes sin factura se pueden incluir en una nueva.
+        La factura de este mes se canceló{{ cancelledFolio() ? ' (' + cancelledFolio() + ')' : '' }}. Las órdenes sin factura se pueden incluir en una nueva.
       </p>
     }
   }
 
   @if (loading()) {
-    <p class="gi-empty">Cargando órdenes…</p>
-  } @else if (!(page()?.orders.length)) {
+    <p class="gi-empty" role="status">Cargando órdenes…</p>
+  } @else if (!(page()?.orders?.length)) {
     <p class="gi-empty">
       {{ page()?.blocked_reason && !(page()?.billing_branch_id) ? page()?.blocked_reason : 'No hay órdenes de clientes sin facturar en esta sucursal.' }}
     </p>
   } @else {
-    <div class="gi-table-wrap">
+    <!-- Escritorio (≥1280px): tabla. -->
+    <div class="gi-table-wrap lp-desktop-only">
       <table class="gi-table">
         <thead>
           <tr>
@@ -169,12 +156,11 @@
               </th>
             }
             <th>Folio</th>
-            <th>Fecha</th>
             <th>Cliente</th>
             <th>Estado</th>
-            <th class="gi-ccy">Moneda</th>
             <th class="gi-num">Total</th>
             <th>Pago</th>
+            <th class="gi-go" aria-hidden="true"></th>
           </tr>
         </thead>
         <tbody>
@@ -190,58 +176,95 @@
                 </td>
               }
               <td>
-                <button type="button" class="gi-folio" (click)="openOrder(order.id); $event.stopPropagation()">
-                  <span class="dt-folio-badge dt-folio-badge--odv">{{ order.folio }}</span>
-                </button>
-              </td>
-              <td class="gi-date">{{ formatDate(order.created_at) }}</td>
-              <td>
-                <span class="gi-customer">{{ order.customer_name }}</span>
-                @if (order.company_name) {
-                  <span class="gi-sub">{{ order.company_name }}</span>
-                }
+                <div class="lp-cell">
+                  <button type="button" class="gi-folio" (click)="openOrder(order.id); $event.stopPropagation()">{{ order.folio }}</button>
+                  <span class="lp-cell__sub lp-num">{{ formatDate(order.created_at) }}</span>
+                </div>
               </td>
               <td>
-                <span [class]="statusClass(order.general_status)">{{ order.general_status }}</span>
-              </td>
-              <td class="gi-ccy">
-                <span
-                  class="gi-ccy__badge"
-                  [class.gi-ccy__badge--mxn]="currencyCode(order.currency) === 'MXN'"
-                  [class.gi-ccy__badge--usd]="currencyCode(order.currency) === 'USD'">
-                  {{ currencyCode(order.currency) }}
-                </span>
-              </td>
-              <td class="gi-num">
-                <strong>{{ formatMoney(order.total, order.currency) }}</strong>
-                <span class="gi-sub">Subtotal {{ formatMoney(order.subtotal, order.currency) }}</span>
-                @if (order.discount_total) {
-                  <span class="gi-sub">Descuento {{ formatMoney(order.discount_total, order.currency) }}</span>
-                }
-                @if (order.iva_total) {
-                  <span class="gi-sub">IVA {{ formatMoney(order.iva_total, order.currency) }}</span>
-                }
-                @if (order.ieps_total) {
-                  <span class="gi-sub">IEPS {{ formatMoney(order.ieps_total, order.currency) }}</span>
-                }
-              </td>
-              <td>
-                <div class="gi-pay">
-                  <span [class]="paymentClass(order.payment_status)">{{ order.payment_status }}</span>
-                  @if (showBreakdown(order)) {
-                    <span class="gi-pay__mix">{{ order.payment_breakdown_label || 'Mixto' }}</span>
-                    @for (line of order.payment_lines; track $index) {
-                      <span class="gi-pay__line">{{ line.label }} {{ lineAmount(line) }}</span>
-                    }
-                  } @else if (order.payment_method_label) {
-                    <span class="gi-pay__mix">{{ order.payment_method_label }}</span>
+                <div class="lp-cell">
+                  <span class="lp-cell__main" [title]="order.customer_name">{{ order.customer_name }}</span>
+                  @if (order.company_name) {
+                    <span class="lp-cell__sub" [title]="order.company_name">{{ order.company_name }}</span>
                   }
                 </div>
               </td>
+              <td>
+                <span class="lp-status" [attr.data-tone]="statusTone(order.general_status)">{{ order.general_status }}</span>
+              </td>
+              <td class="gi-num">
+                <div class="gi-money">
+                  <span class="gi-money__main">
+                    {{ formatMoney(order.total, order.currency) }}
+                    <span class="lp-tag gi-cur" [class.gi-cur--usd]="currencyCode(order.currency) === 'USD'">{{ currencyCode(order.currency) }}</span>
+                  </span>
+                  <span class="gi-money__sub">Subtotal {{ formatMoney(order.subtotal, order.currency) }}</span>
+                  @if (totalBreakdown(order)) {
+                    <span class="gi-money__sub">{{ totalBreakdown(order) }}</span>
+                  }
+                </div>
+              </td>
+              <td>
+                <div class="lp-cell">
+                  <span class="lp-status" [attr.data-tone]="paymentTone(order.payment_status)">{{ order.payment_status }}</span>
+                  @if (showBreakdown(order)) {
+                    <span class="lp-cell__sub">{{ order.payment_breakdown_label || 'Mixto' }}</span>
+                    @for (line of order.payment_lines; track $index) {
+                      <span class="lp-cell__sub gi-pay-line">{{ line.label }} {{ lineAmount(line) }}</span>
+                    }
+                  } @else if (order.payment_method_label) {
+                    <span class="lp-cell__sub">{{ order.payment_method_label }}</span>
+                  }
+                </div>
+              </td>
+              <td class="gi-go"><span class="lp-row-go" aria-hidden="true">›</span></td>
             </tr>
           }
         </tbody>
       </table>
+    </div>
+
+    <!-- Tarjetas (< 1280px): forma única .lp-card. Tocar abre la orden; la casilla la marca. -->
+    <div class="lp-mobile-only">
+      @if (canSelectOrders()) {
+        <label class="gi-select-all">
+          <input type="checkbox" [checked]="allSelected()" (change)="toggleAll(checkedOf($event))" />
+          Seleccionar todas
+        </label>
+      }
+      <div class="lp-cards">
+        @for (order of page()?.orders ?? []; track order.id) {
+          <div
+            class="lp-card"
+            role="button"
+            tabindex="0"
+            [class.lp-card--active]="canSelectOrders() && isSelected(order.id)"
+            (click)="openOrder(order.id)"
+            (keydown.enter)="$event.target === $event.currentTarget && openOrder(order.id)">
+            <span class="lp-card__row">
+              @if (canSelectOrders()) {
+                <input
+                  type="checkbox"
+                  class="gi-card-check"
+                  [attr.aria-label]="'Seleccionar ' + order.folio"
+                  [checked]="isSelected(order.id)"
+                  (click)="$event.stopPropagation()"
+                  (change)="toggle(order.id, checkedOf($event))" />
+              }
+              <span class="lp-card__code">{{ order.folio }}</span>
+              <span class="lp-card__title" [title]="order.customer_name">{{ order.customer_name }}</span>
+              <span class="lp-status" [attr.data-tone]="paymentTone(order.payment_status)">{{ order.payment_status }}</span>
+            </span>
+            <span class="lp-card__row">
+              <span class="lp-card__amount">
+                {{ formatMoney(order.total, order.currency) }} <small class="lp-card__cur">{{ currencyCode(order.currency) }}</small>
+              </span>
+              <span class="lp-card__side">{{ formatDate(order.created_at) }}</span>
+            </span>
+            <span class="lp-card__meta" [title]="cardMeta(order)">{{ cardMeta(order) }}</span>
+          </div>
+        }
+      </div>
     </div>
   }
 </div>

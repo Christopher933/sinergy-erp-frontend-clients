@@ -1,9 +1,10 @@
-import { Component, DestroyRef, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, computed, DestroyRef, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
-import { TabComponent, TabItem } from '../../../../core/components/tab/tab.component';
+import { TabItem } from '../../../../core/components/tab/tab.component';
+import { PageHeaderComponent, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { ReportPeriod, ReportPeriodSelectorComponent } from '../../../../core/components/report-period-selector/report-period-selector.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { BranchService } from '../../../settings/services/branch.service';
@@ -40,7 +41,8 @@ export type AccountingTab =
   imports: [
     CommonModule,
     FormsModule,
-    TabComponent,
+    PageHeaderComponent,
+    StatStripComponent,
     ReportPeriodSelectorComponent,
     PosSummaryTabComponent,
     PosCollectionsTabComponent,
@@ -357,6 +359,31 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
   onPosSummary(summary: PosDaySummary): void {
     this.posSummary.set(summary);
   }
+
+  /** Resumen del día de caja en la tira de números (compacta). */
+  readonly posStats = computed<StatStripItem[]>(() => {
+    const s = this.posSummary();
+    return [
+      { key: 'entered', label: 'Entraron', count: s.orders_entered, meta: this.formatMoney(s.amount_entered), clickable: false },
+      { key: 'collected', label: 'Cobrado', amount: this.formatMoney(s.amount_collected), meta: `${s.orders_collected} órdenes`, tone: 'good', clickable: false },
+      {
+        key: 'pending',
+        label: 'Por cobrar',
+        amount: this.formatMoney(s.amount_pending),
+        meta: `${s.orders_pending} órdenes`,
+        tone: s.orders_pending > 0 ? 'late' : 'default',
+        clickable: false,
+      },
+      {
+        key: 'shipping',
+        label: 'Para envío',
+        count: s.orders_for_shipping,
+        meta: this.formatMoney(s.amount_for_shipping)
+          + (s.orders_for_shipping_pending ? ` · ${s.orders_for_shipping_pending} por cobrar` : ''),
+        clickable: false,
+      },
+    ];
+  });
 
   formatMoney(value: number): string {
     return new Intl.NumberFormat('es-MX', {

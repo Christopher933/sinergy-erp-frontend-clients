@@ -1,135 +1,157 @@
-<div class="avg-cost-tab">
-  <div class="avg-cost-toolbar">
-    <div class="avg-cost-heading">
-      <div class="avg-cost-title-row">
-        <h3 class="avg-cost-title">Reporte de ventas a costo promedio</h3>
-        <span class="avg-info" [class.avg-info--open]="infoOpen()">
-          <button
-            type="button"
-            class="avg-info__btn"
-            aria-label="Cómo se calcula el reporte"
-            [attr.aria-expanded]="infoOpen()"
-            (click)="toggleInfo($event)">
-            i
-          </button>
-          <span class="avg-info__panel" role="tooltip">
-            <strong class="avg-info__heading">Cómo se lee este reporte</strong>
-            <span class="avg-info__item">Cada fila es un documento de venta.</span>
-            <span class="avg-info__item">El costo sale del lote; si no hay, del costo promedio del producto.</span>
-            <span class="avg-info__item">El margen es el precio sin impuesto menos el costo.</span>
-            <span class="avg-info__item">Moneda es la original: MXN, o USD con el tipo de cambio de esa venta. Importe, impuesto, total, costo y margen ya van en pesos.</span>
-            <span class="avg-info__item">En una cancelación el importe queda positivo y se restan el impuesto, el total y el costo.</span>
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="avg">
+  <!-- Barra compacta: búsqueda, ayuda (i) con la leyenda de tipos/estatus, periodo y Excel. -->
+  <div class="list-filters avg-filters">
+    <div class="list-filters__fields">
+      <div class="lp-field avg-field">
+        <input
+          type="search"
+          [formControl]="searchControl"
+          placeholder="Cliente, documento, tipo o estatus"
+          aria-label="Buscar documento" />
+      </div>
+
+      <span class="avg-info" [class.avg-info--open]="infoOpen()">
+        <button
+          type="button"
+          class="lp-btn avg-info__btn"
+          aria-label="Cómo se lee el reporte"
+          [attr.aria-expanded]="infoOpen()"
+          (click)="toggleInfo($event)">
+          i
+        </button>
+        <span class="avg-info__panel" role="tooltip">
+          <strong class="avg-info__heading">Cómo se lee este reporte</strong>
+          <span class="avg-info__item">Cada fila es un documento de venta.</span>
+          <span class="avg-info__item">El costo sale del lote; si no hay, del costo promedio del producto.</span>
+          <span class="avg-info__item">El margen es el precio sin impuesto menos el costo.</span>
+          <span class="avg-info__item">Moneda es la original: MXN, o USD con el tipo de cambio de esa venta. Importe, impuesto, total, costo y margen ya van en pesos.</span>
+          <span class="avg-info__item">En una cancelación el importe queda positivo y se restan el impuesto, el total y el costo.</span>
+          <span class="avg-info__legend-label">Tipo</span>
+          <span class="avg-info__legend">
+            @for (type of documentTypes; track type.code) {
+              <span class="tag" [attr.data-type]="type.code"><span class="tag__dot"></span>{{ type.label }}</span>
+            }
+          </span>
+          <span class="avg-info__legend-label">Estatus</span>
+          <span class="avg-info__legend">
+            @for (status of documentStatuses; track status.code) {
+              <span class="tag" [attr.data-status]="status.code"><span class="tag__dot"></span>{{ status.label }}</span>
+            }
           </span>
         </span>
-      </div>
+      </span>
+
       @if (periodCaption()) {
-        <p class="avg-cost-caption">{{ periodCaption() }}</p>
+        <span class="avg-caption" [title]="periodCaption()">{{ periodCaption() }}</span>
       }
-      <div class="avg-cost-legend">
-        <div class="avg-cost-legend__row">
-          <span class="avg-cost-legend__label">Tipo</span>
-          <div class="avg-cost-legend__badges">
-            @for (type of documentTypes; track type.code) {
-              <span class="tag" [attr.data-type]="type.code">
-                <span class="tag__dot"></span>{{ type.label }}
-              </span>
-            }
-          </div>
-        </div>
-        <div class="avg-cost-legend__row">
-          <span class="avg-cost-legend__label">Estatus</span>
-          <div class="avg-cost-legend__badges">
-            @for (status of documentStatuses; track status.code) {
-              <span class="tag" [attr.data-status]="status.code">
-                <span class="tag__dot"></span>{{ status.label }}
-              </span>
-            }
-          </div>
-        </div>
-      </div>
     </div>
 
     <button
       type="button"
-      class="avg-cost-export"
+      class="lp-btn avg-export"
       [disabled]="exporting() || tableConfig().loading || branchMissing()"
+      aria-label="Descargar Excel"
+      data-tip="Descargar Excel"
       (click)="downloadExcel()">
-      {{ exporting() ? 'Descargando…' : 'Descargar Excel' }}
+      <i class="fi fi-rr-download" aria-hidden="true"></i>
+      {{ exporting() ? 'Excel…' : 'Excel' }}
     </button>
   </div>
 
   @if (branchMissing()) {
-    <p class="avg-cost-hint">Selecciona una sucursal para ver el reporte.</p>
+    <p class="avg-hint">Selecciona una sucursal para ver el reporte.</p>
   }
 
-  @if (summary()) {
-    <div class="avg-cost-summary" aria-label="Totales del reporte">
-      <article class="avg-cost-summary__card">
-        <span class="avg-cost-summary__label">Documentos</span>
-        <strong class="avg-cost-summary__value">{{ summary()!.document_count }}</strong>
-      </article>
-      <article class="avg-cost-summary__card">
-        <span class="avg-cost-summary__label">Total venta</span>
-        <strong class="avg-cost-summary__value">{{ formatMoney(summary()!.sale_total) }}</strong>
-      </article>
-      <article class="avg-cost-summary__card">
-        <span class="avg-cost-summary__label">Total costo</span>
-        <strong class="avg-cost-summary__value">{{ formatMoney(summary()!.cost_total) }}</strong>
-      </article>
-      <article class="avg-cost-summary__card">
-        <span class="avg-cost-summary__label">Utilidad</span>
-        <strong
-          class="avg-cost-summary__value"
-          [class.avg-cost-cell--negative]="summary()!.profit < 0">
-          {{ formatMoney(summary()!.profit) }}
-        </strong>
-        <span
-          class="margin-pill"
-          [attr.data-tone]="marginTone(summary()!.margin_percent)">
-          {{ formatPercent(summary()!.margin_percent) }} margen
-        </span>
-      </article>
-    </div>
-    @if (summary()!.has_foreign_currency) {
-      <p class="avg-cost-hint">Hay documentos en dólares sin tipo de cambio. Esos importes no se convirtieron a pesos.</p>
-    }
+  @if (summaryStats().length) {
+    <app-stat-strip class="avg-stats" [items]="summaryStats()" />
+  }
+  @if (summary()?.has_foreign_currency) {
+    <p class="avg-hint avg-hint--warn">Hay documentos en dólares sin tipo de cambio. Esos importes no se convirtieron a pesos.</p>
   }
 
-  <div class="avg-cost-search">
-    <input
-      type="search"
-      class="avg-cost-search__input"
-      [formControl]="searchControl"
-      placeholder="Cliente, documento, tipo o estatus"
-      aria-label="Buscar documento" />
-  </div>
-
+  <!-- Escritorio (≥1280px): tabla con scroll propio (el wrapper ajusta su alto). -->
   <app-datatable-wrapper
+    class="lp-desktop-only avg-table"
     [config]="tableConfig()"
     [rowTemplate]="tableTemplate"
     (pageChange)="onPageChange($event)">
   </app-datatable-wrapper>
+
+  <!-- Tarjetas (< 1280px): forma única .lp-card. Con orden o cotización: tocar abre su detalle. -->
+  <div class="lp-mobile-only">
+    @if (tableConfig().loading && !tableConfig().rows.length) {
+      <div class="lp-cards" aria-busy="true">
+        @for (n of [1, 2, 3, 4]; track n) {
+          <div class="lp-card lp-card--skeleton"></div>
+        }
+      </div>
+    } @else if (!tableConfig().rows.length) {
+      @if (!branchMissing()) {
+        <p class="avg-empty">Sin ventas en este periodo.</p>
+      }
+    } @else {
+      <div class="lp-cards">
+        @for (item of tableConfig().rows; track item.id) {
+          <div
+            class="lp-card"
+            [class.lp-card--static]="!item.sales_order_id && !item.quotation_id"
+            [class.lp-card--alert]="item.margin_amount < 0"
+            [attr.role]="item.sales_order_id || item.quotation_id ? 'button' : null"
+            [attr.tabindex]="item.sales_order_id || item.quotation_id ? 0 : null"
+            (click)="openDocument(item)"
+            (keydown.enter)="openDocument(item)">
+            <span class="lp-card__row">
+              <span class="lp-card__code">{{ item.document }}</span>
+              <span class="lp-card__title" [title]="item.customer_name">{{ item.customer_name }}</span>
+              <span class="margin-pill" [attr.data-tone]="marginTone(item.margin_percent)">{{ formatPercent(item.margin_percent) }}</span>
+            </span>
+            <span class="lp-card__row">
+              <span class="lp-card__amount" [class.avg-negative]="item.sale_total < 0">
+                {{ formatMoney(item.sale_total, item.currency) }}
+                <small class="lp-card__cur">{{ item.source_currency || 'MXN' }}</small>
+              </span>
+              <span class="lp-card__side" [class.lp-card__side--bad]="item.cost_total < 0">
+                Costo {{ formatMoney(item.cost_total, item.currency) }}
+              </span>
+            </span>
+            <span class="lp-card__meta" [title]="cardMeta(item)">{{ cardMeta(item) }}</span>
+          </div>
+        }
+      </div>
+
+      @if (totalPages() > 1) {
+        <div class="lp-cards__pager">
+          <button type="button" class="lp-btn" [disabled]="tableConfig().page <= 1" (click)="goToPage(tableConfig().page - 1)">Anterior</button>
+          <span>{{ tableConfig().page }} / {{ totalPages() }}</span>
+          <button type="button" class="lp-btn" [disabled]="tableConfig().page >= totalPages()" (click)="goToPage(tableConfig().page + 1)">Siguiente</button>
+        </div>
+      }
+    }
+  </div>
 </div>
 
 <ng-template #tableTemplate let-item="$implicit">
-  <td class="avg-cost-cell avg-cost-cell--customer" [attr.title]="item.customer_name">
-    {{ item.customer_name }}
+  <td class="avg-cell">
+    <div class="lp-cell">
+      @if (item.sales_order_id || item.quotation_id) {
+        <button type="button" class="doc-link" (click)="openDocument(item)">{{ item.document }}</button>
+      } @else {
+        <span class="avg-doc">{{ item.document }}</span>
+      }
+      <span class="lp-cell__sub lp-num">{{ formatDay(item.date) }}</span>
+    </div>
   </td>
-  <td class="avg-cost-cell">
-    @if (item.sales_order_id || item.quotation_id) {
-      <button type="button" class="doc-link" (click)="openDocument(item)">{{ item.document }}</button>
-    } @else {
-      {{ item.document }}
-    }
+  <td class="avg-cell" [attr.title]="item.customer_name">
+    <span class="avg-customer">{{ item.customer_name }}</span>
   </td>
-  <td class="avg-cost-cell">{{ formatDay(item.date) }}</td>
-  <td class="avg-cost-cell" [attr.title]="item.type_label">
-    <span class="tag" [attr.data-type]="item.type_code"><span class="tag__dot"></span>{{ item.type_label }}</span>
+  <td class="avg-cell" [attr.title]="item.type_label + ' · ' + item.status_label">
+    <div class="lp-cell">
+      <span class="tag" [attr.data-type]="item.type_code"><span class="tag__dot"></span>{{ item.type_label }}</span>
+      <span class="avg-status" [attr.data-status]="item.status_code">{{ item.status_label }}</span>
+    </div>
   </td>
-  <td class="avg-cost-cell" [attr.title]="item.status_label">
-    <span class="tag" [attr.data-status]="item.status_code"><span class="tag__dot"></span>{{ item.status_label }}</span>
-  </td>
-  <td class="avg-cost-cell">
+  <td class="avg-cell">
     <span class="fx-badge" [attr.data-currency]="item.source_currency || 'MXN'">
       {{ item.source_currency || 'MXN' }}
       @if ((item.source_currency || 'MXN') === 'USD' && item.exchange_rate) {
@@ -137,23 +159,23 @@
       }
     </span>
   </td>
-  <td class="avg-cost-cell avg-cost-cell--num">{{ formatMoney(item.amount, item.currency) }}</td>
-  <td class="avg-cost-cell avg-cost-cell--num">{{ formatMoney(item.discount, item.currency) }}</td>
-  <td class="avg-cost-cell avg-cost-cell--num" [class.avg-cost-cell--negative]="item.tax < 0">
+  <td class="avg-cell avg-cell--num">{{ formatMoney(item.amount, item.currency) }}</td>
+  <td class="avg-cell avg-cell--num">{{ formatMoney(item.discount, item.currency) }}</td>
+  <td class="avg-cell avg-cell--num" [class.avg-negative]="item.tax < 0">
     {{ formatMoney(item.tax, item.currency) }}
   </td>
-  <td class="avg-cost-cell avg-cost-cell--num" [class.avg-cost-cell--negative]="item.sale_total < 0">
+  <td class="avg-cell avg-cell--num avg-cell--strong" [class.avg-negative]="item.sale_total < 0">
     {{ formatMoney(item.sale_total, item.currency) }}
   </td>
-  <td class="avg-cost-cell avg-cost-cell--num" [class.avg-cost-cell--negative]="item.cost_total < 0">
+  <td class="avg-cell avg-cell--num" [class.avg-negative]="item.cost_total < 0">
     {{ formatMoney(item.cost_total, item.currency) }}
   </td>
-  <td class="avg-cost-cell avg-cost-cell--margin">
+  <td class="avg-cell avg-cell--margin">
     <span class="margin-stack">
       <span class="margin-pill" [attr.data-tone]="marginTone(item.margin_percent)">
         {{ formatPercent(item.margin_percent) }}
       </span>
-      <span class="margin-money" [class.avg-cost-cell--negative]="item.margin_amount < 0">
+      <span class="margin-money" [class.avg-negative]="item.margin_amount < 0">
         {{ formatMoney(item.margin_amount, item.currency) }}
       </span>
     </span>

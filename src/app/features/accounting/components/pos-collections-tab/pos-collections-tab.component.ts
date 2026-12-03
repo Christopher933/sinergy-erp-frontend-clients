@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, SimpleChanges, TemplateRef, ViewChild, signal } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges, TemplateRef, ViewChild, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -9,14 +9,19 @@ import {
   IDatatableConfig,
   IPaginationEvent,
 } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
+import {
+  FilterChip,
+  FilterChipsComponent,
+  StatStripComponent,
+  StatStripItem,
+} from '../../../../core/components/list-page';
 import { ToastService } from '../../../../core/services/toast.service';
-import { BUSINESS_TIME_ZONE, formatBusinessDateTime, parseApiDateTime } from '../../../../core/utils/api-datetime.util';
+import { BUSINESS_TIME_ZONE, formatCompactBusinessDate, parseApiDateTime } from '../../../../core/utils/api-datetime.util';
 import { AccountingService } from '../../services/accounting.service';
 import {
   AccountingPeriod,
   CollectionCustomerType,
   PosCollectionPaymentMethodKey,
-  PosCollectionPaymentMethodTotal,
   PosCollectionRow,
   PosCollectionsSummary,
 } from '../../models/accounting.model';
@@ -39,30 +44,30 @@ interface CollectionFilterChip {
   type: CollectionCustomerType;
   label: string;
   count: number;
-  icon: string;
 }
 
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const;
+/** Meses cortos para fechas `Ago 3 26` (mismo formato que el resto de la app). */
+const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'] as const;
 
-interface PaymentFilterChip {
-  key: PosCollectionPaymentMethodKey;
-  label: string;
-  count: number;
-  amount: number;
-  icon: string;
-}
+/** Formas de pago en el orden de la tira de stats. */
+const PAYMENT_METHODS: { key: PosCollectionPaymentMethodKey; label: string }[] = [
+  { key: 'cash', label: 'Efectivo' },
+  { key: 'card', label: 'Tarjeta' },
+  { key: 'transfer', label: 'Transferencia' },
+  { key: 'check', label: 'Cheque' },
+  { key: 'credit', label: 'Crédito' },
+];
 
-interface PaymentMethodCard {
-  key: PosCollectionPaymentMethodKey;
-  label: string;
-  icon: string;
-  totals: PosCollectionPaymentMethodTotal;
-}
+const CUSTOMER_TYPE_LABELS: Record<CollectionCustomerType, string> = {
+  all: 'Todas',
+  walk_in: 'Público en general',
+  invoiced: 'Facturadas',
+};
 
 @Component({
   selector: 'app-pos-collections-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatTooltipModule, DatatableWrapperComponent],
+  imports: [CommonModule, FormsModule, MatTooltipModule, DatatableWrapperComponent, StatStripComponent, FilterChipsComponent],
   templateUrl: './pos-collections-tab.component.html',
   styleUrl: './pos-collections-tab.component.scss',
 })
@@ -94,15 +99,15 @@ export class PosCollectionsTabComponent implements OnChanges {
   tableConfig = signal<IDatatableConfig>({
     rows: [] as PosCollectionRow[],
     columns: [
-      { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: false, width: 156 },
-      { name: 'Fechas', prop: 'created_at', sortable: false, canAutoResize: false, width: 168 },
-      { name: 'Sucursal', prop: 'billing_branch', sortable: false, canAutoResize: false, width: 108 },
-      { name: 'Cliente', prop: 'customer', sortable: false, canAutoResize: false, width: 136 },
-      { name: 'Vendedor / cajero', prop: 'seller', sortable: false, canAutoResize: true, width: 260 },
-      { name: 'Pago', prop: 'payment_method', sortable: false, canAutoResize: false, width: 148 },
-      { name: 'Cobrado', prop: 'total', sortable: false, canAutoResize: false, width: 96 },
+      { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: false, width: 150 },
+      { name: 'Cobro', prop: 'collected_at', sortable: false, canAutoResize: false, width: 128, headerTitle: 'Fecha de cobro; abajo, venta y pago' },
+      { name: 'Cliente', prop: 'customer', sortable: false, canAutoResize: true, width: 200 },
+      { name: 'Sucursal', prop: 'billing_branch', sortable: false, canAutoResize: false, width: 110 },
+      { name: 'Vendedor / cajero', prop: 'seller', sortable: false, canAutoResize: false, width: 170 },
+      { name: 'Pago', prop: 'payment_method', sortable: false, canAutoResize: false, width: 136 },
+      { name: 'Cobrado', prop: 'total', sortable: false, canAutoResize: false, width: 108 },
       { name: 'Anticipo', prop: 'advance_given', sortable: false, canAutoResize: false, width: 100 },
-      { name: 'Estatus', prop: 'payment_status', sortable: false, canAutoResize: false, width: 88 },
+      { name: 'Estatus', prop: 'payment_status', sortable: false, canAutoResize: false, width: 96 },
     ],
     externalPaging: true,
     externalSorting: false,
@@ -142,36 +147,96 @@ export class PosCollectionsTabComponent implements OnChanges {
     this.reload(page);
   }
 
-  paymentMethodCards(): PaymentMethodCard[] {
-    const methods = this.summary().by_payment_method;
-    const empty: PosCollectionPaymentMethodTotal = { orders: 0, amount: 0 };
+  /**
+   * Tira compacta: total cobrado + una celda por forma de pago. La celda filtra la
+   * tabla (misma acción que las tarjetas grandes de antes); "Total" quita el filtro.
+   */
+  stats = computed<StatStripItem[]>(() => {
+    const summary = this.summary();
+    const methods = summary.by_payment_method;
+    const caption = this.periodCaption();
     return [
-      { key: 'transfer', label: 'Transferencias', icon: 'fi-rr-bank', totals: methods?.transfer ?? empty },
-      { key: 'cash', label: 'Efectivo', icon: 'fi-rr-money', totals: methods?.cash ?? empty },
-      { key: 'card', label: 'Tarjetas', icon: 'fi-rr-credit-card', totals: methods?.card ?? empty },
-      { key: 'check', label: 'Cheques', icon: 'fi-rr-document', totals: methods?.check ?? empty },
-      { key: 'credit', label: 'Crédito', icon: 'fi-rr-handshake', totals: methods?.credit ?? empty },
+      {
+        key: null,
+        label: 'Total cobrado',
+        count: summary.orders_collected,
+        amount: this.formatCurrency(summary.amount_collected),
+        meta: caption || 'Crédito: solo abonos',
+        hint: 'Crédito: solo abonos cobrados',
+      },
+      ...PAYMENT_METHODS.map(({ key, label }) => ({
+        key,
+        label,
+        count: methods?.[key]?.orders ?? 0,
+        amount: this.formatCurrency(methods?.[key]?.amount ?? 0),
+      })),
     ];
-  }
+  });
+
+  /** Filtros activos como chips con ×. */
+  activeChips = computed<FilterChip[]>(() => {
+    const chips: FilterChip[] = [];
+    const query = this.search().trim();
+    if (query) chips.push({ key: 'search', label: `"${query}"` });
+    if (this.customerType() !== 'all') chips.push({ key: 'ctype', label: CUSTOMER_TYPE_LABELS[this.customerType()] });
+    const method = PAYMENT_METHODS.find((item) => item.key === this.paymentMethod());
+    if (method) chips.push({ key: 'pay', label: method.label });
+    if (this.forShipping()) chips.push({ key: 'ship', label: 'Envío' });
+    return chips;
+  });
+
+  /** Páginas para el paginador de tarjetas (< 1280px). */
+  pageCount = computed(() => {
+    const cfg = this.tableConfig();
+    return Math.max(1, Math.ceil((cfg.totalResults || 0) / (cfg.limit || 20)));
+  });
 
   filterChips(): CollectionFilterChip[] {
     const summary = this.summary();
     return [
-      { type: 'all', label: 'Todas', count: summary.orders_collected, icon: 'fi-rr-apps' },
-      { type: 'walk_in', label: 'Público en General', count: summary.walk_in_count, icon: 'fi-rr-user' },
-      { type: 'invoiced', label: 'Facturadas', count: summary.invoiced_count, icon: 'fi-rr-file-invoice' },
+      { type: 'all', label: CUSTOMER_TYPE_LABELS.all, count: summary.orders_collected },
+      { type: 'walk_in', label: CUSTOMER_TYPE_LABELS.walk_in, count: summary.walk_in_count },
+      { type: 'invoiced', label: CUSTOMER_TYPE_LABELS.invoiced, count: summary.invoiced_count },
     ];
   }
 
-  paymentFilters(): PaymentFilterChip[] {
-    const methods = this.summary().by_payment_method;
-    return [
-      { key: 'cash', label: 'Efectivo', count: methods?.cash?.orders ?? 0, amount: methods?.cash?.amount ?? 0, icon: 'fi-rr-money' },
-      { key: 'card', label: 'Tarjeta', count: methods?.card?.orders ?? 0, amount: methods?.card?.amount ?? 0, icon: 'fi-rr-credit-card' },
-      { key: 'transfer', label: 'Transferencia', count: methods?.transfer?.orders ?? 0, amount: methods?.transfer?.amount ?? 0, icon: 'fi-rr-bank' },
-      { key: 'check', label: 'Cheque', count: methods?.check?.orders ?? 0, amount: methods?.check?.amount ?? 0, icon: 'fi-rr-document' },
-      { key: 'credit', label: 'Crédito', count: methods?.credit?.orders ?? 0, amount: methods?.credit?.amount ?? 0, icon: 'fi-rr-handshake' },
-    ];
+  onStatSelect(key: string | null): void {
+    if (key === null) {
+      const current = this.paymentMethod();
+      if (current) this.togglePaymentMethod(current);
+      return;
+    }
+    this.togglePaymentMethod(key as PosCollectionPaymentMethodKey);
+  }
+
+  removeChip(key: string): void {
+    if (key === 'search') {
+      this.onSearchChange('');
+    } else if (key === 'ctype') {
+      this.setCustomerType('all');
+    } else if (key === 'pay') {
+      const current = this.paymentMethod();
+      if (current) this.togglePaymentMethod(current);
+    } else if (key === 'ship') {
+      this.toggleShipping();
+    }
+  }
+
+  /** Quita todos los filtros de la pestaña con una sola consulta. */
+  clearFilters(): void {
+    if (this.tableConfig().loading) {
+      return;
+    }
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = null;
+    }
+    this.search.set('');
+    this.customerType.set('all');
+    this.paymentMethod.set(null);
+    this.forShipping.set(false);
+    this.remember(1);
+    this.fetchPage(1);
   }
 
   toggleShipping(): void {
@@ -228,7 +293,7 @@ export class PosCollectionsTabComponent implements OnChanges {
   }
 
   formatDate(value?: string | null): string {
-    return formatBusinessDateTime(value)?.date ?? '—';
+    return formatCompactBusinessDate(value);
   }
 
   /** Fecha de pago: día de calendario, sin corrimiento de zona. */
@@ -539,7 +604,7 @@ export class PosCollectionsTabComponent implements OnChanges {
     if (!year || !month || !day) {
       return iso;
     }
-    return `${day} ${MONTHS[month - 1]} ${year}`;
+    return `${MONTHS[month - 1]} ${day} ${String(year).slice(-2)}`;
   }
 
   private emptySummary(): PosCollectionsSummary {

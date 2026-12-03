@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Input, OnChanges, OnDestroy, SimpleChanges, TemplateRef, ViewChild, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, OnChanges, OnDestroy, SimpleChanges, TemplateRef, ViewChild, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -6,6 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IColumn, IDatatableConfig, IPaginationEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
+import { StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { ToastService } from '../../../../core/services/toast.service';
 import { formatUnitCurrency } from '../../../../core/utils/unit-money.util';
@@ -16,10 +17,12 @@ import { AccountingService } from '../../services/accounting.service';
 import { sharedBranchIdFromParams } from '../../utils/branch-query.util';
 import { pageFromQuery, replaceQuery } from '../../utils/accounting-view-query.util';
 
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 @Component({
   selector: 'app-average-cost-report-tab',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DatatableWrapperComponent],
+  imports: [CommonModule, ReactiveFormsModule, DatatableWrapperComponent, StatStripComponent],
   templateUrl: './average-cost-report-tab.component.html',
   styleUrl: './average-cost-report-tab.component.scss',
 })
@@ -59,6 +62,39 @@ export class AverageCostReportTabComponent implements OnChanges, OnDestroy {
     },
     columnMode: 'standard',
     reorderable: false,
+  });
+
+  /** Tira de stats compacta con los totales que ya manda el API. */
+  readonly summaryStats = computed<StatStripItem[]>(() => {
+    const summary = this.summary();
+    if (!summary) return [];
+    const tone = this.marginTone(summary.margin_percent);
+    return [
+      { key: 'documents', label: 'Documentos', count: summary.document_count, clickable: false },
+      {
+        key: 'sale',
+        label: 'Total venta',
+        amount: this.formatMoney(summary.sale_total),
+        meta: `Impuesto ${this.formatMoney(summary.tax)}`,
+        hint: `Importe ${this.formatMoney(summary.amount)} · Descuento ${this.formatMoney(summary.discount)} · Impuesto ${this.formatMoney(summary.tax)}`,
+        clickable: false,
+      },
+      { key: 'cost', label: 'Total costo', amount: this.formatMoney(summary.cost_total), clickable: false },
+      {
+        key: 'profit',
+        label: 'Utilidad',
+        amount: this.formatMoney(summary.profit),
+        meta: `${this.formatPercent(summary.margin_percent)} margen`,
+        tone: summary.profit < 0 || tone === 'bad' ? 'late' : tone === 'good' ? 'good' : 'default',
+        clickable: false,
+      },
+    ];
+  });
+
+  /** Páginas para el paginador de tarjetas (< 1280px). */
+  readonly totalPages = computed(() => {
+    const cfg = this.tableConfig();
+    return Math.max(1, Math.ceil((cfg.totalResults ?? 0) / Math.max(1, cfg.limit ?? 20)));
   });
 
   constructor(
@@ -147,10 +183,23 @@ export class AverageCostReportTabComponent implements OnChanges, OnDestroy {
     return 'good';
   }
 
+  /** Día de calendario con el formato de la app: "Aug 3 26" ('MMM d yy'). */
   formatDay(value?: string | null): string {
     const iso = (value || '').slice(0, 10);
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-    return match ? `${match[3]}/${match[2]}/${match[1]}` : '—';
+    const month = match ? SHORT_MONTHS[Number(match[2]) - 1] : undefined;
+    return match && month ? `${month} ${Number(match[3])} ${match[1].slice(-2)}` : '—';
+  }
+
+  /** Meta gris de la tarjeta: tipo · estatus · fecha. */
+  cardMeta(row: AverageCostReportRow): string {
+    return [row.type_label, row.status_label, this.formatDay(row.date)].filter(Boolean).join(' · ');
+  }
+
+  goToPage(page: number): void {
+    const cfg = this.tableConfig();
+    if (page < 1 || page > this.totalPages() || page === cfg.page) return;
+    this.onPageChange({ page, limit: cfg.limit ?? 20 });
   }
 
   periodCaption(): string {
@@ -279,18 +328,17 @@ export class AverageCostReportTabComponent implements OnChanges, OnDestroy {
 
   private columns(): IColumn[] {
     return [
+      // Documento y fecha en una celda; tipo y estatus en otra (antes 12 columnas).
+      { name: 'Documento', prop: 'document', sortable: false, canAutoResize: false, width: 112 },
       { name: 'Cliente', prop: 'customer_name', sortable: false, canAutoResize: true, width: 180 },
-      { name: 'Documento', prop: 'document', sortable: false, canAutoResize: false, width: 104 },
-      { name: 'Fecha', prop: 'date', sortable: false, canAutoResize: false, width: 88 },
-      { name: 'Tipo', prop: 'type_code', sortable: false, canAutoResize: false, width: 176 },
-      { name: 'Stat', prop: 'status_code', sortable: false, canAutoResize: false, width: 104 },
-      { name: 'Moneda', prop: 'source_currency', sortable: false, canAutoResize: false, width: 100 },
+      { name: 'Tipo', prop: 'type_code', sortable: false, canAutoResize: false, width: 150 },
+      { name: 'Moneda', prop: 'source_currency', sortable: false, canAutoResize: false, width: 84 },
       { name: 'Importe', prop: 'amount', sortable: false, canAutoResize: false, width: 96 },
-      { name: 'Descto', prop: 'discount', sortable: false, canAutoResize: false, width: 80 },
+      { name: 'Descto', prop: 'discount', sortable: false, canAutoResize: false, width: 82 },
       { name: 'Impuesto', prop: 'tax', sortable: false, canAutoResize: false, width: 88 },
       { name: 'Total venta', prop: 'sale_total', sortable: false, canAutoResize: false, width: 100 },
       { name: 'Total costo', prop: 'cost_total', sortable: false, canAutoResize: false, width: 100 },
-      { name: 'Margen', prop: 'margin_amount', sortable: false, canAutoResize: false, width: 94 },
+      { name: 'Margen', prop: 'margin_amount', sortable: false, canAutoResize: false, width: 96 },
     ];
   }
 }

@@ -1,82 +1,100 @@
+// Vista con la estructura base (src/app/core/docs/UI_LIST_PAGE_STANDARD.md).
+// Caja y cuentas: header con pestañas, tira de números del día y filtros compactos.
+// Cada pestaña (components/*-tab) trae su propio contenido.
+
 :host {
   display: block;
-  height: 100%;
-}
-
-.accounting-page {
   min-height: 100%;
 }
 
-.accounting-content {
-  padding: 0 1rem 1.5rem;
-}
+// Pestañas del header: se desplazan de lado si no caben (iPad / celular).
+.acc-tabs {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 
-.accounting-header {
-  margin-bottom: 0.25rem;
-}
-
-.accounting-title {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: #0f172a;
-}
-
-.accounting-nav {
-  margin-bottom: 0.65rem;
-
-  app-tab {
-    display: block;
-    min-width: 0;
+  &::-webkit-scrollbar {
+    display: none;
   }
 
-  ::ng-deep .tab-list {
-    gap: 0;
-    border-bottom-color: #e2e8f0;
-  }
-
-  ::ng-deep .tab-button {
-    padding: 0.5rem 0.75rem;
-    font-size: 0.8125rem;
+  > button {
+    font-family: inherit;
   }
 }
 
-.accounting-toolbar {
-  display: flex;
+// ---------- Filtros (28px escritorio / 34px táctil) ----------
+.acc-filters {
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.5rem 0.65rem;
-  margin-bottom: 0.65rem;
-  overflow: visible;
+  align-items: center;
 }
 
-app-report-period-selector.zn-period-drop {
-  align-self: flex-end;
+.acc-field {
+  width: 220px;
+
+  &--search {
+    width: 240px;
+  }
+
+  &--required select {
+    border-color: #fca5a5 !important;
+  }
+}
+
+.acc-input:not(#lp-none),
+.acc-select:not(#lp-none) {
+  width: 100%;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 0.55rem !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 6px !important;
+  background-color: #fff;
+  color: #334155;
+  font-size: 0.75rem !important;
+  line-height: 26px !important;
+
+  &:focus {
+    outline: none;
+    border-color: #a5b4fc !important;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  }
+}
+
+.acc-select:not(#lp-none) {
+  padding-right: 1.6rem !important;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.45rem center;
+  background-size: 14px;
+  cursor: pointer;
+}
+
+// Selector Día / Mes / Rango del mismo alto que los filtros.
+app-report-period-selector.acc-period {
   position: relative;
   z-index: 40;
-  overflow: visible;
 }
 
 :host ::ng-deep app-report-period-selector .zn-period-panel {
-  border-radius: 8px;
+  min-height: 0;
   padding: 0;
-  box-shadow: none;
   border: 1px solid #e2e8f0;
-  min-height: 36px;
-  justify-content: center;
+  border-radius: 6px;
+  box-shadow: none;
 }
 
 :host ::ng-deep app-report-period-selector .zn-period-toggle {
-  padding: 0;
-  gap: 2px;
+  padding: 1px;
+  gap: 1px;
 }
 
 :host ::ng-deep app-report-period-selector .zn-period-toggle__btn {
-  height: 34px;
-  min-height: 34px;
-  padding: 0 0.7rem;
-  border-radius: 6px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 0.6rem;
+  border-radius: 5px;
+  font-size: 0.75rem;
 }
 
 :host ::ng-deep app-report-period-selector .zn-period-toggle__btn--active {
@@ -84,168 +102,57 @@ app-report-period-selector.zn-period-drop {
   box-shadow: none;
 }
 
-.accounting-summary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin-bottom: 0.65rem;
-}
-
-.summary-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  padding: 0.65rem 0.8rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: #fff;
-}
-
-.summary-card__label {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #64748b;
-}
-
-.summary-card__value {
-  font-size: 1.2rem;
-  line-height: 1.2;
-  color: #0f172a;
-}
-
-.summary-card--shipping {
-  border-color: #99f6e4;
-  background: #f0fdfa;
-}
-
-.summary-card__meta {
-  font-size: 0.8125rem;
-  color: #475569;
-}
-
-.accounting-filters {
-  margin-bottom: 0;
-  width: min(100%, 22rem);
-}
-
-.accounting-refresh {
-  display: inline-flex;
-  align-items: center;
+.acc-refresh {
+  flex-shrink: 0;
+  width: 28px;
+  padding: 0 !important;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  align-self: flex-end;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #fff;
   color: #4338ca;
-  cursor: pointer;
 
   svg {
-    width: 1.05rem;
-    height: 1.05rem;
+    width: 14px;
+    height: 14px;
   }
-
-  &:hover {
-    background: #eef2ff;
-    border-color: #c7d2fe;
-  }
-}
-
-.accounting-filters__clear {
-  align-self: end;
-  height: 36px;
-  padding: 0 0.75rem;
-  border: 1px solid #c7d2fe;
-  border-radius: 8px;
-  background: #fff;
-  color: #4338ca;
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.accounting-filters__field {
-  flex: 0 1 20rem;
-  width: min(100%, 20rem);
-  min-width: 0;
-}
-
-.accounting-filters__label {
-  display: block;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  color: #64748b;
-  margin-bottom: 0.25rem;
-}
-
-.accounting-filters__required {
-  color: #dc2626;
-}
-
-.accounting-filters__field--search {
-  flex: 0 1 18rem;
-  width: min(100%, 18rem);
-}
-
-.accounting-filters__input,
-.accounting-filters__select {
-  width: 100%;
-  height: 36px;
-  min-height: 36px;
-  padding: 0 0.7rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: #334155;
-  background: #fff;
-}
-
-.accounting-filters__input:focus {
-  outline: none;
-  border-color: #a5b4fc;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
-}
-
-.accounting-filters__select {
-  padding: 0 2rem 0 0.7rem;
-  cursor: pointer;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6L8 10L12 6' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.65rem center;
-  background-size: 16px;
 }
 
 .accounting-tab-panel {
   min-height: 12rem;
 }
 
-@media (max-width: 1100px) {
-  .accounting-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+// Táctil (iPad / celular): controles de 34px.
+@media (hover: none), (pointer: coarse) {
+  .acc-input:not(#lp-none),
+  .acc-select:not(#lp-none) {
+    height: 34px !important;
+    min-height: 34px !important;
+    line-height: 32px !important;
+    font-size: 0.8rem !important;
+  }
+
+  :host ::ng-deep app-report-period-selector .zn-period-toggle__btn {
+    height: 30px;
+    min-height: 30px;
+  }
+
+  .acc-refresh {
+    width: 34px;
+    height: 34px;
   }
 }
 
-@media (max-width: 800px) {
-  .accounting-summary {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 640px) {
-  .accounting-header,
-  .accounting-toolbar {
-    flex-direction: column;
-    align-items: stretch;
+// Celular: filtros a todo lo ancho, uno debajo de otro.
+@media (max-width: 720px) {
+  .acc-filters {
+    flex-direction: row;
+    align-items: flex-start;
   }
 
-  .accounting-filters__field--search {
+  .acc-filters .list-filters__fields {
+    flex: 1 1 auto;
+  }
+
+  .acc-field,
+  .acc-field--search {
     width: 100%;
   }
 }

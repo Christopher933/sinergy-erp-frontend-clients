@@ -1,356 +1,397 @@
-<div class="purchase-order-list-container">
-  <div class="purchase-content">
-    <div [class.px-4]="!embedded" class="pb-8">
-      @if (!embedded) {
-        <div class="sf-header">
-          <div class="sf-header__left">
-            <app-back-button title="Volver a cobranza" (clicked)="goBack()" />
-            <div class="sf-header__titles">
-              <h2 class="sf-header__title">Flujo de deuda</h2>
-              <p class="sf-header__subtitle">{{ subtitle }}</p>
-            </div>
-          </div>
-        </div>
-      }
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="dbt" [class.dbt--page]="!embedded">
+  @if (!embedded) {
+    <div class="dbt-head">
+      <app-back-button title="Volver a cobranza" (clicked)="goBack()" />
+      <h2 class="dbt-head__title">Flujo de deuda</h2>
+      <span class="dbt-head__sub">{{ subtitle }}</span>
+    </div>
+  }
 
-      <div class="sf-toolbar" role="search" aria-label="Filtros de deuda">
-        <div class="sf-view-toggle" role="group" aria-label="Vista del reporte">
-          <button
-            type="button"
-            class="sf-view-toggle__btn"
-            [class.sf-view-toggle__btn--active]="view === 'aging'"
-            [attr.aria-pressed]="view === 'aging'"
-            (click)="setView('aging')">
-            Antigüedad
-          </button>
-          <button
-            type="button"
-            class="sf-view-toggle__btn"
-            [class.sf-view-toggle__btn--active]="view === 'ledger'"
-            [attr.aria-pressed]="view === 'ledger'"
-            (click)="setView('ledger')">
-            Flujo
-          </button>
-        </div>
-
-        <div class="sf-filters__field">
-          <label class="sf-filters__label" for="debt-fiscal">Razón social</label>
-          <select
-            id="debt-fiscal"
-            class="sf-filters__select"
-            [(ngModel)]="fiscalConfigurationId"
-            (change)="onFiscalChange()"
-            required>
-            <option value="" disabled>Selecciona…</option>
-            @for (fc of locations(); track fc.id) {
-              <option [value]="fc.id">{{ fc.razon_social }}</option>
-            }
-          </select>
-        </div>
-        <div class="sf-filters__field sf-filters__field--search">
-          <label class="sf-filters__label" for="debt-search">Buscar</label>
-          <input
-            id="debt-search"
-            type="search"
-            class="sf-filters__input"
-            [ngModel]="search"
-            (ngModelChange)="onSearchDraft($event)"
-            (keyup.enter)="onSearch()"
-            placeholder="Cliente, RFC o folio de OV"
-            aria-label="Buscar cliente, RFC o folio" />
-        </div>
-
-        <div class="sf-toolbar__dates">
-          <app-report-period-selector
-            class="zn-period-drop"
-            [period]="datePreset"
-            [dateFrom]="customDateFrom"
-            [dateTo]="customDateTo"
-            [includeYear]="true"
-            [monthAsServerPreset]="true"
-            dateFromId="debt-date-from"
-            dateToId="debt-date-to"
-            ariaLabel="Periodo del flujo de deuda"
-            (periodChange)="onPeriodChange($event)"
-            (rangeChange)="onRangeChange($event)" />
-          <button type="button" class="accounting-refresh" (click)="refresh()" aria-label="Actualizar" title="Actualizar">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            class="page-export-btn"
-            [disabled]="exporting() || rangeIncomplete || fiscalRequired || loading()"
-            (click)="downloadExcel()">
-            @if (exporting()) {
-              <i class="fi fi-rr-spinner animate-spin" aria-hidden="true"></i>
-              Descargando...
-            } @else {
-              <i class="fi fi-rr-download" aria-hidden="true"></i>
-              Descargar Excel
-            }
-          </button>
-        </div>
+  <!-- Filtros de 28px (34px en táctil): vista, razón social, búsqueda y periodo. -->
+  <div class="list-filters dbt-filters" role="search" aria-label="Filtros de deuda">
+    <div class="list-filters__fields">
+      <div class="dbt-seg" role="group" aria-label="Vista del reporte">
+        <button
+          type="button"
+          class="dbt-seg__btn"
+          [class.is-on]="view === 'aging'"
+          [attr.aria-pressed]="view === 'aging'"
+          (click)="setView('aging')">
+          Antigüedad
+        </button>
+        <button
+          type="button"
+          class="dbt-seg__btn"
+          [class.is-on]="view === 'ledger'"
+          [attr.aria-pressed]="view === 'ledger'"
+          (click)="setView('ledger')">
+          Flujo
+        </button>
       </div>
-      <p class="sf-money-hint">
-        Cada orden conserva su moneda. Pesos y dólares no se suman.
-        Antigüedad al corte del periodo. Flujo: saldo de cada OV y abonos del rango.
-      </p>
 
-      @if (customerId) {
-        <div class="sf-product-chip" role="status">
-          <span>Cliente: {{ customerName }}</span>
-          <button type="button" class="sf-product-chip__clear" (click)="clearCustomerFilter()">
-            Quitar filtro
-          </button>
-        </div>
-      }
-
-      <div class="sf-results">
-        @if (fiscalRequired) {
-          <app-empty-stage
-            [params]="emptyParams"
-            message="Selecciona una razón social"
-            sub_message="La deuda se calcula por cliente contra esa razón social." />
-        } @else if (loading()) {
-          <div class="sf-loading" role="status">Cargando reporte…</div>
-        } @else if (view === 'aging') {
-          @if (aging().length === 0) {
-            <app-empty-stage
-              [params]="emptyParams"
-              message="Sin saldos al corte"
-              sub_message="No hay clientes con deuda abierta en esta razón social." />
-          } @else {
-            @if (agingTotals(); as totals) {
-              <div class="debt-summary" aria-label="Saldos por moneda">
-                <article class="debt-summary__card">
-                  <span class="debt-summary__label">Clientes</span>
-                  <strong class="debt-summary__value">{{ totals.customer_count }}</strong>
-                  <span class="debt-summary__meta">{{ orderCountLabel(totals.open_order_count) }} abiertas</span>
-                </article>
-                <article class="debt-summary__card debt-summary__card--mxn">
-                  <span class="debt-summary__label">Pesos</span>
-                  <strong class="debt-summary__value">{{ formatMoney(totals.total, 'MXN') }}</strong>
-                  <span class="debt-summary__meta">{{ orderCountLabel(totals.mxn_order_count) }}</span>
-                </article>
-                <article class="debt-summary__card debt-summary__card--usd">
-                  <span class="debt-summary__label">Dólares</span>
-                  <strong class="debt-summary__value">{{ formatMoney(totals.usd_total, 'USD') }}</strong>
-                  <span class="debt-summary__meta">{{ orderCountLabel(totals.usd_order_count) }}</span>
-                </article>
-              </div>
-            }
-            <div class="sf-table-wrap">
-              <table class="sf-table debt-aging">
-                <thead>
-                  <tr>
-                    <th class="sf-col-product sf-th-sticky">Cliente</th>
-                    <th>Razón social</th>
-                    <th class="sf-num debt-th debt-th--mxn">
-                      <span class="debt-th__title">Pesos</span>
-                      <span class="debt-th__sub">Órdenes y saldo</span>
-                    </th>
-                    <th class="sf-num debt-th debt-th--usd">
-                      <span class="debt-th__title">Dólares</span>
-                      <span class="debt-th__sub">Órdenes y saldo</span>
-                    </th>
-                    <th class="sf-num">Límite</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of aging(); track row.customer_id) {
-                    <tr class="sf-row--click" (click)="openCustomerFlow(row)">
-                      <td class="sf-col-product sf-th-sticky">
-                        <div class="sf-product-stack">
-                          <span class="sf-ellipsis" [title]="row.customer_name">{{ row.customer_name }}</span>
-                          <span class="sf-sku">{{ row.customer_rfc || 'Sin RFC' }}</span>
-                        </div>
-                      </td>
-                      <td>
-                        <span class="dt-status-pill dt-status-pill--info">
-                          {{ row.fiscal_razon_social || '—' }}
-                        </span>
-                      </td>
-                      <td class="sf-num debt-col debt-col--mxn" [title]="agingTitle(row, 'MXN')">
-                        @if (row.mxn_order_count > 0) {
-                          <div class="debt-denom">
-                            <span class="debt-denom__amount">{{ formatMoney(row.total, 'MXN') }}</span>
-                            <span class="debt-denom__count">{{ orderCountLabel(row.mxn_order_count) }}</span>
-                            @if (row.current > 0) {
-                              <span class="debt-denom__aging">Por vencer {{ formatMoney(row.current, 'MXN') }}</span>
-                            }
-                            @if (overdue(row, 'MXN') > 0) {
-                              <span class="debt-denom__aging debt-denom__aging--late">
-                                Vencido {{ formatMoney(overdue(row, 'MXN'), 'MXN') }}
-                              </span>
-                            }
-                          </div>
-                        } @else {
-                          <span class="debt-denom--empty">—</span>
-                        }
-                      </td>
-                      <td class="sf-num debt-col debt-col--usd" [title]="agingTitle(row, 'USD')">
-                        @if (row.usd_order_count > 0) {
-                          <div class="debt-denom">
-                            <span class="debt-denom__amount">{{ formatMoney(row.usd_total, 'USD') }}</span>
-                            <span class="debt-denom__count debt-denom__count--usd">{{ orderCountLabel(row.usd_order_count) }}</span>
-                            @if (row.usd_current > 0) {
-                              <span class="debt-denom__aging">Por vencer {{ formatMoney(row.usd_current, 'USD') }}</span>
-                            }
-                            @if (overdue(row, 'USD') > 0) {
-                              <span class="debt-denom__aging debt-denom__aging--late">
-                                Vencido {{ formatMoney(overdue(row, 'USD'), 'USD') }}
-                              </span>
-                            }
-                          </div>
-                        } @else {
-                          <span class="debt-denom--empty">—</span>
-                        }
-                      </td>
-                      <td class="sf-num">
-                        <span class="sf-v sf-v--qty">
-                          {{ row.credit_limit != null ? formatMoney(row.credit_limit) : '—' }}
-                        </span>
-                        @if (row.credit_days != null) {
-                          <span class="sf-sku">{{ row.credit_days }} días</span>
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-                @if (agingTotals(); as totals) {
-                  <tfoot>
-                    <tr class="sf-totals">
-                      <td class="sf-th-sticky sf-totals__label">Total</td>
-                      <td></td>
-                      <td class="sf-num debt-col debt-col--mxn">
-                        <div class="debt-denom">
-                          <span class="debt-denom__amount">{{ formatMoney(totals.total, 'MXN') }}</span>
-                          <span class="debt-denom__count">{{ orderCountLabel(totals.mxn_order_count) }}</span>
-                        </div>
-                      </td>
-                      <td class="sf-num debt-col debt-col--usd">
-                        <div class="debt-denom">
-                          <span class="debt-denom__amount">{{ formatMoney(totals.usd_total, 'USD') }}</span>
-                          <span class="debt-denom__count debt-denom__count--usd">{{ orderCountLabel(totals.usd_order_count) }}</span>
-                        </div>
-                      </td>
-                      <td></td>
-                    </tr>
-                  </tfoot>
-                }
-              </table>
-            </div>
+      <div class="lp-field dbt-field">
+        <select
+          id="debt-fiscal"
+          aria-label="Razón social"
+          [(ngModel)]="fiscalConfigurationId"
+          (change)="onFiscalChange()"
+          required>
+          <option value="" disabled>Razón social…</option>
+          @for (fc of locations(); track fc.id) {
+            <option [value]="fc.id">{{ fc.razon_social }}</option>
           }
+        </select>
+      </div>
+
+      <div class="lp-field dbt-field dbt-field--search">
+        <input
+          id="debt-search"
+          type="search"
+          [ngModel]="search"
+          (ngModelChange)="onSearchDraft($event)"
+          (keyup.enter)="onSearch()"
+          placeholder="Cliente, RFC o folio"
+          aria-label="Buscar cliente, RFC o folio de OV" />
+      </div>
+
+      <app-report-period-selector
+        class="zn-period-drop dbt-period"
+        [period]="datePreset"
+        [dateFrom]="customDateFrom"
+        [dateTo]="customDateTo"
+        [includeYear]="true"
+        [monthAsServerPreset]="true"
+        dateFromId="debt-date-from"
+        dateToId="debt-date-to"
+        ariaLabel="Periodo del flujo de deuda"
+        (periodChange)="onPeriodChange($event)"
+        (rangeChange)="onRangeChange($event)" />
+    </div>
+
+    <div class="dbt-actions">
+      <button type="button" class="lp-btn dbt-icon-btn" (click)="refresh()" aria-label="Actualizar" data-tip="Actualizar">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="lp-btn"
+        [disabled]="exporting() || rangeIncomplete || fiscalRequired || loading()"
+        aria-label="Descargar Excel"
+        data-tip="Descargar Excel"
+        (click)="downloadExcel()">
+        @if (exporting()) {
+          <i class="fi fi-rr-spinner animate-spin" aria-hidden="true"></i>
+          Excel…
         } @else {
-          @if (ledger().length === 0) {
-            <app-empty-stage
-              [params]="emptyParams"
-              message="Sin flujo en el periodo"
-              sub_message="Prueba otro rango o revisa la antigüedad de saldos." />
-          } @else {
-            <div class="sf-table-wrap">
-              <table class="sf-table sf-table--ledger">
-                <thead>
-                  <tr>
-                    <th>Fecha</th>
-                    <th>Cliente</th>
-                    <th>Orden</th>
-                    <th>Movimiento</th>
-                    <th class="sf-num">Cargo</th>
-                    <th class="sf-num">Abono</th>
-                    <th class="sf-num">Saldo de la orden</th>
-                    <th class="sf-num">Saldo MXN</th>
-                    <th class="sf-num">Saldo USD</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of ledger(); track row.id) {
-                    <tr [class.sf-row--opening]="row.is_opening" [class.debt-row--order]="!!row.sales_order_id">
-                      <td>
-                        <div class="debt-when">
-                          <span class="debt-when__day">{{ formatDay(row.occurred_at, row.is_opening) }}</span>
-                          @if (!row.is_opening && formatTime(row.occurred_at)) {
-                            <span class="debt-when__time">{{ formatTime(row.occurred_at) }}</span>
-                          }
-                          @if (row.due_date && !row.is_opening) {
-                            <span class="debt-when__due">Vence {{ formatDay(row.due_date, true) }}</span>
-                          }
-                        </div>
-                      </td>
-                      <td>
-                        <div class="sf-product-stack">
-                          <span class="sf-ellipsis" [title]="row.customer_name">{{ row.customer_name }}</span>
-                          <span class="sf-sku">{{ row.customer_rfc || 'Sin RFC' }}</span>
-                          @if (row.fiscal_razon_social) {
-                            <span class="sf-sku">{{ row.fiscal_razon_social }}</span>
-                          }
-                        </div>
-                      </td>
-                      <td>
-                        @if (row.sales_order_id) {
-                          <button type="button" class="debt-order" (click)="openOrder(row, $event)">
-                            <span class="debt-order__folio">{{ row.folio || 'Orden' }}</span>
-                            <span
-                              class="debt-currency"
-                              [class.debt-currency--usd]="row.currency === 'USD'">
-                              {{ row.currency === 'USD' ? 'USD' : 'MXN' }}
-                            </span>
-                            <span class="debt-order__action">Ver detalle</span>
-                          </button>
-                        } @else {
-                          <span class="dt-cell-subtle">—</span>
-                        }
-                      </td>
-                      <td class="sf-col-concept">
-                        <div class="sf-concept-stack">
-                          <span [class]="movementBadgeClass(row.movement_type)">{{ row.title }}</span>
-                          <p class="sf-concept-desc m-0" [title]="row.description">{{ row.description }}</p>
-                        </div>
-                      </td>
-                      <td class="sf-num">
-                        <span class="sf-v sf-v--qty sf-v--out">{{ formatMoney(row.charge_amount, row.currency) }}</span>
-                      </td>
-                      <td class="sf-num">
-                        <span class="sf-v sf-v--qty sf-v--in">{{ formatMoney(row.payment_amount, row.currency) }}</span>
-                      </td>
-                      <td class="sf-num">
-                        <span class="sf-v sf-v--cost sf-v--strong">{{ formatMoney(row.order_balance_after, row.currency) }}</span>
-                      </td>
-                      <td class="sf-num">
-                        @if (showCustomerBalance(row, 'MXN')) {
-                          <span class="sf-v sf-v--sale sf-v--strong">{{ formatMoney(row.balance_mxn, 'MXN') }}</span>
-                        } @else {
-                          <span class="dt-cell-subtle">—</span>
-                        }
-                      </td>
-                      <td class="sf-num">
-                        @if (showCustomerBalance(row, 'USD')) {
-                          <span class="sf-v sf-v--sale sf-v--strong">{{ formatMoney(row.balance_usd, 'USD') }}</span>
-                        } @else {
-                          <span class="dt-cell-subtle">—</span>
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
+          <i class="fi fi-rr-download" aria-hidden="true"></i>
+          Excel
         }
-
-        @if (!fiscalRequired && !loading() && total() > 0) {
-          <div class="sf-pagination">
-            <app-pagination
-              [total_results]="total()"
-              [page]="page"
-              [limit]="limit"
-              [limit_array]="pageSizeOptions"
-              (goPage)="onPageChange($event)" />
-          </div>
-        }
-      </div>
+      </button>
     </div>
   </div>
+
+  <app-filter-chips [chips]="customerChips()" (remove)="clearCustomerFilter()" />
+
+  @if (fiscalRequired) {
+    <app-empty-stage
+      [params]="emptyParams"
+      message="Selecciona una razón social"
+      sub_message="La deuda se calcula por cliente contra esa razón social." />
+  } @else if (loading()) {
+    <div class="dbt-loading" role="status">Cargando reporte…</div>
+  } @else if (view === 'aging') {
+    @if (aging().length === 0) {
+      <app-empty-stage
+        [params]="emptyParams"
+        message="Sin saldos al corte"
+        sub_message="No hay clientes con deuda abierta en esta razón social." />
+    } @else {
+      @if (agingStats().length) {
+        <app-stat-strip class="dbt-stats" [items]="agingStats()" />
+      }
+      <p class="dbt-note" [title]="helpText">
+        @if (periodLabel()) { {{ periodLabel() }} · }Pesos y dólares no se suman · al corte del periodo
+      </p>
+
+      <!-- Escritorio (≥1280px): tabla. -->
+      <div class="dbt-table-wrap lp-desktop-only">
+        <table class="dbt-table">
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Razón social</th>
+              <th class="dbt-num">Pesos</th>
+              <th class="dbt-num">Dólares</th>
+              <th class="dbt-num">Límite</th>
+              <th class="dbt-go" aria-hidden="true"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of aging(); track row.customer_id) {
+              <tr class="dbt-row--click" (click)="openCustomerFlow(row)" title="Ver flujo del cliente">
+                <td>
+                  <div class="lp-cell">
+                    <span class="lp-cell__main" [title]="row.customer_name">{{ row.customer_name }}</span>
+                    <span class="lp-cell__sub">{{ row.customer_rfc || 'Sin RFC' }}</span>
+                  </div>
+                </td>
+                <td>
+                  @if (row.fiscal_razon_social) {
+                    <span class="lp-tag" [title]="row.fiscal_razon_social">{{ row.fiscal_razon_social }}</span>
+                  } @else {
+                    <span class="lp-muted">—</span>
+                  }
+                </td>
+                <td class="dbt-num" [title]="agingTitle(row, 'MXN')">
+                  @if (row.mxn_order_count > 0) {
+                    <div class="dbt-money">
+                      <span class="dbt-money__main">{{ formatMoney(row.total, 'MXN') }}</span>
+                      <!-- Por vencer y tramos de antigüedad en el tooltip de la celda. -->
+                      <span class="dbt-money__sub">
+                        {{ orderCountLabel(row.mxn_order_count) }}
+                        @if (overdue(row, 'MXN') > 0) {
+                          · <span class="dbt-money__late">Vencido {{ formatMoney(overdue(row, 'MXN'), 'MXN') }}</span>
+                        }
+                      </span>
+                    </div>
+                  } @else {
+                    <span class="lp-muted">—</span>
+                  }
+                </td>
+                <td class="dbt-num" [title]="agingTitle(row, 'USD')">
+                  @if (row.usd_order_count > 0) {
+                    <div class="dbt-money">
+                      <span class="dbt-money__main">{{ formatMoney(row.usd_total, 'USD') }}</span>
+                      <!-- Por vencer y tramos de antigüedad en el tooltip de la celda. -->
+                      <span class="dbt-money__sub">
+                        {{ orderCountLabel(row.usd_order_count) }}
+                        @if (overdue(row, 'USD') > 0) {
+                          · <span class="dbt-money__late">Vencido {{ formatMoney(overdue(row, 'USD'), 'USD') }}</span>
+                        }
+                      </span>
+                    </div>
+                  } @else {
+                    <span class="lp-muted">—</span>
+                  }
+                </td>
+                <td class="dbt-num">
+                  <div class="dbt-money">
+                    <span class="dbt-money__plain">{{ row.credit_limit != null ? formatMoney(row.credit_limit) : '—' }}</span>
+                    @if (row.credit_days != null) {
+                      <span class="dbt-money__sub">{{ row.credit_days }} días</span>
+                    }
+                  </div>
+                </td>
+                <td class="dbt-go"><span class="lp-row-go" aria-hidden="true">›</span></td>
+              </tr>
+            }
+          </tbody>
+          @if (agingTotals(); as totals) {
+            <tfoot>
+              <tr>
+                <td>Total</td>
+                <td></td>
+                <td class="dbt-num">
+                  <div class="dbt-money">
+                    <span class="dbt-money__main">{{ formatMoney(totals.total, 'MXN') }}</span>
+                    <span class="dbt-money__sub">{{ orderCountLabel(totals.mxn_order_count) }}</span>
+                  </div>
+                </td>
+                <td class="dbt-num">
+                  <div class="dbt-money">
+                    <span class="dbt-money__main">{{ formatMoney(totals.usd_total, 'USD') }}</span>
+                    <span class="dbt-money__sub">{{ orderCountLabel(totals.usd_order_count) }}</span>
+                  </div>
+                </td>
+                <td></td>
+                <td></td>
+              </tr>
+            </tfoot>
+          }
+        </table>
+      </div>
+
+      <!-- Tarjetas (< 1280px): forma única .lp-card. Tocar abre el flujo del cliente. -->
+      <div class="lp-cards lp-mobile-only">
+        @for (row of aging(); track row.customer_id) {
+          <button
+            type="button"
+            class="lp-card"
+            [class.lp-card--alert]="overdue(row, 'MXN') > 0 || overdue(row, 'USD') > 0"
+            (click)="openCustomerFlow(row)">
+            <span class="lp-card__row">
+              <span class="lp-card__title" [title]="row.customer_name">{{ row.customer_name }}</span>
+              <span class="lp-card__side">{{ orderCountLabel(row.open_order_count) }}</span>
+            </span>
+            <span class="lp-card__row">
+              <span class="lp-card__amount dbt-card-amounts" [title]="agingTitle(row, 'MXN') + ' / ' + agingTitle(row, 'USD')">
+                @if (row.mxn_order_count > 0) {
+                  <span>{{ formatMoney(row.total, 'MXN') }} <small class="lp-card__cur">MXN</small></span>
+                }
+                @if (row.usd_order_count > 0) {
+                  <span>{{ formatMoney(row.usd_total, 'USD') }} <small class="lp-card__cur">USD</small></span>
+                }
+              </span>
+              @if (overdue(row, 'MXN') > 0 || overdue(row, 'USD') > 0) {
+                <span class="lp-status" data-tone="bad">Vencido</span>
+              }
+            </span>
+            <span class="lp-card__meta" [title]="agingMeta(row)">{{ agingMeta(row) }}</span>
+          </button>
+        }
+      </div>
+    }
+  } @else {
+    @if (ledger().length === 0) {
+      <app-empty-stage
+        [params]="emptyParams"
+        message="Sin flujo en el periodo"
+        sub_message="Prueba otro rango o revisa la antigüedad de saldos." />
+    } @else {
+      <p class="dbt-note" [title]="helpText">
+        @if (periodLabel()) { {{ periodLabel() }} · }Saldo de cada OV y abonos del rango · pesos y dólares no se suman
+      </p>
+
+      <!-- Escritorio (≥1280px): tabla. -->
+      <div class="dbt-table-wrap lp-desktop-only">
+        <table class="dbt-table dbt-table--ledger">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Cliente</th>
+              <th>Orden</th>
+              <th>Movimiento</th>
+              <th class="dbt-num">Cargo</th>
+              <th class="dbt-num">Abono</th>
+              <th class="dbt-num" title="Saldo de la orden">Saldo OV</th>
+              <th class="dbt-num">Saldo MXN</th>
+              <th class="dbt-num">Saldo USD</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of ledger(); track row.id) {
+              <tr [class.dbt-row--opening]="row.is_opening">
+                <td>
+                  <div class="lp-cell">
+                    <span class="dbt-day">
+                      {{ formatDay(row.occurred_at, row.is_opening) }}
+                      @if (!row.is_opening && formatTime(row.occurred_at)) {
+                        <span class="dbt-time">{{ formatTime(row.occurred_at) }}</span>
+                      }
+                    </span>
+                    @if (row.due_date && !row.is_opening) {
+                      <span class="lp-cell__sub">Vence {{ formatDay(row.due_date, true) }}</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <div class="lp-cell">
+                    <span class="lp-cell__main" [title]="row.customer_name">{{ row.customer_name }}</span>
+                    <span class="lp-cell__sub" [title]="row.fiscal_razon_social || ''">
+                      {{ row.customer_rfc || 'Sin RFC' }}@if (row.fiscal_razon_social) { · {{ row.fiscal_razon_social }} }
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  @if (row.sales_order_id) {
+                    <button type="button" class="dbt-order" (click)="openOrder(row, $event)" title="Ver detalle de la orden">
+                      <span class="dbt-order__folio">{{ row.folio || 'Orden' }}</span>
+                      <span class="lp-tag dbt-cur" [class.dbt-cur--usd]="row.currency === 'USD'">
+                        {{ row.currency === 'USD' ? 'USD' : 'MXN' }}
+                      </span>
+                    </button>
+                  } @else {
+                    <span class="lp-muted">—</span>
+                  }
+                </td>
+                <td>
+                  <div class="lp-cell">
+                    <span class="lp-status" [attr.data-tone]="movementTone(row.movement_type)">{{ row.title }}</span>
+                    @if (row.description) {
+                      <span class="lp-cell__sub dbt-desc" [title]="row.description">{{ row.description }}</span>
+                    }
+                  </div>
+                </td>
+                <td class="dbt-num">
+                  <span class="dbt-v dbt-v--out">{{ formatMoney(row.charge_amount, row.currency) }}</span>
+                </td>
+                <td class="dbt-num">
+                  <span class="dbt-v dbt-v--in">{{ formatMoney(row.payment_amount, row.currency) }}</span>
+                </td>
+                <td class="dbt-num">
+                  <span class="dbt-v dbt-v--strong">{{ formatMoney(row.order_balance_after, row.currency) }}</span>
+                </td>
+                <td class="dbt-num">
+                  @if (showCustomerBalance(row, 'MXN')) {
+                    <span class="dbt-v dbt-v--strong">{{ formatMoney(row.balance_mxn, 'MXN') }}</span>
+                  } @else {
+                    <span class="lp-muted">—</span>
+                  }
+                </td>
+                <td class="dbt-num">
+                  @if (showCustomerBalance(row, 'USD')) {
+                    <span class="dbt-v dbt-v--strong">{{ formatMoney(row.balance_usd, 'USD') }}</span>
+                  } @else {
+                    <span class="lp-muted">—</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Tarjetas (< 1280px). Con orden: tocar abre su detalle. -->
+      <div class="lp-cards lp-mobile-only">
+        @for (row of ledger(); track row.id) {
+          <div
+            class="lp-card"
+            [class.lp-card--static]="!row.sales_order_id"
+            [attr.role]="row.sales_order_id ? 'button' : null"
+            [attr.tabindex]="row.sales_order_id ? 0 : null"
+            (click)="openOrder(row, $event)"
+            (keydown.enter)="openOrder(row, $event)">
+            <span class="lp-card__row">
+              <span class="lp-card__title" [title]="row.customer_name">{{ row.customer_name }}</span>
+              <span class="lp-status" [attr.data-tone]="movementTone(row.movement_type)">{{ row.title }}</span>
+            </span>
+            <span class="lp-card__row">
+              <span
+                class="lp-card__amount"
+                [class.dbt-v--out]="!!row.charge_amount"
+                [class.dbt-v--in]="!row.charge_amount && !!row.payment_amount">
+                {{ ledgerAmount(row) }} <small class="lp-card__cur">{{ row.currency === 'USD' ? 'USD' : 'MXN' }}</small>
+              </span>
+              <span class="lp-card__side">
+                {{ formatDay(row.occurred_at, row.is_opening) }}
+                @if (!row.is_opening && formatTime(row.occurred_at)) { · {{ formatTime(row.occurred_at) }} }
+              </span>
+            </span>
+            <span class="lp-card__meta" [title]="ledgerMeta(row)">{{ ledgerMeta(row) || '—' }}</span>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  @if (!fiscalRequired && !loading() && total() > 0) {
+    <div class="dbt-pagination lp-desktop-only">
+      <app-pagination
+        [total_results]="total()"
+        [page]="page"
+        [limit]="limit"
+        [limit_array]="pageSizeOptions"
+        (goPage)="onPageChange($event)" />
+    </div>
+    @if (totalPages > 1) {
+      <div class="lp-cards__pager lp-mobile-only">
+        <button type="button" class="lp-btn" [disabled]="page <= 1" (click)="goToPage(page - 1)">Anterior</button>
+        <span>{{ page }} / {{ totalPages }}</span>
+        <button type="button" class="lp-btn" [disabled]="page >= totalPages" (click)="goToPage(page + 1)">Siguiente</button>
+      </div>
+    }
+  }
 </div>

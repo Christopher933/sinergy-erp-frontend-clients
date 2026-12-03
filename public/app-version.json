@@ -1,38 +1,26 @@
 {
-  "version": "0.0.275",
-  "buildId": "0.0.275-1796330553158",
-  "builtAt": "2026-12-03T20:42:33.158Z",
+  "version": "0.0.276",
+  "buildId": "0.0.276-1796333006669",
+  "builtAt": "2026-12-03T21:23:26.669Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "La venta por medida ahora se llama por tamaño: pestaña Tamaños en el producto y \"elige el tamaño\" en el punto de venta.",
+      "message": "En el punto de venta, con un cliente ya elegido aparece Editar para corregir su RFC o datos fiscales sin buscarlo otra vez.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
-    },
-    {
-      "scope": "frontend",
-      "message": "En caja, el panel de cobro tiene el botón Detalle (ojito) para ver la orden completa sin salir del cobro.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
-    },
-    {
-      "scope": "frontend",
-      "message": "Nuevo viaje: cada transferencia muestra quién la creó y cuándo, cuántos productos y cuáles, y cuánto tiempo lleva esperando; van de la más antigua a la más nueva y se pueden seleccionar todas.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
-    },
-    {
-      "scope": "frontend",
-      "message": "La configuración de Rastreo GPS tiene el diseño nuevo: encabezado, resumen de la cuenta en uso y su última prueba, tabla o tarjetas.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
     },
     {
       "scope": "backend",
-      "message": "Los anticipos que ya se cobraron (su venta está pagada) ya no aparecen en la lista de Anticipos del punto de venta.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
+      "message": "Cuentas por cobrar solo muestra clientes con crédito; las ventas de contado pendientes en caja ya no salen ahí.",
+      "module": "accounting",
+      "moduleLabel": "Contabilidad"
+    },
+    {
+      "scope": "frontend",
+      "message": "Caja y cuentas con diseño nuevo: pestañas arriba, filtros compactos, números más chicos y tabla o tarjetas en todas las secciones.",
+      "module": "accounting",
+      "moduleLabel": "Contabilidad"
     }
   ]
 }

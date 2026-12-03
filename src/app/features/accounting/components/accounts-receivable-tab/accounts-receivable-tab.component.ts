@@ -1,10 +1,9 @@
-import { Component, Input, OnChanges, OnInit, SimpleChanges, TemplateRef, ViewChild, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, OnChanges, OnInit, SimpleChanges, TemplateRef, ViewChild, computed, signal } from '@angular/core';
+import { CommonModule, formatDate as ngFormatDate } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { Banknote, CircleDollarSign, Users, Wallet } from 'lucide-angular';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
-import { ListStatCard, ListStatStripComponent } from '../../../../core/components/list-stat-strip/list-stat-strip.component';
+import { StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { IColumn, IDatatableConfig, IPaginationEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { ToastService } from '../../../../core/services/toast.service';
 import { formatUnitCurrency } from '../../../../core/utils/unit-money.util';
@@ -16,7 +15,7 @@ import { currencyViewFromQuery, pageFromQuery, replaceQuery } from '../../utils/
 @Component({
   selector: 'app-accounts-receivable-tab',
   standalone: true,
-  imports: [CommonModule, DatatableWrapperComponent, ListStatStripComponent],
+  imports: [CommonModule, DatatableWrapperComponent, StatStripComponent],
   templateUrl: './accounts-receivable-tab.component.html',
   styleUrl: './accounts-receivable-tab.component.scss',
 })
@@ -102,68 +101,80 @@ export class AccountsReceivableTabComponent implements OnInit, OnChanges {
     this.loadPage(1);
   }
 
-  statCards(): ListStatCard[] {
+  /** Filas de la página actual (tarjetas en pantallas chicas). */
+  readonly rows = computed(() => (this.tableConfig().rows ?? []) as AccountsReceivableRow[]);
+  readonly currentPage = computed(() => Number(this.tableConfig().page) || 1);
+  readonly totalPages = computed(() => {
+    const cfg = this.tableConfig();
+    return Math.max(1, Math.ceil((Number(cfg.totalResults) || 0) / (Number(cfg.limit) || 20)));
+  });
+
+  /** Tira de stats compacta: conteo, montos por moneda y total en pesos con el TC como nota. */
+  readonly stats = computed<StatStripItem[]>(() => {
     const summary = this.summary();
     if (!summary) return [];
     const totalOrders = this.totalOrderCount();
-    const share = (count: number) => (totalOrders > 0 ? Math.min(100, Math.round((count / totalOrders) * 100)) : 0);
-    const cards: ListStatCard[] = [
+    const items: StatStripItem[] = [
       {
         key: 'accounts',
         label: 'Cuentas con saldo',
+        count: Number(summary.total_accounts ?? 0),
+        meta: 'Razones sociales con pendientes',
         hint: 'Razones sociales con órdenes pendientes.',
-        tone: 'slate',
-        icon: Users,
-        value: Number(summary.total_accounts ?? 0),
-        share: 100,
-        footer: 'Con saldo',
-        footerKind: 'quiet',
+        clickable: false,
       },
     ];
     if (this.showsMxn()) {
       const count = Number(summary.total_pending_orders_mxn ?? 0);
-      cards.push({
+      items.push({
         key: 'mxn',
         label: 'Por cobrar en pesos',
+        amount: this.formatMoney(summary.total_amount_pending_mxn, 'MXN'),
+        meta: `${count} OV`,
         hint: 'Órdenes pendientes en pesos.',
-        tone: 'indigo',
-        icon: CircleDollarSign,
-        value: count,
-        displayValue: this.formatMoney(summary.total_amount_pending_mxn, 'MXN'),
-        share: share(count),
-        footer: `${count} OV`,
-        footerKind: 'pill',
+        clickable: false,
       });
     }
     if (this.showsUsd()) {
       const count = Number(summary.total_pending_orders_usd ?? 0);
-      cards.push({
+      items.push({
         key: 'usd',
         label: 'Por cobrar en dólares',
+        amount: this.formatMoney(summary.total_amount_pending_usd, 'USD'),
+        meta: `${count} OV`,
         hint: 'Órdenes pendientes en dólares.',
-        tone: 'emerald',
-        icon: Banknote,
-        value: count,
-        displayValue: this.formatMoney(summary.total_amount_pending_usd, 'USD'),
-        share: share(count),
-        footer: `${count} OV`,
-        footerKind: 'pill',
+        clickable: false,
       });
     }
-    cards.push({
+    items.push({
       key: 'total',
       label: 'Total en pesos',
-      hint: 'Suma en pesos con el tipo de cambio del día.',
-      tone: 'sky',
-      icon: Wallet,
-      value: totalOrders,
-      displayValue: this.summaryTotalLabel(),
-      share: totalOrders > 0 ? 100 : 0,
-      footer: `${totalOrders} OV`,
-      footerLines: [`${totalOrders} OV`, this.exchangeRateCaption()],
-      footerKind: 'pill',
+      amount: this.summaryTotalLabel(),
+      meta: `${totalOrders} OV · ${this.exchangeRateCaption()}`,
+      hint: 'Suma en pesos con el tipo de cambio del sistema.',
+      clickable: false,
     });
-    return cards;
+    return items;
+  });
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages() || page === this.currentPage()) return;
+    this.onPageChange({ page, limit: this.tableConfig().limit });
+  }
+
+  /** "3 OV" con las órdenes visibles según la moneda elegida. */
+  orderCountLabel(row: AccountsReceivableRow): string {
+    const mxn = this.showsMxn() ? Number(row.pending_order_count_mxn ?? 0) : 0;
+    const usd = this.showsUsd() ? Number(row.pending_order_count_usd ?? 0) : 0;
+    return `${mxn + usd} OV`;
+  }
+
+  /** Nota gris de la tarjeta: montos por moneda. */
+  cardMeta(row: AccountsReceivableRow): string {
+    const parts: string[] = [];
+    if (this.showsMxn()) parts.push(`${this.formatMoney(row.amount_pending_mxn, 'MXN')} MXN`);
+    if (this.showsUsd()) parts.push(`${this.formatMoney(row.amount_pending_usd, 'USD')} USD`);
+    return parts.join(' · ');
   }
 
   formatMoney(value: number | null | undefined, currency: 'MXN' | 'USD'): string {
@@ -294,15 +305,17 @@ export class AccountsReceivableTabComponent implements OnInit, OnChanges {
   }
 
   private columnsFor(view: PayableCurrencyView): IColumn[] {
-    const account: IColumn = { name: 'Razón social', prop: 'razon_social', sortable: false, canAutoResize: false, width: 220 };
-    const mxn: IColumn = { name: 'Por cobrar en pesos', prop: 'amount_pending_mxn', sortable: false, canAutoResize: false, width: 200 };
-    const usd: IColumn = { name: 'Por cobrar en dólares', prop: 'amount_pending_usd', sortable: false, canAutoResize: false, width: 210 };
-    const rate: IColumn = { name: 'Tipo de cambio', prop: 'exchange_rate', sortable: false, canAutoResize: false, width: 140 };
-    const total: IColumn = { name: 'Total en pesos', prop: 'amount_pending_total_mxn', sortable: false, canAutoResize: false, width: 170 };
+    // Sin ancho fijo en la razón social: toma el espacio libre; montos a la derecha.
+    const account: IColumn = { name: 'Razón social', prop: 'razon_social', sortable: false };
+    const mxn: IColumn = { name: 'Por cobrar MXN', prop: 'amount_pending_mxn', sortable: false, canAutoResize: false, width: 160, headerTitle: 'Por cobrar en pesos' };
+    const usd: IColumn = { name: 'Por cobrar USD', prop: 'amount_pending_usd', sortable: false, canAutoResize: false, width: 160, headerTitle: 'Por cobrar en dólares' };
+    const rate: IColumn = { name: 'TC', prop: 'exchange_rate', sortable: false, canAutoResize: false, width: 90, headerTitle: 'Tipo de cambio del sistema' };
+    const total: IColumn = { name: 'Total en pesos', prop: 'amount_pending_total_mxn', sortable: false, canAutoResize: false, width: 160 };
+    const go: IColumn = { name: '', prop: 'go', sortable: false, canAutoResize: false, width: 32 };
 
-    if (view === 'mxn') return [account, mxn, rate, total];
-    if (view === 'usd') return [account, usd, rate, total];
-    return [account, mxn, usd, rate, total];
+    if (view === 'mxn') return [account, mxn, rate, total, go];
+    if (view === 'usd') return [account, usd, rate, total, go];
+    return [account, mxn, usd, rate, total, go];
   }
 
   private emptyStateFor(view: PayableCurrencyView): { title: string; subtitle: string } {
@@ -326,6 +339,7 @@ export class AccountsReceivableTabComponent implements OnInit, OnChanges {
     if (!value) return null;
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
     if (!match) return value;
-    return `${match[3]}/${match[2]}/${match[1]}`;
+    // Formato de la app: 'MMM d yy' (p. ej. Aug 3 26)
+    return ngFormatDate(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])), 'MMM d yy', 'en-US');
   }
 }

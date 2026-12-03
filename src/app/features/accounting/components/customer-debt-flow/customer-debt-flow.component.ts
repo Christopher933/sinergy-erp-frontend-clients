@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, signal } from '@angular/core';
+import { Component, Input, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -9,6 +9,12 @@ import {
 } from '../../../../core/components/report-period-selector/report-period-selector.component';
 import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
 import { PaginationComponent } from '../../../../core/components/pagination/pagination.component';
+import {
+  FilterChip,
+  FilterChipsComponent,
+  StatStripComponent,
+  StatStripItem,
+} from '../../../../core/components/list-page';
 import { BackButtonComponent } from '../../../rbac-tenant-ui/components/back-button/back-button.component';
 import { ToastService } from '../../../../core/services/toast.service';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
@@ -44,7 +50,7 @@ function formatCalendarDay(value: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
   if (!match) return value;
   const label = MONTHS[Number(match[2]) - 1];
-  return label ? `${Number(match[3])} ${label} ${match[1]}` : value;
+  return label ? `${label} ${Number(match[3])} ${match[1].slice(-2)}` : value;
 }
 
 function mexicoParts(value: string): { day: string; time: string } | null {
@@ -65,12 +71,18 @@ function mexicoParts(value: string): { day: string; time: string } | null {
   const minute = pick('minute').padStart(2, '0');
   const period = pick('dayPeriod').toLowerCase().startsWith('p') ? 'p.m.' : 'a.m.';
   return {
-    day: `${Number(pick('day'))} ${month} ${pick('year')}`,
+    day: `${month} ${Number(pick('day'))} ${pick('year').slice(-2)}`,
     time: `${Number(pick('hour'))}:${minute} ${period}`,
   };
 }
 
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+/** Fechas con el formato de la app: "Aug 3 26" (equivale a 'MMM d yy'). */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Ayuda del reporte (antes era un párrafo fijo; ahora va en el tooltip de la nota). */
+const DEBT_HELP =
+  'Cada orden conserva su moneda. Pesos y dólares no se suman. ' +
+  'Antigüedad al corte del periodo. Flujo: saldo de cada OV y abonos del rango.';
 
 @Component({
   selector: 'app-customer-debt-flow',
@@ -82,6 +94,8 @@ const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', '
     EmptyStageComponent,
     BackButtonComponent,
     PaginationComponent,
+    StatStripComponent,
+    FilterChipsComponent,
   ],
   templateUrl: './customer-debt-flow.component.html',
   styleUrl: './customer-debt-flow.component.scss',
@@ -117,6 +131,24 @@ export class CustomerDebtFlowComponent implements OnInit {
     wrapper_icon_circle: true,
   };
   readonly pageSizeOptions = [25, 50, 100];
+  readonly helpText = DEBT_HELP;
+
+  /** Tira de stats compacta (solo en Antigüedad, con los totales que ya manda el API). */
+  readonly agingStats = computed<StatStripItem[]>(() => {
+    const totals = this.agingTotals();
+    if (!totals) return [];
+    return [
+      {
+        key: 'customers',
+        label: 'Clientes',
+        count: totals.customer_count,
+        meta: `${this.orderCountLabel(totals.open_order_count)} abiertas`,
+        clickable: false,
+      },
+      this.currencyStat(totals, 'MXN'),
+      this.currencyStat(totals, 'USD'),
+    ];
+  });
 
   constructor(
     private inventoryService: InventoryService,
@@ -235,21 +267,64 @@ export class CustomerDebtFlowComponent implements OnInit {
     });
   }
 
-  movementBadgeClass(type: DebtMovementType): string {
+  /** Tono del estado (.lp-status[data-tone]) por tipo de movimiento. */
+  movementTone(type: DebtMovementType): 'good' | 'warn' | 'bad' | 'neutral' {
     switch (type) {
       case 'charge':
-        return 'dt-status-pill dt-status-pill--danger';
+        return 'bad';
       case 'payment':
-        return 'dt-status-pill dt-status-pill--success';
+      case 'credit_note':
+        return 'good';
       case 'charge_reversal':
       case 'payment_reversal':
       case 'credit_note_reversal':
-        return 'dt-status-pill dt-status-pill--warning';
-      case 'credit_note':
-        return 'dt-status-pill dt-status-pill--success';
+        return 'warn';
       default:
-        return 'dt-status-pill dt-status-pill--neutral';
+        return 'neutral';
     }
+  }
+
+  /** Chip del cliente filtrado (se quita con la ×). */
+  customerChips(): FilterChip[] {
+    return this.customerId ? [{ key: 'customer', label: `Cliente: ${this.customerName || this.customerId}` }] : [];
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.total() / Math.max(1, this.limit)));
+  }
+
+  /** Paginador de tarjetas (< 1280px). */
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages || page === this.page) return;
+    this.onPageChange({ page });
+  }
+
+  /** Monto principal de la tarjeta de movimiento: cargo o abono. */
+  ledgerAmount(row: DebtLedgerRow): string {
+    if (row.charge_amount) return `+${this.formatMoney(row.charge_amount, row.currency)}`;
+    if (row.payment_amount) return `−${this.formatMoney(row.payment_amount, row.currency)}`;
+    return this.formatMoney(row.order_balance_after, row.currency);
+  }
+
+  ledgerMeta(row: DebtLedgerRow): string {
+    const parts: string[] = [];
+    if (row.folio) parts.push(row.folio);
+    if (row.order_balance_after != null) parts.push(`Saldo ${this.formatMoney(row.order_balance_after, row.currency)}`);
+    if (row.description) parts.push(row.description);
+    return parts.join(' · ');
+  }
+
+  agingMeta(row: DebtAgingRow): string {
+    const parts: string[] = [];
+    const lateMxn = this.overdue(row, 'MXN');
+    const lateUsd = this.overdue(row, 'USD');
+    if (lateMxn > 0) parts.push(`Vencido ${this.formatMoney(lateMxn, 'MXN')}`);
+    if (lateUsd > 0) parts.push(`Vencido ${this.formatMoney(lateUsd, 'USD')}`);
+    parts.push(row.customer_rfc || 'Sin RFC');
+    if (row.fiscal_razon_social) parts.push(row.fiscal_razon_social);
+    if (row.credit_limit != null) parts.push(`Límite ${this.formatMoney(row.credit_limit)}`);
+    if (row.credit_days != null) parts.push(`${row.credit_days} días`);
+    return parts.join(' · ');
   }
 
   formatMoney(value: number | null | undefined, currency: DebtCurrency | string = 'MXN'): string {
@@ -300,6 +375,20 @@ export class CustomerDebtFlowComponent implements OnInit {
     if (amount == null) return false;
     if (amount !== 0) return true;
     return (row.currency || 'MXN') === currency;
+  }
+
+  private currencyStat(totals: DebtAgingTotals, currency: DebtCurrency): StatStripItem {
+    const usd = currency === 'USD';
+    const late = this.overdue(totals, currency);
+    const orders = this.orderCountLabel(usd ? totals.usd_order_count : totals.mxn_order_count);
+    return {
+      key: currency,
+      label: usd ? 'Dólares' : 'Pesos',
+      amount: this.formatMoney(usd ? totals.usd_total : totals.total, currency),
+      meta: late > 0 ? `${orders} · vencido ${this.formatMoney(late, currency)}` : orders,
+      hint: this.agingTitle(totals, currency),
+      clickable: false,
+    };
   }
 
   formatDay(value: string | null, dateOnly = false): string {
