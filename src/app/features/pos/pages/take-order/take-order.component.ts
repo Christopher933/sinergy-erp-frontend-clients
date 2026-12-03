@@ -147,6 +147,35 @@ import {
 import { CustomerEditModalComponent } from '../../../customers/components/customer-edit-modal/customer-edit-modal.component';
 import { CUSTOMER_FORM_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 
+
+/** Folio abierto en el carrito, guardado aparte de C1/C2/C3 (que guardan lo estacionado). */
+const EDITING_TICKET_STORAGE = 'pos.editingTicket.v1';
+
+interface PosEditingTicketSnapshot {
+  slot: PosCartSlotId;
+  saleId: string;
+  folio: string | null;
+  kind: 'sale' | 'advance';
+  advanceAmount: number | null;
+  advanceUsoCfdi: string | null;
+  advanceMetodoPago: 'PUE' | 'PPD' | null;
+  advanceCollected: boolean;
+  advanceEnvironment: 'demo' | 'production' | null;
+  quotationId: string | null;
+  quotationFolio: string | null;
+  advanceInvoiceId: string | null;
+  forShipping: boolean;
+  notes: string;
+  customerId: string;
+  orderCustomerId: number | string | null;
+  customerName: string;
+  walkInName: string;
+  walkInRfc: string;
+  globalDiscount: GlobalDiscount | null;
+  items: POSCartItem[];
+  savedAt: number;
+}
+
 @Component({
   selector: 'app-take-order',
   standalone: true,
@@ -419,6 +448,43 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
         lines: cart.items.map((item) => this.lineIdentity(item)),
       };
       untracked(() => this.cartSlots.writeSlot(key, slot, state));
+    });
+    // Folio abierto en el carrito (ticket regresado o anticipo): se guarda aparte para que
+    // no se pierda al salir de la vista, recargar o cuando llega una actualización.
+    effect(() => {
+      const saleId = this.editingSaleId();
+      const cart = this.posService.cart();
+      const ready = this.slotsReady();
+      const snapshot: PosEditingTicketSnapshot | null = saleId
+        ? {
+            slot: this.activeCartSlot(),
+            saleId,
+            folio: this.editingFolio(),
+            kind: this.editingTicketKind(),
+            advanceAmount: this.editingAdvanceAmount(),
+            advanceUsoCfdi: this.editingAdvanceUsoCfdi(),
+            advanceMetodoPago: this.editingAdvanceMetodoPago(),
+            advanceCollected: this.editingAdvanceCollected(),
+            advanceEnvironment: this.editingAdvanceEnvironment(),
+            quotationId: this.editingQuotationId(),
+            quotationFolio: this.editingQuotationFolio(),
+            advanceInvoiceId: this.editingAdvanceInvoiceId(),
+            forShipping: this.editingForShipping(),
+            notes: this.editingNotes(),
+            customerId: this.selectedCustomerId(),
+            orderCustomerId: this.selectedOrderCustomerId(),
+            customerName: this.selectedCustomerName(),
+            walkInName: this.walkInName(),
+            walkInRfc: this.walkInRfc(),
+            globalDiscount: cart.selected_global_discount ?? null,
+            items: cart.items,
+            savedAt: Date.now(),
+          }
+        : null;
+      if (!ready || !snapshot) {
+        return;
+      }
+      untracked(() => this.writeEditingSnapshot(snapshot));
     });
     // Número del botón del carrito en la barra móvil.
     effect(() => {
@@ -1418,6 +1484,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private clearEditingTicket(): void {
+    this.forgetEditingSnapshot();
     this.editingSaleId.set(null);
     this.editingFolio.set(null);
     this.editingTicketKind.set('sale');
@@ -1509,7 +1576,74 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     const snap = this.cartSlots.bind(key);
     this.activeCartSlot.set(snap.active);
     this.applySlotContents(snap.slots[snap.active]);
+    this.restoreEditingSnapshot(key);
     this.slotsReady.set(true);
+  }
+
+  // ── Folio abierto guardado aparte ──────────────────────────────────────────
+  private editingStorageKey(scope = this.slotScopeKey()): string {
+    return scope ? `${EDITING_TICKET_STORAGE}:${scope}` : '';
+  }
+
+  private writeEditingSnapshot(snapshot: PosEditingTicketSnapshot): void {
+    const key = this.editingStorageKey();
+    if (!key) return;
+    try {
+      localStorage.setItem(key, JSON.stringify(snapshot));
+    } catch {
+      /* cuota o modo privado: el folio sigue en pantalla, solo no se guarda */
+    }
+  }
+
+  private forgetEditingSnapshot(): void {
+    const key = this.editingStorageKey();
+    if (!key) return;
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      /* sin almacenamiento */
+    }
+  }
+
+  /** Vuelve a abrir el folio que quedó en el carrito (mismas líneas y precios del documento). */
+  private restoreEditingSnapshot(scope: string): void {
+    const key = this.editingStorageKey(scope);
+    let snapshot: PosEditingTicketSnapshot | null = null;
+    try {
+      const raw = key ? localStorage.getItem(key) : null;
+      snapshot = raw ? (JSON.parse(raw) as PosEditingTicketSnapshot) : null;
+    } catch {
+      snapshot = null;
+    }
+    const maxAgeMs = 3 * 24 * 60 * 60 * 1000;
+    if (!snapshot?.saleId || !Array.isArray(snapshot.items) || Date.now() - Number(snapshot.savedAt || 0) > maxAgeMs) {
+      if (snapshot) this.forgetEditingSnapshot();
+      return;
+    }
+    this.cancelSlotReprice();
+    this.editingSaleId.set(snapshot.saleId);
+    this.editingFolio.set(snapshot.folio ?? null);
+    this.editingTicketKind.set(snapshot.kind === 'advance' ? 'advance' : 'sale');
+    this.editingAdvanceAmount.set(snapshot.advanceAmount ?? null);
+    this.editingAdvanceUsoCfdi.set(snapshot.advanceUsoCfdi ?? null);
+    this.editingAdvanceMetodoPago.set(snapshot.advanceMetodoPago ?? null);
+    this.editingAdvanceCollected.set(Boolean(snapshot.advanceCollected));
+    this.editingAdvanceEnvironment.set(snapshot.advanceEnvironment ?? null);
+    this.editingQuotationId.set(snapshot.quotationId ?? null);
+    this.editingQuotationFolio.set(snapshot.quotationFolio ?? null);
+    this.editingAdvanceInvoiceId.set(snapshot.advanceInvoiceId ?? null);
+    this.editingForShipping.set(Boolean(snapshot.forShipping));
+    this.editingNotes.set(snapshot.notes ?? '');
+    this.selectedCustomerId.set(snapshot.customerId ?? '');
+    this.selectedOrderCustomerId.set(snapshot.orderCustomerId ?? null);
+    this.selectedCustomerName.set(snapshot.customerName || 'Público en General');
+    this.walkInName.set(snapshot.walkInName ?? '');
+    this.walkInRfc.set(snapshot.walkInRfc ?? '');
+    this.posService.replaceCart(snapshot.items, snapshot.globalDiscount ?? null);
+    if (snapshot.customerId) {
+      this.resolveCustomerFiscal(snapshot.customerId, true).subscribe();
+    }
+    this.notifyInfo(`Se recuperó el folio ${snapshot.folio || ''} que tenías abierto.`, 3500);
   }
 
   private placeFolioInSlot(pick: PosFolioCartPick): void {

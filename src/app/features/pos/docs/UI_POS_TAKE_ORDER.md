@@ -1,5 +1,9 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-03 — El folio abierto ya no se pierde
+
+Antes, con un folio en el carrito (ticket regresado de caja o anticipo), el carrito no se guardaba (`if (editing) return`): al salir de la vista, recargar o llegar una actualización se perdían el folio y los cambios. Ahora se guarda aparte en `localStorage` (`pos.editingTicket.v1:<usuario>:<sucursal>:<razón social>`): estado del folio, cliente y líneas con los precios del documento (sin reprecio). Al entrar se recupera con el aviso "Se recuperó el folio…". Se borra al terminar (enviar a caja, registrar, cancelar). Vence a los 3 días. C1/C2/C3 siguen guardando lo estacionado como antes.
+
 ## 2026-12-03 — Folios: cliente del mismo documento
 
 Al continuar o copiar un folio, el nombre del cliente en el carrito sale del mismo documento que su id (detalle de la venta o cotización), no de la fila de la lista. Antes, con COT-000405 → OSV-000845, el carrito decía "Nilda Janet" (cliente de la cotización) pero trabajaba con "PUBLICO EN GENERAL" (cliente de la venta), y Editar abría a ese otro cliente.

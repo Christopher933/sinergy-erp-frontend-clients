@@ -1,18 +1,12 @@
 {
-  "version": "0.0.281",
-  "buildId": "0.0.281-1796339714248",
-  "builtAt": "2026-12-03T23:15:14.248Z",
+  "version": "0.0.282",
+  "buildId": "0.0.282-1796340966777",
+  "builtAt": "2026-12-03T23:36:06.777Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "backend",
-      "message": "Cotizar con anticipo en el punto de venta ya no falla con el almacén de otra sucursal: valida contra la sucursal elegida en el POS.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
-    },
-    {
       "scope": "frontend",
-      "message": "La ventana de la impresora explica con un dibujo qué hacer con el aviso de QZ Tray: marcar Recordar y dar clic en Permitir, una sola vez.",
+      "message": "El folio que tienes abierto en el carrito ya no se pierde al salir de la vista, recargar o actualizar, y caja vuelve a abrir la venta que estabas cobrando.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

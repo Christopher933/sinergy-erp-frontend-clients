@@ -234,6 +234,27 @@ interface PendingSale {
 type CustomerMode = 'walk_in' | 'registered';
 type DashboardTab = 'pending' | 'collected' | 'shifts';
 
+
+/** Venta abierta en el panel de cobro, recordada en la pestaña (sobrevive recargas y vistas). */
+const CAJA_SELECTED_SALE_KEY = 'pos.caja.selectedSale';
+
+function readRememberedCajaSale(): string | null {
+  try {
+    return sessionStorage.getItem(CAJA_SELECTED_SALE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberCajaSale(id: string | null): void {
+  try {
+    if (id) sessionStorage.setItem(CAJA_SELECTED_SALE_KEY, id);
+    else sessionStorage.removeItem(CAJA_SELECTED_SALE_KEY);
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
 @Component({
   selector: 'app-payment',
   standalone: true,
@@ -1185,6 +1206,18 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
             this.selectSale(match);
           }
           this.preselectOrderId.set(null);
+        } else if (!this.selectedSale()) {
+          // La venta que estaba abierta antes de recargar o cambiar de vista vuelve a abrirse
+          // si sigue pendiente; si ya se cobró o regresó, se olvida.
+          const remembered = readRememberedCajaSale();
+          if (remembered) {
+            const match = list.find((s) => s.id === remembered);
+            if (match) {
+              this.selectSale(match);
+            } else {
+              rememberCajaSale(null);
+            }
+          }
         }
         this.loading.set(false);
       },
@@ -1296,6 +1329,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectedCollectedSale.set(null);
     this.collectionDetail.set(null);
     this.selectedSale.set(sale);
+    rememberCajaSale(sale.id);
     this.stampEnvironment.set(null);
     this.orderCurrencyChoice.set('MXN');
     this.collectError.set(null);
@@ -1336,6 +1370,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   clearSelectedSale(): void {
+    rememberCajaSale(null);
     const current = this.selectedSale();
     this.stopCajaWatch();
     if (current) {

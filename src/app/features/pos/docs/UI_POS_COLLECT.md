@@ -2,6 +2,10 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-03 — Caja recuerda la venta abierta
+
+La venta abierta en el panel de cobro se recuerda en la pestaña (`sessionStorage`, `pos.caja.selectedSale`). Al recargar o volver a POS Caja se abre otra vez si sigue pendiente; si ya se cobró o regresó, se olvida. Cerrar el panel también la olvida.
+
 ## 2026-12-03 — Instrucciones del permiso de QZ Tray
 
 La ventana de la impresora (indicador del menú) muestra un dibujo del aviso de QZ con los dos pasos: ① marcar **Remember this decision**, ② clic en **Allow**. Antes de instalar aparece como "lo que verás"; al detectar QZ ("Ya lo instalé") la ventana pasa a "¡Listo!" con esas instrucciones. El indicador verde también la abre. Si el aviso dice "anonymous request" con Allow gris, la firma no está activa: recargar Pólux o avisar a soporte.
