@@ -21,6 +21,12 @@ import { PropertyService } from '../../../properties/services/property.service';
 import { UserService } from '../../../rbac-tenant-ui/services/user.service';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { CreateContractDto } from '../../models/contract.model';
+import {
+  CONTRACT_SALE_KIND_HINTS,
+  CONTRACT_SALE_KIND_NAMES,
+  CONTRACT_SALE_KIND_ORDER,
+  ContractSaleKind,
+} from '../../utils/contract-sale-type';
 import { CustomerEditModalComponent } from '../../../customers/components/customer-edit-modal/customer-edit-modal.component';
 import { CUSTOMER_FORM_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 import { LeadService } from '../../../../core/services/leads.service';
@@ -108,6 +114,13 @@ export class ContractCreateModalComponent implements OnInit, AfterViewInit {
   // Signals para estado reactivo
   loading = signal(false);
   step = signal(0);
+  /** Tipo de venta elegido: Pago de contado, Contado en parcialidades o Financiamiento. */
+  readonly saleKind = signal<ContractSaleKind | null>(null);
+  readonly saleKindOptions = CONTRACT_SALE_KIND_ORDER.map((kind) => ({
+    kind,
+    name: CONTRACT_SALE_KIND_NAMES[kind],
+    hint: CONTRACT_SALE_KIND_HINTS[kind],
+  }));
   readonly steps = [
     { id: 'parties', label: 'Partes' },
     { id: 'price', label: 'Precio' },
@@ -260,7 +273,6 @@ export class ContractCreateModalComponent implements OnInit, AfterViewInit {
         down.clearValidators();
         interest.clearValidators();
         due.clearValidators();
-        this.form.patchValue({ down_payment_financed: false }, { emitEvent: false });
       } else if (value === 'financed') {
         months.setValidators([Validators.required, Validators.min(1)]);
         first.setValidators([Validators.required]);
@@ -282,11 +294,34 @@ export class ContractCreateModalComponent implements OnInit, AfterViewInit {
     saleType.valueChanges.subscribe((value) => apply(value));
   }
 
-  setSaleType(type: 'cash' | 'financed'): void {
-    this.form.patchValue({ sale_type: type });
-    if (type === 'financed' && !this.form.get('payment_months')?.value) {
-      this.form.patchValue({ payment_months: null });
+  /**
+   * Pago de contado: cash sin enganche en pagos.
+   * Contado en parcialidades: cash con enganche en pagos (meta = precio total).
+   * Financiamiento: financed; el enganche en pagos queda como opción.
+   */
+  setSaleKind(kind: ContractSaleKind): void {
+    const previous = this.saleKind();
+    this.saleKind.set(kind);
+    if (kind === 'financing') {
+      this.form.patchValue({ sale_type: 'financed' });
+      if (previous !== 'financing') {
+        this.form.patchValue({ down_payment_financed: false });
+      }
+      if (!this.form.get('payment_months')?.value) {
+        this.form.patchValue({ payment_months: null });
+      }
+      return;
     }
+    this.form.patchValue({ sale_type: 'cash' });
+    this.form.patchValue({
+      down_payment_financed: kind === 'cash_installments',
+      ...(kind === 'cash_installments' ? { cash_paid_in_full: false } : {}),
+    });
+  }
+
+  get saleKindName(): string {
+    const kind = this.saleKind();
+    return kind ? CONTRACT_SALE_KIND_NAMES[kind] : '—';
   }
 
   goBack(): void {
@@ -366,7 +401,7 @@ export class ContractCreateModalComponent implements OnInit, AfterViewInit {
         type: 'warning',
         title: 'Falta un dato',
         message: index === 2 && !this.form.get('sale_type')?.value
-          ? 'Elige contado o financiado'
+          ? 'Elige el tipo de venta'
           : 'Completa los campos de este paso',
       });
     }
@@ -898,7 +933,8 @@ export class ContractCreateModalComponent implements OnInit, AfterViewInit {
     const totalPrice = parseContractAmount(this.form.get('total_price')!.value);
     const downPayment = parseContractAmount(this.form.get('down_payment')!.value);
     const isCash = this.isCashSale;
-    const downPaymentFinanced = !isCash && !!this.form.get('down_payment_financed')!.value;
+    const cashInstallments = isCash && this.saleKind() === 'cash_installments';
+    const downPaymentFinanced = !!this.form.get('down_payment_financed')!.value && (!isCash || cashInstallments);
 
     if (!isCash && downPayment > totalPrice) {
       this.interceptorService.openSnackbar({
@@ -925,14 +961,14 @@ export class ContractCreateModalComponent implements OnInit, AfterViewInit {
       first_payment_date: isCash ? contractDate : this.form.get('first_payment_date')!.value,
       currency: this.form.get('currency')!.value,
       status: isCash
-        ? (this.cashAlreadyPaid ? 'completado' : 'activo')
+        ? (this.cashAlreadyPaid && !cashInstallments ? 'completado' : 'activo')
         : this.form.get('status')!.value,
       fiscal_configuration_id: this.form.get('fiscal_configuration_id')!.value,
       notes: this.form.get('notes')!.value || undefined
     };
 
     if (isCash) {
-      payload.cash_paid_in_full = this.cashAlreadyPaid;
+      payload.cash_paid_in_full = cashInstallments ? false : this.cashAlreadyPaid;
       payload.interest_rate = null;
       payload.payment_due_day = null;
     } else {
@@ -942,7 +978,10 @@ export class ContractCreateModalComponent implements OnInit, AfterViewInit {
 
     if (downPaymentFinanced) {
       payload.down_payment_financed = true;
-      const target = parseContractAmount(this.form.get('down_payment')!.value);
+      // Contado en parcialidades: la meta es el precio total.
+      const target = cashInstallments
+        ? totalPrice
+        : parseContractAmount(this.form.get('down_payment')!.value);
       if (target > 0) {
         payload.down_payment_target = target;
       }

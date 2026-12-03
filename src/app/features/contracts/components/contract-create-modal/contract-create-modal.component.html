@@ -179,24 +179,45 @@
       <div class="step-pane" [hidden]="step() !== 2">
         <div class="step-copy">
           <h3>Cómo se paga</h3>
-          <p>Contado no arma mensualidades. Financiado sí, con o sin enganche en pagos.</p>
+          <p>Elige el tipo de venta. Solo Financiamiento arma mensualidades.</p>
         </div>
 
-        <div class="choice-grid">
-          <button type="button" class="choice" [class.is-on]="isCashSale" (click)="setSaleType('cash')">
-            <strong>Contado</strong>
-            <span>Se liquida sin mensualidad. Si se parte en 2 o 3 abonos, se capturan después en Enganche.</span>
-          </button>
-          <button type="button" class="choice" [class.is-on]="isFinancedSale" (click)="setSaleType('financed')">
-            <strong>Financiado</strong>
-            <span>El saldo va en mensualidades. El enganche puede ir de un solo pago o en cuotas.</span>
-          </button>
+        <div class="choice-grid choice-grid--sale" role="radiogroup" aria-label="Tipo de venta">
+          @for (option of saleKindOptions; track option.kind) {
+            <button
+              type="button"
+              class="choice"
+              role="radio"
+              [attr.aria-checked]="saleKind() === option.kind"
+              [class.is-on]="saleKind() === option.kind"
+              (click)="setSaleKind(option.kind)">
+              <span class="choice__dot" aria-hidden="true"></span>
+              <strong>{{ option.name }}</strong>
+              <span>{{ option.hint }}</span>
+            </button>
+          }
         </div>
         @if (form.get('sale_type')?.invalid && form.get('sale_type')?.touched) {
-          <p class="field-error">Elige contado o financiado</p>
+          <p class="field-error">Elige el tipo de venta</p>
         }
 
-        @if (isCashSale) {
+        @if (saleKind() === 'cash_installments') {
+          <p class="hint">
+            Sin mensualidad financiada. El precio total se paga en parcialidades; los pagos se programan o registran en la pestaña Enganche en pagos del detalle.
+          </p>
+          <div class="money-summary">
+            <div class="money-summary__item">
+              <span>Monto en parcialidades</span>
+              <strong>{{ reviewAmount(form.get('total_price')?.value) }} {{ form.get('currency')?.value }}</strong>
+            </div>
+            <div class="money-summary__item">
+              <span>Pago mensual</span>
+              <strong>Sin mensualidad</strong>
+            </div>
+          </div>
+        }
+
+        @if (saleKind() === 'cash') {
           <p class="step-copy__lead">¿Ya se pagó todo?</p>
           <div class="segment" role="group" aria-label="¿Ya se pagó todo?">
             <button type="button" [class.is-on]="!cashAlreadyPaid" (click)="form.patchValue({ cash_paid_in_full: false })">Aún no</button>
@@ -204,9 +225,9 @@
           </div>
           <p class="hint">
             @if (cashAlreadyPaid) {
-              El contrato queda completado y el saldo en cero. Igual puedes registrar los abonos en Enganche para dejar el historial.
+              El contrato queda completado y el saldo en cero.
             } @else {
-              Queda activo, sin pago mensual. Los abonos se agregan en Enganche y el contrato sigue siendo de contado.
+              Queda activo, sin pago mensual, hasta registrar el pago.
             }
           </p>
           <div class="money-summary">
@@ -221,16 +242,16 @@
           </div>
         }
 
-        @if (isFinancedSale) {
+        @if (saleKind() === 'financing') {
           <label class="financing-checkbox-label">
             <input type="checkbox" formControlName="down_payment_financed" class="financing-checkbox" />
-            <span>Enganche en pagos</span>
+            <span>También el enganche en pagos</span>
           </label>
           <p class="hint">
             @if (isDownPaymentFinanced) {
-              Queda como E + F: enganche en cuotas y el saldo en mensualidades. La meta se ve en el detalle; los abonos se registran después.
+              Enganche en cuotas y el saldo en mensualidades. La meta se ve en el detalle; los abonos se registran después.
             } @else {
-              Queda como F: el enganche se descuenta ahora y solo se financia el saldo.
+              El enganche se descuenta ahora y solo se financia el saldo.
             }
           </p>
           <div class="field-grid">
@@ -310,12 +331,19 @@
           <div>
             <dt>Tipo</dt>
             <dd>
-              @if (isCashSale) {
-                Contado · {{ cashAlreadyPaid ? 'ya pagado' : 'pendiente de abonos' }}
-              } @else if (isFinancedSale) {
-                Financiado · {{ isDownPaymentFinanced ? 'E + F' : 'F' }}
-              } @else {
-                —
+              @switch (saleKind()) {
+                @case ('cash') {
+                  {{ saleKindName }} · {{ cashAlreadyPaid ? 'ya pagado' : 'pendiente de pago' }}
+                }
+                @case ('cash_installments') {
+                  {{ saleKindName }} · pagos en Enganche en pagos
+                }
+                @case ('financing') {
+                  {{ saleKindName }}{{ isDownPaymentFinanced ? ' · con enganche en pagos' : '' }}
+                }
+                @default {
+                  —
+                }
               }
             </dd>
           </div>

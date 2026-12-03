@@ -11,6 +11,8 @@ import { GpsTrackingConfigurationsListComponent } from '../settings/pages/gps-tr
 import { WhatsappSettingsComponent } from '../settings/pages/whatsapp-settings/whatsapp-settings.component';
 import { WhatsappIntegrationGuideComponent } from '../settings/pages/whatsapp-integration-guide/whatsapp-integration-guide.component';
 import { WHATSAPP_PERMISSIONS } from '../settings/config/whatsapp-permissions.config';
+import { NotificationsSettingsComponent } from '../notifications/pages/notifications-settings/notifications-settings.component';
+import { NOTIFICATIONS_PERMISSIONS } from '../notifications/config/permissions.config';
 import { ExchangeRateSettingsComponent } from '../settings/components/exchange-rate-settings/exchange-rate-settings.component';
 import { SalesOrderCreationSettingsComponent } from '../settings/pages/sales-order-creation-settings/sales-order-creation-settings.component';
 import { CustomerListSettingsComponent } from '../settings/pages/customer-list-settings/customer-list-settings.component';
@@ -103,6 +105,16 @@ export const RBAC_TENANT_UI_ROUTES: Routes = [
           permissions: [WHATSAPP_PERMISSIONS.viewMenu, WHATSAPP_PERMISSIONS.read],
           permissionMode: 'any',
           title: 'WhatsApp',
+        },
+      },
+      {
+        path: 'notifications',
+        component: NotificationsSettingsComponent,
+        canActivate: [permissionGuard],
+        data: {
+          permissions: [NOTIFICATIONS_PERMISSIONS.viewMenu, NOTIFICATIONS_PERMISSIONS.read],
+          permissionMode: 'any',
+          title: 'Notificaciones',
         },
       },
       {

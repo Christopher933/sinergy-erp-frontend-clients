@@ -176,19 +176,22 @@
               <button *ngIf="canSendWhatsapp()" type="button" class="row-action" (click)="sendReceiptWhatsapp(payment)" [matTooltip]="'Enviar por WhatsApp'" aria-label="Enviar por WhatsApp">
                 <lucide-icon [img]="MessageCircle" [size]="16"></lucide-icon>
               </button>
+              <button *ngIf="canSendReminder && isOverdueRow(payment)" type="button" class="row-action row-action--remind" (click)="sendPaymentReminder()" [matTooltip]="'Enviar recordatorio de pago'" aria-label="Enviar recordatorio de pago">
+                <lucide-icon [img]="BellRing" [size]="16"></lucide-icon>
+              </button>
               <button *ngIf="canRegisterPayment(payment)" type="button" class="row-action" (click)="registerPayment(payment)" [matTooltip]="'Registrar pago'">
                 <lucide-icon [img]="DollarSign" [size]="16"></lucide-icon>
               </button>
               <button *ngIf="canEdit(payment)" type="button" class="row-action" (click)="editPayment(payment)" [matTooltip]="'Editar cuota'">
                 <lucide-icon [img]="Edit" [size]="16"></lucide-icon>
               </button>
-              <button *ngIf="canResetPayment(payment)" type="button" class="row-action" (click)="resetPayment(payment)" [matTooltip]="'Revertir'">
+              <button *ngIf="canResetPayment(payment)" type="button" class="row-action" (click)="resetPayment(payment)" [matTooltip]="'Revertir a pendiente'" aria-label="Revertir a pendiente">
                 <lucide-icon [img]="RotateCcw" [size]="16"></lucide-icon>
               </button>
-              <button type="button" class="row-action" (click)="cancelPayment(payment)" [matTooltip]="'Cancelar pago'">
-                <lucide-icon [img]="RotateCcw" [size]="16"></lucide-icon>
+              <button *ngIf="canCancelPayment(payment)" type="button" class="row-action" (click)="cancelPayment(payment)" [matTooltip]="'Cancelar cuota'" aria-label="Cancelar cuota">
+                <lucide-icon [img]="Ban" [size]="16"></lucide-icon>
               </button>
-              <button type="button" class="row-action" (click)="deletePayment(payment)" [matTooltip]="'Eliminar pago'">
+              <button type="button" class="row-action" (click)="deletePayment(payment)" [matTooltip]="'Eliminar cuota'" aria-label="Eliminar cuota">
                 <lucide-icon [img]="Trash2" [size]="16"></lucide-icon>
               </button>
             </div>

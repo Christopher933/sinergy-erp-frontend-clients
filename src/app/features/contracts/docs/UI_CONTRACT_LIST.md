@@ -1,5 +1,13 @@
 # UI — Listado de contratos: grupo de cliente y stats filtrados
 
+## 2026-12-02 — Tipo de venta con tres nombres
+
+`contractSaleBadge` (utils/contract-sale-type.ts) devuelve `kind` `cash` | `cash_installments` | `financing` con los nombres "Pago de contado", "Contado en parcialidades" y "Financiamiento" (ya no "Contado", "Financiado · E + F/F"). Se ve en la columna de la lista, el badge del detalle, la franja del detalle, las tarjetas de contratos del cliente y el tooltip de saldo (Monto en parcialidades). Regla: `cash` sin enganche en pagos / `cash` con enganche en pagos / `financed`.
+
+## 2026-12-02 — Sin doble carga
+
+Igual que Clientes: la búsqueda ya no recarga con su valor inicial vacío, la URL se compara con los valores por defecto aplicados (page, límite recordado, búsqueda vacía) y el límite inicial usa las filas que cupieron la última vez. Al completar la URL con page/limit no se marca como cargada, así la carga real ocurre una sola vez.
+
 ## 2026-12-02 — Tarjeta móvil unificada
 
 Las tarjetas (<1280px) usan la forma global `.lp-card` de `_list-page.scss` (máx. 3 filas, borde fino, radio 10px, ~90px, 2 columnas desde 768px) para que todas las listas se vean iguales. Se borró el CSS propio de tarjetas. Filas: número + cliente · estado (`lp-status`); saldo + moneda · siguiente pago / "N vencidos" en rojo; lote · grupo · precio. Vencido = `lp-card--alert`. Scroll infinito y esqueleto sin cambios.

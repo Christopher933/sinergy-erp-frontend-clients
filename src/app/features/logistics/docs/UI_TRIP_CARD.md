@@ -1,6 +1,11 @@
 # UI — Tarjeta de viaje (`components/trip-card/`)
 
-Tarjeta de cada viaje en Viajes (`pages/trips-list/`) y en el tablero de Logística (`pages/logistics-dashboard/`).
+Tarjeta de cada viaje en la vista Logística (`pages/logistics-board/`, abajo de 1280px).
+
+## 2026-12-02 — Fecha estándar y señales
+
+- La fecha de la tarjeta usa `MMM d yy` (p. ej. `Dec 2 26`). `TripCardModel` suma `summaryLine` (entregas + clientes) para la tabla.
+- `shipping` es `input.required` y la tarjeta usa `computed` (app sin zone.js).
 
 ## 2026-12-02 — Tarjeta móvil unificada
 

@@ -1,0 +1,209 @@
+<!-- Logística (Dashboard + Viajes). Estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page lb">
+  <app-page-header title="Logística" subtitle="Viajes y salidas">
+    <nav pageTabs class="list-tabs" role="tablist" aria-label="Vista">
+      <button type="button" role="tab" [class.is-on]="view() === 'list'" [attr.aria-selected]="view() === 'list'" (click)="setView('list')">Lista</button>
+      <button type="button" role="tab" [class.is-on]="view() === 'calendar'" [attr.aria-selected]="view() === 'calendar'" (click)="setView('calendar')">Calendario</button>
+    </nav>
+    <button
+      pageActions
+      *hasPermission="permissions.create"
+      type="button"
+      class="lp-btn lp-btn--primary"
+      aria-label="Nuevo viaje"
+      (click)="openCreate()"
+    >
+      <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+      <span class="lb-btn-label">Nuevo viaje</span>
+    </button>
+  </app-page-header>
+
+  <app-stat-strip
+    class="lb-strip"
+    [items]="statsLoading() ? [] : statItems()"
+    [loading]="statsLoading()"
+    [activeKey]="activeStat()"
+    (select)="onStatSelect($event)"
+  ></app-stat-strip>
+
+  <div class="list-body lb-body">
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        @if (branchScope.options().length > 1) {
+          <div class="lp-field lb-field">
+            <select aria-label="Sucursal" [value]="branchScope.selectedId()" (change)="onBranchChange($any($event.target).value)">
+              @for (option of branchScope.options(); track option.id) {
+                <option [value]="option.id" [selected]="option.id === branchScope.selectedId()">{{ option.label }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        @if (view() === 'list') {
+          <!-- Fechas: ‹ Dec 1 26 – Dec 7 26 › (selector nativo debajo de cada etiqueta) -->
+          <div class="lb-dates" role="group" aria-label="Fecha de salida">
+            <button type="button" class="lb-dates__step" aria-label="Periodo anterior" (click)="shiftDates(-1)">
+              <lucide-icon [img]="ChevronLeft" [size]="14"></lucide-icon>
+            </button>
+            <label class="lb-dates__pick" [class.is-empty]="!dateFrom()">
+              <span>{{ fromLabel() }}</span>
+              <input
+                type="date"
+                class="lb-dates__input"
+                aria-label="Desde"
+                [value]="dateFrom()"
+                [attr.max]="dateTo() || null"
+                (click)="openPicker($event)"
+                (change)="onDateFrom($any($event.target).value)"
+              />
+            </label>
+            <span class="lb-dates__sep" aria-hidden="true">–</span>
+            <label class="lb-dates__pick" [class.is-empty]="!dateTo()">
+              <span>{{ toLabel() }}</span>
+              <input
+                type="date"
+                class="lb-dates__input"
+                aria-label="Hasta"
+                [value]="dateTo()"
+                [attr.min]="dateFrom() || null"
+                (click)="openPicker($event)"
+                (change)="onDateTo($any($event.target).value)"
+              />
+            </label>
+            <button type="button" class="lb-dates__step" aria-label="Periodo siguiente" (click)="shiftDates(1)">
+              <lucide-icon [img]="ChevronRight" [size]="14"></lucide-icon>
+            </button>
+          </div>
+        }
+
+        <div class="lp-field lb-field">
+          <select aria-label="Estado" [value]="status()" (change)="onStatusChange($any($event.target).value)">
+            <option value="" [selected]="!status()">Todos los estados</option>
+            @for (option of statusOptions; track option.value) {
+              <option [value]="option.value" [selected]="option.value === status()">{{ option.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="lp-field lb-field">
+          <select aria-label="Chofer" [value]="driverId()" (change)="onDriverChange($any($event.target).value)">
+            <option value="" [selected]="!driverId()">Todos los choferes</option>
+            @for (driver of drivers(); track driver.id) {
+              <option [value]="driver.id" [selected]="driver.id === driverId()">{{ driverLabel(driver) }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      @if (chips().length) {
+        <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearAll()">
+          Limpiar filtros
+        </button>
+      }
+    </div>
+
+    <app-filter-chips [chips]="chips()" (remove)="removeChip($event)"></app-filter-chips>
+
+    @if (view() === 'list') {
+      <!-- Tabla (≥1280px): scroll interno, encabezado fijo -->
+      <div class="lb-table lp-desktop-only lp-flex">
+        <div class="lb-table__scroll">
+          <table>
+            <thead>
+              <tr>
+                <th class="lb-col-folio">Folio</th>
+                <th class="lb-col-date">Salida</th>
+                <th>Ruta</th>
+                <th>Unidad</th>
+                <th class="lb-col-km">Km</th>
+                <th class="lb-col-status">Estado</th>
+                <th class="lb-col-go" aria-hidden="true"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (loading() && !rows().length) {
+                @for (slot of skeletonRows; track slot) {
+                  <tr class="lb-skel" aria-hidden="true"><td colspan="7"><span></span></td></tr>
+                }
+              } @else {
+                @for (row of tableRows(); track row.trip.id) {
+                  <tr tabindex="0" (click)="openDetail(row.trip)" (keydown.enter)="openDetail(row.trip)">
+                    <td><span class="lp-cell__main lp-num">{{ row.card.folio }}</span></td>
+                    <td><span class="lb-ink lp-num">{{ row.card.dateLabel }}</span></td>
+                    <td>
+                      <div class="lp-cell">
+                        <span class="lp-cell__main" [title]="row.card.origin">{{ row.card.origin }}</span>
+                        <span class="lp-cell__sub" [title]="row.card.summaryLine">{{ row.card.summaryLine }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="lp-cell">
+                        <span class="lb-ink" [title]="row.card.unitLine">{{ row.card.unitLine }}</span>
+                        <span class="lp-cell__sub">{{ row.card.driverLine }}</span>
+                      </div>
+                    </td>
+                    <td class="lb-col-km"><span class="lp-num lb-ink">{{ row.card.kmValue }}</span></td>
+                    <td><span class="lp-status" [attr.data-tone]="row.tone">{{ row.card.status }}</span></td>
+                    <td class="lb-col-go"><span class="lp-row-go">›</span></td>
+                  </tr>
+                } @empty {
+                  <tr class="lb-empty-row"><td colspan="7">Sin viajes con estos filtros.</td></tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="lb-pager">
+          <span>{{ rangeLabel() }}</span>
+          @if (total() > limit()) {
+            <div class="lb-pager__nav">
+              <button type="button" class="lp-btn" [disabled]="page() <= 1" (click)="goPage(page() - 1)">Anterior</button>
+              <span class="lp-num">{{ page() }} / {{ pageCount() }}</span>
+              <button type="button" class="lp-btn" [disabled]="!hasNext()" (click)="goPage(page() + 1)">Siguiente</button>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Tarjetas (< 1280px: iPad y celular): forma única .lp-card -->
+      <div class="lp-mobile-only">
+        @if (loading() && !rows().length) {
+          <div class="lp-cards" aria-busy="true">
+            @for (slot of skeletonRows; track slot) {
+              <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
+            }
+          </div>
+        } @else if (!rows().length) {
+          <p class="lb-empty">Sin viajes con estos filtros.</p>
+        } @else {
+          <div class="lp-cards">
+            @for (trip of rows(); track trip.id) {
+              <app-trip-card [shipping]="trip" (selected)="openDetail($event)"></app-trip-card>
+            }
+          </div>
+          @if (total() > limit()) {
+            <div class="lp-cards__pager">
+              <button type="button" class="lp-btn" [disabled]="page() <= 1" (click)="goPage(page() - 1)">Anterior</button>
+              <span>{{ page() }} / {{ pageCount() }}</span>
+              <button type="button" class="lp-btn" [disabled]="!hasNext()" (click)="goPage(page() + 1)">Siguiente</button>
+            </div>
+          }
+        }
+      </div>
+    } @else {
+      <div class="lb-cal">
+        <app-trips-calendar
+          [mode]="calendarMode()"
+          [anchor]="calendarAnchor()"
+          [branchId]="branchScope.selectedId()"
+          [status]="status()"
+          [driverId]="driverId()"
+          (modeChange)="onCalendarMode($event)"
+          (anchorChange)="onCalendarAnchor($event)"
+          (daySelect)="onCalendarDay($event)"
+          (openTrip)="openDetail($event)"
+        ></app-trips-calendar>
+      </div>
+    }
+  </div>
+</div>

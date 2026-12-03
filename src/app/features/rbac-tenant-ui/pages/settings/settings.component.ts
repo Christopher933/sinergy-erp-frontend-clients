@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import {
   ArrowLeftRight,
+  Bell,
   ClipboardList,
   ChevronRight,
   Contact,
@@ -30,6 +31,7 @@ import { Subscription } from 'rxjs';
 import { MADERERIA_INVENTORY_IMPORT_PERMISSIONS } from '../../../madereria-inventory-import/config/permissions.config';
 import { GPS_TRACKING_PERMISSIONS } from '../../../logistics/config/permissions.config';
 import { WHATSAPP_PERMISSIONS } from '../../../settings/config/whatsapp-permissions.config';
+import { NOTIFICATIONS_PERMISSIONS } from '../../../notifications/config/permissions.config';
 import { SETTINGS_PERMISSIONS } from '../../../settings/config/permissions.config';
 import { SALES_ORDER_PERMISSIONS } from '../../../sales-orders/config/permissions.config';
 import { CUSTOMER_PERMISSIONS } from '../../../customers/config/permissions.config';
@@ -502,6 +504,15 @@ export class SettingsComponent implements OnInit, OnDestroy {
       icon: MessageCircle,
       route: 'whatsapp',
       permissions: [WHATSAPP_PERMISSIONS.viewMenu, WHATSAPP_PERMISSIONS.read],
+      requireGranted: true,
+    },
+    {
+      id: 'notifications',
+      title: 'Notificaciones',
+      description: 'Recordatorios de pago vencido por WhatsApp y correo',
+      icon: Bell,
+      route: 'notifications',
+      permissions: [NOTIFICATIONS_PERMISSIONS.viewMenu, NOTIFICATIONS_PERMISSIONS.read],
       requireGranted: true,
     }
   ];

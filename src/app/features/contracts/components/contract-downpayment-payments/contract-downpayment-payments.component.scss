@@ -24,3 +24,14 @@
 .cash-note {
   margin-bottom: 0.85rem;
 }
+
+// Recordatorio de pago (cuota vencida): ícono con tinte rojo para distinguirlo de los recibos.
+.row-action.row-action--remind {
+  background: #fff1f2;
+  color: #e11d48;
+
+  &:hover {
+    background: #ffe4e6;
+    color: #be123c;
+  }
+}

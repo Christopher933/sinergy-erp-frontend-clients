@@ -27,28 +27,24 @@ export const LOGISTICS_ROUTES: Routes = [
         canActivate: [logisticsHomeGuard],
         component: LogisticsEntryComponent,
       },
+      // Dashboard y Viajes se unieron en "Logística" (lista + calendario). La ruta
+      // `dashboard` se conserva como redirección (Angular mantiene los query params).
       {
         path: 'dashboard',
+        redirectTo: 'trips',
+        pathMatch: 'full',
+      },
+      {
+        path: 'trips',
         loadComponent: () =>
-          import('./pages/logistics-dashboard/logistics-dashboard.component').then(
-            (m) => m.LogisticsDashboardComponent,
+          import('./pages/logistics-board/logistics-board.component').then(
+            (m) => m.LogisticsBoardComponent,
           ),
         canActivate: [permissionGuard],
         data: {
           permissions: [SHIPPING_PERMISSIONS.viewList, SHIPPING_PERMISSIONS.viewMenu],
           permissionMode: 'any',
-          title: 'Dashboard logístico',
-        },
-      },
-      {
-        path: 'trips',
-        loadComponent: () =>
-          import('./pages/trips-list/trips-list.component').then((m) => m.TripsListComponent),
-        canActivate: [permissionGuard],
-        data: {
-          permissions: [SHIPPING_PERMISSIONS.viewList, SHIPPING_PERMISSIONS.viewMenu],
-          permissionMode: 'any',
-          title: 'Viajes',
+          title: 'Logística',
         },
       },
       {

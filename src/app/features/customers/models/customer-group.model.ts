@@ -320,6 +320,8 @@ export interface CustomerContract {
   total_price: number;
   remaining_balance?: number | string | null;
   currency: string;
+  sale_type?: 'cash' | 'financed' | null;
+  down_payment_financed?: boolean | null;
   property: {
     id: string;
     code: string;

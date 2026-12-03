@@ -19,7 +19,8 @@ import { CustomerActivitiesComponent } from '../../components/customer-activitie
 import { PropertyEditModalComponent } from '../../../properties/components/property-edit-modal/property-edit-modal.component';
 import { CUSTOMER_ADDRESS_DIALOG_CONFIG, CUSTOMER_FORM_DIALOG_CONFIG, PROPERTY_FORM_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 import { ContractDetailModalComponent } from '../../../contracts/components/contract-detail-modal/contract-detail-modal.component';
-import { Customer, CustomerAddress, CustomerStatus } from '../../models/customer-group.model';
+import { contractSaleBadge } from '../../../contracts/utils/contract-sale-type';
+import { Customer, CustomerAddress, CustomerContract, CustomerStatus } from '../../models/customer-group.model';
 import { forkJoin, of, Subject } from 'rxjs';
 import { catchError, takeUntil } from 'rxjs/operators';
 import { PhoneComponent } from '../../../../core/components/phone/phone.component';
@@ -584,6 +585,11 @@ export class CustomerDetail implements OnInit, OnDestroy {
     const current = this.renderedInfoSlides();
     if (ids.every((id) => current.has(id))) return;
     this.renderedInfoSlides.set(new Set([...current, ...ids]));
+  }
+
+  /** Pago de contado, Contado en parcialidades o Financiamiento. */
+  contractSaleName(contract: CustomerContract): string {
+    return contractSaleBadge(contract).name;
   }
 
   contractSummary() {

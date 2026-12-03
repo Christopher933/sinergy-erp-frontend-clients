@@ -111,7 +111,7 @@ export class DivinoDashboardComponent implements OnInit {
       key: 'financing',
       label: 'Financiamiento',
       cards: [
-        { key: 'cash_fin', label: 'Contado vs financiado', format: 'cashFin' },
+        { key: 'cash_fin', label: 'Tipo de venta', format: 'cashFin' },
         { key: 'avg_dp', label: 'Enganche promedio', format: 'currency', valueKey: 'avg_down_payment' },
         { key: 'avg_monthly', label: 'Mensualidad promedio', format: 'currency', valueKey: 'avg_monthly_payment' },
       ],
@@ -631,7 +631,8 @@ export class DivinoDashboardComponent implements OnInit {
     }
 
     if (card.format === 'cashFin') {
-      return `${k.cash_pct.toFixed(0)}% / ${k.financed_pct.toFixed(0)}%`;
+      const mix = this.saleKindCounts(k);
+      return `${mix.cash} · ${mix.installments} · ${mix.financing}`;
     }
 
     if (!card.valueKey) return '—';
@@ -654,9 +655,19 @@ export class DivinoDashboardComponent implements OnInit {
     if (!k) return null;
 
     if (card.format === 'cashFin') {
-      return `${k.cash_count} contado · ${k.financed_count} financiado`;
+      return 'Pago de contado · Contado en parcialidades · Financiamiento';
     }
     return null;
+  }
+
+  /** Conteo por tipo de venta; si el API aún no manda el desglose, todo el contado cuenta como pago de contado. */
+  private saleKindCounts(k: DashboardKpis): { cash: number; installments: number; financing: number } {
+    const installments = Number(k.cash_installments_count ?? 0);
+    return {
+      cash: Number(k.cash_single_count ?? Math.max(0, k.cash_count - installments)),
+      installments,
+      financing: Number(k.financing_count ?? k.financed_count),
+    };
   }
 
   isDiffPositive(card: KpiCard): boolean | null {

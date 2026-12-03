@@ -1,5 +1,9 @@
 # Estructura base de vistas (Pólux)
 
+## 2026-12-02 — Primera tarjeta de stats sin barra izquierda
+
+La primera celda de `.list-strip__card` queda pegada al menú y su barra de color se veía como doble línea. Ahora no lleva barra a la izquierda; cuando está activa conserva solo la línea de abajo. Las demás celdas siguen igual.
+
 ## 2026-12-02 — Tipografía Geist y negritas ligeras
 
 - Letra de toda la app: **Geist** (variable, Google Fonts) en lugar de Inter, vía `--app-font` en `styles.scss`. Más legible en tablas densas y con números parejos.

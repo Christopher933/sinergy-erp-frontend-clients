@@ -2,7 +2,6 @@ import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import {
-  LayoutDashboard,
   MapPin,
   LucideAngularModule,
   BookOpen,
@@ -72,8 +71,8 @@ export class LogisticsShellComponent implements OnInit, OnDestroy {
     const execution: LogisticsNavItem[] = [];
     if (canTrips) {
       execution.push(
-        { label: 'Dashboard', route: '/logistics/dashboard', icon: LayoutDashboard, exact: true },
-        { label: 'Viajes', route: '/logistics/trips', icon: Route, exact: true },
+        // Dashboard y Viajes se unieron en una sola vista (lista + calendario).
+        { label: 'Logística', route: '/logistics/trips', icon: Route, exact: false },
       );
     }
     if (this.can(GPS_TRACKING_PERMISSIONS.viewMenu) || this.can(GPS_TRACKING_PERMISSIONS.read)) {
@@ -132,7 +131,7 @@ export function logisticsHomePath(auth: AuthService): string {
   const canTrips =
     auth.hasPermission(SHIPPING_PERMISSIONS.viewList) ||
     auth.hasPermission(SHIPPING_PERMISSIONS.viewMenu);
-  if (canTrips) return '/logistics/dashboard';
+  if (canTrips) return '/logistics/trips';
   if (
     auth.hasPermission(GPS_TRACKING_PERMISSIONS.viewMenu) ||
     auth.hasPermission(GPS_TRACKING_PERMISSIONS.read)

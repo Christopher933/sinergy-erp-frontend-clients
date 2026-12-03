@@ -26,6 +26,7 @@ export function buildPendingBalanceTooltip(
     | 'payment_months'
     | 'monthly_payment'
     | 'currency'
+    | 'sale_type'
   >,
   stats?: Pick<PaymentStats, 'pending_full_payments' | 'partial_payment'> | null,
 ): string {
@@ -51,7 +52,9 @@ export function buildPendingBalanceTooltip(
   ];
 
   if (contract.down_payment_financed && hasTarget) {
-    lines.push(`Meta de enganche ${money(target, currency)}`);
+    // Contado en parcialidades: la meta es el monto que se paga en parcialidades.
+    const targetLabel = contract.sale_type === 'cash' ? 'Monto en parcialidades' : 'Meta de enganche';
+    lines.push(`${targetLabel} ${money(target, currency)}`);
   }
 
   if (months > 0 && afterDown > 0) {

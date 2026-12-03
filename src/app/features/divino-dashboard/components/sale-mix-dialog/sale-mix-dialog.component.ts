@@ -5,6 +5,12 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { Router } from '@angular/router';
 import { CloseButtonComponent } from '../../../../core/components/close-button/close-button.component';
 import { ContractSaleBadgeComponent } from '../../../contracts/components/contract-sale-badge/contract-sale-badge.component';
+import {
+  CONTRACT_SALE_KIND_NAMES,
+  CONTRACT_SALE_KIND_ORDER,
+  ContractSaleKind,
+  resolveContractSaleKind,
+} from '../../../contracts/utils/contract-sale-type';
 import { SaleMixRow } from '../../models/divino-dashboard.model';
 
 export interface SaleMixDialogData {
@@ -12,7 +18,14 @@ export interface SaleMixDialogData {
   rows: SaleMixRow[];
 }
 
-type SaleFilter = 'all' | 'cash' | 'financed';
+type SaleFilter = 'all' | ContractSaleKind;
+
+interface SaleKindStat {
+  kind: ContractSaleKind;
+  name: string;
+  count: number;
+  totals: { currency: string; amount: number }[];
+}
 
 @Component({
   selector: 'app-divino-sale-mix-dialog',
@@ -29,20 +42,24 @@ export class DivinoSaleMixDialogComponent {
   readonly filter = signal<SaleFilter>('all');
   readonly search = signal('');
 
-  readonly cashRows = computed(() => this.data.rows.filter((row) => row.sale_type === 'cash'));
-  readonly financedRows = computed(() => this.data.rows.filter((row) => row.sale_type === 'financed'));
-  readonly mixRows = computed(() =>
-    this.financedRows().filter((row) => row.down_payment_financed),
-  );
-  readonly financingOnlyRows = computed(() =>
-    this.financedRows().filter((row) => !row.down_payment_financed),
+  /** Pago de contado, Contado en parcialidades y Financiamiento, con conteo y monto. */
+  readonly kindStats = computed<SaleKindStat[]>(() =>
+    CONTRACT_SALE_KIND_ORDER.map((kind) => {
+      const rows = this.data.rows.filter((row) => this.rowKind(row) === kind);
+      return {
+        kind,
+        name: CONTRACT_SALE_KIND_NAMES[kind],
+        count: rows.length,
+        totals: this.sumByCurrency(rows),
+      };
+    }),
   );
 
   readonly visibleRows = computed(() => {
     const query = this.search().trim().toLowerCase();
     const kind = this.filter();
     return this.data.rows.filter((row) => {
-      if (kind !== 'all' && row.sale_type !== kind) return false;
+      if (kind !== 'all' && this.rowKind(row) !== kind) return false;
       if (!query) return true;
       return [row.contract_number, row.customer_name, row.property_code]
         .join(' ')
@@ -51,11 +68,16 @@ export class DivinoSaleMixDialogComponent {
     });
   });
 
-  readonly cashTotals = computed(() => this.sumByCurrency(this.cashRows()));
-  readonly financedTotals = computed(() => this.sumByCurrency(this.financedRows()));
-
   setFilter(filter: SaleFilter): void {
     this.filter.set(filter);
+  }
+
+  toggleFilter(kind: ContractSaleKind): void {
+    this.filter.set(this.filter() === kind ? 'all' : kind);
+  }
+
+  private rowKind(row: SaleMixRow): ContractSaleKind {
+    return row.sale_kind ?? resolveContractSaleKind(row);
   }
 
   close(): void {

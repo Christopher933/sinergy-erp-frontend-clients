@@ -1,0 +1,667 @@
+// Calendario de viajes. Plano: línea #e5e7eb, radio 10px, sin sombras, pesos ≤600.
+// El acomodo depende del ancho del propio calendario (container queries), no de la
+// pantalla: con el menú principal + el de Logística, un iPad horizontal deja ~620px.
+//   ≥ 760px: semana en 7 columnas · < 760px: semana como lista de días
+//   ≥ 640px: mes con chips por viaje · < 640px: mes con puntos + lista del día
+
+$border: #e5e7eb;
+$soft: #f1f5f9;
+$ink: #0f172a;
+$body: #334155;
+$muted: #64748b;
+$faint: #94a3b8;
+$accent: #2563eb;
+
+:host {
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+  container-name: tc;
+}
+
+.tc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+// Tonos del estado (mismos que .lp-status).
+[data-tone] {
+  --tone: #475569;
+}
+[data-tone='info'] { --tone: #2563eb; }
+[data-tone='warn'] { --tone: #b45309; }
+[data-tone='good'] { --tone: #047857; }
+[data-tone='bad'] { --tone: #e11d48; }
+
+// ---------- Barra: ‹ Hoy › título · Semana | Mes ----------
+.tc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.tc-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.tc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 0.6rem;
+  border: 1px solid $border;
+  border-radius: 6px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+
+  &:hover {
+    background: #f9fafb;
+  }
+
+  &--icon {
+    width: 28px;
+    padding: 0;
+  }
+}
+
+.tc-title {
+  margin-left: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: $ink;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-count {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  color: $faint;
+  white-space: nowrap;
+}
+
+.tc-busy {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #cbd5e1;
+  border-top-color: $accent;
+  border-radius: 50%;
+  animation: tc-spin 0.7s linear infinite;
+}
+
+@keyframes tc-spin {
+  to { transform: rotate(360deg); }
+}
+
+// Control segmentado 28px (34px táctil).
+.tc-seg {
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid $border;
+  border-radius: 6px;
+  background: #fff;
+  box-sizing: border-box;
+
+  button {
+    padding: 0 0.7rem;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: $muted;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &.is-on {
+      background: #eff6ff;
+      color: $accent;
+      font-weight: 600;
+    }
+  }
+}
+
+.tc-note {
+  margin: 0;
+  font-size: 0.72rem;
+  color: $muted;
+}
+
+.tc-empty {
+  font-size: 0.72rem;
+  color: #cbd5e1;
+
+  &--block {
+    margin: 0;
+    padding: 0.6rem 0.75rem;
+    color: $faint;
+  }
+}
+
+// ---------- Semana ----------
+.tc-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-width: 0;
+  border: 1px solid $border;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.tc-wday {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 240px;
+
+  & + & {
+    border-left: 1px solid $soft;
+  }
+
+  &.is-today {
+    background: #f8faff;
+  }
+}
+
+.tc-wday__head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid $soft;
+  font-size: 0.72rem;
+  color: $muted;
+}
+
+.tc-wday__name {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.66rem;
+}
+
+.tc-wday__num {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: $ink;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-wday.is-today .tc-wday__num {
+  color: $accent;
+}
+
+.tc-wday__long {
+  display: none;
+}
+
+.tc-wday__n {
+  margin-left: auto;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: $faint;
+}
+
+.tc-wday__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.4rem;
+}
+
+.tc-wday:not(.is-empty) .tc-empty {
+  display: none;
+}
+
+.tc-wday.is-empty .tc-empty {
+  padding: 0.1rem 0.15rem;
+}
+
+// Viaje en la semana: folio + estado · ruta · unidad/chofer.
+.tc-ev {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--tone) 22%, #fff);
+  border-left: 3px solid var(--tone);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tone) 6%, #fff);
+  color: $body;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--tone) 12%, #fff);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 1px;
+  }
+}
+
+.tc-ev__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.tc-ev__folio {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: $ink;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-ev__status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: var(--tone);
+}
+
+.tc-ev__title,
+.tc-ev__sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.7rem;
+}
+
+.tc-ev__title {
+  color: $body;
+}
+
+.tc-ev__sub {
+  color: $faint;
+}
+
+// ---------- Mes ----------
+.tc-month {
+  min-width: 0;
+  border: 1px solid $border;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.tc-month__head {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid $border;
+  background: #f8fafc;
+
+  span {
+    padding: 0.3rem 0.5rem;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: $faint;
+  }
+}
+
+.tc-month__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.tc-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  min-height: 96px;
+  padding: 0.3rem;
+  border-right: 1px solid $soft;
+  border-bottom: 1px solid $soft;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+
+  &:nth-child(7n) {
+    border-right: 0;
+  }
+
+  &:hover {
+    background: #f8fafc;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: -2px;
+  }
+
+  &.is-out {
+    background: #fbfbfc;
+
+    .tc-cell__num {
+      color: #cbd5e1;
+    }
+  }
+
+  &.is-sel {
+    background: #eff6ff;
+    box-shadow: inset 0 0 0 1px #bfdbfe;
+  }
+}
+
+.tc-cell__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: $body;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-cell.is-today .tc-cell__num {
+  background: $accent;
+  color: #fff;
+}
+
+.tc-cell__chips {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.tc-chip {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0.1rem 0.35rem;
+  overflow: hidden;
+  border: 0;
+  border-left: 2px solid var(--tone);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--tone) 9%, #fff);
+  color: $body;
+  font: inherit;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+
+  b {
+    font-weight: 600;
+    color: $ink;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--tone) 16%, #fff);
+  }
+}
+
+.tc-more {
+  padding-left: 0.35rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: $muted;
+}
+
+.tc-cell__dots {
+  display: none;
+  gap: 3px;
+  justify-content: center;
+
+  i {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--tone);
+  }
+}
+
+// Lista del día elegido (mes).
+.tc-daylist {
+  border: 1px solid $border;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.tc-daylist__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  border-bottom: 1px solid $soft;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: $ink;
+}
+
+.tc-daylist__n {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: $faint;
+}
+
+.tc-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-bottom: 1px solid $soft;
+  background: #fff;
+  color: $body;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background: #f8fafc;
+  }
+}
+
+.tc-row__folio {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: $muted;
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-row__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tc-row__title,
+.tc-row__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tc-row__title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: $ink;
+}
+
+.tc-row__sub {
+  font-size: 0.72rem;
+  color: $muted;
+}
+
+// ---------- Acomodo por ancho del calendario ----------
+// Semana angosta (iPad horizontal con menús, iPad vertical, celular): lista de días.
+@container tc (max-width: 759.98px) {
+  .tc-week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tc-wday {
+    min-height: 0;
+
+    & + & {
+      border-left: 0;
+      border-top: 1px solid $soft;
+    }
+
+    &.is-empty .tc-wday__body {
+      display: none;
+    }
+  }
+
+  .tc-wday__head {
+    align-items: center;
+    padding: 0.45rem 0.75rem;
+    border-bottom: 0;
+  }
+
+  .tc-wday__name,
+  .tc-wday__num {
+    display: none;
+  }
+
+  .tc-wday__long {
+    display: inline;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $ink;
+  }
+
+  .tc-wday.is-empty .tc-wday__long {
+    font-weight: 500;
+    color: $faint;
+  }
+
+  .tc-wday.is-today .tc-wday__long {
+    color: $accent;
+  }
+
+  .tc-wday__body {
+    padding: 0 0.75rem 0.6rem;
+  }
+
+  .tc-wday:not(.is-empty) .tc-wday__body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .tc-ev {
+    padding: 0.45rem 0.6rem;
+  }
+
+  .tc-ev__title,
+  .tc-ev__sub {
+    font-size: 0.75rem;
+  }
+}
+
+@container tc (max-width: 519.98px) {
+  .tc-wday:not(.is-empty) .tc-wday__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Mes angosto: la celda solo lleva número + puntos; el detalle va en la lista del día.
+@container tc (max-width: 639.98px) {
+  .tc-month__head span {
+    padding: 0.3rem 0;
+    text-align: center;
+  }
+
+  .tc-cell {
+    align-items: center;
+    min-height: 48px;
+    padding: 0.25rem 0.1rem;
+  }
+
+  .tc-cell__chips {
+    display: none;
+  }
+
+  .tc-cell__dots {
+    display: flex;
+  }
+}
+
+// Táctil: controles de 34px.
+@media (max-width: 1023px) {
+  .tc-btn {
+    height: 34px;
+    border-radius: 8px;
+
+    &--icon {
+      width: 34px;
+    }
+  }
+
+  .tc-seg {
+    height: 34px;
+    border-radius: 8px;
+
+    button {
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-busy {
+    animation-duration: 2s;
+  }
+
+  .tc-btn,
+  .tc-ev,
+  .tc-cell {
+    transition: none;
+  }
+}

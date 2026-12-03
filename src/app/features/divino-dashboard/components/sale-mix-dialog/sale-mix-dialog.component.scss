@@ -54,7 +54,7 @@
 
 .mix__stats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.85rem;
 }
 
@@ -81,6 +81,14 @@
   color: #047857;
 
   &.is-on { color: #047857; }
+}
+
+.mix-stat--installments {
+  background: #fff7ed;
+  border-color: #fed7aa;
+  color: #9a3412;
+
+  &.is-on { color: #9a3412; }
 }
 
 .mix-stat--financed {

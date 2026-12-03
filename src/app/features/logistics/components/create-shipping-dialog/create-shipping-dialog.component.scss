@@ -208,19 +208,61 @@
   font-size: 0.78rem;
 }
 
+// Paso 1 (información, camión y chofer): rejilla de 6 columnas.
+// Escritorio: razón social | sucursal; fecha | camión | chofer.
+// iPad (<900px): 2 columnas. Celular (<640px): 1 columna.
+// Cada campo tiene la misma cabecera de 22px (etiqueta + acciones) y el control
+// debajo, así ninguna fila se desalinea ni se encima.
 .create-shipping__form {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px 16px;
   align-content: start;
   align-self: stretch;
+  min-width: 0;
+
+  > * {
+    min-width: 0;
+  }
+
+  .trip-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .trip-field--full {
+    grid-column: 1 / -1;
+  }
+
+  .trip-field--half {
+    grid-column: span 3;
+  }
+
+  .trip-field--third {
+    grid-column: span 2;
+  }
 
   .field-label {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
+    min-width: 0;
+    height: 22px;
+  }
+
+  .field-label .lgm-label:not(#x-none) {
+    margin: 0 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .field-actions {
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     gap: 0.4rem;
   }
@@ -236,13 +278,14 @@
   }
 
   .field-edit {
-    margin: 0 0 4px;
+    margin: 0;
     padding: 0;
     border: 0;
     background: none;
     color: #4338ca;
     font-size: 12px;
     font-weight: 600;
+    line-height: 1.2;
     cursor: pointer;
 
     &:hover:not(:disabled) {
@@ -255,11 +298,60 @@
     }
   }
 
+  .field-edit--below {
+    align-self: flex-start;
+  }
+
+  // Fecha nativa: ocupa toda su celda y respeta el alto (Safari/iPad la dibujaba
+  // con su ancho propio y el valor centrado, encimándose con el campo vecino).
+  .trip-field .trip-date:not(.lgm-raw):not(#x-none) {
+    display: block;
+    min-width: 0;
+    -webkit-appearance: none;
+    appearance: none;
+    line-height: 32px !important;
+    text-align: left;
+
+    &::-webkit-date-and-time-value {
+      margin: 0;
+      text-align: left;
+    }
+
+    &::-webkit-datetime-edit {
+      padding: 0;
+    }
+
+    &::-webkit-calendar-picker-indicator {
+      margin: 0;
+      opacity: 0.6;
+      cursor: pointer;
+    }
+  }
+
   .cp-warn {
-    margin: 0.35rem 0 0;
+    grid-column: 1 / -1;
+    margin: 0;
     color: #9a3412;
     font-size: 0.75rem;
     line-height: 1.35;
+  }
+
+  @media (max-width: 899.98px) {
+    .trip-field--half,
+    .trip-field--third {
+      grid-column: span 3;
+    }
+  }
+
+  @media (max-width: 639.98px) {
+    .trip-field--half,
+    .trip-field--third {
+      grid-column: 1 / -1;
+    }
+
+    .trip-field .trip-date:not(.lgm-raw):not(#x-none) {
+      line-height: 38px !important;
+    }
   }
 }
 

@@ -251,7 +251,8 @@
                 type="button"
                 class="row-action"
                 (click)="resetPayment(payment)"
-                [matTooltip]="'Revertir'"
+                aria-label="Revertir a pendiente"
+                [matTooltip]="'Revertir a pendiente'"
                 matTooltipPosition="above">
                 <lucide-icon [img]="RotateCcw" [size]="16"></lucide-icon>
               </button>
@@ -280,6 +281,16 @@
                 matTooltipPosition="above"
                 aria-label="Enviar por WhatsApp">
                 <lucide-icon [img]="MessageCircle" [size]="16"></lucide-icon>
+              </button>
+              <button
+                *ngIf="canSendReminder && isOverdueRow(payment)"
+                type="button"
+                class="row-action row-action--remind"
+                (click)="sendPaymentReminder()"
+                [matTooltip]="'Enviar recordatorio de pago'"
+                matTooltipPosition="above"
+                aria-label="Enviar recordatorio de pago">
+                <lucide-icon [img]="BellRing" [size]="16"></lucide-icon>
               </button>
             </div>
           </td>

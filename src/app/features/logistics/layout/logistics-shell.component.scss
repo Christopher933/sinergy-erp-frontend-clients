@@ -10,7 +10,7 @@
 
 .logistics-shell {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: 216px minmax(0, 1fr);
   flex: 1 1 auto;
   min-height: 0;
   height: 100%;
@@ -102,6 +102,9 @@
   white-space: nowrap;
 
   span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
@@ -125,6 +128,64 @@
   background: #f3f4f6;
 }
 
+// Vista Logística (lista + calendario): página plana a todo lo ancho, sin el padding
+// del contenedor. En escritorio la vista llena el alto y su tabla/calendario traen el
+// scroll; abajo de 1280px (tarjetas) se desplaza el contenedor normalmente.
+:host ::ng-deep .logistics-content:has(> app-logistics-board) {
+  padding: 0;
+
+  > app-logistics-board {
+    display: block;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 1280px) {
+  :host ::ng-deep .logistics-content:has(> app-logistics-board) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    > app-logistics-board {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+  }
+}
+
+// iPad horizontal y laptops chicas (961–1279px): menú más angosto (168px) para que
+// quepa el contenido junto al menú principal.
+@media (min-width: 961px) and (max-width: 1279.98px) {
+  .logistics-shell {
+    grid-template-columns: 168px minmax(0, 1fr);
+  }
+
+  .lnav {
+    padding: 0.85rem 0.45rem 0.85rem;
+  }
+
+  .lnav__brand {
+    padding: 0.1rem 0.4rem 0.7rem;
+  }
+
+  .lnav__subtitle {
+    display: none;
+  }
+
+  .lnav__section-title {
+    padding: 0 0.45rem;
+  }
+
+  .lnav__link {
+    gap: 0.4rem;
+    padding: 0.4rem 0.45rem;
+  }
+}
+
+// iPad vertical y celular: el menú pasa a una barra horizontal de una sola línea
+// que se desliza de lado (antes bajaba en varias líneas y empujaba la vista).
 @media (max-width: 960px) {
   :host {
     overflow: auto;
@@ -132,19 +193,59 @@
   }
 
   .logistics-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     height: auto;
   }
 
   .lnav {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.25rem;
     height: auto;
+    padding: 0.35rem 0.5rem;
+    overflow-x: auto;
+    overflow-y: hidden;
     border-right: none;
     border-bottom: 1px solid #e5e7eb;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .lnav__brand,
+  .lnav__section-title {
+    display: none;
+  }
+
+  .lnav__section,
+  .lnav__section + .lnav__section {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .lnav__section + .lnav__section {
+    padding-left: 0.25rem;
+    border-left: 1px solid #e5e7eb;
   }
 
   .lnav__items {
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    gap: 0.15rem;
+  }
+
+  .lnav__link {
+    flex-shrink: 0;
+    min-height: 34px;
+    padding: 0 0.65rem;
+
+    span {
+      overflow: visible;
+    }
   }
 
   .logistics-content {

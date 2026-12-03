@@ -1,9 +1,13 @@
 import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { confirmPaymentAction } from '../../utils/confirm-payment-action';
 import { CommonModule } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { LucideAngularModule, DollarSign, Edit, RotateCcw, Trash2, Plus, Pencil, FileDown, Mail, Files, CircleCheck, Clock, Hourglass, AlertCircle, BadgeDollarSign, MessageCircle } from 'lucide-angular';
+import { LucideAngularModule, Ban, DollarSign, Edit, RotateCcw, Trash2, Plus, Pencil, FileDown, Mail, Files, CircleCheck, Clock, Hourglass, AlertCircle, BadgeDollarSign, MessageCircle, BellRing } from 'lucide-angular';
+import { AuthService } from '../../../../core/services/auth.service';
+import { NOTIFICATIONS_PERMISSIONS } from '../../../notifications/config/permissions.config';
+import { SendPaymentReminderDialogComponent } from '../../../notifications/components/send-payment-reminder-dialog/send-payment-reminder-dialog.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import { Contract, getDownPaymentTarget } from '../../models/contract.model';
 import { DownPaymentPayment, DownPaymentStats } from '../../models/downpayment-payment.model';
@@ -42,6 +46,7 @@ export class ContractDownpaymentPaymentsComponent implements OnInit {
   readonly DollarSign = DollarSign;
   readonly Edit = Edit;
   readonly RotateCcw = RotateCcw;
+  readonly Ban = Ban;
   readonly Trash2 = Trash2;
   readonly Plus = Plus;
   readonly Pencil = Pencil;
@@ -60,6 +65,10 @@ export class ContractDownpaymentPaymentsComponent implements OnInit {
   // WhatsApp: visible solo con permiso y sesión conectada (estado compartido del detalle).
   private readonly contractWhatsapp = inject(ContractWhatsappService, { optional: true });
   readonly canSendWhatsapp = computed(() => this.contractWhatsapp?.canSend() ?? false);
+
+  // Recordatorio de pago: solo con el módulo Notificaciones y permiso de envío.
+  readonly BellRing = BellRing;
+  readonly canSendReminder = inject(AuthService).hasPermission(NOTIFICATIONS_PERMISSIONS.send);
 
   constructor(
     private downpaymentService: DownpaymentPaymentService,
@@ -94,6 +103,21 @@ export class ContractDownpaymentPaymentsComponent implements OnInit {
       width: '960px',
       maxWidth: '96vw',
       data: { payment, contractId: this.contractId, kind: 'downpayment' },
+    });
+  }
+
+  /** Cuota vencida y abierta (misma regla que la línea roja de la fila). */
+  isOverdueRow(payment: DownPaymentPayment): boolean {
+    return !!payment.is_overdue && (payment.status === 'pendiente' || payment.status === 'parcial');
+  }
+
+  /** Recordatorio de pago (módulo Notificaciones): todas las cuotas vencidas del contrato. */
+  sendPaymentReminder(): void {
+    this.dialog.open(SendPaymentReminderDialogComponent, {
+      width: '460px',
+      maxWidth: '96vw',
+      autoFocus: false,
+      data: { contractId: this.contractId, contractNumber: this.contract?.contract_number ?? null },
     });
   }
 
@@ -364,57 +388,69 @@ export class ContractDownpaymentPaymentsComponent implements OnInit {
   }
 
   cancelPayment(payment: DownPaymentPayment): void {
-    if (!confirm(`¿Cancelar el pago de enganche #${payment.payment_number}?`)) return;
-    this.downpaymentService.cancelPayment(this.contractId, payment.id).subscribe({
-      next: () => {
-        this.loadPayments();
-        this.loadStats();
-        this.dataChanged.emit();
-      },
-      error: (err) => {
-        this.interceptorService.openSnackbar({
-          type: 'error',
-          title: 'Error',
-          message: err.error?.message || 'No se pudo cancelar el pago de enganche'
-        });
-      }
+    confirmPaymentAction(this.dialog, 'cancel', `el enganche #${payment.payment_number}`).subscribe((ok) => {
+      if (!ok) return;
+      this.downpaymentService.cancelPayment(this.contractId, payment.id).subscribe({
+        next: () => {
+          this.loadPayments();
+          this.loadStats();
+          this.dataChanged.emit();
+        },
+        error: (err) => {
+          this.interceptorService.openSnackbar({
+            type: 'error',
+            title: 'Error',
+            message: err.error?.message || 'No se pudo cancelar el pago de enganche'
+          });
+        }
+      });
     });
   }
 
   resetPayment(payment: DownPaymentPayment): void {
-    if (!confirm(`¿Resetear el pago de enganche #${payment.payment_number}?`)) return;
-    this.downpaymentService.resetPayment(this.contractId, payment.id).subscribe({
-      next: () => {
-        this.loadPayments();
-        this.loadStats();
-        this.dataChanged.emit();
-      },
-      error: (err) => {
-        this.interceptorService.openSnackbar({
-          type: 'error',
-          title: 'Error',
-          message: err.error?.message || 'No se pudo resetear el pago de enganche'
-        });
-      }
+    confirmPaymentAction(this.dialog, 'reset', `el enganche #${payment.payment_number}`).subscribe((ok) => {
+      if (!ok) return;
+      this.downpaymentService.resetPayment(this.contractId, payment.id).subscribe({
+        next: () => {
+          this.loadPayments();
+          this.loadStats();
+          this.dataChanged.emit();
+        },
+        error: (err) => {
+          this.interceptorService.openSnackbar({
+            type: 'error',
+            title: 'Error',
+            message: err.error?.message || 'No se pudo resetear el pago de enganche'
+          });
+        }
+      });
     });
   }
 
   deletePayment(payment: DownPaymentPayment): void {
-    if (!confirm(`¿Eliminar permanentemente el pago de enganche #${payment.payment_number}?`)) return;
-    this.downpaymentService.deletePayment(this.contractId, payment.id).subscribe({
-      next: () => {
-        this.loadPayments();
-        this.loadStats();
-        this.dataChanged.emit();
-      },
-      error: (err) => {
-        this.interceptorService.openSnackbar({
-          type: 'error',
-          title: 'Error',
-          message: err.error?.message || 'No se pudo eliminar el pago de enganche'
-        });
-      }
+    confirmPaymentAction(this.dialog, 'delete', `el enganche #${payment.payment_number}`).subscribe((ok) => {
+      if (!ok) return;
+      this.downpaymentService.deletePayment(this.contractId, payment.id).subscribe({
+        next: () => {
+          this.loadPayments();
+          this.loadStats();
+          this.dataChanged.emit();
+        },
+        error: (err) => {
+          this.interceptorService.openSnackbar({
+            type: 'error',
+            title: 'Error',
+            message: err.error?.message || 'No se pudo eliminar el pago de enganche'
+          });
+        }
+      });
     });
+  }
+
+  /** Cancelar solo aplica a cuotas sin cobrar: una pagada se revierte, no se cancela. */
+  canCancelPayment(payment: DownPaymentPayment): boolean {
+    const status = String(payment.status || '').toLowerCase();
+    return status !== 'pagado' && status !== 'cancelado';
   }
 
   canRegisterPayment(payment: DownPaymentPayment): boolean {

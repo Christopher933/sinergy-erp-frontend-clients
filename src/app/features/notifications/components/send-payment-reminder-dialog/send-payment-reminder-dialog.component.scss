@@ -1,0 +1,52 @@
+@use '../../../contracts/styles/contract-dialog';
+
+.rem-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.rem-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #334155;
+  cursor: pointer;
+
+  input {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: #4f46e5;
+  }
+
+  small {
+    color: #94a3b8;
+    font-size: 11px;
+  }
+
+  &.is-disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+}
+
+.cdlg textarea.rem-message:not(#x-none) {
+  min-height: 170px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+@media (max-width: 639px) {
+  ::ng-deep .mat-mdc-dialog-container:has(app-send-payment-reminder-dialog),
+  ::ng-deep .mat-mdc-dialog-surface:has(app-send-payment-reminder-dialog) {
+    width: 100vw !important;
+    max-width: 100vw !important;
+  }
+
+  .cdlg input:not([type='checkbox']):not([type='radio']):not([type='file']):not(#x-none),
+  .cdlg textarea.rem-message:not(#x-none) {
+    font-size: 16px !important;
+  }
+}

@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { contractSaleBadge, ContractSaleType } from '../../utils/contract-sale-type';
 
@@ -9,13 +9,13 @@ import { contractSaleBadge, ContractSaleType } from '../../utils/contract-sale-t
   template: `
     <span
       class="sale-badge"
-      [class.sale-badge--cash]="badge.kind === 'cash'"
-      [class.sale-badge--mix]="badge.kind === 'down_payment_and_financing'"
-      [matTooltip]="badge.hint"
+      [class.sale-badge--cash]="badge().kind === 'cash'"
+      [class.sale-badge--mix]="badge().kind === 'cash_installments'"
+      [matTooltip]="badge().hint"
       matTooltipPosition="above">
-      <span>{{ badge.name }}</span>
-      @if (badge.mark) {
-        <span class="sale-badge__mark">{{ badge.mark }}</span>
+      <span>{{ badge().name }}</span>
+      @if (badge().mark) {
+        <span class="sale-badge__mark">{{ badge().mark }}</span>
       }
     </span>
   `,
@@ -54,13 +54,14 @@ import { contractSaleBadge, ContractSaleType } from '../../utils/contract-sale-t
   `],
 })
 export class ContractSaleBadgeComponent {
-  @Input() saleType: ContractSaleType | string | null | undefined;
-  @Input() downPaymentFinanced = false;
+  readonly saleType = input<ContractSaleType | string | null | undefined>(null);
+  readonly downPaymentFinanced = input<boolean>(false);
 
-  get badge() {
-    return contractSaleBadge({
-      sale_type: this.saleType,
-      down_payment_financed: this.downPaymentFinanced,
-    });
-  }
+  /** Pago de contado, Contado en parcialidades o Financiamiento. */
+  readonly badge = computed(() =>
+    contractSaleBadge({
+      sale_type: this.saleType(),
+      down_payment_financed: this.downPaymentFinanced(),
+    }),
+  );
 }

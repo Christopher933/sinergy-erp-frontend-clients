@@ -4,6 +4,12 @@ Diálogos de `components/`: agregar órdenes y transferencias al envío, ubicaci
 
 Estilos compartidos: `styles/_logistics-modal.scss` (`@include lgm.modal('<host>')`; `lgm.panel` solo para el panel). Referencia: modal "Crear cliente" (`features/customers/components/customer-edit-modal/`).
 
+## 2026-12-02 — Nuevo viaje: paso de camión sin encimarse
+
+- El paso 1 (razón social, sucursal, fecha, camión, chofer) es una rejilla de 6 columnas: razón social | sucursal, y fecha | camión | chofer (2 columnas en iPad <900px, 1 en celular).
+- Cada campo tiene la misma cabecera de 22px (etiqueta + "Editar"/marca de carta porte), así la fecha ya no se desalinea ni se encima con el camión.
+- La fecha nativa ocupa toda su celda (sin apariencia propia de Safari/iPad) y respeta 34px (40px y letra de 16px en celular). Comportamiento sin cambios.
+
 ## 2026-12-02 — Modales con el formato nuevo
 
 - Todos con el formato de "Crear cliente": header de 56px (título + subtítulo opcional, X fantasma de 32px), cuerpo 16px 20px como único scroll, etiquetas arriba (13px/500), campos de 34px (40px y letra de 16px en <640px), 2 columnas (1 en celular), footer fijo con zona segura (Cancelar fantasma / primario con spinner al guardar), radio 14px y sombra suave. Pantalla completa en <640px.

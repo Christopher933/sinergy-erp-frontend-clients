@@ -1,0 +1,249 @@
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page ntf-page">
+  <app-page-header title="Notificaciones" subtitle="Recordatorios de pago vencido por WhatsApp y correo">
+    <a pageTabs routerLink="/settings" class="set-back" aria-label="Volver a configuración" data-tip="Configuración">
+      <lucide-icon [img]="ArrowLeft" [size]="15"></lucide-icon>
+    </a>
+    <nav pageTabs class="list-tabs" aria-label="Secciones">
+      <button type="button" [class.is-on]="tab() === 'rules'" (click)="setTab('rules')">Reglas</button>
+      <button type="button" [class.is-on]="tab() === 'history'" (click)="setTab('history')">Historial</button>
+    </nav>
+    @if (canCreate) {
+      <button pageActions type="button" class="lp-btn lp-btn--primary" [disabled]="!defaults()" (click)="openEditor()">
+        <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+        Nueva notificación
+      </button>
+    }
+  </app-page-header>
+
+  @if (tab() === 'rules') {
+    @if (rules().length) {
+      <app-stat-strip [items]="stats()"></app-stat-strip>
+    }
+
+    <div class="list-body">
+      @if (!loading() && !rules().length) {
+        <div class="ntf-empty">
+          <span class="ntf-empty__icon" aria-hidden="true">
+            <lucide-icon [img]="Bell" [size]="20"></lucide-icon>
+          </span>
+          <p class="ntf-empty__title">Sin notificaciones</p>
+          <p class="ntf-empty__text">
+            Crea un recordatorio de pago: le llega a cada cliente con pagos vencidos, con el total a pagar
+            hoy (incluye interés), por WhatsApp o correo, en el horario que elijas.
+          </p>
+          @if (canCreate) {
+            <button type="button" class="lp-btn lp-btn--primary" [disabled]="!defaults()" (click)="openEditor()">
+              <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+              Nueva notificación
+            </button>
+          }
+        </div>
+      } @else {
+        <app-datatable-wrapper
+          class="lp-desktop-only"
+          [autoFitRows]="true"
+          [config]="rulesTable()"
+          [rowTemplate]="rulesTemplate">
+        </app-datatable-wrapper>
+
+        <div class="lp-mobile-only">
+          <div class="lp-cards">
+            @for (rule of rules(); track rule.id) {
+              <div
+                class="lp-card"
+                role="button"
+                tabindex="0"
+                (click)="openEditor(rule)"
+                (keydown.enter)="$event.target === $event.currentTarget && openEditor(rule)">
+                <span class="lp-card__row">
+                  <span class="lp-card__title" [title]="rule.name">{{ rule.name }}</span>
+                  <ng-container [ngTemplateOutlet]="ruleSwitch" [ngTemplateOutletContext]="{ $implicit: rule }"></ng-container>
+                </span>
+                <span class="lp-card__row">
+                  <span class="lp-card__meta">{{ rule.schedule_summary }}</span>
+                  <span class="lp-card__side">
+                    @for (channel of rule.channels; track channel) {
+                      <span class="lp-tag">{{ channelLabel(channel) }}</span>
+                    }
+                  </span>
+                </span>
+                <span class="lp-card__row">
+                  <span class="lp-card__meta">
+                    Último envío: {{ rule.last_run_at ? (toDate(rule.last_run_at) | date:'MMM d yy') : '—' }}
+                  </span>
+                  <span class="lp-card__actions">
+                    <ng-container [ngTemplateOutlet]="ruleActions" [ngTemplateOutletContext]="{ $implicit: rule }"></ng-container>
+                  </span>
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="list-body">
+      <div class="list-filters">
+        <div class="list-filters__fields">
+          <div class="lp-field ntf-field">
+            <select aria-label="Estado" [value]="statusFilter()" (change)="setStatusFilter($any($event.target).value)">
+              <option value="">Todos los estados</option>
+              <option value="sent">Enviado</option>
+              <option value="queued">En cola</option>
+              <option value="failed">Con error</option>
+              <option value="skipped">Omitido</option>
+            </select>
+          </div>
+          <div class="lp-field ntf-field">
+            <select aria-label="Canal" [value]="channelFilter()" (change)="setChannelFilter($any($event.target).value)">
+              <option value="">Todos los canales</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="email">Correo</option>
+              <option value="sms">SMS</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <app-datatable-wrapper
+        class="lp-desktop-only"
+        [autoFitRows]="true"
+        [config]="historyTable()"
+        [rowTemplate]="historyTemplate"
+        (pageChange)="onHistoryPage($event)">
+      </app-datatable-wrapper>
+
+      <div class="lp-mobile-only">
+        <div class="lp-cards">
+          @for (item of deliveries(); track item.id) {
+            <div class="lp-card">
+              <span class="lp-card__row">
+                <span class="lp-card__title">{{ item.payload?.customer_name || 'Cliente' }}</span>
+                <span class="lp-status" [attr.data-tone]="statusTone(item.status)">{{ statusLabel(item.status) }}</span>
+              </span>
+              <span class="lp-card__row">
+                <span class="lp-card__meta">{{ item.payload?.contract_number || '—' }} · {{ channelLabel(item.channel) }}</span>
+                <span class="lp-card__side">{{ toDate(item.created_at) | date:'MMM d yy, HH:mm' }}</span>
+              </span>
+              @if (item.error_message) {
+                <span class="lp-card__row">
+                  <span class="lp-card__meta ntf-error">{{ item.error_message }}</span>
+                </span>
+              }
+            </div>
+          } @empty {
+            @if (!historyTable().loading) {
+              <p class="ntf-empty__text ntf-empty--inline">Aún no hay envíos.</p>
+            }
+          }
+        </div>
+        @if (historyTable().totalResults > deliveries().length) {
+          <div class="lp-cards__pager">
+            <button type="button" class="lp-btn" [disabled]="historyTable().page <= 1" (click)="loadDeliveries(historyTable().page - 1)">Anterior</button>
+            <span>Página {{ historyTable().page }}</span>
+            <button type="button" class="lp-btn" [disabled]="!historyTable().hasNext" (click)="loadDeliveries(historyTable().page + 1)">Siguiente</button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Interruptor activa / inactiva -->
+<ng-template #ruleSwitch let-rule>
+  <button
+    type="button"
+    class="ntf-switch"
+    role="switch"
+    [attr.aria-checked]="rule.enabled"
+    [attr.aria-label]="rule.enabled ? 'Desactivar' : 'Activar'"
+    [class.is-on]="rule.enabled"
+    [disabled]="!canUpdate || busyRuleId() === rule.id"
+    (click)="toggleEnabled(rule); $event.stopPropagation()">
+    <span class="ntf-switch__track"><span class="ntf-switch__thumb"></span></span>
+    <span class="ntf-switch__label">{{ rule.enabled ? 'Activa' : 'Inactiva' }}</span>
+  </button>
+</ng-template>
+
+<!-- Acciones de fila: enviar ahora, editar, eliminar -->
+<ng-template #ruleActions let-rule>
+  @if (canSend) {
+    <button
+      type="button"
+      class="set-act set-act--go"
+      aria-label="Enviar ahora a todos los vencidos"
+      data-tip="Enviar ahora a todos los vencidos"
+      [disabled]="busyRuleId() === rule.id"
+      (click)="sendNow(rule); $event.stopPropagation()">
+      <lucide-icon [img]="Send" [size]="15"></lucide-icon>
+    </button>
+  }
+  @if (canUpdate) {
+    <button type="button" class="set-act" aria-label="Editar" data-tip="Editar" (click)="openEditor(rule); $event.stopPropagation()">
+      <lucide-icon [img]="Edit2" [size]="15"></lucide-icon>
+    </button>
+  }
+  @if (canDelete) {
+    <button type="button" class="set-act set-act--bad" aria-label="Eliminar" data-tip="Eliminar" (click)="deleteRule(rule); $event.stopPropagation()">
+      <lucide-icon [img]="Trash2" [size]="15"></lucide-icon>
+    </button>
+  }
+</ng-template>
+
+<ng-template #rulesTemplate let-rule="$implicit">
+  <td>
+    <div class="lp-cell">
+      <span class="lp-cell__main" [title]="rule.name">{{ rule.name }}</span>
+      <span class="lp-cell__sub">{{ rule.description || 'Recordatorio de pago' }}</span>
+    </div>
+  </td>
+  <td>
+    <div class="ntf-tags">
+      @for (channel of rule.channels; track channel) {
+        <span class="lp-tag">{{ channelLabel(channel) }}</span>
+      }
+    </div>
+  </td>
+  <td><span class="lp-cell__sub">{{ rule.schedule_summary }}</span></td>
+  <td><ng-container [ngTemplateOutlet]="ruleSwitch" [ngTemplateOutletContext]="{ $implicit: rule }"></ng-container></td>
+  <td><span class="lp-cell__sub lp-num">{{ rule.last_run_at ? (toDate(rule.last_run_at) | date:'MMM d yy') : '—' }}</span></td>
+  <td>
+    <div class="set-actions">
+      <ng-container [ngTemplateOutlet]="ruleActions" [ngTemplateOutletContext]="{ $implicit: rule }"></ng-container>
+    </div>
+  </td>
+</ng-template>
+
+<ng-template #historyTemplate let-item="$implicit">
+  <td>
+    <div class="lp-cell">
+      <span class="lp-cell__main lp-num">{{ toDate(item.created_at) | date:'MMM d yy' }}</span>
+      <span class="lp-cell__sub lp-num">{{ toDate(item.created_at) | date:'HH:mm' }}</span>
+    </div>
+  </td>
+  <td>
+    <div class="lp-cell">
+      <span class="lp-cell__main" [title]="item.payload?.customer_name || ''">{{ item.payload?.customer_name || '—' }}</span>
+      <span class="lp-cell__sub">{{ item.payload?.contract_number || '—' }}{{ deliveryAmount(item) ? ' · ' + deliveryAmount(item) : '' }}</span>
+    </div>
+  </td>
+  <td><span class="lp-tag">{{ channelLabel(item.channel) }}</span></td>
+  <td>
+    <div class="lp-cell">
+      <span class="lp-status" [attr.data-tone]="statusTone(item.status)">{{ statusLabel(item.status) }}</span>
+      @if (item.error_message) {
+        <span class="lp-cell__sub ntf-error" [title]="item.error_message">{{ item.error_message }}</span>
+      }
+    </div>
+  </td>
+  <td>
+    <div class="lp-cell">
+      <span class="lp-cell__main ntf-light">{{ triggerLabel(item) }}</span>
+      @if (item.rule_name) {
+        <span class="lp-cell__sub">{{ item.rule_name }}</span>
+      }
+    </div>
+  </td>
+  <td><span class="lp-cell__sub lp-num" [title]="item.recipient || ''">{{ item.recipient || '—' }}</span></td>
+</ng-template>

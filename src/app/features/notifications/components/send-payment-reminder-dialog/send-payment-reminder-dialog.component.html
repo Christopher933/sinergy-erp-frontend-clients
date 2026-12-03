@@ -1,0 +1,97 @@
+<div class="cdlg cdlg--sm">
+  <header class="cdlg__head">
+    <div class="cdlg__heading">
+      <h2 class="cdlg__title">{{ title }}</h2>
+      <p class="cdlg__sub">Se envía una imagen con el total a pagar hoy y este mensaje.</p>
+    </div>
+    <button type="button" class="cdlg__close" aria-label="Cerrar" [disabled]="sending()" (click)="close()">
+      <lucide-icon [img]="X" [size]="16"></lucide-icon>
+    </button>
+  </header>
+
+  <div class="cdlg__body">
+    @if (loading()) {
+      <p class="cdlg__hint">Preparando el recordatorio…</p>
+    } @else if (compose(); as data) {
+      @if (!data.has_overdue) {
+        <p class="cdlg__note cdlg__note--warn">Este contrato no tiene pagos vencidos.</p>
+      } @else {
+        <div class="cdlg__summary">
+          <div><span>Cliente</span><strong [title]="data.customer_name || ''">{{ data.customer_name }}</strong></div>
+          <div><span>Vencido</span><strong>{{ overdueLabel() }}</strong></div>
+          <div><span>Total a pagar hoy</span><strong>{{ data.total_label }}</strong></div>
+        </div>
+
+        <div class="cdlg__grid">
+          <div class="cdlg__field cdlg__field--wide">
+            <span class="cdlg__label">Canales</span>
+            <div class="rem-channels">
+              <label class="rem-check" [class.is-disabled]="!data.whatsapp_connected">
+                <input
+                  type="checkbox"
+                  [disabled]="!data.whatsapp_connected"
+                  [checked]="useWhatsapp()"
+                  (change)="useWhatsapp.set($any($event.target).checked)" />
+                WhatsApp
+                @if (!data.whatsapp_connected) {
+                  <small>No conectado</small>
+                }
+              </label>
+              <label class="rem-check">
+                <input type="checkbox" [checked]="useEmail()" (change)="useEmail.set($any($event.target).checked)" />
+                Correo
+              </label>
+            </div>
+          </div>
+
+          @if (useWhatsapp()) {
+            <div class="cdlg__field cdlg__field--wide">
+              <label for="rem-phone">Teléfono de WhatsApp</label>
+              <input
+                id="rem-phone"
+                type="tel"
+                inputmode="tel"
+                autocomplete="tel"
+                placeholder="10 dígitos (México) o +código de país"
+                [value]="phone()"
+                (input)="phone.set($any($event.target).value)"
+                (paste)="onPhonePaste($event)" />
+            </div>
+          }
+
+          @if (useEmail()) {
+            <div class="cdlg__field cdlg__field--wide">
+              <label for="rem-email">Correo</label>
+              <input
+                id="rem-email"
+                type="email"
+                autocomplete="email"
+                placeholder="cliente@correo.com"
+                [value]="email()"
+                (input)="email.set($any($event.target).value)" />
+            </div>
+          }
+
+          <div class="cdlg__field cdlg__field--wide">
+            <label for="rem-message">Mensaje</label>
+            <textarea
+              id="rem-message"
+              class="rem-message"
+              rows="8"
+              maxlength="1024"
+              [value]="message()"
+              (input)="message.set($any($event.target).value)"></textarea>
+            <small class="cdlg__hint">Si lo dejas vacío se usa el sugerido.</small>
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  <footer class="cdlg__foot">
+    <button type="button" class="cdlg__btn" [disabled]="sending()" (click)="close()">Cancelar</button>
+    <button type="button" class="cdlg__btn cdlg__btn--primary" [disabled]="!canSubmit()" (click)="send()">
+      {{ sending() ? 'Enviando…' : 'Enviar recordatorio' }}
+    </button>
+  </footer>
+</div>

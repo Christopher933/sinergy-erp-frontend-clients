@@ -21,6 +21,9 @@
     top: 0;
     left: 0;
     z-index: 60;
+    // Alto del contenedor, no de la pantalla (h-screen): en iPad con la app instalada el
+    // marco deja libre la barra de estado y con 100vh el usuario y "Salir" se salían abajo.
+    height: 100% !important;
     overflow-x: hidden;
     transition:
       width 0.28s cubic-bezier(0.4, 0, 0.2, 1),

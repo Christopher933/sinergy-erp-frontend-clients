@@ -24,6 +24,13 @@ export interface DashboardKpis {
   financed_pct: number;
   cash_count: number;
   financed_count: number;
+  /** Tres tipos: Pago de contado / Contado en parcialidades / Financiamiento. */
+  cash_single_count?: number;
+  cash_installments_count?: number;
+  financing_count?: number;
+  cash_single_pct?: number;
+  cash_installments_pct?: number;
+  financing_pct?: number;
   avg_down_payment: number;
   avg_monthly_payment: number;
 }
@@ -43,6 +50,8 @@ export interface SaleMixRow {
   currency: string;
   sale_type: 'cash' | 'financed';
   down_payment_financed: boolean;
+  /** cash = Pago de contado, cash_installments = Contado en parcialidades, financing = Financiamiento. */
+  sale_kind?: 'cash' | 'cash_installments' | 'financing';
   sale_label: string;
   sale_hint: string;
   down_payment: number;

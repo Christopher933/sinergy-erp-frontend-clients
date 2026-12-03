@@ -1,5 +1,15 @@
 # UI — Ficha de contrato (Editar, Pagos, Enganche, HOA, Documentos)
 
+## 2026-12-02 — Recordatorio de pago en cuotas vencidas
+
+En Pagos y Enganche en pagos, las cuotas vencidas (pendiente/parcial con `is_overdue`) muestran al final de las acciones un botón de campana (`BellRing`, tinte rojo) "Enviar recordatorio de pago". Solo aparece con el módulo Notificaciones y el permiso `notifications:Send`. Abre `SendPaymentReminderDialogComponent` (feature `notifications`), que incluye todas las cuotas vencidas del contrato con su interés. Las demás acciones de la fila no cambiaron.
+
+## 2026-12-02 — Acciones de cuotas: íconos únicos y confirmación
+
+- Cancelar usaba el mismo ícono que Revertir (enganche) o una X (HOA): ahora tiene su propio ícono (`Ban`). Tooltips y `aria-label`: "Revertir a pendiente", "Cancelar cuota", "Eliminar cuota".
+- Revertir, cancelar y eliminar ya no usan `confirm()` del navegador: abren la confirmación de la app (`confirmPaymentAction`, `utils/confirm-payment-action.ts`) con qué pasa y botón en rojo. Nada se ejecuta sin confirmar. Registrar, editar y enviar ya abren su propia ventana antes de hacer algo.
+- Enganche: "Cancelar cuota" solo aparece en cuotas sin cobrar (una pagada se revierte, no se cancela).
+
 ## 2026-12-02 — Modales con el formato nuevo
 
 Los modales de contratos toman el formato aprobado de "Crear cliente". El partial `styles/_contract-dialog.scss` se alineó: header 56px con cerrar fantasma de 32px, pestañas subrayadas (`cdlg__tabs`), cuerpo 16px 20px como único scroll, etiquetas 13px/500, campos de 34px (40px y 16px bajo 640px), 2 columnas (1 en celular), footer fijo con Cancelar fantasma y acción primaria índigo con spinner ("Guardando…", "Registrando…", "Subiendo…"), radio 14px, sombra suave y pantalla completa bajo 640px. Anchos: `--confirm` 420, `--sm` 480, base 640, `--lg` 720, `--wide` 880.

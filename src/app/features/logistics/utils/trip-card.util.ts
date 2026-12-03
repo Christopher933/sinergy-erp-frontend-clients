@@ -1,3 +1,4 @@
+import { formatDate } from '@angular/common';
 import {
   ShippingListItem,
   ShippingStop,
@@ -27,6 +28,8 @@ export interface TripCardModel {
   metaLine: string;
   /** Clientes/destinos · unidad · chofer (sin km), para la línea gris de la tarjeta. */
   detailLine: string;
+  /** Entregas + clientes o destinos (p. ej. "2 entregas · Cliente A · Cliente B"). */
+  summaryLine: string;
 }
 
 function stopCustomer(stop: ShippingStop | undefined): string {
@@ -56,7 +59,8 @@ function dateParts(value: string | undefined): { day: string; month: string; lab
     .toLocaleDateString('es-MX', { month: 'short' })
     .replace(/\./g, '')
     .trim();
-  return { day: String(day), month: monthName, label: `${day} ${monthName}` };
+  // Etiqueta con el formato estándar de la app: 'MMM d yy' (p. ej. "Dec 2 26").
+  return { day: String(day), month: monthName, label: formatDate(date, 'MMM d yy', 'en-US') };
 }
 
 function uniqueLabels(values: Array<string | null | undefined>): string[] {
@@ -153,5 +157,6 @@ export function buildTripCard(shipping: ShippingListItem): TripCardModel {
     dateMonth: when.month,
     metaLine: meta.join(' · '),
     detailLine: [routeSummary, unit, driverLine].filter(Boolean).join(' · '),
+    summaryLine: [headline, routeSummary].filter(Boolean).join(' · '),
   };
 }

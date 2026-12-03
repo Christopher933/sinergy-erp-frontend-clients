@@ -22,9 +22,10 @@
 
     <div class="lgm__body create-shipping__stage">
       @if (step() === 'info') {
-      <form [formGroup]="form" class="lgm-grid create-shipping__form">
-        <div class="lgm-grid__full">
-          <label class="lgm-label">Qué lleva el viaje</label>
+      <!-- Paso 1 en rejilla de 6 columnas: cada campo con la misma cabecera (etiqueta + acciones) para que nada se encime -->
+      <form [formGroup]="form" class="create-shipping__form">
+        <div class="trip-field trip-field--full">
+          <div class="field-label"><span class="lgm-label">Qué lleva el viaje</span></div>
           <div class="cargo-cards">
             <button type="button" [class.is-on]="cargoKind() === 'order_delivery'" (click)="setCargo('order_delivery')">
               <strong>Órdenes</strong>
@@ -40,31 +41,31 @@
             </button>
           </div>
         </div>
-        <div>
-          <label class="lgm-label">Razón social *</label>
-          <select formControlName="fiscal_configuration_id">
+        <div class="trip-field trip-field--half">
+          <div class="field-label"><label class="lgm-label" for="cs-fiscal">Razón social *</label></div>
+          <select id="cs-fiscal" formControlName="fiscal_configuration_id">
             <option value="">Selecciona una razón social</option>
             @for (fc of fiscalConfigurations(); track fc.id) {
               <option [value]="fc.id">{{ fiscalLabel(fc) }}</option>
             }
           </select>
         </div>
-        <div>
-          <label class="lgm-label">Sucursal *</label>
-          <select formControlName="billing_branch_id">
+        <div class="trip-field trip-field--half">
+          <div class="field-label"><label class="lgm-label" for="cs-branch">Sucursal *</label></div>
+          <select id="cs-branch" formControlName="billing_branch_id">
             <option value="">Selecciona una sucursal</option>
             @for (b of branches(); track b.id) {
               <option [value]="b.id">{{ branchLabel(b) }}</option>
             }
           </select>
         </div>
-        <div>
-          <label class="lgm-label">Fecha *</label>
-          <input type="date" formControlName="shipping_date" />
+        <div class="trip-field trip-field--third">
+          <div class="field-label"><label class="lgm-label" for="cs-date">Fecha *</label></div>
+          <input id="cs-date" class="trip-date" type="date" formControlName="shipping_date" />
         </div>
-        <div>
+        <div class="trip-field trip-field--third">
           <div class="field-label">
-            <label class="lgm-label">Camión *</label>
+            <label class="lgm-label" for="cs-truck">Camión *</label>
             <span class="field-actions">
               @if (selectedTruck(); as truck) {
                 <span
@@ -73,7 +74,7 @@
                   [title]="truckMarkTitle(truck)"
                   [attr.aria-label]="truckMarkTitle(truck)"
                 >
-                  <lucide-icon [img]="truck.carta_porte_ready ? Check : CircleAlert" class="w-4 h-4"></lucide-icon>
+                  <lucide-icon [img]="truck.carta_porte_ready ? Check : CircleAlert" [size]="14"></lucide-icon>
                 </span>
               }
               <button type="button" class="field-edit" [disabled]="!selectedTruck()" (click)="editSelectedTruck()">
@@ -81,7 +82,7 @@
               </button>
             </span>
           </div>
-          <select formControlName="truck_id">
+          <select id="cs-truck" formControlName="truck_id">
             <option value="">Selecciona camión</option>
             @for (t of trucks(); track t.id) {
               <option [value]="t.id" [disabled]="!!t.active_shipping_id">
@@ -90,14 +91,14 @@
             }
           </select>
           @if (showOtherBranchTrucks()) {
-            <button type="button" class="field-edit" (click)="toggleOtherTrucks()">
+            <button type="button" class="field-edit field-edit--below" (click)="toggleOtherTrucks()">
               {{ includeOtherTrucks() ? 'Solo mis sucursales' : 'Ver otras sucursales' }}
             </button>
           }
         </div>
-        <div>
+        <div class="trip-field trip-field--third">
           <div class="field-label">
-            <label class="lgm-label">Chofer *</label>
+            <label class="lgm-label" for="cs-driver">Chofer *</label>
             <span class="field-actions">
               @if (selectedDriver(); as driver) {
                 <span
@@ -106,7 +107,7 @@
                   [title]="driverMarkTitle(driver)"
                   [attr.aria-label]="driverMarkTitle(driver)"
                 >
-                  <lucide-icon [img]="driver.carta_porte_ready ? Check : CircleAlert" class="w-4 h-4"></lucide-icon>
+                  <lucide-icon [img]="driver.carta_porte_ready ? Check : CircleAlert" [size]="14"></lucide-icon>
                 </span>
               }
               <button type="button" class="field-edit" [disabled]="!selectedDriver()" (click)="editSelectedDriver()">
@@ -114,19 +115,19 @@
               </button>
             </span>
           </div>
-          <select formControlName="driver_id">
+          <select id="cs-driver" formControlName="driver_id">
             <option value="">Selecciona chofer</option>
             @for (u of drivers(); track u.id) {
               <option [value]="u.id">{{ driverLabel(u) }}</option>
             }
           </select>
         </div>
-        <div class="lgm-grid__full">
-          <label class="lgm-label">Notas</label>
-          <textarea formControlName="notes" rows="2" placeholder="Ruta matutina…"></textarea>
+        <div class="trip-field trip-field--full">
+          <div class="field-label"><label class="lgm-label" for="cs-notes">Notas</label></div>
+          <textarea id="cs-notes" formControlName="notes" rows="2" placeholder="Ruta matutina…"></textarea>
         </div>
         @if (infoTried() && form.invalid) {
-          <p class="cp-warn lgm-grid__full">Completa razón social, sucursal, fecha, camión y chofer.</p>
+          <p class="cp-warn trip-field--full">Completa razón social, sucursal, fecha, camión y chofer.</p>
         }
       </form>
       }

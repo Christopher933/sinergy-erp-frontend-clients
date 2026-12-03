@@ -14,7 +14,7 @@ import {
   EMPTY_OVERDUE_BUCKET,
   NextPaymentKind,
 } from '../../models/contract.model';
-import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
+import { DatatableWrapperComponent, rememberedAutoFitLimit } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IDatatableConfig, IPaginationEvent, ISortEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { SearchComponent } from '../../../../core/components/search/search.component';
 import { PropertyService } from '../../../properties/services/property.service';
@@ -179,7 +179,15 @@ export class ContractsListComponent implements AfterViewInit, OnDestroy {
     });
 
     this.route.queryParams.pipe(takeUntil(this.destroy$)).subscribe((query) => {
-      const queryString = JSON.stringify(query);
+      // Clave con los valores por defecto ya aplicados: agregar "page=1", "limit" o
+      // "search=" vacío a la URL no cambia la lista y no debe recargarla (doble carga).
+      const normalized: Record<string, unknown> = { ...query };
+      normalized['search'] = String(query?.search ?? '').trim();
+      normalized['page'] = Number(query?.page) || 1;
+      normalized['limit'] = Number(query?.limit) || rememberedAutoFitLimit(20);
+      const queryString = JSON.stringify(
+        Object.keys(normalized).sort().reduce((acc, key) => ({ ...acc, [key]: normalized[key] }), {}),
+      );
 
       if (queryString === this.lastQueryParams) {
         return;
@@ -198,7 +206,8 @@ export class ContractsListComponent implements AfterViewInit, OnDestroy {
       }
 
       const page = query?.page ? Number(query.page) : 1;
-      const limit = query?.limit ? Number(query.limit) : 20;
+      // Sin límite en la URL: las filas que cupieron la última vez (evita recargar al ajustar).
+      const limit = query?.limit ? Number(query.limit) : rememberedAutoFitLimit(20);
 
       this.table_config.update(c => ({
         ...c,
@@ -219,6 +228,8 @@ export class ContractsListComponent implements AfterViewInit, OnDestroy {
       }
 
       if (!query?.page || !query?.limit) {
+        // Solo completa la URL; la carga ocurre cuando vuelva a llegar con page y limit.
+        this.lastQueryParams = '';
         this.router.navigate([], {
           relativeTo: this.route,
           queryParams: this.buildUrlParams({ page, limit }),
@@ -432,6 +443,8 @@ export class ContractsListComponent implements AfterViewInit, OnDestroy {
   }
 
   onSearchChange(searchTerm: string) {
+    // app-search emite su valor inicial al arrancar: si no cambió, no se recarga.
+    if ((searchTerm ?? '').trim() === (this.search ?? '').trim()) return;
     this.search = searchTerm;
     this.navigateWithParams({ page: 1, search: searchTerm || undefined });
   }

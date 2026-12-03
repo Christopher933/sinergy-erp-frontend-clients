@@ -25,7 +25,7 @@ import { LocalDatePipe } from '../../../../core/pipes/local-date.pipe';
 import { UserService } from '../../../rbac-tenant-ui/services/user.service';
 import { ContractLotSectionComponent } from '../../components/contract-lot-section/contract-lot-section.component';
 import { ContractSaleBadgeComponent } from '../../components/contract-sale-badge/contract-sale-badge.component';
-import { isCashContract } from '../../utils/contract-sale-type';
+import { contractSaleBadge, isCashContract } from '../../utils/contract-sale-type';
 import { buildPendingBalanceTooltip } from '../../utils/pending-balance-tooltip.util';
 import { FiscalConfigurationService } from '../../../settings/services/fiscal-configuration.service';
 import { ContractFiscalOption, emptyFiscalSelectConfig, toFiscalSelectData } from '../../utils/contract-fiscal-select.util';
@@ -84,6 +84,8 @@ export class ContractDetailPageComponent implements OnInit {
   readonly MonthlyIcon = Receipt;
   readonly getDownPaymentTarget = getDownPaymentTarget;
   readonly isCashContract = isCashContract;
+  /** Pago de contado, Contado en parcialidades o Financiamiento. */
+  readonly saleName = (contract: Contract) => contractSaleBadge(contract).name;
   @ViewChild('vendorAutocompleteTrigger', { read: MatAutocompleteTrigger }) vendorAutocompleteTrigger: MatAutocompleteTrigger;
   @ViewChild(ContractLotSectionComponent) lotSection?: ContractLotSectionComponent;
   private readonly destroyRef = inject(DestroyRef);

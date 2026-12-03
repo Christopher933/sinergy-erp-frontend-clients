@@ -63,7 +63,7 @@
           </span>
           <span class="cdp-strip__value">{{ money(current.total_price) }}<small class="cdp-cur">{{ currencyCode(current) }}</small></span>
           <span class="cdp-strip__meta">
-            {{ isCashContract(current) ? 'Contado' : current.payment_months + ' meses' }}
+            {{ isCashContract(current) ? saleName(current) : saleName(current) + ' · ' + current.payment_months + ' meses' }}
             @if (current.list_price && current.list_price !== current.total_price) {
               · Lista {{ money(current.list_price) }}
             }
@@ -255,6 +255,12 @@
                   }
                 </div>
 
+                @if (current.down_payment_financed && isCashContract(current)) {
+                  <p class="cdp-inline-facts">
+                    <span class="cdp-inline-facts__title">{{ saleName(current) }}</span>
+                    <span>Sin mensualidad financiada. Los pagos se registran en Enganche en pagos.</span>
+                  </p>
+                }
                 @if (current.down_payment_financed && !isCashContract(current)) {
                   <p class="cdp-inline-facts">
                     <span class="cdp-inline-facts__title">Enganche financiado</span>

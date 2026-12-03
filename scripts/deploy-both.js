@@ -58,55 +58,6 @@ if (fs.existsSync(changelogLib)) {
   }
 }
 
-/**
- * Publica en el servidor con Synergy ERP Admin (botón "Publicar" de la instancia
- * predeterminada), solo si la app está abierta. Lee el puerto y la sesión del archivo
- * local que deja el Admin al arrancar. Si algo falla, solo avisa: el deploy ya quedó.
- */
-async function publishWithAdmin() {
-  const os = require('os');
-  const runtimeFile = path.join(os.homedir(), '.synergy-erp-admin', 'runtime.json');
-  if (!fs.existsSync(runtimeFile)) {
-    console.log('\nSynergy ERP Admin no está abierto: publica desde ahí cuando quieras.');
-    return;
-  }
-  let runtime;
-  try {
-    runtime = JSON.parse(fs.readFileSync(runtimeFile, 'utf8'));
-    process.kill(runtime.pid, 0); // ¿sigue vivo el proceso?
-  } catch {
-    console.log('\nSynergy ERP Admin no está abierto: publica desde ahí cuando quieras.');
-    return;
-  }
-  const base = `http://127.0.0.1:${runtime.port}`;
-  const headers = { Authorization: `Bearer ${runtime.token}`, 'Content-Type': 'application/json' };
-  try {
-    const state = await (await fetch(`${base}/api/publish`, { headers })).json();
-    const instanceId = state?.settings?.defaultInstanceId;
-    if (!instanceId) {
-      console.log('\nSynergy ERP Admin no tiene instancia predeterminada: elige una y publica desde ahí.');
-      return;
-    }
-    console.log(`\n=== Publicando en el servidor (${instanceId}) con Synergy ERP Admin ===`);
-    const response = await fetch(`${base}/api/publish/instances/${encodeURIComponent(instanceId)}/deploy`, {
-      method: 'POST',
-      headers,
-      body: '{}',
-      signal: AbortSignal.timeout(21 * 60_000),
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      console.warn(`No se pudo publicar: ${result?.message || response.status}. Publica desde Synergy ERP Admin.`);
-      return;
-    }
-    const tail = String(result.output || '').split('\n').slice(-15).join('\n');
-    if (tail) console.log(tail);
-    console.log(result.ok ? 'Publicación en el servidor terminada.' : 'La publicación terminó con error; revisa Synergy ERP Admin.');
-  } catch (error) {
-    console.warn(`No se pudo publicar con Synergy ERP Admin: ${error.message}. El deploy sí quedó.`);
-  }
-}
-
 console.log('=== Frontend: build + commit + push ===');
 run('npm run build:deploy', frontendDir);
 
@@ -114,5 +65,3 @@ console.log('=== Backend: build + commit dist + push ===');
 run('npm run build:deploy', backendDir);
 
 console.log('\nDeploy front + back listo.');
-
-publishWithAdmin();

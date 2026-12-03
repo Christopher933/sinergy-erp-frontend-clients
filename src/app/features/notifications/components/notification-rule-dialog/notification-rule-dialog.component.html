@@ -1,0 +1,222 @@
+<!-- Modal estándar de Configuración: features/settings/styles/_settings-modal.scss -->
+<div class="stm-modal" role="dialog" aria-labelledby="ntf-rule-title">
+  <header class="stm-modal__head">
+    <div class="stm-modal__heading">
+      <h2 id="ntf-rule-title" class="stm-modal__title">{{ isEdit ? 'Editar notificación' : 'Nueva notificación' }}</h2>
+      <span class="stm-modal__sub">Recordatorio de pago</span>
+    </div>
+    <button type="button" class="stm-modal__close" aria-label="Cerrar" [disabled]="saving()" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </header>
+
+  <div class="stm-modal__body ntf-body">
+    <div class="ntf-form">
+      <h3 class="stm-section-title">General</h3>
+      <div class="stm-grid">
+        <label class="stm-field">
+          <span class="stm-field__label">Tipo</span>
+          <select class="stm-input" [value]="type()" (change)="type.set($any($event.target).value)">
+            @for (option of types; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="stm-field">
+          <span class="stm-field__label">Nombre</span>
+          <input
+            type="text"
+            class="stm-input"
+            maxlength="150"
+            [class.stm-input--invalid]="!nameValid()"
+            [value]="name()"
+            (input)="name.set($any($event.target).value)" />
+          @if (!nameValid()) {
+            <span class="stm-field__error">Mínimo 3 caracteres</span>
+          }
+        </label>
+
+        <label class="stm-field stm-field--full">
+          <span class="stm-field__label">Descripción (opcional)</span>
+          <input
+            type="text"
+            class="stm-input"
+            maxlength="2000"
+            placeholder="Para qué es esta notificación"
+            [value]="description()"
+            (input)="description.set($any($event.target).value)" />
+        </label>
+
+        <div class="stm-field stm-field--full">
+          <span class="stm-field__label">Canales</span>
+          <div class="ntf-chips" role="group" aria-label="Canales">
+            @for (option of channelOptions; track option.value) {
+              <label class="ntf-chip" [class.is-on]="channels().includes(option.value)" [class.is-disabled]="option.disabled">
+                <input
+                  type="checkbox"
+                  [disabled]="option.disabled"
+                  [checked]="channels().includes(option.value)"
+                  (change)="toggleChannel(option.value, $any($event.target).checked)" />
+                {{ option.label }}
+                @if (option.hint) {
+                  <span class="ntf-chip__hint">{{ option.hint }}</span>
+                }
+              </label>
+            }
+          </div>
+          @if (!channelsValid()) {
+            <span class="stm-field__error">Elige WhatsApp o Correo</span>
+          }
+        </div>
+      </div>
+
+      <h3 class="stm-section-title">A quién</h3>
+      <div class="stm-grid">
+        <div class="stm-field stm-field--full">
+          <span class="stm-field__label">Aplica a</span>
+          <div class="stm-segment" role="radiogroup" aria-label="Aplica a">
+            <label class="stm-segment__opt">
+              <input type="radio" name="ntf-kinds" [checked]="kinds() === 'both'" (change)="kinds.set('both')" />
+              Pagos y enganche
+            </label>
+            <label class="stm-segment__opt">
+              <input type="radio" name="ntf-kinds" [checked]="kinds() === 'payment'" (change)="kinds.set('payment')" />
+              Solo pagos
+            </label>
+            <label class="stm-segment__opt">
+              <input type="radio" name="ntf-kinds" [checked]="kinds() === 'downpayment'" (change)="kinds.set('downpayment')" />
+              Solo enganche
+            </label>
+          </div>
+        </div>
+
+        <label class="stm-field">
+          <span class="stm-field__label">Días mínimos de atraso</span>
+          <input
+            type="number"
+            class="stm-input"
+            min="1"
+            max="365"
+            step="1"
+            [value]="minDays()"
+            (input)="minDays.set(numberValue($event))" />
+          <span class="stm-field__hint">1 = desde el día siguiente al vencimiento</span>
+        </label>
+
+        <label class="stm-field">
+          <span class="stm-field__label">Repetir cada (días)</span>
+          <input
+            type="number"
+            class="stm-input"
+            min="1"
+            max="90"
+            step="1"
+            [value]="repeatDays()"
+            (input)="repeatDays.set(numberValue($event))" />
+          <span class="stm-field__hint">No se le vuelve a mandar antes de estos días</span>
+        </label>
+        @if (!daysValid()) {
+          <span class="stm-field__error stm-field--full">Días de atraso 1–365 y repetición 1–90</span>
+        }
+      </div>
+
+      <h3 class="stm-section-title">Cuándo</h3>
+      <div class="stm-grid">
+        <div class="stm-field">
+          <span class="stm-field__label">Veces al día</span>
+          <div class="stm-segment" role="radiogroup" aria-label="Veces al día">
+            <label class="stm-segment__opt">
+              <input type="radio" name="ntf-times" [checked]="timesPerDay() === 1" (change)="setTimesPerDay(1)" />
+              1 vez
+            </label>
+            <label class="stm-segment__opt">
+              <input type="radio" name="ntf-times" [checked]="timesPerDay() === 2" (change)="setTimesPerDay(2)" />
+              2 veces
+            </label>
+          </div>
+        </div>
+
+        <div class="stm-field">
+          <span class="stm-field__label">Horario (hora de Tijuana)</span>
+          <div class="ntf-times">
+            @for (time of sendTimes().slice(0, timesPerDay()); track $index) {
+              <input
+                type="time"
+                class="stm-input"
+                step="300"
+                [attr.aria-label]="'Horario ' + ($index + 1)"
+                [value]="time"
+                (change)="setTime($index, $any($event.target).value)" />
+            }
+          </div>
+          @if (!timesValid()) {
+            <span class="stm-field__error">Horarios válidos y distintos</span>
+          } @else {
+            <span class="stm-field__hint">Recomendado: {{ timesPerDay() === 2 ? '10:00 y 17:00' : '10:00' }}</span>
+          }
+        </div>
+      </div>
+
+      <h3 class="stm-section-title">Mensaje</h3>
+      <div class="stm-grid">
+        <label class="stm-field stm-field--full">
+          <span class="stm-field__label">Texto que acompaña a la imagen</span>
+          <textarea
+            class="stm-input ntf-message"
+            rows="8"
+            maxlength="1024"
+            [value]="message()"
+            (input)="message.set($any($event.target).value)"></textarea>
+          <span class="stm-field__hint">
+            Variables:
+            @for (variable of variables; track variable.key) {
+              <code [title]="variable.label">{{ variable.key }}</code>
+            }
+            · <button type="button" class="ntf-link" (click)="resetMessage()">Usar el sugerido</button>
+          </span>
+        </label>
+
+        <div class="stm-field stm-field--full">
+          <label class="stm-check">
+            <input type="checkbox" [checked]="enabled()" (change)="enabled.set($any($event.target).checked)" />
+            Activa: se envía sola en los horarios indicados
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vista previa: solo consulta, no envía nada. -->
+    <aside class="ntf-preview" aria-label="Vista previa">
+      <h3 class="stm-section-title">Vista previa</h3>
+      @if (previewError()) {
+        <p class="stm-note">{{ previewError() }}</p>
+      } @else if (preview(); as data) {
+        <p class="ntf-preview__count" [class.is-empty]="!data.customers">{{ previewSummary() }}</p>
+        @if (data.customers && (data.without_phone || data.without_email)) {
+          <p class="ntf-preview__meta">
+            Sin teléfono: {{ data.without_phone }} · Sin correo: {{ data.without_email }}
+          </p>
+        }
+        <div class="ntf-preview__phone" [class.is-loading]="previewLoading()">
+          @if (data.sample.image) {
+            <img [src]="data.sample.image" alt="Imagen de ejemplo del recordatorio" />
+          }
+          <p class="ntf-preview__caption">{{ data.sample.caption }}</p>
+        </div>
+        <p class="ntf-preview__meta">
+          {{ data.sample.is_example ? 'Ejemplo con datos ficticios.' : 'Ejemplo: ' + data.sample.customer_name + ' · ' + data.sample.contract_number }}
+        </p>
+      } @else {
+        <p class="ntf-preview__meta">Cargando vista previa…</p>
+      }
+    </aside>
+  </div>
+
+  <footer class="stm-modal__foot">
+    <button type="button" class="stm-btn stm-btn--ghost" [disabled]="saving()" (click)="close()">Cancelar</button>
+    <button type="button" class="stm-btn stm-btn--primary" [disabled]="saving() || !formValid()" (click)="save()">
+      {{ saving() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </footer>
+</div>

@@ -671,6 +671,16 @@ body .list-page .list-strip__card {
   &.list-strip__card--skeleton {
     box-shadow: none;
   }
+
+  // La primera celda queda pegada al menú: su barra de color se veía como una doble
+  // línea junto a la orilla. Sin barra a la izquierda (activa conserva la de abajo).
+  &:first-child {
+    box-shadow: none;
+
+    &.is-on {
+      box-shadow: inset 0 -2px 0 var(--lp-tone);
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,7 +1,7 @@
 <div class="mix">
   <header class="mix__head">
     <div>
-      <p class="mix__eyebrow">Contado vs financiado</p>
+      <p class="mix__eyebrow">Tipo de venta</p>
       <h2>Contratos del periodo</h2>
       <p class="mix__period">{{ data.periodLabel }}</p>
     </div>
@@ -10,31 +10,27 @@
 
   <div class="mix__body">
     <section class="mix__stats">
-      <button type="button" class="mix-stat mix-stat--cash" [class.is-on]="filter() === 'cash'" (click)="setFilter(filter() === 'cash' ? 'all' : 'cash')">
-        <span class="mix-stat__count">{{ cashRows().length }}</span>
-        <span class="mix-stat__label">Contado</span>
-        <span class="mix-stat__money">
-          @for (total of cashTotals(); track total.currency) {
-            <span>{{ formatMoney(total.amount, total.currency) }}</span>
-          }
-          @if (cashTotals().length === 0) {
-            <span>$0.00</span>
-          }
-        </span>
-      </button>
-      <button type="button" class="mix-stat mix-stat--financed" [class.is-on]="filter() === 'financed'" (click)="setFilter(filter() === 'financed' ? 'all' : 'financed')">
-        <span class="mix-stat__count">{{ financedRows().length }}</span>
-        <span class="mix-stat__label">Financiado</span>
-        <span class="mix-stat__split">{{ mixRows().length }} E + F · {{ financingOnlyRows().length }} F</span>
-        <span class="mix-stat__money">
-          @for (total of financedTotals(); track total.currency) {
-            <span>{{ formatMoney(total.amount, total.currency) }}</span>
-          }
-          @if (financedTotals().length === 0) {
-            <span>$0.00</span>
-          }
-        </span>
-      </button>
+      @for (stat of kindStats(); track stat.kind) {
+        <button
+          type="button"
+          class="mix-stat"
+          [class.mix-stat--cash]="stat.kind === 'cash'"
+          [class.mix-stat--installments]="stat.kind === 'cash_installments'"
+          [class.mix-stat--financed]="stat.kind === 'financing'"
+          [class.is-on]="filter() === stat.kind"
+          (click)="toggleFilter(stat.kind)">
+          <span class="mix-stat__count">{{ stat.count }}</span>
+          <span class="mix-stat__label">{{ stat.name }}</span>
+          <span class="mix-stat__money">
+            @for (total of stat.totals; track total.currency) {
+              <span>{{ formatMoney(total.amount, total.currency) }}</span>
+            }
+            @if (stat.totals.length === 0) {
+              <span>$0.00</span>
+            }
+          </span>
+        </button>
+      }
     </section>
 
     <div class="mix__tools">

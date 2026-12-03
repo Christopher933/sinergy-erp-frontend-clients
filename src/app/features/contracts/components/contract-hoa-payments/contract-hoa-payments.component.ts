@@ -1,9 +1,10 @@
 import { Component, EventEmitter, Input, OnInit, Output, signal } from '@angular/core';
+import { confirmPaymentAction } from '../../utils/confirm-payment-action';
 import { CommonModule } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { LucideAngularModule, Plus, Edit, Trash2, DollarSign, RotateCcw, X, FileDown, Mail, Files, CircleCheck, Clock, Hourglass, AlertCircle } from 'lucide-angular';
+import { LucideAngularModule, Ban, Plus, Edit, Trash2, DollarSign, RotateCcw, X, FileDown, Mail, Files, CircleCheck, Clock, Hourglass, AlertCircle } from 'lucide-angular';
 import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import {
@@ -54,6 +55,7 @@ export class ContractHoaPaymentsComponent implements OnInit {
   readonly Trash2 = Trash2;
   readonly DollarSign = DollarSign;
   readonly RotateCcw = RotateCcw;
+  readonly Ban = Ban;
   readonly X = X;
   readonly FileDown = FileDown;
   readonly Mail = Mail;
@@ -329,56 +331,62 @@ export class ContractHoaPaymentsComponent implements OnInit {
   }
 
   cancelPayment(payment: HoaPayment): void {
-    if (!confirm(`¿Cancelar el pago HOA #${payment.payment_number}?`)) return;
-    this.hoaPaymentService.cancelPayment(this.contractId, payment.id).subscribe({
-      next: () => {
-        this.loadPayments();
-        this.loadStats();
-        this.dataChanged.emit();
-      },
-      error: (err) => {
-        this.interceptorService.openSnackbar({
-          type: 'error',
-          title: 'Error',
-          message: err.error?.message || 'No se pudo cancelar el pago HOA'
-        });
-      }
+    confirmPaymentAction(this.dialog, 'cancel', `la cuota HOA #${payment.payment_number}`).subscribe((ok) => {
+      if (!ok) return;
+      this.hoaPaymentService.cancelPayment(this.contractId, payment.id).subscribe({
+        next: () => {
+          this.loadPayments();
+          this.loadStats();
+          this.dataChanged.emit();
+        },
+        error: (err) => {
+          this.interceptorService.openSnackbar({
+            type: 'error',
+            title: 'Error',
+            message: err.error?.message || 'No se pudo cancelar el pago HOA'
+          });
+        }
+      });
     });
   }
 
   resetPayment(payment: HoaPayment): void {
-    if (!confirm(`¿Resetear el pago HOA #${payment.payment_number}?`)) return;
-    this.hoaPaymentService.resetPayment(this.contractId, payment.id).subscribe({
-      next: () => {
-        this.loadPayments();
-        this.loadStats();
-        this.dataChanged.emit();
-      },
-      error: (err) => {
-        this.interceptorService.openSnackbar({
-          type: 'error',
-          title: 'Error',
-          message: err.error?.message || 'No se pudo resetear el pago HOA'
-        });
-      }
+    confirmPaymentAction(this.dialog, 'reset', `la cuota HOA #${payment.payment_number}`).subscribe((ok) => {
+      if (!ok) return;
+      this.hoaPaymentService.resetPayment(this.contractId, payment.id).subscribe({
+        next: () => {
+          this.loadPayments();
+          this.loadStats();
+          this.dataChanged.emit();
+        },
+        error: (err) => {
+          this.interceptorService.openSnackbar({
+            type: 'error',
+            title: 'Error',
+            message: err.error?.message || 'No se pudo resetear el pago HOA'
+          });
+        }
+      });
     });
   }
 
   deletePayment(payment: HoaPayment): void {
-    if (!confirm(`¿Eliminar permanentemente el pago HOA #${payment.payment_number}?`)) return;
-    this.hoaPaymentService.deletePayment(this.contractId, payment.id).subscribe({
-      next: () => {
-        this.loadPayments();
-        this.loadStats();
-        this.dataChanged.emit();
-      },
-      error: (err) => {
-        this.interceptorService.openSnackbar({
-          type: 'error',
-          title: 'Error',
-          message: err.error?.message || 'No se pudo eliminar el pago HOA'
-        });
-      }
+    confirmPaymentAction(this.dialog, 'delete', `la cuota HOA #${payment.payment_number}`).subscribe((ok) => {
+      if (!ok) return;
+      this.hoaPaymentService.deletePayment(this.contractId, payment.id).subscribe({
+        next: () => {
+          this.loadPayments();
+          this.loadStats();
+          this.dataChanged.emit();
+        },
+        error: (err) => {
+          this.interceptorService.openSnackbar({
+            type: 'error',
+            title: 'Error',
+            message: err.error?.message || 'No se pudo eliminar el pago HOA'
+          });
+        }
+      });
     });
   }
 

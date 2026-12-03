@@ -1,4 +1,5 @@
 import { Component, Input, OnChanges, OnInit, SimpleChanges, signal, Output, EventEmitter, computed, inject } from '@angular/core';
+import { confirmPaymentAction } from '../../utils/confirm-payment-action';
 import { CommonModule, DatePipe } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
@@ -10,7 +11,10 @@ import { DownPaymentStats } from '../../models/downpayment-payment.model';
 import { DownpaymentPaymentService } from '../../services/downpayment-payment.service';
 import { AlertDialogComponent } from '../../../../core/components/alert-dialog/alert-dialog.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
-import { LucideAngularModule, Plus, Edit, Trash2, X, DollarSign, RotateCcw, Mail, Check, FileDown, Info, Files, CircleCheck, Clock, Hourglass, AlertCircle, Percent, Wallet, MessageCircle } from 'lucide-angular';
+import { LucideAngularModule, Ban, Plus, Edit, Trash2, X, DollarSign, RotateCcw, Mail, Check, FileDown, Info, Files, CircleCheck, Clock, Hourglass, AlertCircle, Percent, Wallet, MessageCircle, BellRing } from 'lucide-angular';
+import { AuthService } from '../../../../core/services/auth.service';
+import { NOTIFICATIONS_PERMISSIONS } from '../../../notifications/config/permissions.config';
+import { SendPaymentReminderDialogComponent } from '../../../notifications/components/send-payment-reminder-dialog/send-payment-reminder-dialog.component';
 import { PartialPaymentModalComponent } from '../partial-payment-modal/partial-payment-modal.component';
 import { EditPaymentModalComponent } from '../edit-payment-modal/edit-payment-modal.component';
 import { SendPaymentEmailModalComponent } from '../send-payment-email-modal/send-payment-email-modal.component';
@@ -54,6 +58,7 @@ export class ContractPaymentsComponent implements OnInit, OnChanges {
   readonly X = X;
   readonly DollarSign = DollarSign;
   readonly RotateCcw = RotateCcw;
+  readonly Ban = Ban;
   readonly Mail = Mail;
   readonly FileDown = FileDown;
   readonly Math = Math;
@@ -71,6 +76,10 @@ export class ContractPaymentsComponent implements OnInit, OnChanges {
   // WhatsApp: visible solo con permiso y sesión conectada (estado compartido del detalle).
   private readonly contractWhatsapp = inject(ContractWhatsappService, { optional: true });
   readonly canSendWhatsapp = computed(() => this.contractWhatsapp?.canSend() ?? false);
+
+  // Recordatorio de pago: solo con el módulo Notificaciones y permiso de envío.
+  readonly BellRing = BellRing;
+  readonly canSendReminder = inject(AuthService).hasPermission(NOTIFICATIONS_PERMISSIONS.send);
 
   constructor(
     private paymentService: PaymentService,
@@ -198,50 +207,54 @@ export class ContractPaymentsComponent implements OnInit, OnChanges {
   }
 
   cancelPayment(payment: Payment) {
-    if (!confirm(`¿Cancelar el pago #${payment.payment_number}?`)) return;
+    confirmPaymentAction(this.dialog, 'cancel', `el pago #${payment.payment_number}`).subscribe((ok) => {
+      if (!ok) return;
 
-    this.paymentService.cancelPayment(this.contractId, payment.id).subscribe({
-      next: () => {
-        this.loadPayments();
-        this.loadStats();
-        this.dataChanged.emit();
-        this.interceptorService.openSnackbar({
-          type: 'success',
-          title: 'Éxito',
-          message: 'Pago cancelado'
-        });
-      },
-      error: (err) => {
-        this.interceptorService.openSnackbar({
-          type: 'error',
-          title: 'Error',
-          message: err.error?.message || 'No se pudo cancelar el pago'
-        });
-      }
+      this.paymentService.cancelPayment(this.contractId, payment.id).subscribe({
+        next: () => {
+          this.loadPayments();
+          this.loadStats();
+          this.dataChanged.emit();
+          this.interceptorService.openSnackbar({
+            type: 'success',
+            title: 'Éxito',
+            message: 'Pago cancelado'
+          });
+        },
+        error: (err) => {
+          this.interceptorService.openSnackbar({
+            type: 'error',
+            title: 'Error',
+            message: err.error?.message || 'No se pudo cancelar el pago'
+          });
+        }
+      });
     });
   }
 
   deletePayment(payment: Payment) {
-    if (!confirm(`¿Eliminar permanentemente el pago #${payment.payment_number}? Esta acción no se puede deshacer.`)) return;
+    confirmPaymentAction(this.dialog, 'delete', `el pago #${payment.payment_number}`).subscribe((ok) => {
+      if (!ok) return;
 
-    this.paymentService.deletePayment(this.contractId, payment.id).subscribe({
-      next: () => {
-        this.loadPayments();
-        this.loadStats();
-        this.dataChanged.emit();
-        this.interceptorService.openSnackbar({
-          type: 'success',
-          title: 'Éxito',
-          message: 'Pago eliminado'
-        });
-      },
-      error: (err) => {
-        this.interceptorService.openSnackbar({
-          type: 'error',
-          title: 'Error',
-          message: err.error?.message || 'No se pudo eliminar el pago'
-        });
-      }
+      this.paymentService.deletePayment(this.contractId, payment.id).subscribe({
+        next: () => {
+          this.loadPayments();
+          this.loadStats();
+          this.dataChanged.emit();
+          this.interceptorService.openSnackbar({
+            type: 'success',
+            title: 'Éxito',
+            message: 'Pago eliminado'
+          });
+        },
+        error: (err) => {
+          this.interceptorService.openSnackbar({
+            type: 'error',
+            title: 'Error',
+            message: err.error?.message || 'No se pudo eliminar el pago'
+          });
+        }
+      });
     });
   }
 
@@ -299,26 +312,28 @@ export class ContractPaymentsComponent implements OnInit, OnChanges {
   }
 
   resetPayment(payment: Payment) {
-    if (!confirm(`¿Revertir el pago #${payment.payment_number}? Volverá a pendiente y se eliminará la información de cobro.`)) return;
+    confirmPaymentAction(this.dialog, 'reset', `el pago #${payment.payment_number}`).subscribe((ok) => {
+      if (!ok) return;
 
-    this.paymentService.resetPayment(this.contractId, payment.id).subscribe({
-      next: () => {
-        this.loadPayments();
-        this.loadStats();
-        this.dataChanged.emit();
-        this.interceptorService.openSnackbar({
-          type: 'success',
-          title: 'Éxito',
-          message: 'Pago revertido correctamente'
-        });
-      },
-      error: (err) => {
-        this.interceptorService.openSnackbar({
-          type: 'error',
-          title: 'Error',
-          message: err.error?.message || 'No se pudo revertir el pago'
-        });
-      }
+      this.paymentService.resetPayment(this.contractId, payment.id).subscribe({
+        next: () => {
+          this.loadPayments();
+          this.loadStats();
+          this.dataChanged.emit();
+          this.interceptorService.openSnackbar({
+            type: 'success',
+            title: 'Éxito',
+            message: 'Pago revertido correctamente'
+          });
+        },
+        error: (err) => {
+          this.interceptorService.openSnackbar({
+            type: 'error',
+            title: 'Error',
+            message: err.error?.message || 'No se pudo revertir el pago'
+          });
+        }
+      });
     });
   }
 
@@ -349,6 +364,21 @@ export class ContractPaymentsComponent implements OnInit, OnChanges {
       if (result) {
         console.log('Payment email sent:', result);
       }
+    });
+  }
+
+  /** Cuota vencida y abierta (misma regla que la línea roja de la fila). */
+  isOverdueRow(payment: Payment): boolean {
+    return !!payment.is_overdue && (payment.status === 'pendiente' || payment.status === 'parcial');
+  }
+
+  /** Recordatorio de pago (módulo Notificaciones): todas las cuotas vencidas del contrato. */
+  sendPaymentReminder() {
+    this.dialog.open(SendPaymentReminderDialogComponent, {
+      width: '460px',
+      maxWidth: '96vw',
+      autoFocus: false,
+      data: { contractId: this.contractId, contractNumber: this.contract?.contract_number ?? null },
     });
   }
 

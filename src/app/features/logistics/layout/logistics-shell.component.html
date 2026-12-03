@@ -20,6 +20,7 @@
               [routerLink]="item.route"
               routerLinkActive="is-active"
               [routerLinkActiveOptions]="{ exact: item.exact }"
+              [attr.title]="item.label"
             >
               <lucide-icon [img]="item.icon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
               <span>{{ item.label }}</span>
@@ -39,6 +40,7 @@
               [routerLink]="item.route"
               routerLinkActive="is-active"
               [routerLinkActiveOptions]="{ exact: item.exact }"
+              [attr.title]="item.label"
             >
               <lucide-icon [img]="item.icon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
               <span>{{ item.label }}</span>

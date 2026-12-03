@@ -1,0 +1,176 @@
+// Modal estándar de Configuración + dos columnas: formulario y vista previa.
+@use '../../../settings/styles/settings-modal' as stm;
+
+@include stm.panel;
+@include stm.chrome;
+
+.ntf-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+select.stm-input:not(#stm-none) {
+  appearance: auto;
+}
+
+// Canales como chips con casilla.
+.ntf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ntf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 32px;
+  padding: 0 0.7rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+
+  input {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: #4f46e5;
+  }
+
+  &.is-on {
+    border-color: #c7d2fe;
+    background: #eef2ff;
+    color: #3730a3;
+    font-weight: 600;
+  }
+
+  &.is-disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.ntf-chip__hint {
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.ntf-times {
+  display: flex;
+  gap: 8px;
+
+  .stm-input:not(#stm-none) {
+    max-width: 130px;
+  }
+}
+
+textarea.ntf-message:not(#stm-none) {
+  height: auto !important;
+  min-height: 170px;
+  padding-top: 8px !important;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.stm-field__hint code {
+  margin-right: 0.25rem;
+  padding: 0 0.25rem;
+  border-radius: 4px;
+  background: #f1f5f9;
+  font-size: 0.7rem;
+}
+
+.ntf-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4f46e5;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+// ---------- Vista previa ----------
+.ntf-preview {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ntf-preview__count {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 0.8rem;
+  font-weight: 600;
+
+  &.is-empty {
+    background: #f1f5f9;
+    color: #475569;
+    font-weight: 500;
+  }
+}
+
+// Burbuja tipo chat: imagen + texto.
+.ntf-preview__phone {
+  padding: 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #f0fdf4;
+  transition: opacity 0.15s ease;
+
+  &.is-loading {
+    opacity: 0.55;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    border-radius: 8px;
+  }
+}
+
+.ntf-preview__caption {
+  margin: 8px 2px 2px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #0f172a;
+  white-space: pre-wrap;
+}
+
+.ntf-preview__meta {
+  margin: 0;
+  font-size: 0.72rem;
+  color: #64748b;
+}
+
+// iPad y celular: una columna, la vista previa abajo.
+@media (max-width: 900px) {
+  .ntf-body {
+    grid-template-columns: 1fr;
+  }
+
+  .ntf-preview {
+    position: static;
+  }
+}
+
+@media (max-width: 639px) {
+  textarea.ntf-message:not(#stm-none) {
+    font-size: 16px !important;
+  }
+}

@@ -1,0 +1,124 @@
+<!-- Calendario de viajes: Semana | Mes. El ancho del contenedor decide el acomodo (container queries). -->
+<div class="tc">
+  <div class="tc-bar">
+    <div class="tc-nav">
+      <button type="button" class="tc-btn tc-btn--icon" (click)="step(-1)" [attr.aria-label]="mode() === 'week' ? 'Semana anterior' : 'Mes anterior'">
+        <lucide-icon [img]="ChevronLeft" [size]="15"></lucide-icon>
+      </button>
+      <button type="button" class="tc-btn" (click)="goToday()">Hoy</button>
+      <button type="button" class="tc-btn tc-btn--icon" (click)="step(1)" [attr.aria-label]="mode() === 'week' ? 'Semana siguiente' : 'Mes siguiente'">
+        <lucide-icon [img]="ChevronRight" [size]="15"></lucide-icon>
+      </button>
+      <span class="tc-title">{{ title() }}</span>
+      @if (loading()) {
+        <span class="tc-busy" role="status" aria-label="Cargando"></span>
+      } @else {
+        <span class="tc-count">{{ rangeTotal() }} {{ rangeTotal() === 1 ? 'viaje' : 'viajes' }}</span>
+      }
+    </div>
+    <div class="tc-seg" role="tablist" aria-label="Vista del calendario">
+      <button type="button" role="tab" [class.is-on]="mode() === 'week'" [attr.aria-selected]="mode() === 'week'" (click)="setMode('week')">Semana</button>
+      <button type="button" role="tab" [class.is-on]="mode() === 'month'" [attr.aria-selected]="mode() === 'month'" (click)="setMode('month')">Mes</button>
+    </div>
+  </div>
+
+  @if (truncated()) {
+    <p class="tc-note">Se muestran los primeros 100 viajes del periodo.</p>
+  }
+
+  @if (mode() === 'week') {
+    <div class="tc-week">
+      @for (day of days(); track day.iso) {
+        <section class="tc-wday" [class.is-today]="day.isToday" [class.is-empty]="!day.events.length">
+          <header class="tc-wday__head">
+            <span class="tc-wday__name">{{ day.weekday }}</span>
+            <span class="tc-wday__num">{{ day.day }}</span>
+            <span class="tc-wday__long">{{ day.label }}</span>
+            @if (day.events.length) {
+              <span class="tc-wday__n">{{ day.events.length }}</span>
+            }
+          </header>
+          <div class="tc-wday__body">
+            @for (ev of day.events; track ev.id) {
+              <button type="button" class="tc-ev" [attr.data-tone]="ev.tone" [title]="ev.hint" (click)="open(ev)">
+                <span class="tc-ev__top">
+                  <span class="tc-ev__folio">{{ ev.folio }}</span>
+                  <span class="tc-ev__status">{{ ev.status }}</span>
+                </span>
+                <span class="tc-ev__title">{{ ev.title }}</span>
+                <span class="tc-ev__sub">{{ ev.sub }}</span>
+              </button>
+            } @empty {
+              <span class="tc-empty">Sin viajes</span>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  } @else {
+    <div class="tc-month">
+      <div class="tc-month__head" aria-hidden="true">
+        @for (wd of weekdays; track wd) {
+          <span>{{ wd }}</span>
+        }
+      </div>
+      <div class="tc-month__grid">
+        @for (day of days(); track day.iso) {
+          <div
+            class="tc-cell"
+            role="button"
+            tabindex="0"
+            [class.is-out]="!day.inMonth"
+            [class.is-today]="day.isToday"
+            [class.is-sel]="day.iso === selectedIso()"
+            [attr.aria-label]="day.label + ' · ' + day.events.length + ' viajes'"
+            (click)="selectDay(day)"
+            (keydown.enter)="selectDay(day)"
+            (keydown.space)="selectDay(day); $event.preventDefault()"
+          >
+            <span class="tc-cell__num">{{ day.day }}</span>
+            <span class="tc-cell__chips">
+              @for (ev of day.events.slice(0, chipLimit); track ev.id) {
+                <button type="button" class="tc-chip" [attr.data-tone]="ev.tone" [title]="ev.hint" (click)="open(ev, $event)">
+                  <b>{{ ev.folio }}</b> {{ ev.title }}
+                </button>
+              }
+              @if (day.events.length > chipLimit) {
+                <span class="tc-more">+{{ day.events.length - chipLimit }}</span>
+              }
+            </span>
+            @if (day.events.length) {
+              <span class="tc-cell__dots" aria-hidden="true">
+                @for (ev of day.events.slice(0, 4); track ev.id) {
+                  <i [attr.data-tone]="ev.tone"></i>
+                }
+              </span>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Viajes del día elegido (en celular la celda solo muestra puntos) -->
+    @if (selectedDay(); as day) {
+      <section class="tc-daylist" aria-live="polite">
+        <header class="tc-daylist__head">
+          <span>{{ selectedLabel() }}</span>
+          <span class="tc-daylist__n">{{ day.events.length }} {{ day.events.length === 1 ? 'viaje' : 'viajes' }}</span>
+        </header>
+        @for (ev of day.events; track ev.id) {
+          <button type="button" class="tc-row" [attr.data-tone]="ev.tone" [title]="ev.hint" (click)="open(ev)">
+            <span class="tc-row__folio">{{ ev.folio }}</span>
+            <span class="tc-row__main">
+              <span class="tc-row__title">{{ ev.title }}</span>
+              <span class="tc-row__sub">{{ ev.sub }}</span>
+            </span>
+            <span class="lp-status" [attr.data-tone]="ev.tone">{{ ev.status }}</span>
+          </button>
+        } @empty {
+          <p class="tc-empty tc-empty--block">Sin viajes este día.</p>
+        }
+      </section>
+    }
+  }
+</div>

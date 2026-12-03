@@ -1,9 +1,9 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { ShippingListItem } from '../../models/shipping.model';
 import { TripTone, buildTripCard } from '../../utils/trip-card.util';
 
 /** Tono del viaje → tono de .lp-status. */
-const STATUS_TONE: Record<TripTone, string> = {
+export const TRIP_STATUS_TONE: Record<TripTone, string> = {
   info: 'info',
   warning: 'warn',
   success: 'good',
@@ -15,22 +15,18 @@ const STATUS_TONE: Record<TripTone, string> = {
   selector: 'app-trip-card',
   standalone: true,
   imports: [],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trip-card.component.html',
   styleUrl: './trip-card.component.scss',
 })
 export class TripCardComponent {
-  @Input({ required: true }) shipping!: ShippingListItem;
-  @Output() selected = new EventEmitter<ShippingListItem>();
+  readonly shipping = input.required<ShippingListItem>();
+  readonly selected = output<ShippingListItem>();
 
-  get card() {
-    return buildTripCard(this.shipping);
-  }
-
-  get statusTone(): string {
-    return STATUS_TONE[this.card.tone] ?? 'neutral';
-  }
+  readonly card = computed(() => buildTripCard(this.shipping()));
+  readonly statusTone = computed(() => TRIP_STATUS_TONE[this.card().tone] ?? 'neutral');
 
   open(): void {
-    this.selected.emit(this.shipping);
+    this.selected.emit(this.shipping());
   }
 }
