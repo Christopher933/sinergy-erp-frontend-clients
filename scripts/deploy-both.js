@@ -58,6 +58,10 @@ if (fs.existsSync(changelogLib)) {
   }
 }
 
+// --publish: al terminar, pide a Synergy ERP Admin (abierto en esta computadora) que
+// publique con sus llaves. Solo se usa cuando el usuario lo confirma.
+const shouldPublish = process.argv.includes('--publish');
+
 console.log('=== Frontend: build + commit + push ===');
 run('npm run build:deploy', frontendDir);
 
@@ -65,3 +69,52 @@ console.log('=== Backend: build + commit dist + push ===');
 run('npm run build:deploy', backendDir);
 
 console.log('\nDeploy front + back listo.');
+
+if (shouldPublish) {
+  publishWithAdmin().catch((error) => {
+    console.error(`\nNo se pudo publicar con el Admin: ${error.message}`);
+    process.exitCode = 2;
+  });
+}
+
+/** Archivo que deja el Admin al abrirse: puerto y token de su servidor local. */
+function adminSessionFile() {
+  const base = process.env.APPDATA || path.join(require('os').homedir(), '.config');
+  return path.join(base, 'Synergy ERP Admin', 'runtime.json');
+}
+
+async function publishWithAdmin() {
+  console.log('\n=== Publicar con Synergy ERP Admin ===');
+  const file = adminSessionFile();
+  if (!fs.existsSync(file)) {
+    throw new Error('Synergy ERP Admin no está abierto (o es una versión sin publicar desde el deploy). Ábrelo y publica desde ahí.');
+  }
+  const session = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const base = `http://127.0.0.1:${session.port}`;
+  const headers = { Authorization: `Bearer ${session.token}`, 'Content-Type': 'application/json' };
+
+  let target;
+  try {
+    const res = await fetch(`${base}/api/publish/target`, { headers, signal: AbortSignal.timeout(10_000) });
+    if (!res.ok) throw new Error(`respondió ${res.status}`);
+    target = await res.json();
+  } catch (error) {
+    throw new Error(`el Admin no responde (${error.message}). Ábrelo de nuevo y publica desde ahí.`);
+  }
+  if (!target.ready) throw new Error(target.reason || 'falta configurar la publicación en el Admin.');
+
+  console.log(`Publicando en ${target.instanceId} (${target.directory || '~'} · ${target.command} · opción ${target.choice})…`);
+  const res = await fetch(`${base}/api/publish/default`, {
+    method: 'POST',
+    headers,
+    body: '{}',
+    signal: AbortSignal.timeout(25 * 60_000),
+  });
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(result.message || `el Admin respondió ${res.status}`);
+
+  const tail = String(result.output || '').split(/\r?\n/).slice(-25).join('\n');
+  if (tail) console.log(tail);
+  if (!result.ok) throw new Error('la publicación terminó con error (revisa la salida de arriba o el Admin).');
+  console.log('\nPublicado con Synergy ERP Admin.');
+}
