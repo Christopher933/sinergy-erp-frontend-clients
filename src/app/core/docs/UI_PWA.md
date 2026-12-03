@@ -1,5 +1,13 @@
 # UI — App instalable (PWA)
 
+## 2026-12-02 — Sin franja gris abajo en iOS instalado (todas las vistas)
+
+- Causa: en iPhone/iPad con la app instalada `100dvh` no incluye la barra de estado, así que el marco de la app (y el menú en celular) terminaba ~55pt arriba del borde y se veía el fondo gris de la página. Ahora hay una variable `--app-h` en `styles.scss` (100dvh; en iOS instalado `100dvh + env(safe-area-inset-top)`), que usa `.layout-shell` y las reglas que ya leían `var(--app-h, 100dvh)` (menú, modales a pantalla completa). Navegador y Android sin cambio.
+
+## 2026-12-02 — Overlay hasta el borde inferior en iOS instalado
+
+- En iPhone/iPad con la app instalada (barra translúcida) el alto reportado no incluye la barra de estado: el fondo oscuro de los modales y las hojas inferiores se quedaban ~50pt arriba del borde. Solo en iOS instalado (`@supports (-webkit-touch-callout: none)` + `display-mode: standalone`) el contenedor de modales mide `100dvh + env(safe-area-inset-top)`.
+
 ## 2026-12-02 — Modales sin pisar la hora (iPad y celular)
 
 - iPad/tablets táctiles (≥769px): el contenedor del overlay deja libres las áreas seguras + 8px y el modal se centra ahí, con alto máximo de ese espacio (`styles.scss`).

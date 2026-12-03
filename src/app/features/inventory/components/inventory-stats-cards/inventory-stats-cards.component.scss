@@ -221,3 +221,14 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+// Celular: la última tarjeta sola ocupa todo el ancho (no queda media fila vacía).
+@media (max-width: 767px) {
+  .inv-stats__grid > .inv-stats__card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .inv-stats__card {
+    overflow: hidden;
+  }
+}

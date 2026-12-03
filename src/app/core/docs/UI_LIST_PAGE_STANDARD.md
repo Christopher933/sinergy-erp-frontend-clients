@@ -1,5 +1,9 @@
 # Estructura base de vistas (Pólux)
 
+## 2026-12-02 — Paginador de tarjetas nuevo
+
+- `.lp-cards__pager`: barra blanca (borde, radio 12px) con la página al centro ("2 / 140") y los botones anchos a los lados con flecha (‹ Anterior · Siguiente ›), 38px de alto, deshabilitado en gris claro. Aplica a todas las vistas con tarjetas (mismo HTML).
+
 ## 2026-12-02 — Primera tarjeta de stats sin barra izquierda
 
 La primera celda de `.list-strip__card` queda pegada al menú y su barra de color se veía como doble línea. Ahora no lleva barra a la izquierda; cuando está activa conserva solo la línea de abajo. Las demás celdas siguen igual.

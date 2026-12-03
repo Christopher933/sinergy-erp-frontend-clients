@@ -1,5 +1,9 @@
 # UI — Aviso de actualización
 
+## 2026-12-02 — Hoja en celular a todo lo ancho y hasta abajo
+
+- La hoja quedaba al 95% del ancho (la regla global `.mat-mdc-dialog-container { max-width: 95vw }` le ganaba) y en el iPhone con la app instalada no llegaba al borde inferior. Ahora contenedor y superficie van al 100% y la hoja sigue en blanco hasta abajo.
+
 ## 2026-12-02 — Aviso con panel lateral y header compacto
 
 - Se quitó lo repetido ("Hay una actualización" + "Hay una nueva versión de Pólux disponible"). Arriba a la izquierda: ícono y a su derecha "Pólux · v0.0.x" (chico) y "Hay una nueva actualización".

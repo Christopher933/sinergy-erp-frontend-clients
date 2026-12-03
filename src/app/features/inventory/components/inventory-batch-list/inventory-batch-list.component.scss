@@ -196,3 +196,67 @@ a.lp-btn {
     font-size: 0.68rem;
   }
 }
+
+// ---------- Celular (2026-12-02): nada se sale de lado ----------
+// El header (dos avisos + cuatro botones) no se acomodaba y empujaba toda la página
+// más ancha que la pantalla. Abajo de 720px: título y pestañas en una línea (las
+// pestañas se deslizan), avisos y botones en la siguiente, todo dentro del ancho.
+@media (max-width: 720px) {
+  :host {
+    display: block;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .inv-page {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :host ::ng-deep .list-head {
+    flex-wrap: wrap;
+    row-gap: 0.4rem;
+  }
+
+  :host ::ng-deep .list-head__lead {
+    flex: 1 1 100%;
+    min-width: 0;
+    gap: 0.75rem;
+  }
+
+  :host ::ng-deep .list-head__lead .list-tabs {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  :host ::ng-deep .list-head__actions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    flex-shrink: 1;
+    min-width: 0;
+    gap: 0.35rem;
+    padding-bottom: 0.15rem;
+  }
+
+  // Avisos: ocupan lo que quede de la línea y se recortan si no caben.
+  .inv-warn {
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  // Botones solo ícono, juntos a la derecha.
+  :host ::ng-deep .list-head__actions > button.lp-btn {
+    margin-left: auto;
+  }
+
+  .list-filters__fields {
+    min-width: 0;
+  }
+}

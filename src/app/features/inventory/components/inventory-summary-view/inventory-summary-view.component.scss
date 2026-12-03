@@ -430,3 +430,17 @@ button.dt-folio-badge {
   white-space: nowrap;
   cursor: help;
 }
+
+// Junto al SKU, en la columna Producto.
+.name-stack__sub .measures-count {
+  height: 16px;
+  margin-left: 6px;
+  padding: 0 6px;
+  font-size: 10.5px;
+  vertical-align: 1px;
+}
+
+.measure-inline {
+  margin-left: 2px;
+  color: #64748b;
+}

@@ -34,7 +34,15 @@
             <td>
               <div class="name-stack">
                 <span class="name-stack__title" [title]="item.product_name">{{ item.product_name }}</span>
-                <span class="name-stack__sub">{{ item.product_sku }}</span>
+                <!-- Medidas junto al SKU: la columna Disponible queda en una línea -->
+                <span class="name-stack__sub">
+                  {{ item.product_sku }}
+                  @if ((item.measure_totals ?? []).length === 1) {
+                    <span class="measure-inline">· {{ measureTotalLabel(item.measure_totals![0]) }}</span>
+                  } @else if ((item.measure_totals ?? []).length > 1) {
+                    <span class="measures-count" [title]="measuresTitle(item)">{{ item.measure_totals!.length }} medidas</span>
+                  }
+                </span>
               </div>
             </td>
             <td>
@@ -50,15 +58,6 @@
               <div class="qty-stack">
                 <span class="qty-stack__num">{{ formatNumber(item.total_available_quantity) }}</span>
                 <span class="uom-pill">{{ item.uom_name }}</span>
-                @if ((item.measure_totals ?? []).length === 1) {
-                  @for (total of item.measure_totals ?? []; track total.measure_label + (total.measure_uom_id || '')) {
-                    <span class="qty-stack__num qty-stack__num--measure">{{ formatNumber(total.total_available_quantity) }}</span>
-                    <span class="qty-stack__unit qty-stack__unit--measure">{{ measureTotalLabel(total) }}</span>
-                  }
-                } @else if ((item.measure_totals ?? []).length > 1) {
-                  <!-- Varias medidas: se resumen; el detalle está en los lotes -->
-                  <span class="measures-count" [title]="measuresTitle(item)">{{ item.measure_totals!.length }} medidas</span>
-                }
               </div>
             </td>
             @if (canViewMargin()) {

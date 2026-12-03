@@ -1,14 +1,32 @@
 {
-  "version": "0.0.268",
-  "buildId": "0.0.268-1796271964044",
-  "builtAt": "2026-12-03T04:26:04.044Z",
+  "version": "0.0.269",
+  "buildId": "0.0.269-1796276335628",
+  "builtAt": "2026-12-03T05:38:55.628Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Productos con varias medidas dicen \"N medidas\" y al expandir lotes la lista sube para verlos.",
+      "message": "En celular el aviso de nueva versión ocupa todo el ancho y llega hasta abajo.",
+      "module": "platform",
+      "moduleLabel": "Plataforma"
+    },
+    {
+      "scope": "frontend",
+      "message": "Inventario en celular ya no se sale de lado: header, avisos y stats acomodados.",
       "module": "inventory",
       "moduleLabel": "Inventario"
+    },
+    {
+      "scope": "frontend",
+      "message": "En iPhone con la app instalada ya no queda una franja gris abajo.",
+      "module": "platform",
+      "moduleLabel": "Plataforma"
+    },
+    {
+      "scope": "frontend",
+      "message": "Paginador en celular más claro: página al centro y botones con flecha.",
+      "module": "platform",
+      "moduleLabel": "Plataforma"
     }
   ]
 }

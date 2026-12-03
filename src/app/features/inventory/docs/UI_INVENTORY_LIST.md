@@ -1,8 +1,12 @@
 # UI — Inventario
 
+## 2026-12-02 — Celular sin scroll lateral
+
+- El header (avisos "lotes sin costo" / "productos sin precio" + 4 botones) no se acomodaba y hacía la página más ancha que la pantalla: todo se veía corrido de lado. Abajo de 720px: título y pestañas en una línea (las pestañas se deslizan), avisos y botones (solo ícono, a la derecha) en la siguiente, y la página no pasa del ancho. En las stats, la última tarjeta sola ocupa todo el ancho.
+
 ## 2026-12-02 — Medidas resumidas y lotes a la vista
 
-- Producto con lotes de varias medidas: en vez de listar todas (ahogaba la fila, p. ej. pino), dice "4 medidas" con el detalle en tooltip; cada medida se ve al expandir los lotes. Con una sola medida se ve igual que antes. En tarjetas pasa lo mismo en la línea gris.
+- Producto con lotes de varias medidas: en vez de listar todas (ahogaba la fila, p. ej. pino), junto al SKU dice "5 medidas" con el detalle en tooltip; cada medida se ve al expandir los lotes. Con una sola medida se ve "SKU · 8 Largo". La columna Disponible queda en una línea (cantidad + unidad). En tarjetas pasa lo mismo en la línea gris.
 - Al expandir los lotes de un producto que está abajo, la lista sube lo necesario para que se vean (sin que la fila se salga por arriba ni quede bajo el encabezado fijo). Aplica a la tabla (computadora) y a las tarjetas (iPad y celular).
 
 ## 2026-12-02 — Tarjeta móvil unificada

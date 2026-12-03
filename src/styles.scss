@@ -1071,6 +1071,17 @@ main,
     max-width: 100% !important;
     margin: 0 !important;
     padding-top: 0 !important;
+    // Si el contenedor no llega al borde inferior (iPhone, app instalada), la hoja
+    // sigue en blanco hasta abajo en vez de dejar ver la página.
+    box-shadow: 0 120px 0 0 #fff;
+  }
+
+  // La regla global limita `.mat-mdc-dialog-container` a 95vw: en la hoja quedaba un hueco
+  // a la derecha.
+  .cdk-overlay-pane.px-upd-panel .mat-mdc-dialog-container,
+  .cdk-overlay-pane.px-upd-panel .mat-mdc-dialog-surface {
+    width: 100% !important;
+    max-width: 100% !important;
   }
 
   .cdk-overlay-pane.px-upd-panel .mat-mdc-dialog-container,
@@ -1246,4 +1257,33 @@ body {
 .cdk-overlay-container,
 .cdk-global-overlay-wrapper {
   height: 100dvh !important;
+}
+
+/* Alto real de la pantalla para el marco de la app, el menú y los modales a pantalla
+   completa (`var(--app-h)`). En iPhone/iPad con la app instalada 100dvh no incluye la
+   barra de estado y se quedaba corto: abajo aparecía una franja gris en todas las vistas
+   (y en el menú). Ahí se suma esa barra. En navegador y Android queda en 100dvh. */
+:root {
+  --app-h: 100dvh;
+}
+
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    :root {
+      --app-h: calc(100dvh + env(safe-area-inset-top, 0px));
+    }
+  }
+}
+
+/* iPhone/iPad con la app instalada (barra de estado translúcida): el alto que reporta
+   el navegador no incluye la barra de estado, así que 100dvh se queda corto por abajo
+   (el fondo oscuro y las hojas inferiores no llegaban al borde). Solo iOS: en Android
+   100dvh ya es la pantalla completa. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    .cdk-overlay-container,
+    .cdk-global-overlay-wrapper {
+      height: calc(100dvh + env(safe-area-inset-top, 0px)) !important;
+    }
+  }
 }
