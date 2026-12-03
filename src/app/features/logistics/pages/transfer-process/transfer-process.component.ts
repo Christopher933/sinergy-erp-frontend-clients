@@ -1,11 +1,17 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ArrowLeftRight, LucideAngularModule, Package, Truck } from 'lucide-angular';
+import { ArrowLeftRight, ClipboardCheck, Info, LucideAngularModule, Package, Truck } from 'lucide-angular';
+import { PageHeaderComponent } from '../../../../core/components/list-page';
 
+/**
+ * Instrucciones de Logística (`/logistics/transfer-process`): página explicativa, sin
+ * llamadas al API. Flujo general + paso a paso por tipo de viaje + datos de carta porte.
+ */
 @Component({
   selector: 'app-transfer-process',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule],
+  imports: [RouterLink, LucideAngularModule, PageHeaderComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './transfer-process.component.html',
   styleUrl: './transfer-process.component.scss',
 })
@@ -13,4 +19,6 @@ export class TransferProcessComponent {
   readonly Package = Package;
   readonly ArrowLeftRight = ArrowLeftRight;
   readonly Truck = Truck;
+  readonly Info = Info;
+  readonly ClipboardCheck = ClipboardCheck;
 }

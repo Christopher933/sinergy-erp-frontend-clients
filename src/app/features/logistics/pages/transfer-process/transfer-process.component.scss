@@ -1,88 +1,34 @@
+// Instrucciones de Logística: página explicativa con el lenguaje visual de Viajes.
+// Base global (.list-page, header, .lp-status): src/app/core/styles/_list-page.scss.
+// Plano: línea #e5e7eb, radio 10px, sin sombras, pesos ≤600.
+
+$border: #e5e7eb;
+$soft: #f1f5f9;
+$ink: #0f172a;
+$body: #334155;
+$muted: #64748b;
+$faint: #94a3b8;
+$accent: #2563eb;
+
 :host {
   display: block;
   min-width: 0;
 }
 
-.guide__head {
-  margin-bottom: 0.75rem;
-
-  h2 {
-    margin: 0;
-    font-size: 1.15rem;
-    font-weight: 600;
-    color: #111827;
-    letter-spacing: -0.02em;
-  }
-
-  p {
-    margin: 0.15rem 0 0;
-    max-width: 40rem;
-    color: #6b7280;
-    font-size: 0.82rem;
-  }
+// Página plana a todo lo ancho: sin el padding del contenedor del shell de Logística.
+::ng-deep .logistics-content:has(> app-transfer-process) {
+  padding: 0 !important;
 }
 
-.guide__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.65rem;
-}
-
-.guide__grid section {
-  min-width: 0;
-  background: #fff;
-  border: 1px solid #e6e8ee;
-  border-radius: 12px;
-  padding: 0.75rem 0.8rem 0.85rem;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.guide__mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.7rem;
-  height: 1.7rem;
-  border-radius: 8px;
-  color: #4338ca;
-  background: #eef2ff;
-}
-
-h3 {
-  margin: 0.45rem 0 0.4rem;
-  font-size: 0.9rem;
-  color: #111827;
-}
-
-ol {
-  margin: 0;
-  padding-left: 1.05rem;
-  color: #4b5563;
-  font-size: 0.78rem;
-  line-height: 1.4;
-
-  li + li {
-    margin-top: 0.28rem;
-  }
-}
-
-.guide__grid p,
-.guide__note {
-  margin: 0.55rem 0 0;
-  color: #6b7280;
-  font-size: 0.75rem;
-  line-height: 1.35;
-}
-
-.guide__note {
-  padding: 0.55rem 0.75rem;
-  border-radius: 10px;
-  background: #fff;
-  border: 1px solid #e6e8ee;
+.tp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem 1.25rem;
 }
 
 a {
-  color: #4338ca;
+  color: $accent;
   font-weight: 600;
   text-decoration: none;
 
@@ -92,12 +38,344 @@ a {
 }
 
 strong {
-  color: #111827;
+  color: $ink;
   font-weight: 600;
 }
 
-@media (max-width: 960px) {
-  .guide__grid {
-    grid-template-columns: 1fr;
+h3 {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: $ink;
+}
+
+// ---------- Flujo general ----------
+.tp-overview {
+  display: grid;
+  grid-template-columns: minmax(14rem, 0.7fr) minmax(0, 2fr);
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.tp-overview__intro p {
+  margin: 0.25rem 0 0;
+  color: $muted;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.tp-track {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid $soft;
+    border-radius: 8px;
+    background: #f8fafc;
+  }
+
+  // Flecha entre pasos.
+  li + li::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -0.42rem;
+    width: 0.35rem;
+    height: 0.35rem;
+    border-top: 1.5px solid #cbd5e1;
+    border-right: 1.5px solid #cbd5e1;
+    transform: translateY(-50%) rotate(45deg);
+  }
+}
+
+.tp-track__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: $accent;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tp-track__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+
+  strong {
+    font-size: 0.8rem;
+    line-height: 1.3;
+  }
+
+  small {
+    color: $muted;
+    font-size: 0.72rem;
+    line-height: 1.35;
+  }
+}
+
+.tp-section-label {
+  margin: 0.35rem 0 0;
+  color: $faint;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+// ---------- Tarjetas por tipo de viaje ----------
+.tp-flows {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.tp-flow {
+  --tp-tone: #2563eb;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0.85rem 0.95rem 0.9rem;
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--tp-tone) 75%, #fff);
+
+  &[data-tone='transfer'] { --tp-tone: #0d9488; }
+  &[data-tone='both'] { --tp-tone: #7c3aed; }
+}
+
+.tp-flow__head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.tp-flow__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tp-tone) 10%, #fff);
+  color: var(--tp-tone);
+}
+
+.tp-flow__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.tp-flow__tag {
+  color: color-mix(in srgb, var(--tp-tone) 55%, $muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+// Pasos numerados con línea que los une.
+.tp-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: tp-step;
+
+  li {
+    position: relative;
+    min-height: 1.4rem;
+    padding: 0.05rem 0 0.75rem 2.05rem;
+    color: $body;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    counter-increment: tp-step;
+
+    &::before {
+      content: counter(tp-step);
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.4rem;
+      height: 1.4rem;
+      border: 1px solid color-mix(in srgb, var(--tp-tone) 35%, #fff);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--tp-tone) 7%, #fff);
+      color: color-mix(in srgb, var(--tp-tone) 85%, $ink);
+      font-size: 0.7rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      box-sizing: border-box;
+    }
+
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 1.5rem;
+      bottom: 0.15rem;
+      left: calc(0.7rem - 0.5px);
+      width: 1px;
+      background: color-mix(in srgb, var(--tp-tone) 22%, #fff);
+    }
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+  }
+}
+
+.tp-flow__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0.85rem 0 0;
+  padding: 0.5rem 0.6rem;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: $muted;
+  font-size: 0.75rem;
+  line-height: 1.4;
+
+  lucide-icon {
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+    color: $faint;
+  }
+}
+
+// ---------- Datos para la carta porte ----------
+.tp-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.tp-check__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.tp-check__body {
+  min-width: 0;
+
+  p {
+    margin: 0.25rem 0 0;
+    color: $body;
+    font-size: 0.8rem;
+    line-height: 1.7;
+  }
+
+  .lp-status {
+    margin: 0 0.1rem;
+    vertical-align: baseline;
+  }
+}
+
+// ---------- Responsive ----------
+// iPad horizontal / laptop chica: tarjetas en 1 columna con texto cómodo; el flujo en 2x2.
+@media (max-width: 1199.98px) {
+  .tp-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1099.98px) {
+  .tp-flows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tp-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.25rem;
+
+    // En 2 columnas la línea vertical confunde: se quita.
+    li:not(:last-child)::after {
+      display: none;
+    }
+
+    li:nth-last-child(2) {
+      padding-bottom: 0;
+    }
+  }
+}
+
+@media (max-width: 767.98px) {
+  .tp-track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    li:nth-child(3)::before {
+      display: none;
+    }
+  }
+
+  .tp-steps {
+    display: block;
+
+    li:not(:last-child)::after {
+      display: block;
+    }
+
+    li:nth-last-child(2) {
+      padding-bottom: 0.75rem;
+    }
+  }
+}
+
+@media (max-width: 479.98px) {
+  .tp-body {
+    padding: 0.5rem 0.6rem 1rem;
+  }
+
+  .tp-overview,
+  .tp-flow,
+  .tp-check {
+    padding: 0.75rem 0.8rem;
+  }
+
+  .tp-track {
+    grid-template-columns: minmax(0, 1fr);
+
+    li + li::before {
+      display: none;
+    }
   }
 }

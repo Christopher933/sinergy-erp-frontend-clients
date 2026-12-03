@@ -1,76 +1,206 @@
-<div class="gps">
-  <aside class="gps__list">
-    <header class="gps__head">
-      <div>
-        <p class="gps__kicker">Rastreo GPS</p>
-        <h2>Posición de las unidades</h2>
-      </div>
-      <button type="button" class="gps__refresh" title="Actualizar" (click)="refresh()">
-        <lucide-icon [img]="RefreshCw" [size]="16"></lucide-icon>
-      </button>
-    </header>
-
-    @if (loading() && !units().length) {
-      <div class="gps__state"><app-spinner></app-spinner></div>
-    } @else if (!units().length) {
-      <p class="gps__state">{{ message() || 'Todavía no hay unidades con posición. Cuando 3D Tracking registre la flota con su placa, aparecerán aquí.' }}</p>
-    } @else {
-      <div class="gps__items">
-        @for (unit of units(); track unit.uid) {
-          <button
-            type="button"
-            class="gps__item"
-            [class.is-selected]="selectedId() === unit.uid"
-            [class.is-busy]="!!unit.active_shipping_id"
-            (click)="select(unit)"
-          >
-            <span class="gps__dot" [class.gps__dot--off]="!hasCoords(unit)"></span>
-            <span class="gps__item-copy">
-              <strong>{{ unit.name }}</strong>
-              <small>{{ formatWhen(unit.reported_at) }}</small>
-            </span>
-          </button>
-        }
-      </div>
+<!-- Rastreo GPS. Estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page gps">
+  <app-page-header title="Rastreo GPS" subtitle="Posición de las unidades">
+    @if (updatedLabel()) {
+      <span pageActions class="gps-updated lp-num">{{ updatedLabel() }}</span>
     }
-  </aside>
+    <button
+      pageActions
+      type="button"
+      class="lp-btn"
+      aria-label="Actualizar posiciones"
+      [disabled]="loading()"
+      (click)="refresh()"
+    >
+      <lucide-icon [img]="RefreshCw" [size]="13" [class.gps-spin]="loading()"></lucide-icon>
+      <span class="gps-btn-label">Actualizar</span>
+    </button>
+  </app-page-header>
 
-  <section class="gps__map">
-    <div #mapHost class="gps__host"></div>
-    @if (message() && units().length) {
-      <p class="gps__banner">{{ message() }}</p>
-    }
-    @if (selected(); as unit) {
-      <article class="gps__card">
-        <p class="gps__card-kicker">Unidad</p>
-        <h3>{{ unit.truck_name || unit.name }}</h3>
-        @if (unit.truck_placa) {
-          <p class="gps__plate">{{ unit.truck_placa }}</p>
-        }
-        <div class="gps__stats">
-          <div>
-            <span>Velocidad</span>
-            <strong>{{ speedLabel(unit) }}</strong>
-          </div>
-          <div>
-            <span>Última posición</span>
-            <strong>{{ formatWhen(unit.reported_at) }}</strong>
-          </div>
+  <app-stat-strip
+    class="gps-strip"
+    [items]="loading() && !units().length ? [] : statItems()"
+    [loading]="loading() && !units().length"
+    [activeKey]="stateFilter()"
+    (select)="onStatSelect($event)"
+  ></app-stat-strip>
+
+  <div class="gps-body">
+    <!-- Mapa: a la derecha en escritorio; arriba en táctil angosto -->
+    <section class="gps-map" aria-label="Mapa de unidades">
+      <div class="gps-map__stage">
+        <div #mapHost class="gps-map__host"></div>
+        <div class="gps-legend" aria-hidden="true">
+          <span><i class="gps-legend__dot gps-legend__dot--moving"></i>En movimiento</span>
+          <span><i class="gps-legend__dot gps-legend__dot--idle"></i>Encendida</span>
+          <span><i class="gps-legend__dot gps-legend__dot--off"></i>Apagada</span>
         </div>
-        @if (unit.address) {
-          <p class="gps__address">{{ unit.address }}</p>
+      </div>
+
+      <!-- Encima del mapa en escritorio; debajo del mapa en táctil angosto -->
+      <div class="gps-map__overlay">
+      @if (message() && units().length) {
+        <p class="gps-map__banner" role="status">{{ message() }}</p>
+      }
+
+      @if (selected(); as unit) {
+        <article class="gps-detail" aria-live="polite">
+          <header class="gps-detail__head">
+            <span class="gps-detail__icon" [attr.data-tone]="stateTone(unit)">
+              <lucide-icon [img]="Truck" [size]="15"></lucide-icon>
+            </span>
+            <div class="gps-detail__title">
+              <strong [title]="unitTitle(unit)">{{ unitTitle(unit) }}</strong>
+              <span>
+                @if (unit.truck_placa) {
+                  <span class="gps-plate">{{ unit.truck_placa }}</span>
+                }
+                @if (unit.truck_name && unit.truck_name !== unit.name) {
+                  <span class="gps-detail__gps">GPS: {{ unit.name }}</span>
+                }
+              </span>
+            </div>
+            <span class="lp-status" [attr.data-tone]="stateTone(unit)">{{ stateLabel(unit) }}</span>
+          </header>
+
+          <dl class="gps-detail__grid">
+            <div>
+              <dt>Velocidad</dt>
+              <dd class="lp-num">{{ speedLabel(unit) }}</dd>
+            </div>
+            <div>
+              <dt>Encendido</dt>
+              <dd>{{ ignitionLabel(unit) }}</dd>
+            </div>
+            <div>
+              <dt>Último reporte</dt>
+              <dd class="lp-num">{{ formatWhen(unit.reported_at) }}</dd>
+            </div>
+          </dl>
+
+          @if (unit.address) {
+            <p class="gps-detail__line">
+              <lucide-icon [img]="MapPin" [size]="13"></lucide-icon>
+              <span>{{ unit.address }}</span>
+            </p>
+          } @else if (!hasCoords(unit)) {
+            <p class="gps-detail__line gps-detail__line--muted">
+              <lucide-icon [img]="MapPin" [size]="13"></lucide-icon>
+              <span>Sin posición reportada.</span>
+            </p>
+          }
+          @if (unit.driver_name) {
+            <p class="gps-detail__line gps-detail__line--muted">Chofer GPS: {{ unit.driver_name }}</p>
+          }
+          @if (unit.active_shipping_id) {
+            <div class="gps-detail__trip">
+              <span class="lp-tag">Viaje · {{ unit.active_shipping_status || 'En curso' }}</span>
+              <span>Ocupada hasta completar o cancelar el envío.</span>
+            </div>
+          }
+        </article>
+      }
+      </div>
+    </section>
+
+    <!-- Unidades: panel a la izquierda en escritorio; tarjetas debajo del mapa en táctil angosto -->
+    <aside class="gps-panel" aria-label="Unidades">
+      <div class="gps-panel__filters">
+        <label class="gps-search">
+          <lucide-icon [img]="Search" [size]="14" class="gps-search__icon"></lucide-icon>
+          <input
+            type="search"
+            class="gps-search__input"
+            placeholder="Buscar unidad, placa o chofer"
+            aria-label="Buscar unidad"
+            autocomplete="off"
+            [value]="query()"
+            (input)="onQuery($any($event.target).value)"
+          />
+          @if (query()) {
+            <button type="button" class="gps-search__clear" aria-label="Borrar búsqueda" (click)="onQuery('')">
+              <lucide-icon [img]="X" [size]="13"></lucide-icon>
+            </button>
+          }
+        </label>
+
+        <div class="gps-chips" role="group" aria-label="Estado">
+          @for (option of stateFilters; track option.key) {
+            <button
+              type="button"
+              class="lp-chip-toggle gps-chip"
+              [attr.data-state]="option.key"
+              [class.is-on]="stateFilter() === option.key"
+              [attr.aria-pressed]="stateFilter() === option.key"
+              (click)="toggleState(option.key)"
+            >
+              <i class="gps-chip__dot"></i>{{ option.label }}
+              <span class="gps-chip__count lp-num">{{ counts()[option.key] }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="gps-panel__count">
+        <span class="lp-num">{{ filteredUnits().length }} de {{ units().length }} unidades</span>
+        @if (hasFilters()) {
+          <button type="button" class="gps-link" (click)="clearFilters()">Limpiar filtros</button>
         }
-        @if (unit.driver_name) {
-          <p class="gps__meta">Chofer GPS: {{ unit.driver_name }}</p>
-        }
-        @if (unit.active_shipping_id) {
-          <div class="gps__trip">
-            <p class="gps__card-kicker">Viaje</p>
-            <strong>{{ unit.active_shipping_status || 'En curso' }}</strong>
-            <span>Esta unidad está ocupada hasta completar o cancelar el envío.</span>
+      </div>
+
+      <div class="gps-panel__list">
+        @if (loading() && !units().length) {
+          <div class="lp-cards gps-cards" aria-busy="true">
+            @for (slot of skeletonRows; track slot) {
+              <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
+            }
+          </div>
+        } @else if (!units().length) {
+          <div class="gps-empty">
+            <lucide-icon [img]="Navigation" [size]="20"></lucide-icon>
+            <p>{{ message() || 'Todavía no hay unidades con posición. Cuando 3D Tracking registre la flota con su placa, aparecerán aquí.' }}</p>
+          </div>
+        } @else if (!filteredUnits().length) {
+          <div class="gps-empty">
+            <p>Sin unidades con estos filtros.</p>
+            <button type="button" class="lp-btn" (click)="clearFilters()">Limpiar filtros</button>
+          </div>
+        } @else {
+          <div class="lp-cards gps-cards">
+            @for (unit of filteredUnits(); track unit.uid) {
+              <button
+                type="button"
+                class="lp-card gps-card"
+                [class.lp-card--active]="selectedId() === unit.uid"
+                [attr.aria-pressed]="selectedId() === unit.uid"
+                [attr.data-tone]="stateTone(unit)"
+                (click)="select(unit, true)"
+              >
+                <span class="lp-card__row">
+                  <span class="lp-card__title" [title]="unitTitle(unit)">{{ unitTitle(unit) }}</span>
+                  <span class="lp-status" [attr.data-tone]="stateTone(unit)">{{ stateLabel(unit) }}</span>
+                </span>
+                <span class="lp-card__row">
+                  <span class="gps-card__facts">
+                    @if (unit.truck_placa) {
+                      <span class="gps-plate">{{ unit.truck_placa }}</span>
+                    }
+                    <span class="lp-num gps-card__speed">{{ speedLabel(unit) }}</span>
+                  </span>
+                  <span class="lp-card__side" [title]="ago(unit.reported_at)">{{ formatWhen(unit.reported_at) }}</span>
+                </span>
+                <span class="lp-card__meta" [title]="unit.address || ''">
+                  <span class="gps-card__ign" [class.is-on]="ignitionOn(unit)">{{ ignitionLabel(unit) }}</span> ·
+                  @if (unit.active_shipping_id) {
+                    <span class="gps-card__trip">En viaje</span> ·
+                  }
+                  {{ unit.address || (hasCoords(unit) ? 'Sin dirección' : 'Sin posición reportada') }}
+                </span>
+              </button>
+            }
           </div>
         }
-      </article>
-    }
-  </section>
+      </div>
+    </aside>
+  </div>
 </div>

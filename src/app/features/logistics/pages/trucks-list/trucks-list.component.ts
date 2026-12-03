@@ -1,93 +1,152 @@
-import { Component, OnDestroy, TemplateRef, ViewChild, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { Subject, filter, switchMap, takeUntil, tap } from 'rxjs';
-import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
+import { filter, switchMap, tap } from 'rxjs';
+import { LucideAngularModule, Pencil, Plus, Power, Truck as TruckIcon } from 'lucide-angular';
 import {
-  IDatatableConfig,
-  IPaginationEvent,
-} from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
-import { FilterClearButtonComponent } from '../../../../core/components/filter-clear-button/filter-clear-button.component';
+  FilterChip,
+  FilterChipsComponent,
+  PageHeaderComponent,
+  StatStripComponent,
+  StatStripItem,
+} from '../../../../core/components/list-page';
+import { SearchComponent } from '../../../../core/components/search/search.component';
 import { AlertDialogComponent } from '../../../../core/components/alert-dialog/alert-dialog.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { TRUCK_PERMISSIONS } from '../../config/permissions.config';
 import { ShippingDetailDialogComponent } from '../../components/shipping-detail-dialog/shipping-detail-dialog.component';
-import {
-  Truck,
-  TruckStatus,
-  truckShippingFolio,
-  truckUsageTitle,
-} from '../../models/truck.model';
+import { Truck, TruckStatus, truckShippingFolio, truckUsageTitle } from '../../models/truck.model';
 import { TruckService } from '../../services/truck.service';
 import { LogisticsBranchScopeService } from '../../services/logistics-branch-scope.service';
 import { TruckFormModalComponent } from '../../components/truck-form-modal/truck-form-modal.component';
 import { ToastService } from '../../../../core/services/toast.service';
 
+interface TruckPage {
+  data: Truck[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNext: boolean;
+}
+
+const DEFAULT_LIMIT = 20;
+
+/**
+ * Flota y remolques. Estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md.
+ * Paginación, búsqueda y "solo activos" viven en la URL (page, limit, search, status);
+ * la API pagina del lado del servidor.
+ */
 @Component({
   selector: 'app-trucks-list',
   standalone: true,
   imports: [
-    CommonModule,
-    DatatableWrapperComponent,
-    FilterClearButtonComponent,
+    LucideAngularModule,
     HasPermissionDirective,
+    PageHeaderComponent,
+    StatStripComponent,
+    FilterChipsComponent,
+    SearchComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trucks-list.component.html',
   styleUrl: './trucks-list.component.scss',
 })
-export class TrucksListComponent implements OnDestroy {
-  @ViewChild('tableTemplate') tableTemplate: TemplateRef<any>;
+export class TrucksListComponent {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly truckService = inject(TruckService);
+  private readonly dialog = inject(MatDialog);
+  private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly branchScope = inject(LogisticsBranchScopeService);
 
   readonly permissions = TRUCK_PERMISSIONS;
+  readonly Plus = Plus;
+  readonly Pencil = Pencil;
+  readonly Power = Power;
+  readonly TruckIcon = TruckIcon;
+  readonly skeletonRows = [0, 1, 2, 3, 4, 5];
 
-  table_config = signal<IDatatableConfig>({
-    rows: [],
-    columns: [
-      { name: '', prop: 'photo', sortable: false, canAutoResize: false, width: 56 },
-      { name: 'Nombre', prop: 'name', sortable: false, canAutoResize: true, width: 200 },
-      { name: 'Placa', prop: 'placa', sortable: false, canAutoResize: true, width: 120 },
-      { name: 'Sucursal', prop: 'branch', sortable: false, canAutoResize: true, width: 180 },
-      {
-        name: 'CP',
-        prop: 'carta_porte',
-        sortable: false,
-        canAutoResize: true,
-        width: 130,
-        headerTitle: 'Puede hacer carta porte',
-      },
-      { name: 'Uso', prop: 'usage', sortable: false, canAutoResize: false, width: 176 },
-      { name: 'Estado', prop: 'status', sortable: false, canAutoResize: true, width: 100 },
-      { name: 'Acciones', prop: 'actions', sortable: false, canAutoResize: true, width: 200 },
-    ],
-    externalPaging: true,
-    externalSorting: false,
-    page: 1,
-    limit: 20,
-    totalResults: 0,
-    loading: false,
-    emptyState: { title: 'Sin unidades', subtitle: 'Crea la primera para tu flota' },
-    columnMode: 'force',
-    reorderable: false,
-  });
+  readonly rows = signal<Truck[]>([]);
+  readonly total = signal(0);
+  readonly page = signal(1);
+  readonly limit = signal(DEFAULT_LIMIT);
+  readonly hasNext = signal(false);
+  readonly loading = signal(true);
+  readonly search = signal('');
+  readonly onlyActive = signal(true);
 
-  search = '';
-  onlyActive = true;
-  private destroy$ = new Subject<void>();
-  private searchTimer?: ReturnType<typeof setTimeout>;
   private lastQueryParams = '';
 
-  constructor(
-    private router: Router,
-    private route: ActivatedRoute,
-    private truckService: TruckService,
-    readonly branchScope: LogisticsBranchScopeService,
-    private dialog: MatDialog,
-    private toast: ToastService
-  ) {
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.limit())));
+  readonly rangeLabel = computed(() => {
+    const total = this.total();
+    if (!total) return '0 unidades';
+    const start = (this.page() - 1) * this.limit() + 1;
+    const end = Math.min(start + this.rows().length - 1, total);
+    return `${start}–${end} de ${total}`;
+  });
+
+  /** Los números salen de la respuesta actual (sin llamadas extra a la API). */
+  readonly statItems = computed<StatStripItem[]>(() => {
+    const rows = this.rows();
+    const partial = this.total() > rows.length;
+    const scope = partial ? 'En esta página' : null;
+    const busy = rows.filter((t) => !!t.active_shipping_id).length;
+    const route = rows.filter((t) => this.isRoute(t)).length;
+    const incomplete = rows.filter((t) => !t.carta_porte_ready).length;
+    return [
+      {
+        key: 'all',
+        label: 'Unidades',
+        count: this.total(),
+        meta: this.onlyActive() ? 'Activas' : 'Activas e inactivas',
+        clickable: false,
+      },
+      {
+        key: 'free',
+        label: 'Disponibles',
+        count: rows.length - busy,
+        meta: scope ?? 'Sin viaje activo',
+        clickable: false,
+      },
+      {
+        key: 'busy',
+        label: 'En viaje',
+        count: busy,
+        meta: scope ?? (route ? `${route} en ruta` : 'Viajes creados o en ruta'),
+        clickable: false,
+      },
+      {
+        key: 'cp',
+        label: 'Carta porte',
+        count: incomplete,
+        meta: scope ?? (incomplete ? 'Por completar' : 'Todas completas'),
+        tone: incomplete ? 'late' : 'good',
+        hint: 'Unidades a las que les faltan datos para timbrar la carta porte',
+        clickable: false,
+      },
+    ];
+  });
+
+  readonly chips = computed<FilterChip[]>(() => {
+    const chips: FilterChip[] = [];
+    const term = this.search().trim();
+    if (term) chips.push({ key: 'search', label: `“${term}”` });
+    if (!this.onlyActive()) chips.push({ key: 'status', label: 'Incluye inactivas' });
+    return chips;
+  });
+
+  readonly emptyText = computed(() =>
+    this.chips().length ? 'Sin unidades con estos filtros.' : 'Sin unidades. Crea la primera para tu flota.',
+  );
+
+  constructor() {
     this.route.queryParams
       .pipe(
-        takeUntil(this.destroy$),
+        takeUntilDestroyed(this.destroyRef),
         filter((query) => {
           const queryString = JSON.stringify(query);
           if (queryString === this.lastQueryParams) return false;
@@ -95,23 +154,20 @@ export class TrucksListComponent implements OnDestroy {
           return true;
         }),
         tap((query) => {
-          this.search = query?.['search'] ?? '';
+          this.search.set(query?.['search'] ?? '');
           const status = query?.['status'];
-          this.onlyActive = status !== 'inactive' && status !== 'all';
+          this.onlyActive.set(status !== 'inactive' && status !== 'all');
           const page = query?.['page'] ? Number(query['page']) : 1;
-          const limit = query?.['limit'] ? Number(query['limit']) : 20;
-          this.table_config.update((c) => ({
-            ...c,
-            page: Number.isNaN(page) ? 1 : page,
-            limit: Number.isNaN(limit) ? 20 : limit,
-          }));
+          const limit = query?.['limit'] ? Number(query['limit']) : DEFAULT_LIMIT;
+          this.page.set(Number.isNaN(page) ? 1 : page);
+          this.limit.set(Number.isNaN(limit) ? DEFAULT_LIMIT : limit);
         }),
         switchMap(() => {
-          this.table_config.update((c) => ({ ...c, loading: true }));
-          return this.branchScope.ensureLoaded().pipe(
-            switchMap(() => this.truckService.getTrucks(this.buildQueryParams())),
-          );
-        })
+          this.loading.set(true);
+          return this.branchScope
+            .ensureLoaded()
+            .pipe(switchMap(() => this.truckService.getTrucks(this.buildQueryParams())));
+        }),
       )
       .subscribe({
         next: (res) => this.applyResponse(res),
@@ -119,26 +175,19 @@ export class TrucksListComponent implements OnDestroy {
       });
   }
 
-  ngOnDestroy(): void {
-    clearTimeout(this.searchTimer);
-    this.destroy$.next();
-    this.destroy$.complete();
-  }
-
   private buildQueryParams() {
-    const config = this.table_config();
     const params: {
       page: number;
       limit: number;
       search?: string;
       status?: TruckStatus;
     } = {
-      page: Number.isNaN(config.page) ? 1 : config.page,
-      limit: Number.isNaN(config.limit) ? 20 : config.limit,
+      page: Number.isNaN(this.page()) ? 1 : this.page(),
+      limit: Number.isNaN(this.limit()) ? DEFAULT_LIMIT : this.limit(),
     };
-    const normalizedSearch = this.search?.trim();
+    const normalizedSearch = this.search().trim();
     if (normalizedSearch) params.search = normalizedSearch;
-    if (this.onlyActive) params.status = 'active';
+    if (this.onlyActive()) params.status = 'active';
     const branchId = this.branchScope.selectedId();
     if (branchId) {
       return { ...params, billing_branch_ids: branchId, assigned_only: '1' };
@@ -152,34 +201,21 @@ export class TrucksListComponent implements OnDestroy {
     this.reload();
   }
 
-  private applyResponse(res: {
-    data: Truck[];
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-    hasNext: boolean;
-  }): void {
-    this.table_config.update((c) => ({
-      ...c,
-      rows: res.data ?? [],
-      totalResults: res.total ?? 0,
-      page: res.page ?? c.page,
-      limit: res.limit ?? c.limit,
-      hasNext: res.hasNext ?? res.page < res.totalPages,
-      loading: false,
-    }));
+  private applyResponse(res: TruckPage): void {
+    this.rows.set(res.data ?? []);
+    this.total.set(res.total ?? 0);
+    if (res.page) this.page.set(res.page);
+    if (res.limit) this.limit.set(res.limit);
+    this.hasNext.set(res.hasNext ?? res.page < res.totalPages);
+    this.loading.set(false);
   }
 
   private handleLoadError(error: unknown): void {
     console.error('Error loading trucks:', error);
-    this.table_config.update((c) => ({
-      ...c,
-      rows: [],
-      totalResults: 0,
-      hasNext: false,
-      loading: false,
-    }));
+    this.rows.set([]);
+    this.total.set(0);
+    this.hasNext.set(false);
+    this.loading.set(false);
     this.toast.notify({ message: 'Error al cargar camiones', type: 'error', duration: 5000 });
   }
 
@@ -187,63 +223,57 @@ export class TrucksListComponent implements OnDestroy {
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
-        page: this.table_config().page,
-        limit: this.table_config().limit,
-        search: this.search || undefined,
-        status: this.onlyActive ? 'active' : undefined,
+        page: this.page(),
+        limit: this.limit(),
+        search: this.search() || undefined,
+        status: this.onlyActive() ? 'active' : undefined,
         ...extra,
       },
       queryParamsHandling: 'merge',
     });
   }
 
-  onPageChange(event: IPaginationEvent): void {
-    this.syncQuery({ page: event.page, limit: event.limit });
+  goPage(page: number): void {
+    this.syncQuery({ page: Math.min(Math.max(1, page), this.pageCount()), limit: this.limit() });
   }
 
-  onSearchInput(value: string): void {
-    this.search = value;
-    clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => {
-      this.syncQuery({ page: 1, search: value.trim() || undefined });
-    }, 400);
+  onSearch(value: string): void {
+    const term = (value ?? '').trim();
+    if (term === this.search().trim()) return;
+    this.search.set(term);
+    this.syncQuery({ page: 1, search: term || undefined });
   }
 
   onOnlyActiveChange(checked: boolean): void {
-    this.onlyActive = checked;
+    this.onlyActive.set(checked);
     this.syncQuery({ page: 1, status: checked ? 'active' : undefined });
   }
 
-  get hasActiveFilters(): boolean {
-    return !!this.search?.trim() || !this.onlyActive;
+  removeChip(key: string): void {
+    if (key === 'search') this.onSearch('');
+    if (key === 'status') this.onOnlyActiveChange(true);
   }
 
   clearFilters(): void {
-    this.search = '';
-    this.onlyActive = true;
+    this.search.set('');
+    this.onlyActive.set(true);
     this.syncQuery({ page: 1, search: undefined, status: 'active' });
   }
 
   openCreate(): void {
-    const ref = this.dialog.open(TruckFormModalComponent, {
-      width: '700px',
-      maxWidth: '95vw',
-      disableClose: true,
-      data: { truck: null },
-    });
-    ref.afterClosed().subscribe((result) => {
-      if (result) {
-        this.upsertRow(result);
-        this.reload();
-      }
-    });
+    this.openEditor(null);
   }
 
   openEdit(truck: Truck, event?: Event): void {
     event?.stopPropagation();
+    this.openEditor(truck);
+  }
+
+  private openEditor(truck: Truck | null): void {
     const ref = this.dialog.open(TruckFormModalComponent, {
       width: '700px',
       maxWidth: '95vw',
+      maxHeight: '90vh',
       disableClose: true,
       data: { truck },
     });
@@ -290,24 +320,19 @@ export class TrucksListComponent implements OnDestroy {
   }
 
   private upsertRow(saved: Truck): void {
-    this.table_config.update((c) => {
-      const rows = (c.rows as Truck[]) ?? [];
-      const exists = rows.some((row) => row.id === saved.id);
-      return {
-        ...c,
-        rows: exists
-          ? rows.map((row) => (row.id === saved.id ? { ...row, ...saved } : row))
-          : [saved, ...rows],
-      };
-    });
+    this.rows.update((rows) =>
+      rows.some((row) => row.id === saved.id)
+        ? rows.map((row) => (row.id === saved.id ? { ...row, ...saved } : row))
+        : [saved, ...rows],
+    );
   }
 
   private reload(): void {
     this.lastQueryParams = '';
-    this.table_config.update((c) => ({ ...c, loading: true }));
+    this.loading.set(true);
     this.truckService
       .getTrucks(this.buildQueryParams())
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => this.applyResponse(res),
         error: (err) => this.handleLoadError(err),
@@ -324,6 +349,16 @@ export class TrucksListComponent implements OnDestroy {
 
   isRoute(truck: Truck): boolean {
     return truck.active_shipping_status?.trim().toLowerCase() === 'en ruta';
+  }
+
+  usageLabel(truck: Truck): string {
+    if (!truck.active_shipping_id) return 'Disponible';
+    return this.isRoute(truck) ? 'En ruta' : 'En uso';
+  }
+
+  usageTone(truck: Truck): string {
+    if (!truck.active_shipping_id) return 'good';
+    return this.isRoute(truck) ? 'warn' : 'info';
   }
 
   openShipping(truck: Truck, event: Event): void {
@@ -343,12 +378,6 @@ export class TrucksListComponent implements OnDestroy {
 
   getStatusLabel(status: string): string {
     return status === 'active' ? 'Activo' : 'Inactivo';
-  }
-
-  getStatusClass(status: string): string {
-    return status === 'active'
-      ? 'dt-status-pill dt-status-pill--success'
-      : 'dt-status-pill dt-status-pill--neutral';
   }
 
   cartaPorteTitle(truck: Truck): string {
@@ -374,5 +403,23 @@ export class TrucksListComponent implements OnDestroy {
     const mark = this.branchMark(truck);
     const place = [razon, name].filter(Boolean).join(' · ');
     return mark ? `${place} (${mark})` : place;
+  }
+
+  /** Línea gris bajo el nombre: año, serie y GPS. */
+  unitDetail(truck: Truck): string {
+    return [truck.anio?.trim(), truck.serial_number?.trim(), truck.gps_unit_name?.trim() && `GPS ${truck.gps_unit_name.trim()}`]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  /** Meta de la tarjeta móvil: sucursal, año/serie y conductor del viaje. */
+  cardMeta(truck: Truck): string {
+    const name = truck.default_billing_branch_name?.trim();
+    const mark = name ? this.branchMark(truck) : '';
+    const branch = name ? (mark ? `${name} (${mark})` : name) : 'Sin sucursal';
+    const driver = truck.active_shipping_id ? truck.active_shipping_driver_name?.trim() : '';
+    return [branch, truck.anio?.trim(), driver]
+      .filter(Boolean)
+      .join(' · ');
   }
 }

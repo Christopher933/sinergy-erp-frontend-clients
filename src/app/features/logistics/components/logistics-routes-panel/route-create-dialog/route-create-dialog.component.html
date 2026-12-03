@@ -1,0 +1,61 @@
+<form class="lgm" (submit)="$event.preventDefault(); save()">
+  <div class="lgm__header">
+    <div class="lgm__heading">
+      <h2 class="lgm__title">Nueva ruta</h2>
+      <p class="lgm__sub">Ruta de reparto para agrupar clientes</p>
+    </div>
+    <button type="button" class="lgm__close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </div>
+
+  <div class="lgm__body">
+    <div class="lgm-grid">
+      <label class="lgm-grid__full">
+        <span class="lgm-label">Nombre <span class="rcd-req" aria-hidden="true">*</span></span>
+        <input
+          type="text"
+          name="name"
+          placeholder="Centro"
+          autocomplete="off"
+          required
+          [value]="name()"
+          (input)="name.set($any($event.target).value)"
+        />
+      </label>
+      <label class="lgm-grid__full">
+        <span class="lgm-label">Código</span>
+        <input
+          type="text"
+          name="code"
+          maxlength="40"
+          autocomplete="off"
+          [placeholder]="name().trim() ? codePreview() : 'Se arma solo'"
+          [value]="code()"
+          (input)="code.set($any($event.target).value)"
+        />
+        <span class="rcd-hint">
+          @if (code().trim()) {
+            Se guardará como lo escribiste (máximo 40 caracteres).
+          } @else if (name().trim()) {
+            Si lo dejas vacío se usará <strong>{{ codePreview() }}</strong>.
+          } @else {
+            Opcional. Si lo dejas vacío se arma con el nombre.
+          }
+        </span>
+      </label>
+    </div>
+  </div>
+
+  <div class="lgm__footer">
+    <button type="button" class="lgm__btn lgm__btn--ghost" [disabled]="saving()" (click)="close()">Cancelar</button>
+    <button type="submit" class="lgm__btn lgm__btn--primary" [disabled]="!canSave()">
+      @if (saving()) {
+        <span class="lgm__spinner" aria-hidden="true"></span>
+        Creando…
+      } @else {
+        Crear ruta
+      }
+    </button>
+  </div>
+</form>

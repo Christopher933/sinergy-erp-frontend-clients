@@ -1,30 +1,30 @@
 {
-  "version": "0.0.263",
-  "buildId": "0.0.263-1796264031193",
-  "builtAt": "2026-12-03T02:13:51.193Z",
+  "version": "0.0.264",
+  "buildId": "0.0.264-1796265698510",
+  "builtAt": "2026-12-03T02:41:38.510Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Rediseñamos en la ficha del cliente los productos más comprados y los sugeridos: ahora son más compactos y muestran monto, compras y última compra.",
-      "module": "customers",
-      "moduleLabel": "Clientes"
+      "message": "Detalle de viaje rediseñado: resumen claro, itinerario en línea de tiempo y botones de estado.",
+      "module": "logistics",
+      "moduleLabel": "Logística"
     },
     {
       "scope": "frontend",
-      "message": "El aviso de nueva versión es más compacto: cambios por módulo con panel de detalle.",
-      "module": "platform",
-      "moduleLabel": "Plataforma"
+      "message": "Flota y Choferes tienen nuevo diseño: números arriba, tabla más clara, acciones con íconos y tarjetas en iPad y celular.",
+      "module": "logistics",
+      "moduleLabel": "Logística"
     },
     {
       "scope": "frontend",
-      "message": "En iPad y celular los modales ya no tapan la hora ni la barra de estado.",
-      "module": "platform",
-      "moduleLabel": "Plataforma"
+      "message": "Rastreo GPS rediseñado: números por estado, búsqueda y lista de unidades junto al mapa, también en iPad y celular.",
+      "module": "logistics",
+      "moduleLabel": "Logística"
     },
     {
       "scope": "frontend",
-      "message": "El calendario de Logística abre en vista Mes y el detalle de viaje sale centrado.",
+      "message": "Rutas e Instrucciones de Logística tienen un diseño nuevo, más claro y cómodo en iPad y celular.",
       "module": "logistics",
       "moduleLabel": "Logística"
     }

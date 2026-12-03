@@ -1,121 +1,133 @@
-<div class="truck-modal">
-  <div class="truck-modal__header">
-    <h2>{{ isNew ? 'Nuevo camión' : 'Editar camión' }}</h2>
-    <lucide-icon [img]="X" class="close cursor-pointer" (click)="close()"></lucide-icon>
+<!-- Ficha de camión con el formato de modal de Logística ("Crear cliente"): styles/_logistics-modal.scss -->
+<div class="lgm tm">
+  <div class="lgm__header">
+    <div class="lgm__heading">
+      <h2 class="lgm__title">{{ isNew() ? 'Nuevo camión' : 'Editar camión' }}</h2>
+      <p class="lgm__sub">
+        @if (isNew()) {
+          Guarda los datos generales para poder subir la foto.
+        } @else {
+          {{ data.truck?.name }}@if (data.truck?.placa) { · {{ data.truck?.placa }} }
+        }
+      </p>
+    </div>
+    <button type="button" class="lgm__close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
   </div>
 
-  <div class="truck-modal__tabs">
-    <app-tab [tabs]="tabs" [activeTabId]="activeTab" (tabChange)="onTabChange($event)"></app-tab>
-  </div>
+  <!-- Pestañas fijas bajo el encabezado: el scroll vive solo en el cuerpo -->
+  <nav class="tm-tabs" role="tablist" aria-label="Secciones del camión">
+    @for (tab of tabs(); track tab.id) {
+      <button
+        type="button"
+        role="tab"
+        class="tm-tabs__tab"
+        [class.is-on]="activeTab() === tab.id"
+        [attr.aria-selected]="activeTab() === tab.id"
+        [disabled]="tab.disabled"
+        [attr.title]="tab.disabled ? 'Guarda el camión para subir fotos' : null"
+        (click)="onTabChange(tab.id)"
+      >
+        {{ tab.title }}
+        @if (tab.badge) {
+          <span class="tm-tabs__badge" [attr.aria-label]="tab.badge + ' pendientes'">{{ tab.badge }}</span>
+        }
+      </button>
+    }
+  </nav>
 
-  <div class="truck-modal__body">
+  <div class="lgm__body">
     @if (loading()) {
-      <div class="truck-modal__loading truck-modal__loading--inline">
-        <app-spinner></app-spinner>
+      <div class="tm-loading" aria-live="polite">
+        <span class="tm-loading__spinner" aria-hidden="true"></span>
+        Cargando datos del camión…
       </div>
     }
 
-    @if (activeTab === 'general') {
-      <form [formGroup]="form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="md:col-span-2">
-          <label class="block text-sm font-medium text-gray-700 mb-1">Nombre *</label>
-          <input
-            type="text"
-            formControlName="name"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
-            placeholder="Ej: Rabón 01"
-          />
+    @if (activeTab() === 'general') {
+      <form [formGroup]="form" class="lgm-grid">
+        <div class="lgm-grid__full">
+          <label class="lgm-label" for="tm-name">Nombre <span class="tm-req">*</span></label>
+          <input id="tm-name" type="text" formControlName="name" placeholder="Ej: Rabón 01" />
           @if (form.get('name')?.invalid && form.get('name')?.touched) {
-            <p class="text-xs text-red-600 mt-1">Nombre requerido</p>
+            <p class="tm-error">Nombre requerido</p>
           }
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Placa *</label>
-          <input
-            type="text"
-            formControlName="placa"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 uppercase"
-            placeholder="ABC-123-XY"
-          />
+          <label class="lgm-label" for="tm-placa">Placa <span class="tm-req">*</span></label>
+          <input id="tm-placa" type="text" formControlName="placa" class="tm-upper" placeholder="ABC-123-XY" />
           @if (form.get('placa')?.invalid && form.get('placa')?.touched) {
-            <p class="text-xs text-red-600 mt-1">Placa requerida</p>
+            <p class="tm-error">Placa requerida</p>
+          }
+        </div>
+
+        <div>
+          <label class="lgm-label" for="tm-anio">Año</label>
+          <input id="tm-anio" type="text" formControlName="anio" placeholder="2022" />
+        </div>
+
+        <div class="lgm-grid__full">
+          <label class="lgm-label" for="tm-serial">Número de serie</label>
+          <input id="tm-serial" type="text" formControlName="serial_number" maxlength="50" placeholder="NIV / número de serie" />
+          @if (form.get('serial_number')?.invalid && form.get('serial_number')?.touched) {
+            <p class="tm-error">Máximo 50 caracteres</p>
           }
         </div>
 
         @if (canLinkGps) {
-          <div class="md:col-span-2">
-            <label class="block text-sm font-medium text-gray-700 mb-1">Unidad GPS</label>
-            <select formControlName="gps_unit_uid" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500">
+          <div class="lgm-grid__full">
+            <label class="lgm-label" for="tm-gps">Unidad GPS</label>
+            <select id="tm-gps" formControlName="gps_unit_uid">
               <option value="">Enlazar por placa</option>
               @for (unit of gpsUnits(); track unit.uid) {
                 <option [value]="unit.uid">{{ unit.name }}</option>
               }
             </select>
             @if (gpsHint()) {
-              <p class="text-xs text-gray-500 mt-1">{{ gpsHint() }}</p>
+              <p class="tm-hint">{{ gpsHint() }}</p>
             }
           </div>
         }
 
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Año</label>
-          <input
-            type="text"
-            formControlName="anio"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
-            placeholder="2022"
-          />
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Número de serie</label>
-          <input
-            type="text"
-            formControlName="serial_number"
-            maxlength="50"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500"
-            placeholder="NIV / número de serie"
-          />
-          @if (form.get('serial_number')?.invalid && form.get('serial_number')?.touched) {
-            <p class="text-xs text-red-600 mt-1">Máximo 50 caracteres</p>
-          }
-        </div>
-
-        <div class="md:col-span-2">
-          <label class="block text-sm font-medium text-gray-700 mb-1">Sucursal por defecto</label>
-          <select formControlName="default_billing_branch_id" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+        <div class="lgm-grid__full">
+          <label class="lgm-label" for="tm-branch">Sucursal por defecto</label>
+          <select id="tm-branch" formControlName="default_billing_branch_id">
             <option value="">Sin sucursal</option>
-            @for (branch of branches; track branch.id) {
+            @for (branch of branches(); track branch.id) {
               <option [value]="branch.id">{{ branch.display_name || branch.code || branch.name }}</option>
             }
           </select>
-          <p class="text-xs text-gray-500 mt-1">Se muestra primero en esa sucursal. Otra sucursal puede usarlo.</p>
+          <p class="tm-hint">Se muestra primero en esa sucursal. Otra sucursal puede usarlo.</p>
         </div>
-
       </form>
     }
 
-    @if (activeTab === 'carta') {
-      <form [formGroup]="form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="md:col-span-2 carta-head">
+    @if (activeTab() === 'carta') {
+      <form [formGroup]="form" class="lgm-grid">
+        <div class="lgm-grid__full tm-carta-head">
           <div>
             <h3>Datos para carta porte</h3>
             <p>Finkok recibe la clave del SAT. El número de permiso, la aseguradora y la póliza sí van en texto.</p>
           </div>
-          <button type="button" class="carta-help" (click)="openCartaPorteHelp()">Cómo llenarlo</button>
+          <button type="button" class="tm-link-btn" (click)="openCartaPorteHelp()">Cómo llenarlo</button>
         </div>
-        @if (cartaPorteMissing.length) {
-          <ul class="carta-missing md:col-span-2">
-            @for (item of cartaPorteMissing; track item) {
-              <li>{{ item }}</li>
-            }
-          </ul>
+
+        @if (cartaPorteMissing().length) {
+          <div class="lgm-grid__full tm-missing" role="note">
+            <strong>Falta para timbrar</strong>
+            <ul>
+              @for (item of cartaPorteMissing(); track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          </div>
         }
 
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Permiso SCT</label>
-          <select formControlName="permiso_sct" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+          <label class="lgm-label" for="tm-permiso">Permiso SCT</label>
+          <select id="tm-permiso" formControlName="permiso_sct">
             <option value="">Selecciona la clave</option>
             @if (orphanOption(tipoPermiso, 'permiso_sct'); as extra) {
               <option [value]="extra">{{ extra }} · valor guardado</option>
@@ -126,12 +138,12 @@
           </select>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Número de permiso SCT</label>
-          <input type="text" formControlName="numero_permiso_sct" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="Como viene en el permiso" />
+          <label class="lgm-label" for="tm-num-permiso">Número de permiso SCT</label>
+          <input id="tm-num-permiso" type="text" formControlName="numero_permiso_sct" placeholder="Como viene en el permiso" />
         </div>
-        <div class="md:col-span-2">
-          <label class="block text-sm font-medium text-gray-700 mb-1">Configuración vehicular</label>
-          <select formControlName="tipo_auto_transporte" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+        <div class="lgm-grid__full">
+          <label class="lgm-label" for="tm-config">Configuración vehicular</label>
+          <select id="tm-config" formControlName="tipo_auto_transporte">
             <option value="">Selecciona la clave</option>
             @if (orphanOption(configVehicular, 'tipo_auto_transporte'); as extra) {
               <option [value]="extra">{{ extra }} · valor guardado</option>
@@ -142,27 +154,30 @@
           </select>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Aseguradora RC</label>
-          <input type="text" formControlName="aseguradora_rc" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="Nombre de la aseguradora" />
+          <label class="lgm-label" for="tm-aseg">Aseguradora RC</label>
+          <input id="tm-aseg" type="text" formControlName="aseguradora_rc" placeholder="Nombre de la aseguradora" />
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Póliza RC</label>
-          <input type="text" formControlName="poliza_rc" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="Número de póliza" />
+          <label class="lgm-label" for="tm-poliza">Póliza RC</label>
+          <input id="tm-poliza" type="text" formControlName="poliza_rc" placeholder="Número de póliza" />
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Peso bruto vehicular (ton)</label>
+          <label class="lgm-label" for="tm-peso">Peso bruto vehicular (ton)</label>
           <input
+            id="tm-peso"
             type="number"
             min="0.001"
             step="0.001"
+            inputmode="decimal"
             formControlName="peso_bruto_vehicular"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md"
             placeholder="8.500"
           />
         </div>
+
+        <div class="lgm-grid__full tm-section">Remolque</div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Subtipo de remolque</label>
-          <select formControlName="subtipo_remolque1" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+          <label class="lgm-label" for="tm-remolque">Subtipo de remolque</label>
+          <select id="tm-remolque" formControlName="subtipo_remolque1">
             <option value="">Sin remolque</option>
             @if (orphanOption(subtipoRemolque, 'subtipo_remolque1'); as extra) {
               <option [value]="extra">{{ extra }} · valor guardado</option>
@@ -173,24 +188,25 @@
           </select>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Placa del remolque</label>
-          <input type="text" formControlName="placa_remolque1" class="w-full px-3 py-2 border border-gray-300 rounded-md uppercase" placeholder="Solo si hay remolque" />
+          <label class="lgm-label" for="tm-placa-rem">Placa del remolque</label>
+          <input id="tm-placa-rem" type="text" formControlName="placa_remolque1" class="tm-upper" placeholder="Solo si hay remolque" />
         </div>
       </form>
     }
 
-    @if (activeTab === 'fotos') {
-      <div class="photo-tab">
-        <div class="photo-tab__preview">
-          @if (photoUrl) {
-            <a [href]="photoUrl" target="_blank" rel="noopener noreferrer">
-              <img [src]="photoUrl" [alt]="'Foto del camión'" loading="lazy" />
+    @if (activeTab() === 'fotos') {
+      <div class="tm-photo">
+        <div class="tm-photo__preview">
+          @if (photoUrl(); as url) {
+            <a [href]="url" target="_blank" rel="noopener noreferrer" aria-label="Abrir foto en otra pestaña">
+              <img [src]="url" alt="Foto del camión" loading="lazy" />
             </a>
           } @else {
-            <div class="photo-tab__empty">
+            <div class="tm-photo__empty">
+              <lucide-icon [img]="ImageIcon" [size]="28" aria-hidden="true"></lucide-icon>
               <p>Sin imágenes</p>
-              @if (!truckId) {
-                <p class="photo-tab__hint">Guarda el camión en General para subir una foto</p>
+              @if (!truckId()) {
+                <p class="tm-hint">Guarda el camión en General para subir una foto</p>
               }
             </div>
           }
@@ -199,37 +215,37 @@
         <input
           #truckPhotoInput
           type="file"
-          class="hidden-file-input"
+          class="tm-file"
           accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
           (change)="onPhotoSelected($event)"
         />
 
-        <button
-          *hasPermission="permissions.update"
-          class="btn btn--primary photo-tab__upload-btn"
-          type="button"
-          (click)="openPhotoPicker(truckPhotoInput)"
-          [disabled]="uploadingPhoto() || !truckId"
-        >
-          @if (uploadingPhoto()) {
-            <span>Subiendo...</span>
-          } @else {
-            <span>{{ photoUrl ? 'Reemplazar foto' : 'Subir foto' }}</span>
-          }
-        </button>
+        <div class="tm-photo__actions">
+          <button
+            *hasPermission="permissions.update"
+            type="button"
+            class="lgm__btn lgm__btn--secondary"
+            (click)="openPhotoPicker(truckPhotoInput)"
+            [disabled]="uploadingPhoto() || !truckId()"
+          >
+            <lucide-icon [img]="Upload" [size]="14" aria-hidden="true"></lucide-icon>
+            {{ uploadingPhoto() ? 'Subiendo…' : photoUrl() ? 'Reemplazar foto' : 'Subir foto' }}
+          </button>
+          <span class="tm-hint">JPG, PNG o WebP.</span>
+        </div>
       </div>
     }
   </div>
 
-  <div class="truck-modal__footer">
-    <app-button text="Cancelar" custom_class="btn_secondary" (clicked)="close()"></app-button>
+  <div class="lgm__footer">
+    <button type="button" class="lgm__btn lgm__btn--ghost" (click)="close()">{{ canSaveGeneral ? 'Cancelar' : 'Cerrar' }}</button>
     @if (canSaveGeneral) {
-      <app-button
-        text="Guardar"
-        custom_class="btn_primary"
-        [disabled]="saving()"
-        (clicked)="save()"
-      ></app-button>
+      <button type="button" class="lgm__btn lgm__btn--primary" [disabled]="saving()" (click)="save()">
+        @if (saving()) {
+          <span class="lgm__spinner" aria-hidden="true"></span>
+        }
+        Guardar
+      </button>
     }
   </div>
 </div>

@@ -15,7 +15,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
-import { Check, CircleAlert, Locate, LucideAngularModule, MapPin, Plus, RefreshCw, X } from 'lucide-angular';
+import { Check, CircleAlert, Locate, LucideAngularModule, MapPin, Plus, RefreshCw, Warehouse, X } from 'lucide-angular';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -60,6 +61,7 @@ import { ToastService } from '../../../../core/services/toast.service';
     FormsModule,
     HasPermissionDirective,
     LucideAngularModule,
+    MatTooltipModule,
     ShippingMapComponent,
     SpinnerComponent,
   ],
@@ -84,6 +86,7 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   readonly X = X;
   readonly Check = Check;
   readonly CircleAlert = CircleAlert;
+  readonly Warehouse = Warehouse;
   readonly permissions = SHIPPING_PERMISSIONS;
 
   panel = signal<'route' | 'carta'>('route');
@@ -100,6 +103,8 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   errorMessage = signal<string | null>(null);
   vehicle = signal<ShippingMapVehicle | null>(null);
   focusedPointId = signal<string | null>(null);
+  /** Qué dato de la tripulación se está cambiando (muestra el select en su tarjeta). */
+  editingCrew = signal<'driver' | 'truck' | null>(null);
 
   @ViewChild(ShippingMapComponent) private routeMap?: ShippingMapComponent;
 
@@ -344,6 +349,7 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
     this.shippingService.updateCrew(current.id, driverId, truckId).subscribe({
       next: (res) => {
         this.crewSaving.set(false);
+        this.editingCrew.set(null);
         this.applyShipping(res.shipping);
         this.shippingUpdated.emit(res.shipping);
         this.toast(
@@ -916,6 +922,62 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
     const message = err?.error?.message;
     if (Array.isArray(message)) return message.join('. ');
     return message || fallback;
+  }
+
+  // ---------- Presentación del encabezado y resumen ----------
+
+  toggleCrewEdit(kind: 'driver' | 'truck'): void {
+    this.editingCrew.update((current) => (current === kind ? null : kind));
+  }
+
+  /** Paradas totales: entregas + transferencias. */
+  stopCount(): number {
+    return this.stops().length + (this.shipping()?.transfers?.length ?? 0);
+  }
+
+  /** Texto del botón para pasar al siguiente estado. */
+  statusActionLabel(status: string): string {
+    switch (status) {
+      case 'En Ruta':
+        return 'Iniciar ruta';
+      case 'Completado':
+        return 'Marcar completado';
+      case 'Cancelado':
+        return 'Cancelar viaje';
+      case 'Creado':
+        return 'Regresar a creado';
+      default:
+        return status;
+    }
+  }
+
+  cartaLabel(shipping: Shipping): string {
+    if (this.cartaPorteIsFinal(shipping)) return 'Timbrada';
+    if (shipping.carta_porte_uuid) return 'Demo';
+    if (shipping.driver_carta_porte_ready && shipping.truck_carta_porte_ready) return 'Lista para timbrar';
+    return 'Faltan datos';
+  }
+
+  cartaTone(shipping: Shipping): 'success' | 'info' | 'warning' {
+    if (this.cartaPorteIsFinal(shipping)) return 'success';
+    if (!shipping.carta_porte_uuid && shipping.driver_carta_porte_ready && shipping.truck_carta_porte_ready) return 'info';
+    return 'warning';
+  }
+
+  cartaHint(shipping: Shipping): string {
+    if (this.cartaPorteIsFinal(shipping)) return 'Ver y descargar';
+    const missing = [
+      shipping.driver_carta_porte_ready ? '' : 'chofer',
+      shipping.truck_carta_porte_ready ? '' : 'camión',
+    ].filter(Boolean);
+    return missing.length ? `Revisar ${missing.join(' y ')}` : 'Generar';
+  }
+
+  /** Destino de la transferencia sin repetir "Sucursal". */
+  transferTitle(transfer: ShippingTransfer): string {
+    const name = (transfer.destination_branch_name || '').trim();
+    if (!name) return transfer.destination_warehouse_name || 'Destino sin sucursal';
+    return /^sucursal\s/i.test(name) ? name : `Sucursal ${name}`;
   }
 
   close(): void {

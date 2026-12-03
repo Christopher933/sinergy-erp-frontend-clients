@@ -192,8 +192,11 @@
     height: auto;
   }
 
+  // La fila del menú mide lo que su contenido; el resto es de la vista (antes las filas
+  // se repartían el alto y el menú quedaba como un bloque blanco alto).
   .logistics-shell {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     height: auto;
   }
 

@@ -1,48 +1,117 @@
-<div class="guide">
-  <header class="guide__head">
-    <h2>Instrucciones</h2>
-    <p>Un viaje lleva órdenes, transferencias o las dos. La carta porte se genera cuando el viaje ya existe.</p>
-  </header>
+<!-- Instrucciones de Logística. Estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page tp">
+  <app-page-header title="Instrucciones" subtitle="Cómo se arma un viaje y su carta porte"></app-page-header>
 
-  <div class="guide__grid">
-    <section>
-      <span class="guide__mark"><lucide-icon [img]="Package" [size]="16"></lucide-icon></span>
-      <h3>Entrega de órdenes</h3>
-      <ol>
-        <li>En <a routerLink="/logistics/trips">Viajes</a>, Nuevo viaje y elige <strong>Órdenes</strong>.</li>
-        <li>Razón social, sucursal, fecha, unidad y chofer.</li>
-        <li>Marca las órdenes listas y revisa la ruta.</li>
-        <li>La carta porte se timbra en el detalle del viaje.</li>
+  <div class="list-body tp-body">
+    <!-- Flujo general -->
+    <section class="tp-overview" aria-labelledby="tp-overview-title">
+      <div class="tp-overview__intro">
+        <h3 id="tp-overview-title">Así funciona un viaje</h3>
+        <p>Un viaje lleva <strong>órdenes</strong>, <strong>transferencias</strong> o <strong>las dos</strong>. La carta porte se genera cuando el viaje ya existe.</p>
+      </div>
+      <ol class="tp-track">
+        <li>
+          <span class="tp-track__num">1</span>
+          <span class="tp-track__text">
+            <strong>Crear el viaje</strong>
+            <small>En <a routerLink="/logistics/trips">Viajes</a>, Nuevo viaje</small>
+          </span>
+        </li>
+        <li>
+          <span class="tp-track__num">2</span>
+          <span class="tp-track__text">
+            <strong>Elegir qué lleva</strong>
+            <small>Órdenes, transferencias o ambos</small>
+          </span>
+        </li>
+        <li>
+          <span class="tp-track__num">3</span>
+          <span class="tp-track__text">
+            <strong>Revisar la ruta</strong>
+            <small>Unidad, chofer y paradas</small>
+          </span>
+        </li>
+        <li>
+          <span class="tp-track__num">4</span>
+          <span class="tp-track__text">
+            <strong>Carta porte</strong>
+            <small>Se timbra en el detalle del viaje</small>
+          </span>
+        </li>
       </ol>
     </section>
 
-    <section>
-      <span class="guide__mark"><lucide-icon [img]="ArrowLeftRight" [size]="16"></lucide-icon></span>
-      <h3>Transferencia</h3>
-      <ol>
-        <li>En <a routerLink="/transfers">Transferencias</a> queda <strong>Pendiente</strong>: sale del origen y aún no entra al destino.</li>
-        <li>Crea el envío ahí, o en Viajes con <strong>Transferencias</strong>.</li>
-        <li>El destino cuenta. Si no cuadra, entra solo lo contado.</li>
-        <li>El viaje se cierra cuando ya se recibió. La carta porte va en ese viaje.</li>
-      </ol>
-      <p>Otra razón social solo si está activo <strong>Permitir transferencias a otra razón social</strong>.</p>
-    </section>
+    <p class="tp-section-label">Paso a paso según lo que lleva el viaje</p>
 
-    <section>
-      <span class="guide__mark"><lucide-icon [img]="Truck" [size]="16"></lucide-icon></span>
-      <h3>Ambos</h3>
-      <ol>
-        <li>Nuevo viaje y elige <strong>Ambos</strong>.</li>
-        <li>Primero las órdenes, después las transferencias pendientes de la sucursal.</li>
-        <li>Es un solo viaje, una ruta y una carta porte.</li>
-        <li>La recepción de cada transferencia sigue en su listado.</li>
-      </ol>
+    <div class="tp-flows">
+      <!-- Órdenes -->
+      <article class="tp-flow" data-tone="orders" aria-labelledby="tp-flow-orders">
+        <header class="tp-flow__head">
+          <span class="tp-flow__mark" aria-hidden="true"><lucide-icon [img]="Package" [size]="16"></lucide-icon></span>
+          <div class="tp-flow__titles">
+            <h3 id="tp-flow-orders">Entrega de órdenes</h3>
+            <span class="tp-flow__tag">Tipo de viaje: Órdenes</span>
+          </div>
+        </header>
+        <ol class="tp-steps">
+          <li>En <a routerLink="/logistics/trips">Viajes</a>, Nuevo viaje y elige <strong>Órdenes</strong>.</li>
+          <li>Razón social, sucursal, fecha, unidad y chofer.</li>
+          <li>Marca las órdenes listas y revisa la ruta.</li>
+          <li>La carta porte se timbra en el detalle del viaje.</li>
+        </ol>
+      </article>
+
+      <!-- Transferencia -->
+      <article class="tp-flow" data-tone="transfer" aria-labelledby="tp-flow-transfer">
+        <header class="tp-flow__head">
+          <span class="tp-flow__mark" aria-hidden="true"><lucide-icon [img]="ArrowLeftRight" [size]="16"></lucide-icon></span>
+          <div class="tp-flow__titles">
+            <h3 id="tp-flow-transfer">Transferencia</h3>
+            <span class="tp-flow__tag">Tipo de viaje: Transferencias</span>
+          </div>
+        </header>
+        <ol class="tp-steps">
+          <li>En <a routerLink="/transfers">Transferencias</a> queda <strong>Pendiente</strong>: sale del origen y aún no entra al destino.</li>
+          <li>Crea el envío ahí, o en Viajes con <strong>Transferencias</strong>.</li>
+          <li>El destino cuenta. Si no cuadra, entra solo lo contado.</li>
+          <li>El viaje se cierra cuando ya se recibió. La carta porte va en ese viaje.</li>
+        </ol>
+        <p class="tp-flow__note">
+          <lucide-icon [img]="Info" [size]="13" aria-hidden="true"></lucide-icon>
+          <span>Otra razón social solo si está activo <strong>Permitir transferencias a otra razón social</strong>.</span>
+        </p>
+      </article>
+
+      <!-- Ambos -->
+      <article class="tp-flow" data-tone="both" aria-labelledby="tp-flow-both">
+        <header class="tp-flow__head">
+          <span class="tp-flow__mark" aria-hidden="true"><lucide-icon [img]="Truck" [size]="16"></lucide-icon></span>
+          <div class="tp-flow__titles">
+            <h3 id="tp-flow-both">Ambos</h3>
+            <span class="tp-flow__tag">Tipo de viaje: Ambos</span>
+          </div>
+        </header>
+        <ol class="tp-steps">
+          <li>Nuevo viaje y elige <strong>Ambos</strong>.</li>
+          <li>Primero las órdenes, después las transferencias pendientes de la sucursal.</li>
+          <li>Es un solo viaje, una ruta y una carta porte.</li>
+          <li>La recepción de cada transferencia sigue en su listado.</li>
+        </ol>
+      </article>
+    </div>
+
+    <!-- Antes de timbrar -->
+    <section class="tp-check" aria-labelledby="tp-check-title">
+      <span class="tp-check__mark" aria-hidden="true"><lucide-icon [img]="ClipboardCheck" [size]="16"></lucide-icon></span>
+      <div class="tp-check__body">
+        <h3 id="tp-check-title">Datos para la carta porte</h3>
+        <p>
+          En <a routerLink="/logistics/trucks">Flota</a> y <a routerLink="/logistics/drivers">Choferes</a> aparece
+          <span class="lp-status" data-tone="good">Completo</span> o
+          <span class="lp-status" data-tone="warn">No completo</span>.
+          Si falta algo, el viaje se puede crear y la carta porte se genera después, desde su detalle.
+        </p>
+      </div>
     </section>
   </div>
-
-  <p class="guide__note">
-    En <a routerLink="/logistics/trucks">Flota</a> y <a routerLink="/logistics/drivers">Choferes</a>
-    aparece <strong>Completo</strong> o <strong>No completo</strong>.
-    Si falta algo, el viaje se puede crear y la carta porte se genera después, desde su detalle.
-  </p>
 </div>

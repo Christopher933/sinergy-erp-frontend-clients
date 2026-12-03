@@ -1,5 +1,14 @@
 # UI — Logística (lista y calendario)
 
+## 2026-12-02 — Detalle de viaje rediseñado
+
+- Encabezado: fecha, "Viaje #…" con su estado y una línea "fecha · N paradas · km". El select "Cambiar estado…" pasa a botones con acción clara (Iniciar ruta, Marcar completado, Cancelar viaje) con confirmación; recalcular distancia queda como ícono.
+- Se quitó el "Destino" del encabezado (mostraba el cliente de la última parada). Resumen en 4 tarjetas: Sale de (sucursal y almacén), Chofer, Camión (con placas) y Carta porte (estado; abre su pestaña). Chofer y camión muestran el nombre; "Cambiar" abre el select en la misma tarjeta y "Ver datos" abre su ficha. "Ver otras sucursales" solo aparece al cambiar camión.
+- Itinerario en línea de tiempo: Salida → Entregas (cliente como título, folio de OV como etiqueta, km desde la parada anterior) → Transferencias (sucursal destino sin repetir "Sucursal", almacén, unidades). Sin pastillas "GPS OK": solo se marca lo que falta. Herramientas por parada: ubicar en mapa y cambiar dirección.
+- Itinerario y Carta porte son pestañas de la columna izquierda; el mapa queda siempre a la derecha. Abajo de 860px todo va en una columna con el mapa al final.
+- Menú de Logística en iPad vertical/celular (≤960px): la barra horizontal quedaba como un bloque blanco alto porque las filas del grid se repartían el alto; ahora mide lo que su contenido (`logistics-shell.component.scss`).
+
+
 ## 2026-12-02 — Calendario en Mes por defecto y detalle de viaje centrado
 
 - El calendario abre en vista Mes; `mode=week` en la URL abre Semana (antes era al revés).

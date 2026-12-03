@@ -4,468 +4,360 @@
   <div class="sv__empty" [class.sv--embedded]="embedded">{{ errorMessage() }}</div>
 } @else if (shipping(); as s) {
   <div class="sv" [class.sv--embedded]="embedded">
-    <div class="sv__header">
-      <div class="sv__ident">
-        <div class="sv__dateblock" [title]="formatDate(s.shipping_date)">
-          <strong>{{ dateDay(s.shipping_date) }}</strong>
-          <small>{{ dateMonth(s.shipping_date) }}</small>
-        </div>
-        <div class="sv__title">
-          <h2>Viaje{{ s.short_id ? ' #' + s.short_id : '' }}</h2>
-          <p>{{ cargoLabel() }} · {{ distanceLabel() }}</p>
-        </div>
-        <span
-          class="sv__badge"
-          [style.background]="statusColors(s.status).background"
-          [style.color]="statusColors(s.status).text"
-        >
-          {{ s.status }}
-        </span>
+    <!-- ================= Encabezado ================= -->
+    <header class="sv-head">
+      <div class="sv-head__date" [title]="formatDate(s.shipping_date)">
+        <strong>{{ dateDay(s.shipping_date) }}</strong>
+        <small>{{ dateMonth(s.shipping_date) }}</small>
       </div>
-      <div class="sv__actions">
-        @if (nextStatuses().length) {
-          <select
+      <div class="sv-head__title">
+        <div class="sv-head__line">
+          <h2>Viaje{{ s.short_id ? ' #' + s.short_id : '' }}</h2>
+          <span class="sv-pill" [style.background]="statusColors(s.status).background" [style.color]="statusColors(s.status).text">
+            {{ s.status }}
+          </span>
+        </div>
+        <p>{{ formatDate(s.shipping_date) }} · {{ stopCount() }} {{ stopCount() === 1 ? 'parada' : 'paradas' }} · {{ distanceLabel() }}</p>
+      </div>
+
+      <div class="sv-head__actions">
+        @for (st of nextStatuses(); track st) {
+          <button
             *hasPermission="permissions.update"
-            class="sv__status-select"
+            type="button"
+            class="sv-btn"
+            [class.sv-btn--primary]="st !== 'Cancelado'"
+            [class.sv-btn--danger]="st === 'Cancelado'"
             [disabled]="statusUpdating()"
-            [ngModel]="''"
-            (ngModelChange)="onStatusSelect($event)"
-          >
-            <option value="" disabled>Cambiar estado…</option>
-            @for (st of nextStatuses(); track st) {
-              <option [value]="st">{{ st }}</option>
-            }
-          </select>
+            (click)="onStatusSelect(st)">
+            {{ statusActionLabel(st) }}
+          </button>
         }
         <button
           *hasPermission="permissions.update"
           type="button"
-          class="sv__icon-btn"
-          title="Recalcular distancia"
+          class="sv-icon"
+          matTooltip="Recalcular distancia"
+          aria-label="Recalcular distancia"
           [disabled]="recalculating()"
-          (click)="recalculate()"
-        >
-          <lucide-icon [img]="RefreshCw" class="w-4 h-4"></lucide-icon>
+          (click)="recalculate()">
+          <lucide-icon [img]="RefreshCw" [size]="16" [strokeWidth]="2" [class.is-spinning]="recalculating()"></lucide-icon>
         </button>
-        @if (showClose) {
-          <lucide-icon
-            [img]="X"
-            class="cursor-pointer w-5 h-5 text-gray-500"
-            (click)="close()"
-          ></lucide-icon>
-        }
       </div>
-    </div>
+      @if (showClose) {
+        <button type="button" class="sv-icon sv-head__close" aria-label="Cerrar" (click)="close()">
+          <lucide-icon [img]="X" [size]="18" [strokeWidth]="2"></lucide-icon>
+        </button>
+      }
+    </header>
 
-    <div class="sv__meta">
-      <div>
-        <span>Sucursal</span>
-        {{ originLabel() }}
+    <!-- ================= Resumen: salida, chofer, camión, carta porte ================= -->
+    <section class="sv-facts">
+      <div class="sv-fact">
+        <span class="sv-fact__label">Sale de</span>
+        <strong class="sv-fact__value">{{ originLabel() }}</strong>
+        <span class="sv-fact__sub">{{ s.origin?.warehouse_name || s.origin_warehouse_name || 'Almacén sin nombre' }}</span>
       </div>
-      <div>
-        <span>Destino</span>
-        {{ destinationLabel() }}
-      </div>
-      <div>
-        <div class="sv__crew-label">
-          <span>Chofer</span>
-          <div class="sv__crew-actions">
-            @if (s.driver_id) {
-              <span
-                class="sv__cp-mark"
-                [class.is-bad]="!crewDriverReady(s)"
-                [title]="crewDriverStatus(s)"
-                [attr.aria-label]="crewDriverStatus(s)"
-              >
-                <lucide-icon [img]="crewDriverReady(s) ? Check : CircleAlert" class="w-4 h-4"></lucide-icon>
-              </span>
-            }
-            <button
-              *hasPermission="permissions.update"
-              type="button"
-              class="sv__edit"
-              [disabled]="!s.driver_id || crewSaving()"
-              (click)="editCrewDriver()"
-            >
-              Editar
-            </button>
-          </div>
-        </div>
-        @if (canReassignCrew(s)) {
-          <select
-            class="sv__crew-select"
-            [ngModel]="s.driver_id || ''"
-            [disabled]="crewSaving()"
-            (ngModelChange)="changeCrewDriver($event)"
-          >
+
+      <div class="sv-fact" [class.is-editing]="editingCrew() === 'driver'">
+        <span class="sv-fact__label">
+          Chofer
+          @if (s.driver_id) {
+            <span class="sv-check" [class.is-bad]="!crewDriverReady(s)" [matTooltip]="crewDriverStatus(s)">
+              <lucide-icon [img]="crewDriverReady(s) ? Check : CircleAlert" [size]="12" [strokeWidth]="2.5"></lucide-icon>
+            </span>
+          }
+        </span>
+        @if (editingCrew() === 'driver') {
+          <select class="sv-select" [ngModel]="s.driver_id || ''" [disabled]="crewSaving()" (ngModelChange)="changeCrewDriver($event)">
             @for (driver of driverOptions(); track driver.id) {
               <option [value]="driver.id">{{ driverOptionLabel(driver) }}</option>
             }
           </select>
         } @else {
-          <strong class="sv__crew-name">{{ s.driver_name || '—' }}</strong>
+          <strong class="sv-fact__value">{{ s.driver_name || 'Sin chofer' }}</strong>
         }
+        <span class="sv-fact__links" *hasPermission="permissions.update">
+          @if (canReassignCrew(s)) {
+            <button type="button" (click)="toggleCrewEdit('driver')">{{ editingCrew() === 'driver' ? 'Listo' : 'Cambiar' }}</button>
+          }
+          @if (s.driver_id) {
+            <button type="button" [disabled]="crewSaving()" (click)="editCrewDriver()">Ver datos</button>
+          }
+        </span>
       </div>
-      <div>
-        <div class="sv__crew-label">
-          <span>Camión</span>
-          <div class="sv__crew-actions">
-            @if (s.truck_id) {
-              <span
-                class="sv__cp-mark"
-                [class.is-bad]="!crewTruckReady(s)"
-                [title]="crewTruckStatus(s)"
-                [attr.aria-label]="crewTruckStatus(s)"
-              >
-                <lucide-icon [img]="crewTruckReady(s) ? Check : CircleAlert" class="w-4 h-4"></lucide-icon>
-              </span>
-            }
-            <button
-              *hasPermission="permissions.update"
-              type="button"
-              class="sv__edit"
-              [disabled]="!s.truck_id || crewSaving()"
-              (click)="editCrewTruck()"
-            >
-              Editar
-            </button>
-            @if (showOtherBranchTrucks()) {
-              <button type="button" class="sv__edit" (click)="toggleOtherTrucks()">
-                {{ includeOtherTrucks() ? 'Mis sucursales' : 'Otras' }}
-              </button>
-            }
-          </div>
-        </div>
-        @if (canReassignCrew(s)) {
-          <select
-            class="sv__crew-select"
-            [ngModel]="s.truck_id || ''"
-            [disabled]="crewSaving()"
-            (ngModelChange)="changeCrewTruck($event)"
-          >
+
+      <div class="sv-fact" [class.is-editing]="editingCrew() === 'truck'">
+        <span class="sv-fact__label">
+          Camión
+          @if (s.truck_id) {
+            <span class="sv-check" [class.is-bad]="!crewTruckReady(s)" [matTooltip]="crewTruckStatus(s)">
+              <lucide-icon [img]="crewTruckReady(s) ? Check : CircleAlert" [size]="12" [strokeWidth]="2.5"></lucide-icon>
+            </span>
+          }
+        </span>
+        @if (editingCrew() === 'truck') {
+          <select class="sv-select" [ngModel]="s.truck_id || ''" [disabled]="crewSaving()" (ngModelChange)="changeCrewTruck($event)">
             @for (truck of truckOptions(); track truck.id) {
-              <option
-                [value]="truck.id"
-                [disabled]="!!truck.active_shipping_id && truck.active_shipping_id !== s.id"
-              >
+              <option [value]="truck.id" [disabled]="!!truck.active_shipping_id && truck.active_shipping_id !== s.id">
                 {{ truckOptionLabel(truck) }}
               </option>
             }
           </select>
         } @else {
-          <strong class="sv__crew-name">
-            {{ s.truck_name || '—' }}{{ s.truck_placa ? ' · ' + s.truck_placa : '' }}
-          </strong>
+          <strong class="sv-fact__value">{{ s.truck_name || 'Sin camión' }}</strong>
+          @if (s.truck_placa) {
+            <span class="sv-fact__sub">Placas {{ s.truck_placa }}</span>
+          }
         }
+        <span class="sv-fact__links" *hasPermission="permissions.update">
+          @if (canReassignCrew(s)) {
+            <button type="button" (click)="toggleCrewEdit('truck')">{{ editingCrew() === 'truck' ? 'Listo' : 'Cambiar' }}</button>
+          }
+          @if (editingCrew() === 'truck' && showOtherBranchTrucks()) {
+            <button type="button" (click)="toggleOtherTrucks()">
+              {{ includeOtherTrucks() ? 'Solo mis sucursales' : 'Ver otras sucursales' }}
+            </button>
+          }
+          @if (s.truck_id && editingCrew() !== 'truck') {
+            <button type="button" [disabled]="crewSaving()" (click)="editCrewTruck()">Ver datos</button>
+          }
+        </span>
       </div>
-      @if (s.notes) {
-        <div class="sv__notes"><span>Notas</span>{{ s.notes }}</div>
-      }
-    </div>
 
-    <div class="sv__tabs" role="tablist">
-      <button type="button" role="tab" [class.is-on]="panel() === 'route'" (click)="panel.set('route')">
-        Ruta
+      <button type="button" class="sv-fact sv-fact--btn" (click)="panel.set('carta')">
+        <span class="sv-fact__label">Carta porte</span>
+        <span class="sv-pill" [attr.data-tone]="cartaTone(s)">{{ cartaLabel(s) }}</span>
+        <span class="sv-fact__sub">{{ cartaHint(s) }}</span>
       </button>
-      <button type="button" role="tab" [class.is-on]="panel() === 'carta'" (click)="panel.set('carta')">
-        Carta porte
-      </button>
-    </div>
+    </section>
 
-    @if (panel() === 'carta') {
-      <section class="sv__carta">
-        <div class="sv__carta-head">
-          <div>
-            <h3>Carta porte</h3>
-            <p class="sv__carta-lead">Se genera aquí, con el viaje ya creado.</p>
-          </div>
-          @if (cartaPorteIsFinal(s)) {
-            <span class="dt-status-pill dt-status-pill--success">Timbrada</span>
-          } @else if (s.carta_porte_uuid) {
-            <span class="dt-status-pill dt-status-pill--warning">Demo</span>
-          } @else if (s.driver_carta_porte_ready && s.truck_carta_porte_ready) {
-            <span class="dt-status-pill dt-status-pill--info">Lista</span>
-          } @else {
-            <span class="dt-status-pill dt-status-pill--warning">Faltan datos</span>
-          }
-        </div>
-        @if (cartaPorteIsFinal(s)) {
-          <p class="sv__carta-uuid">{{ s.carta_porte_uuid }}</p>
-          <button type="button" class="page-create-btn" (click)="downloadCartaPorte()">Descargar PDF</button>
-        } @else {
-          <div class="sv__carta-grid">
-            <article>
-              <strong>Chofer</strong>
-              @if (s.driver_carta_porte_ready) {
-                <p>Tiene la información requerida.</p>
-              } @else if (s.driver_carta_porte_missing?.length) {
-                <p>{{ s.driver_carta_porte_missing.join('. ') }}</p>
-              } @else {
-                <p>No tiene toda la información requerida.</p>
-              }
-            </article>
-            <article>
-              <strong>Unidad</strong>
-              @if (s.truck_carta_porte_ready) {
-                <p>Tiene la información requerida.</p>
-              } @else if (s.truck_carta_porte_missing?.length) {
-                <p>{{ s.truck_carta_porte_missing.join('. ') }}</p>
-              } @else {
-                <p>No tiene toda la información requerida.</p>
-              }
-            </article>
-          </div>
-          @if (s.carta_porte_uuid) {
-            <p class="sv__carta-demo">Timbrada en demo. Descarga el PDF de prueba o genera la de producción.</p>
-            <p class="sv__carta-uuid">{{ s.carta_porte_uuid }}</p>
-            <button type="button" class="page-create-btn" (click)="downloadCartaPorte()">Descargar PDF</button>
-          }
-          <div class="sv__carta-env" role="group" aria-label="Ambiente Finkok">
-            <button
-              type="button"
-              [class.is-on]="stampEnvironment() === 'demo'"
-              [disabled]="stamping()"
-              (click)="selectStampEnvironment('demo')"
-            >
-              Demo
-            </button>
-            <button
-              type="button"
-              [class.is-on]="stampEnvironment() === 'production'"
-              [disabled]="stamping()"
-              (click)="selectStampEnvironment('production')"
-            >
-              Producción
-            </button>
-          </div>
-          <p class="sv__carta-hint">
-            @if (stampEnvironment() === 'demo') {
-              Se timbra en Finkok Demo para ver el PDF. No tiene validez fiscal.
-            } @else {
-              Se timbrará un CFDI real ante el SAT.
-            }
-          </p>
-          <div class="sv__carta-form">
-            <label for="carta-porte-peso">Peso bruto de la carga (kg)</label>
-            <input id="carta-porte-peso" type="number" min="0.001" step="0.001" [(ngModel)]="pesoKg" />
-            <button
-              *hasPermission="permissions.update"
-              type="button"
-              class="page-create-btn"
-              [disabled]="stamping()"
-              (click)="stampCartaPorte()"
-            >
-              {{ stamping() ? 'Timbrando…' : (stampEnvironment() === 'demo' ? 'Generar en demo' : 'Generar carta porte') }}
-            </button>
-          </div>
-          @if (s.carta_porte_error) {
-            <p class="sv__carta-error">{{ s.carta_porte_error }}</p>
-          }
-        }
-      </section>
-    } @else {
-    @if (gpsSummary(); as gps) {
-      @if (gps.total > 0) {
-        <div class="sv__banner">
-          @if (gps.missingStops > 0 && gps.originMissing) {
-            Hay {{ gps.missingStops }} tienda{{ gps.missingStops === 1 ? '' : 's' }} sin
-            coordenadas y la sucursal sin GPS — corrige para recalcular la ruta.
-          } @else if (gps.originMissing) {
-            La sucursal origen no tiene ubicación GPS — agrégala para trazar la ruta.
-          } @else {
-            Hay {{ gps.missingStops }} tienda{{ gps.missingStops === 1 ? '' : 's' }} sin
-            coordenadas — completa GPS para verlas en el mapa.
-          }
-        </div>
-      }
+    @if (s.notes) {
+      <p class="sv-note"><strong>Nota:</strong> {{ s.notes }}</p>
     }
 
-    <div class="sv__body">
-      <aside class="sv__route">
-        <div class="sv__section">
-          <h4>Origen</h4>
-          <div class="stop" [class.stop--warn]="isOriginMissing()" [class.stop--focus]="focusedPointId() === 'origin'">
-            <div class="stop__seq" [class.stop__seq--warn]="isOriginMissing()">0</div>
-            <div class="stop__body">
-              <div class="stop__row">
-                <strong class="stop__title">{{ originLabel() }}</strong>
-                <div class="stop__row-actions">
-                  @if (!isOriginMissing()) {
-                    <span class="ok-pill">GPS OK</span>
-                  }
-                  <span class="loc-tip">
-                    <button
-                      type="button"
-                      class="loc-edit-btn"
-                      [attr.aria-label]="locateTitle(!isOriginMissing())"
-                      [disabled]="isOriginMissing()"
-                      (click)="locate('origin')">
-                      <lucide-icon [img]="Locate" [size]="14" [strokeWidth]="2"></lucide-icon>
-                    </button>
-                    <span class="loc-tip__text">{{ locateTitle(!isOriginMissing()) }}</span>
-                  </span>
-                  <button
-                    type="button"
-                    class="loc-edit-btn"
-                    *hasPermission="permissions.update"
-                    title="Editar ubicación"
-                    aria-label="Editar ubicación del origen"
-                    (click)="openEditOrigin()">
-                    <lucide-icon [img]="MapPin" [size]="14" [strokeWidth]="2"></lucide-icon>
-                  </button>
-                </div>
-              </div>
-              <p class="stop__muted">{{ s.origin?.address_summary || 'Punto de salida' }}</p>
-              @if (isOriginMissing()) {
-                <p class="warn-text">Esta sucursal no tiene ubicación registrada</p>
-              }
-            </div>
-          </div>
+    <!-- ================= Cuerpo: itinerario / carta porte + mapa ================= -->
+    <div class="sv-body">
+      <aside class="sv-side">
+        <div class="sv-seg" role="tablist">
+          <button type="button" role="tab" [class.is-on]="panel() === 'route'" [attr.aria-selected]="panel() === 'route'" (click)="panel.set('route')">
+            Itinerario
+          </button>
+          <button type="button" role="tab" [class.is-on]="panel() === 'carta'" [attr.aria-selected]="panel() === 'carta'" (click)="panel.set('carta')">
+            Carta porte
+          </button>
         </div>
 
-        <div class="sv__section">
-          <h4>Órdenes de venta ({{ stops().length }})</h4>
-          @if (!stops().length) {
-            <p class="sv__empty-inline">Sin órdenes en este viaje.</p>
-          }
-          @for (stop of stops(); track stop.sales_order_id) {
-            <div
-              class="stop"
-              [class.stop--warn]="!stop.hasCoords"
-              [class.stop--current]="isCurrentStop(stop)"
-              [class.stop--focus]="focusedPointId() === 'stop:' + stop.sales_order_id"
-            >
-              <div class="stop__seq" [class.stop__seq--warn]="!stop.hasCoords">
-                {{ stop.stop_sequence ?? $index + 1 }}
-              </div>
-              <div class="stop__body">
-                <div class="stop__row">
-                  @if (allowOpenOrderDetail) {
-                    <button type="button" class="link-btn strong stop__title" (click)="openOrder(stop)">
-                      {{ stopLabel(stop) }}
-                    </button>
-                  } @else {
-                    <strong class="stop__title">{{ stopLabel(stop) }}</strong>
-                  }
-                  <div class="stop__row-actions">
-                    @if (stop.hasCoords) {
-                      <span class="ok-pill">GPS OK</span>
-                    }
-                    @if (isCurrentStop(stop)) {
-                      <span class="chip">Esta OV</span>
-                    }
-                    <span class="loc-tip">
-                      <button
-                        type="button"
-                        class="loc-edit-btn"
-                        [attr.aria-label]="locateTitle(!!stop.hasCoords)"
-                        [disabled]="!stop.hasCoords"
-                        (click)="locate('stop:' + stop.sales_order_id)">
-                        <lucide-icon [img]="Locate" [size]="14" [strokeWidth]="2"></lucide-icon>
-                      </button>
-                      <span class="loc-tip__text">{{ locateTitle(!!stop.hasCoords) }}</span>
-                    </span>
-                  </div>
+        <div class="sv-side__scroll">
+          @if (panel() === 'carta') {
+            <!-- ---------- Carta porte ---------- -->
+            <section class="sv-carta">
+              <div class="sv-carta__head">
+                <div>
+                  <h3>Carta porte</h3>
+                  <p>Se genera aquí con el viaje ya creado.</p>
                 </div>
-                <p class="stop__name">{{ stop.customer_name || 'Cliente' }}</p>
-                <p class="stop__addr">{{ selectedAddressLine(stop) }}</p>
-                @if (stop.customer_id != null) {
-                  <button
-                    type="button"
-                    class="stop__tool"
-                    *hasPermission="permissions.update"
-                    [disabled]="addressUpdating()"
-                    (click)="openAddressPicker(stop)">
-                    Dirección
-                  </button>
-                }
-                @if (stop.legDistanceLabel) {
-                  <span class="stop__leg">Desde anterior: {{ stop.legDistanceLabel }}</span>
-                }
-                @if (!stop.hasCoords) {
-                  <p class="warn-text">
-                    {{ stop.needsAddress ? 'Sin dirección de entrega' : 'Sin coordenadas GPS' }}
-                  </p>
-                }
+                <span class="sv-pill" [attr.data-tone]="cartaTone(s)">{{ cartaLabel(s) }}</span>
               </div>
-            </div>
-          }
-        </div>
 
-        @if (s.transfers?.length) {
-          <div class="sv__section">
-            <h4>Transferencias ({{ s.transfers.length }})</h4>
-            @for (transfer of s.transfers; track transfer.id) {
-              <div
-                class="stop"
-                [class.stop--warn]="!transferCanLocate(transfer)"
-                [class.stop--focus]="focusedPointId() === 'transfer:' + transfer.id"
-              >
-                <div class="stop__seq" [class.stop__seq--warn]="!transferCanLocate(transfer)">
-                  {{ transferSequence($index) }}
-                </div>
-                <div class="stop__body">
-                  <div class="stop__row">
-                    <button type="button" class="stop__title stop__title-btn" (click)="openTransferDetail(transfer.id)">
-                      {{ transfer.folio }}
-                    </button>
-                    <div class="stop__row-actions">
-                      @if (transferHasCoords(transfer)) {
-                        <span class="ok-pill">GPS OK</span>
-                      }
-                      <span class="loc-tip">
-                        <button
-                          type="button"
-                          class="loc-edit-btn"
-                          [attr.aria-label]="locateTitle(transferCanLocate(transfer))"
-                          [disabled]="!transferCanLocate(transfer)"
-                          (click)="locate('transfer:' + transfer.id)">
-                          <lucide-icon [img]="Locate" [size]="14" [strokeWidth]="2"></lucide-icon>
-                        </button>
-                        <span class="loc-tip__text">{{ locateTitle(transferCanLocate(transfer)) }}</span>
+              @if (cartaPorteIsFinal(s)) {
+                <p class="sv-carta__uuid">{{ s.carta_porte_uuid }}</p>
+                <button type="button" class="sv-btn sv-btn--primary" (click)="downloadCartaPorte()">Descargar PDF</button>
+              } @else {
+                <div class="sv-carta__checks">
+                  <div class="sv-carta__check" [class.is-bad]="!s.driver_carta_porte_ready">
+                    <lucide-icon [img]="s.driver_carta_porte_ready ? Check : CircleAlert" [size]="14" [strokeWidth]="2.4"></lucide-icon>
+                    <div>
+                      <strong>Chofer</strong>
+                      <span>
+                        @if (s.driver_carta_porte_ready) { Datos completos }
+                        @else if (s.driver_carta_porte_missing?.length) { Falta: {{ s.driver_carta_porte_missing!.join(', ') }} }
+                        @else { Faltan datos }
                       </span>
                     </div>
                   </div>
-                  @if (transfer.destination_branch_name) {
-                    <p class="stop__name">Sucursal {{ transfer.destination_branch_name }}</p>
-                  }
-                  <p class="stop__name">Almacén {{ transfer.destination_warehouse_name || 'Sin almacén' }}</p>
-                  <p class="stop__addr stop__addr--wrap">{{ transfer.destination_address || 'Sin dirección del almacén' }}</p>
-                  @if (transfer.total_quantity != null) {
-                    <p class="stop__muted">Cantidad {{ transfer.total_quantity }}</p>
-                  }
-                  @if (!transferCanLocate(transfer)) {
-                    <p class="warn-text">Sin dirección ni coordenadas del almacén</p>
+                  <div class="sv-carta__check" [class.is-bad]="!s.truck_carta_porte_ready">
+                    <lucide-icon [img]="s.truck_carta_porte_ready ? Check : CircleAlert" [size]="14" [strokeWidth]="2.4"></lucide-icon>
+                    <div>
+                      <strong>Camión</strong>
+                      <span>
+                        @if (s.truck_carta_porte_ready) { Datos completos }
+                        @else if (s.truck_carta_porte_missing?.length) { Falta: {{ s.truck_carta_porte_missing!.join(', ') }} }
+                        @else { Faltan datos }
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                @if (s.carta_porte_uuid) {
+                  <div class="sv-carta__demo">
+                    <p>Timbrada en demo (sin validez fiscal).</p>
+                    <span class="sv-carta__uuid">{{ s.carta_porte_uuid }}</span>
+                    <button type="button" class="sv-btn" (click)="downloadCartaPorte()">Descargar PDF de prueba</button>
+                  </div>
+                }
+
+                <div class="sv-carta__form">
+                  <span class="sv-carta__label">Ambiente</span>
+                  <div class="sv-carta__env" role="group" aria-label="Ambiente de timbrado">
+                    <button type="button" [class.is-on]="stampEnvironment() === 'demo'" [disabled]="stamping()" (click)="selectStampEnvironment('demo')">Demo</button>
+                    <button type="button" [class.is-on]="stampEnvironment() === 'production'" [disabled]="stamping()" (click)="selectStampEnvironment('production')">Producción</button>
+                  </div>
+                  <p class="sv-carta__hint">
+                    {{ stampEnvironment() === 'demo' ? 'Prueba para ver el PDF. No tiene validez fiscal.' : 'Se timbrará un CFDI real ante el SAT.' }}
+                  </p>
+
+                  <label class="sv-carta__label" for="carta-porte-peso">Peso bruto de la carga (kg)</label>
+                  <input id="carta-porte-peso" class="sv-input" type="number" min="0.001" step="0.001" [(ngModel)]="pesoKg" />
+
+                  <button
+                    *hasPermission="permissions.update"
+                    type="button"
+                    class="sv-btn sv-btn--primary sv-btn--block"
+                    [disabled]="stamping()"
+                    (click)="stampCartaPorte()">
+                    {{ stamping() ? 'Timbrando…' : (stampEnvironment() === 'demo' ? 'Generar en demo' : 'Generar carta porte') }}
+                  </button>
+                </div>
+
+                @if (s.carta_porte_error) {
+                  <p class="sv-carta__error">{{ s.carta_porte_error }}</p>
+                }
+              }
+            </section>
+          } @else {
+            <!-- ---------- Itinerario ---------- -->
+            @if (gpsSummary(); as gps) {
+              @if (gps.total > 0) {
+                <div class="sv-alert">
+                  <lucide-icon [img]="CircleAlert" [size]="15" [strokeWidth]="2.2"></lucide-icon>
+                  <span>
+                    @if (gps.originMissing && gps.missingStops > 0) {
+                      La sucursal y {{ gps.missingStops }} {{ gps.missingStops === 1 ? 'parada' : 'paradas' }} no tienen ubicación. Corrígelas para trazar la ruta.
+                    } @else if (gps.originMissing) {
+                      La sucursal de salida no tiene ubicación. Agrégala para trazar la ruta.
+                    } @else {
+                      {{ gps.missingStops }} {{ gps.missingStops === 1 ? 'parada no tiene' : 'paradas no tienen' }} ubicación y no {{ gps.missingStops === 1 ? 'aparece' : 'aparecen' }} en el mapa.
+                    }
+                  </span>
+                </div>
+              }
+            }
+
+            <ol class="sv-route">
+              <!-- Salida -->
+              <li class="sv-pt sv-pt--origin" [class.is-warn]="isOriginMissing()" [class.is-focus]="focusedPointId() === 'origin'">
+                <span class="sv-pt__marker"><lucide-icon [img]="Warehouse" [size]="14" [strokeWidth]="2.2"></lucide-icon></span>
+                <div class="sv-pt__card">
+                  <div class="sv-pt__top">
+                    <span class="sv-pt__kind">Salida</span>
+                    <div class="sv-pt__tools">
+                      <button type="button" class="sv-tool" [matTooltip]="locateTitle(!isOriginMissing())" [attr.aria-label]="locateTitle(!isOriginMissing())" [disabled]="isOriginMissing()" (click)="locate('origin')">
+                        <lucide-icon [img]="Locate" [size]="14" [strokeWidth]="2"></lucide-icon>
+                      </button>
+                      <button type="button" class="sv-tool" *hasPermission="permissions.update" matTooltip="Editar ubicación de la sucursal" aria-label="Editar ubicación de la sucursal" (click)="openEditOrigin()">
+                        <lucide-icon [img]="MapPin" [size]="14" [strokeWidth]="2"></lucide-icon>
+                      </button>
+                    </div>
+                  </div>
+                  <strong class="sv-pt__name">{{ originLabel() }}</strong>
+                  <p class="sv-pt__addr">{{ s.origin?.address_summary || 'Sin dirección registrada' }}</p>
+                  @if (isOriginMissing()) {
+                    <p class="sv-pt__warn">Sin ubicación GPS</p>
                   }
                 </div>
+              </li>
+
+              <!-- Entregas (órdenes de venta) -->
+              @for (stop of stops(); track stop.sales_order_id; let i = $index) {
+                <li
+                  class="sv-pt"
+                  [class.is-warn]="!stop.hasCoords"
+                  [class.is-current]="isCurrentStop(stop)"
+                  [class.is-focus]="focusedPointId() === 'stop:' + stop.sales_order_id">
+                  <span class="sv-pt__marker">{{ stop.stop_sequence ?? i + 1 }}</span>
+                  <div class="sv-pt__card">
+                    <div class="sv-pt__top">
+                      <span class="sv-pt__kind">Entrega{{ stop.legDistanceLabel ? ' · +' + stop.legDistanceLabel : '' }}</span>
+                      @if (allowOpenOrderDetail) {
+                        <button type="button" class="sv-doc" (click)="openOrder(stop)">{{ stopLabel(stop) }}</button>
+                      } @else {
+                        <span class="sv-doc sv-doc--static">{{ stopLabel(stop) }}</span>
+                      }
+                      @if (isCurrentStop(stop)) {
+                        <span class="sv-doc sv-doc--static sv-doc--accent">Esta orden</span>
+                      }
+                      <div class="sv-pt__tools">
+                        <button type="button" class="sv-tool" [matTooltip]="locateTitle(!!stop.hasCoords)" [attr.aria-label]="locateTitle(!!stop.hasCoords)" [disabled]="!stop.hasCoords" (click)="locate('stop:' + stop.sales_order_id)">
+                          <lucide-icon [img]="Locate" [size]="14" [strokeWidth]="2"></lucide-icon>
+                        </button>
+                        @if (stop.customer_id != null) {
+                          <button type="button" class="sv-tool" *hasPermission="permissions.update" matTooltip="Cambiar dirección de entrega" aria-label="Cambiar dirección de entrega" [disabled]="addressUpdating()" (click)="openAddressPicker(stop)">
+                            <lucide-icon [img]="MapPin" [size]="14" [strokeWidth]="2"></lucide-icon>
+                          </button>
+                        }
+                      </div>
+                    </div>
+                    <strong class="sv-pt__name">{{ stop.customer_name || 'Cliente sin nombre' }}</strong>
+                    <p class="sv-pt__addr">{{ selectedAddressLine(stop) }}</p>
+                    @if (!stop.hasCoords) {
+                      <p class="sv-pt__warn">{{ stop.needsAddress ? 'Sin dirección de entrega' : 'Sin ubicación GPS' }}</p>
+                    }
+                  </div>
+                </li>
+              }
+
+              <!-- Transferencias a otras sucursales -->
+              @for (transfer of s.transfers ?? []; track transfer.id; let i = $index) {
+                <li class="sv-pt sv-pt--transfer" [class.is-warn]="!transferCanLocate(transfer)" [class.is-focus]="focusedPointId() === 'transfer:' + transfer.id">
+                  <span class="sv-pt__marker">{{ transferSequence(i) }}</span>
+                  <div class="sv-pt__card">
+                    <div class="sv-pt__top">
+                      <span class="sv-pt__kind">Transferencia</span>
+                      <button type="button" class="sv-doc" (click)="openTransferDetail(transfer.id)">{{ transfer.folio }}</button>
+                      <div class="sv-pt__tools">
+                        <button type="button" class="sv-tool" [matTooltip]="locateTitle(transferCanLocate(transfer))" [attr.aria-label]="locateTitle(transferCanLocate(transfer))" [disabled]="!transferCanLocate(transfer)" (click)="locate('transfer:' + transfer.id)">
+                          <lucide-icon [img]="Locate" [size]="14" [strokeWidth]="2"></lucide-icon>
+                        </button>
+                      </div>
+                    </div>
+                    <strong class="sv-pt__name">{{ transferTitle(transfer) }}</strong>
+                    <p class="sv-pt__meta">
+                      {{ transfer.destination_warehouse_name || 'Sin almacén' }}
+                      @if (transfer.total_quantity != null) {
+                        · {{ transfer.total_quantity }} uds
+                      }
+                    </p>
+                    <p class="sv-pt__addr">{{ transfer.destination_address || 'Sin dirección del almacén' }}</p>
+                    @if (!transferCanLocate(transfer)) {
+                      <p class="sv-pt__warn">Sin dirección ni ubicación del almacén</p>
+                    }
+                  </div>
+                </li>
+              }
+
+              @if (!stops().length && !(s.transfers?.length)) {
+                <li class="sv-route__empty">Este viaje todavía no tiene paradas.</li>
+              }
+            </ol>
+
+            @if (isCreado()) {
+              <div class="sv-add" *hasPermission="permissions.create">
+                <button type="button" class="sv-btn" (click)="openAddStops()">
+                  <lucide-icon [img]="Plus" [size]="15" [strokeWidth]="2.25"></lucide-icon>
+                  Orden de venta
+                </button>
+                <button type="button" class="sv-btn" (click)="openAddTransfers()">
+                  <lucide-icon [img]="Plus" [size]="15" [strokeWidth]="2.25"></lucide-icon>
+                  Transferencia
+                </button>
               </div>
             }
-          </div>
-        }
-
-        @if (isCreado()) {
-          <div class="sv__add">
-            <button
-              type="button"
-              class="sv__add-btn"
-              *hasPermission="permissions.create"
-              (click)="openAddStops()">
-              <lucide-icon [img]="Plus" [size]="16" [strokeWidth]="2.25"></lucide-icon>
-              Agregar orden de venta
-            </button>
-            <button
-              type="button"
-              class="sv__add-btn"
-              *hasPermission="permissions.create"
-              (click)="openAddTransfers()">
-              <lucide-icon [img]="Plus" [size]="16" [strokeWidth]="2.25"></lucide-icon>
-              Agregar transferencia
-            </button>
-          </div>
-        }
+          }
+        </div>
       </aside>
 
-      <div class="sv__map">
+      <div class="sv-map">
         <app-shipping-map
           [active]="active"
           [origin]="s.origin || null"
@@ -476,6 +368,5 @@
         ></app-shipping-map>
       </div>
     </div>
-    }
   </div>
 }

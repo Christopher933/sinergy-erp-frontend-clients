@@ -1,82 +1,313 @@
-@use '../../styles/logistics-page';
+// Choferes. La base (.list-page, header, tira, filtros, .lp-card) es global:
+// src/app/core/styles/_list-page.scss. Aquí solo lo propio de la vista, con el mismo
+// formato de tabla que Logística › Viajes (logistics-board). Pesos ≤600, sin sombras.
+
+$border: #e5e7eb;
+$soft: #f1f5f9;
+$ink: #0f172a;
+$body: #334155;
+$muted: #64748b;
+$faint: #94a3b8;
+$accent: #2563eb;
+
+// Página plana a todo lo ancho: sin el padding del contenedor de Logística. En
+// escritorio la vista llena el alto y la tabla trae el único scroll.
+::ng-deep .logistics-content:has(> app-drivers-list) {
+  padding: 0 !important;
+}
+
+@media (min-width: 1280px) {
+  ::ng-deep .logistics-content:has(> app-drivers-list) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden !important;
+  }
+
+  :host {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .dl {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .dl-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+
+    > .list-filters,
+    > app-filter-chips {
+      flex: none;
+    }
+  }
+}
 
 :host {
   display: block;
   min-width: 0;
 }
 
-.usage-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  max-width: 100%;
-  height: 26px;
-  padding: 0 0.35rem 0 0.5rem;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  background: transparent;
-  font-family: inherit;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  box-sizing: border-box;
+.dl {
+  min-width: 0;
 }
 
-.usage-badge__dot {
-  width: 0.42rem;
-  height: 0.42rem;
-  border-radius: 999px;
-  background: currentColor;
-  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 16%, transparent);
-  flex-shrink: 0;
+.dl-field {
+  width: 200px;
 }
 
-.usage-badge__folio {
-  display: inline-flex;
-  align-items: center;
-  height: 18px;
-  padding: 0 0.4rem;
-  border-radius: 999px;
+// ---------- Tabla (≥1280px) ----------
+.dl-table {
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  border: 1px solid $border;
+  border-radius: 10px;
   background: #fff;
-  font-size: 0.6875rem;
+  overflow: hidden;
+}
+
+.dl-table__scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 10px;
+  border-bottom: 1px solid $border;
+  background: #f8fafc;
+  color: $faint;
+  font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.usage-badge--free {
-  padding-right: 0.65rem;
-  background: #f0fdf4;
-  border-color: #bbf7d0;
-  color: #15803d;
+tbody td {
+  height: 44px;
+  padding: 5px 10px;
+  border-bottom: 1px solid $soft;
+  color: $body;
+  font-size: 0.8rem;
+  vertical-align: middle;
 }
 
-.usage-badge--created {
+tbody tr {
+  transition: background-color 0.12s ease;
+
+  &:hover {
+    background: #f8fafc;
+  }
+
+  &:last-child td {
+    border-bottom: 0;
+  }
+}
+
+.dl-col-license { width: 150px; }
+.dl-col-cp { width: 130px; }
+.dl-col-usage { width: 116px; }
+.dl-col-actions { width: 52px; text-align: right; }
+
+.dl-person {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.dl-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
   background: #eef2ff;
-  border-color: #c7d2fe;
-  color: #4338ca;
+  color: #4f46e5;
+}
+
+.dl-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+}
+
+// Folio del viaje activo: enlace que abre el detalle.
+.dl-folio {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: $accent;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
 
   &:hover {
-    background: #e0e7ff;
-    border-color: #a5b4fc;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  // En tarjeta: área táctil de 34px.
+  &--touch {
+    height: 34px;
+    padding: 0 0.6rem;
+    border: 1px solid #dbeafe;
+    border-radius: 8px;
+    background: #eff6ff;
+
+    &:hover {
+      text-decoration: none;
+      background: #dbeafe;
+    }
   }
 }
 
-.usage-badge--route {
-  background: #fff7ed;
-  border-color: #fed7aa;
-  color: #c2410c;
+// Acción de fila: botón de ícono de 28px con tooltip (data-tip).
+.dl-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: $muted;
   cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 
   &:hover {
-    background: #ffedd5;
-    border-color: #fdba74;
+    border-color: $border;
+    background: #fff;
+    color: $accent;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 1px;
   }
 }
 
-.usage-badge--created:focus-visible,
-.usage-badge--route:focus-visible {
-  outline: 2px solid rgba(99, 102, 241, 0.45);
-  outline-offset: 2px;
+.dl-skel td {
+  span {
+    display: block;
+    height: 22px;
+    border-radius: 5px;
+    background: linear-gradient(90deg, #f8fafc 0%, #eef2f7 50%, #f8fafc 100%);
+    background-size: 200% 100%;
+    animation: dl-pulse 1.2s ease-in-out infinite;
+  }
+}
+
+.dl-empty-row td {
+  height: auto;
+  padding: 2rem 1rem;
+  color: $faint;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.dl-pager {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  border-top: 1px solid $border;
+  color: $muted;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dl-pager__nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+// ---------- Tarjetas (< 1280px) ----------
+.dl-card-line {
+  display: inline-flex;
+  min-width: 0;
+
+  .lp-status {
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+}
+
+.dl-empty {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+  color: $faint;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes dl-pulse {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+@media (max-width: 720px) {
+  .dl-field {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-skel td span {
+    animation: none;
+  }
+
+  tbody tr {
+    transition: none;
+  }
 }

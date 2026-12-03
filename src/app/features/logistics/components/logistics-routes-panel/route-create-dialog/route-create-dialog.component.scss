@@ -1,0 +1,26 @@
+@use '../../../styles/logistics-modal' as lgm;
+
+// Modal chico (~480px) con el formato de Logística ("Crear cliente").
+@include lgm.modal('app-route-create-dialog');
+
+.lgm-grid label {
+  display: block;
+  min-width: 0;
+}
+
+.rcd-req {
+  color: #e11d48;
+}
+
+.rcd-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #64748b;
+
+  strong {
+    font-weight: 600;
+    color: #334155;
+  }
+}

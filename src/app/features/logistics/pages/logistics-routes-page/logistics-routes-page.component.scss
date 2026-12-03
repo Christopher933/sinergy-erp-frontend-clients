@@ -1,0 +1,32 @@
+// Página plana a todo lo ancho (como Viajes): sin el padding del contenedor de Logística.
+// En escritorio (≥1280px) la vista llena el alto libre y cada tabla trae su scroll;
+// abajo de 1280px (tarjetas) se desplaza el contenedor normalmente.
+// Selector global a propósito (::ng-deep sin :host): el contenedor es del shell.
+:host {
+  display: block;
+  min-width: 0;
+}
+
+::ng-deep .logistics-content:has(> app-logistics-routes-page) {
+  padding: 0 !important;
+}
+
+@media (min-width: 1280px) {
+  ::ng-deep .logistics-content:has(> app-logistics-routes-page) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    > app-logistics-routes-page {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+  }
+
+  app-logistics-routes-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}

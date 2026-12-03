@@ -1,0 +1,13 @@
+# UI — Flota y remolques · Choferes
+
+Vistas de catálogo de Control logístico: `pages/trucks-list/` (`app-trucks-list`, ruta `/logistics/trucks`) y `pages/drivers-list/` (`app-drivers-list`, ruta `/logistics/drivers`). Ficha de camión: `components/truck-form-modal/`. Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`; referencia visual: Logística › Viajes (`pages/logistics-board/`). Modales: `UI_MODALS.md`.
+
+## 2026-12-02 — Rediseño con la estructura nueva
+
+- **Estructura**: `.list-page` + `app-page-header` (línea inferior; "Nuevo camión" con el mismo permiso) + `app-stat-strip` + filtros de 28px (34px táctil) + `app-filter-chips` + botón de ícono para limpiar. Página plana sin el padding del contenedor; en escritorio la tabla trae el único scroll con encabezado fijo.
+- **Choferes**: números Choferes · Disponibles · En viaje · Carta porte (filtran la lista, todo local, sin llamadas nuevas). Tabla: Chofer (correo y teléfono debajo) · Licencia · Carta porte · Uso · Viaje activo (folio que abre el detalle) · acción "Ver viaje" con tooltip.
+- **Flota**: números Unidades · Disponibles · En viaje · Carta porte, calculados con la respuesta actual (si hay más de una página dicen "En esta página"). Tabla: Unidad (foto, año/serie/GPS) · Placa · Sucursal (prefijo debajo) · Carta porte (faltantes en tooltip) · Uso (folio abre el viaje) · Estado · acciones de ícono Editar / Desactivar con tooltip. La fila abre la ficha.
+- **Abajo de 1280px**: tarjetas `.lp-card` (2 columnas en iPad, 1 en celular) con estado, carta porte, folio del viaje y desactivar a 34px.
+- **Ficha de camión**: formato de modal de Logística (header 56px con nombre y placa, pestañas General · Carta porte (con conteo de pendientes) · Fotos, campos de 34px, footer fijo con spinner, pantalla completa en celular). Estado de la plantilla pasado a signals.
+- Sin cambios en llamadas a la API, permisos, validaciones, URL (`page`, `limit`, `search`, `status`) ni resultados del modal.
+- Por qué: igualar tablas, botones y tamaños con Viajes y que funcione bien en iPad y celular.

@@ -1,168 +1,277 @@
-<div class="logistics-page">
-  <header class="logistics-page__header">
-    <div class="logistics-page__titles">
-      <h2>Flota y remolques</h2>
-    </div>
-    <div class="logistics-page__actions">
-      <button
-        *hasPermission="permissions.create"
-        type="button"
-        class="page-create-btn"
-        (click)="openCreate()"
-      >
-        Nuevo camión
-      </button>
-    </div>
-  </header>
-
-  <div class="logistics-toolbar">
-    <input
-      type="search"
-      class="logistics-field logistics-toolbar__search"
-      placeholder="Buscar unidad o placa"
-      aria-label="Buscar unidad o placa"
-      [value]="search"
-      (input)="onSearchInput($any($event.target).value)"
-    />
-
+<!-- Flota y remolques. Estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md (referencia visual: Logística › Viajes) -->
+<div class="list-page tl">
+  <app-page-header title="Flota y remolques" subtitle="Unidades, placas y datos para carta porte">
     <button
+      pageActions
+      *hasPermission="permissions.create"
       type="button"
-      class="trucks-active-btn"
-      [class.trucks-active-btn--on]="onlyActive"
-      [attr.aria-pressed]="onlyActive"
-      (click)="onOnlyActiveChange(!onlyActive)"
+      class="lp-btn lp-btn--primary"
+      aria-label="Nuevo camión"
+      (click)="openCreate()"
     >
-      <span class="trucks-active-btn__check" aria-hidden="true">
-        @if (onlyActive) {
-          <svg viewBox="0 0 16 16" fill="none" width="12" height="12">
-            <path
-              d="M3.5 8.5L6.5 11.5L12.5 4.5"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-        }
-      </span>
-      Solo activos
+      <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+      <span class="tl-btn-label">Nuevo camión</span>
     </button>
+  </app-page-header>
 
-    @if (branchScope.ready() && branchScope.options().length) {
-      <select
-        class="logistics-select logistics-toolbar__select"
-        aria-label="Sucursal"
-        [disabled]="branchScope.options().length <= 1"
-        [value]="branchScope.selectedId()"
-        (change)="onBranchChange($any($event.target).value)"
-      >
-        @for (option of branchScope.options(); track option.id) {
-          <option [value]="option.id" [selected]="option.id === branchScope.selectedId()">{{ option.label }}</option>
-        }
-      </select>
-    }
+  <app-stat-strip [items]="loading() && !rows().length ? [] : statItems()" [loading]="loading() && !rows().length"></app-stat-strip>
 
-    <app-filter-clear-button [active]="hasActiveFilters" (clear)="clearFilters()">
-    </app-filter-clear-button>
-  </div>
+  <div class="list-body tl-body">
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        <app-search
+          class="lp-search"
+          [showSearchIcon]="true"
+          placeholder="Buscar unidad o placa"
+          aria-label="Buscar unidad o placa"
+          [default_value]="search()"
+          (searchChange)="onSearch($event)"
+        ></app-search>
 
-  <app-datatable-wrapper
-    variant="modern"
-    [config]="table_config()"
-    [rowTemplate]="tableTemplate"
-    (pageChange)="onPageChange($event)"
-    (rowClick)="openEdit($event.data)"
-  >
-  </app-datatable-wrapper>
-</div>
-
-<ng-template #tableTemplate let-item="$implicit">
-  <td>
-    <div class="truck-thumb">
-      @if (item.photo) {
-        <img [src]="item.photo" [alt]="item.name" class="truck-thumb__img" loading="lazy" />
-      } @else {
-        <div class="truck-thumb__placeholder" aria-hidden="true"></div>
-      }
-    </div>
-  </td>
-  <td>
-    <p class="dt-cell-primary m-0 truncate">{{ item.name }}</p>
-  </td>
-  <td>
-    <span class="dt-folio-badge">{{ item.placa }}</span>
-  </td>
-  <td>
-    <div class="truck-branch" [title]="branchTitle(item)">
-      <p
-        class="m-0 truncate"
-        [class.dt-cell-primary]="!!item.default_billing_branch_name"
-        [class.dt-cell-subtle]="!item.default_billing_branch_name"
-      >
-        {{ item.default_billing_branch_name || 'Sin sucursal' }}
-      </p>
-      @if (branchMark(item)) {
-        <span class="truck-branch__mark">{{ branchMark(item) }}</span>
-      }
-    </div>
-  </td>
-  <td>
-    <span
-      class="dt-status-pill"
-      [class.dt-status-pill--success]="item.carta_porte_ready"
-      [class.dt-status-pill--warning]="!item.carta_porte_ready"
-      [title]="cartaPorteTitle(item)"
-    >
-      {{ item.carta_porte_ready ? 'Completo' : 'No completo' }}
-    </span>
-  </td>
-  <td>
-    @if (item.active_shipping_id) {
-      <button
-        type="button"
-        class="usage-badge"
-        [class.usage-badge--route]="isRoute(item)"
-        [class.usage-badge--created]="!isRoute(item)"
-        [title]="usageTitle(item)"
-        [attr.aria-label]="usageTitle(item)"
-        (click)="openShipping(item, $event)"
-      >
-        <span class="usage-badge__dot" aria-hidden="true"></span>
-        <span>En uso</span>
-        <span class="usage-badge__folio">{{ shippingFolio(item) }}</span>
-      </button>
-    } @else {
-      <span class="usage-badge usage-badge--free" title="Sin envío activo">
-        <span class="usage-badge__dot" aria-hidden="true"></span>
-        Disponible
-      </span>
-    }
-  </td>
-  <td>
-    <span [ngClass]="getStatusClass(item.status)">
-      {{ getStatusLabel(item.status) }}
-    </span>
-  </td>
-  <td>
-    <div class="truck-actions" (click)="$event.stopPropagation()">
-      <button
-        *hasPermission="permissions.update"
-        type="button"
-        class="truck-actions__edit"
-        (click)="openEdit(item, $event)"
-      >
-        Editar
-      </button>
-      @if (item.status === 'active') {
         <button
-          *hasPermission="permissions.delete"
           type="button"
-          class="truck-actions__off"
-          (click)="deactivate(item, $event)"
+          class="lp-chip-toggle tl-toggle"
+          [class.is-on]="onlyActive()"
+          [attr.aria-pressed]="onlyActive()"
+          (click)="onOnlyActiveChange(!onlyActive())"
         >
-          Desactivar
+          <span class="tl-toggle__check" aria-hidden="true">
+            @if (onlyActive()) {
+              <svg viewBox="0 0 16 16" fill="none" width="10" height="10">
+                <path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            }
+          </span>
+          Solo activos
+        </button>
+
+        @if (branchScope.ready() && branchScope.options().length) {
+          <div class="lp-field tl-field">
+            <select
+              aria-label="Sucursal"
+              [disabled]="branchScope.options().length <= 1"
+              [value]="branchScope.selectedId()"
+              (change)="onBranchChange($any($event.target).value)"
+            >
+              @for (option of branchScope.options(); track option.id) {
+                <option [value]="option.id" [selected]="option.id === branchScope.selectedId()">{{ option.label }}</option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+
+      @if (chips().length) {
+        <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearFilters()">
+          Limpiar filtros
         </button>
       }
     </div>
-  </td>
-</ng-template>
+
+    <app-filter-chips [chips]="chips()" (remove)="removeChip($event)"></app-filter-chips>
+
+    <!-- Tabla (≥1280px): scroll interno, encabezado fijo. La fila abre la ficha del camión. -->
+    <div class="tl-table lp-desktop-only lp-flex">
+      <div class="tl-table__scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Unidad</th>
+              <th class="tl-col-plate">Placa</th>
+              <th>Sucursal</th>
+              <th class="tl-col-cp">Carta porte</th>
+              <th class="tl-col-usage">Uso</th>
+              <th class="tl-col-status">Estado</th>
+              <th class="tl-col-actions"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading() && !rows().length) {
+              @for (slot of skeletonRows; track slot) {
+                <tr class="tl-skel" aria-hidden="true"><td colspan="7"><span></span></td></tr>
+              }
+            } @else {
+              @for (truck of rows(); track truck.id) {
+                <tr
+                  tabindex="0"
+                  [class.is-inactive]="truck.status !== 'active'"
+                  (click)="openEdit(truck)"
+                  (keydown.enter)="openEdit(truck)"
+                >
+                  <td>
+                    <div class="tl-unit">
+                      <span class="tl-thumb">
+                        @if (truck.photo) {
+                          <img [src]="truck.photo" [alt]="truck.name" loading="lazy" />
+                        } @else {
+                          <lucide-icon [img]="TruckIcon" [size]="15" aria-hidden="true"></lucide-icon>
+                        }
+                      </span>
+                      <div class="lp-cell">
+                        <span class="lp-cell__main" [title]="truck.name">{{ truck.name }}</span>
+                        <span class="lp-cell__sub" [title]="unitDetail(truck)">{{ unitDetail(truck) || 'Sin año ni serie' }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td><span class="lp-tag tl-plate">{{ truck.placa }}</span></td>
+                  <td>
+                    <div class="lp-cell" [title]="branchTitle(truck)">
+                      @if (truck.default_billing_branch_name) {
+                        <span class="tl-ink">{{ truck.default_billing_branch_name }}</span>
+                        @if (branchMark(truck)) {
+                          <span class="lp-cell__sub tl-mark">{{ branchMark(truck) }}</span>
+                        }
+                      } @else {
+                        <span class="lp-muted">Sin sucursal</span>
+                      }
+                    </div>
+                  </td>
+                  <td>
+                    <span class="lp-status" [attr.data-tone]="truck.carta_porte_ready ? 'good' : 'warn'" [title]="cartaPorteTitle(truck)">
+                      {{ truck.carta_porte_ready ? 'Completo' : 'No completo' }}
+                    </span>
+                  </td>
+                  <td>
+                    @if (truck.active_shipping_id) {
+                      <div class="lp-cell">
+                        <span class="lp-status" [attr.data-tone]="usageTone(truck)">{{ usageLabel(truck) }}</span>
+                        <button
+                          type="button"
+                          class="tl-folio"
+                          [title]="usageTitle(truck)"
+                          [attr.aria-label]="'Abrir ' + usageTitle(truck)"
+                          (click)="openShipping(truck, $event)"
+                        >
+                          {{ shippingFolio(truck) }}
+                        </button>
+                      </div>
+                    } @else {
+                      <span class="lp-status" data-tone="good" title="Sin envío activo">Disponible</span>
+                    }
+                  </td>
+                  <td>
+                    <span class="lp-status" [attr.data-tone]="truck.status === 'active' ? 'good' : 'neutral'">{{ getStatusLabel(truck.status) }}</span>
+                  </td>
+                  <td class="tl-col-actions">
+                    <div class="tl-actions" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
+                      <button
+                        *hasPermission="permissions.update"
+                        type="button"
+                        class="tl-icon-btn"
+                        aria-label="Editar"
+                        data-tip="Editar"
+                        (click)="openEdit(truck, $event)"
+                      >
+                        <lucide-icon [img]="Pencil" [size]="14"></lucide-icon>
+                      </button>
+                      @if (truck.status === 'active') {
+                        <button
+                          *hasPermission="permissions.delete"
+                          type="button"
+                          class="tl-icon-btn tl-icon-btn--danger"
+                          aria-label="Desactivar"
+                          data-tip="Desactivar"
+                          (click)="deactivate(truck, $event)"
+                        >
+                          <lucide-icon [img]="Power" [size]="14"></lucide-icon>
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr class="tl-empty-row"><td colspan="7">{{ emptyText() }}</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="tl-pager">
+        <span>{{ rangeLabel() }}</span>
+        @if (total() > limit()) {
+          <div class="tl-pager__nav">
+            <button type="button" class="lp-btn" [disabled]="page() <= 1" (click)="goPage(page() - 1)">Anterior</button>
+            <span class="lp-num">{{ page() }} / {{ pageCount() }}</span>
+            <button type="button" class="lp-btn" [disabled]="!hasNext()" (click)="goPage(page() + 1)">Siguiente</button>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Tarjetas (< 1280px: iPad y celular): forma única .lp-card -->
+    <div class="lp-mobile-only">
+      @if (loading() && !rows().length) {
+        <div class="lp-cards" aria-busy="true">
+          @for (slot of skeletonRows; track slot) {
+            <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
+          }
+        </div>
+      } @else if (!rows().length) {
+        <p class="tl-empty">{{ emptyText() }}</p>
+      } @else {
+        <div class="lp-cards">
+          @for (truck of rows(); track truck.id) {
+            <div
+              class="lp-card"
+              role="button"
+              tabindex="0"
+              [class.lp-card--alert]="!truck.carta_porte_ready"
+              [class.is-inactive]="truck.status !== 'active'"
+              [attr.aria-label]="'Abrir ' + truck.name"
+              (click)="openEdit(truck)"
+              (keydown.enter)="openEdit(truck)"
+            >
+              <span class="lp-card__row">
+                <span class="lp-card__title">{{ truck.name }}</span>
+                <span class="lp-card__code tl-plate-code">{{ truck.placa }}</span>
+              </span>
+              <span class="lp-card__row">
+                <span class="tl-card-status">
+                  @if (truck.status === 'active') {
+                    <span class="lp-status" [attr.data-tone]="usageTone(truck)">{{ usageLabel(truck) }}</span>
+                  } @else {
+                    <span class="lp-status" data-tone="neutral">Inactivo</span>
+                  }
+                  <span class="lp-status tl-cp" [attr.data-tone]="truck.carta_porte_ready ? 'good' : 'warn'" [title]="cartaPorteTitle(truck)">
+                    CP {{ truck.carta_porte_ready ? 'completa' : 'incompleta' }}
+                  </span>
+                </span>
+                <span class="lp-card__actions" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
+                  @if (truck.active_shipping_id) {
+                    <button
+                      type="button"
+                      class="tl-folio tl-folio--touch"
+                      [attr.aria-label]="'Abrir ' + usageTitle(truck)"
+                      (click)="openShipping(truck, $event)"
+                    >
+                      {{ shippingFolio(truck) }}
+                    </button>
+                  }
+                  @if (truck.status === 'active') {
+                    <button
+                      *hasPermission="permissions.delete"
+                      type="button"
+                      class="tl-icon-btn tl-icon-btn--touch tl-icon-btn--danger"
+                      aria-label="Desactivar"
+                      (click)="deactivate(truck, $event)"
+                    >
+                      <lucide-icon [img]="Power" [size]="15"></lucide-icon>
+                    </button>
+                  }
+                </span>
+              </span>
+              <span class="lp-card__meta">{{ cardMeta(truck) }}</span>
+            </div>
+          }
+        </div>
+        @if (total() > limit()) {
+          <div class="lp-cards__pager">
+            <button type="button" class="lp-btn" [disabled]="page() <= 1" (click)="goPage(page() - 1)">Anterior</button>
+            <span>{{ page() }} / {{ pageCount() }}</span>
+            <button type="button" class="lp-btn" [disabled]="!hasNext()" (click)="goPage(page() + 1)">Siguiente</button>
+          </div>
+        }
+      }
+    </div>
+  </div>
+</div>

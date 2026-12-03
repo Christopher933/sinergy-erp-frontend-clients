@@ -1,11 +1,8 @@
-import { Component, Inject, OnInit, signal } from '@angular/core';
+import { Component, Inject, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { LucideAngularModule, X } from 'lucide-angular';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
-import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
-import { TabComponent, TabItem } from '../../../../core/components/tab/tab.component';
+import { Image as ImageIcon, LucideAngularModule, Upload, X } from 'lucide-angular';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { AuthService } from '../../../../core/services/auth.service';
 import { TRUCK_PERMISSIONS } from '../../config/permissions.config';
@@ -30,6 +27,16 @@ export interface TruckFormDialogData {
   truck: Truck | null;
 }
 
+type TruckTab = 'general' | 'carta' | 'fotos';
+
+interface TruckTabItem {
+  id: TruckTab;
+  title: string;
+  disabled?: boolean;
+  /** Pendientes de carta porte (punto/conteo en la pestaña). */
+  badge?: number | null;
+}
+
 const PHOTO_ACCEPT = ['image/jpeg', 'image/png', 'image/webp'];
 
 @Component({
@@ -38,17 +45,16 @@ const PHOTO_ACCEPT = ['image/jpeg', 'image/png', 'image/webp'];
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    ButtonComponent,
     LucideAngularModule,
-    TabComponent,
     HasPermissionDirective,
-    SpinnerComponent,
   ],
   templateUrl: './truck-form-modal.component.html',
   styleUrl: './truck-form-modal.component.scss',
 })
 export class TruckFormModalComponent implements OnInit {
   readonly X = X;
+  readonly ImageIcon = ImageIcon;
+  readonly Upload = Upload;
   readonly permissions = TRUCK_PERMISSIONS;
   readonly tipoPermiso = SAT_TIPO_PERMISO;
   readonly configVehicular = SAT_CONFIG_AUTOTRANSPORTE;
@@ -58,23 +64,24 @@ export class TruckFormModalComponent implements OnInit {
   saving = signal(false);
   loading = signal(false);
   uploadingPhoto = signal(false);
-  isNew = true;
-  activeTab = 'general';
-  truckId: string | null = null;
-  photoUrl: string | null = null;
-  cartaPorteMissing: string[] = [];
+  /** Estado que lee la plantilla: signals (la app no usa zone.js). */
+  readonly isNew = signal(true);
+  readonly activeTab = signal<TruckTab>('general');
+  readonly truckId = signal<string | null>(null);
+  readonly photoUrl = signal<string | null>(null);
+  readonly cartaPorteMissing = signal<string[]>([]);
+  readonly branches = signal<Branch[]>([]);
   gpsUnits = signal<GpsCatalogUnit[]>([]);
   gpsHint = signal<string | null>(null);
   /** Si se creó/actualizó/subió foto, al cerrar devolvemos el camión para refrescar lista */
   private resultTruck: Truck | null = null;
 
-  tabs: TabItem[] = [
+  /** Fotos se habilita cuando el camión ya existe (tiene id). */
+  readonly tabs = computed<TruckTabItem[]>(() => [
     { id: 'general', title: 'General' },
-    { id: 'carta', title: 'Carta porte' },
-    { id: 'fotos', title: 'Fotos', disabled: true },
-  ];
-
-  branches: Branch[] = [];
+    { id: 'carta', title: 'Carta porte', badge: this.cartaPorteMissing().length || null },
+    { id: 'fotos', title: 'Fotos', disabled: !this.truckId() },
+  ]);
 
   constructor(
     private fb: FormBuilder,
@@ -87,7 +94,7 @@ export class TruckFormModalComponent implements OnInit {
     public dialogRef: MatDialogRef<TruckFormModalComponent>,
     @Inject(MAT_DIALOG_DATA) public data: TruckFormDialogData
   ) {
-    this.isNew = !data.truck;
+    this.isNew.set(!data.truck);
     this.form = this.fb.group({
       name: ['', [Validators.required, Validators.minLength(2)]],
       placa: ['', [Validators.required, Validators.minLength(3)]],
@@ -109,38 +116,37 @@ export class TruckFormModalComponent implements OnInit {
   ngOnInit(): void {
     this.branchService.getAllBranches().subscribe({
       next: (rows) => {
-        this.branches = rows ?? [];
+        this.branches.set(rows ?? []);
       },
       error: () => {
-        this.branches = [];
+        this.branches.set([]);
       },
     });
     if (this.canLinkGps) this.loadGpsUnits();
     if (this.data.truck) {
-      this.truckId = this.data.truck.id;
-      this.photoUrl = this.data.truck.photo?.trim() || null;
-      this.setFotosEnabled(true);
+      this.truckId.set(this.data.truck.id);
+      this.photoUrl.set(this.data.truck.photo?.trim() || null);
       this.loadTruckDetail(this.data.truck.id);
     }
   }
 
   get canSaveGeneral(): boolean {
-    return this.isNew
+    return this.isNew()
       ? this.authService.hasPermission(TRUCK_PERMISSIONS.create)
       : this.authService.hasPermission(TRUCK_PERMISSIONS.update);
   }
 
   get canUploadPhoto(): boolean {
-    return !!this.truckId && this.authService.hasPermission(TRUCK_PERMISSIONS.update);
+    return !!this.truckId() && this.authService.hasPermission(TRUCK_PERMISSIONS.update);
   }
 
   get canLinkGps(): boolean {
     return this.authService.hasPermission(GPS_TRACKING_PERMISSIONS.read);
   }
 
-  onTabChange(tabId: string): void {
-    if (tabId === 'fotos' && !this.truckId) return;
-    this.activeTab = tabId;
+  onTabChange(tabId: TruckTab): void {
+    if (tabId === 'fotos' && !this.truckId()) return;
+    this.activeTab.set(tabId);
   }
 
   openCartaPorteHelp(): void {
@@ -163,7 +169,7 @@ export class TruckFormModalComponent implements OnInit {
     if (!this.canSaveGeneral) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.activeTab = 'general';
+      this.activeTab.set('general');
       return;
     }
 
@@ -171,9 +177,9 @@ export class TruckFormModalComponent implements OnInit {
     this.saving.set(true);
 
     const request$ =
-      this.isNew || !this.truckId
+      this.isNew() || !this.truckId()
         ? this.truckService.createTruck(payload)
-        : this.truckService.updateTruck(this.truckId, payload);
+        : this.truckService.updateTruck(this.truckId()!, payload);
 
     request$.subscribe({
       next: (res) => {
@@ -182,10 +188,9 @@ export class TruckFormModalComponent implements OnInit {
         this.resultTruck = saved;
         this.applyTruck(saved);
         this.form.patchValue({ serial_number: saved.serial_number ?? '' });
-        this.truckId = saved.id;
-        const wasNew = this.isNew;
-        this.isNew = false;
-        this.setFotosEnabled(true);
+        this.truckId.set(saved.id);
+        const wasNew = this.isNew();
+        this.isNew.set(false);
 
         this.toast.notify({
           message: res.message || (wasNew ? 'Camión creado' : 'Camión actualizado'),
@@ -195,7 +200,7 @@ export class TruckFormModalComponent implements OnInit {
 
         // Tras crear: habilitar Fotos y quedarse en el modal
         if (wasNew) {
-          this.activeTab = 'fotos';
+          this.activeTab.set('fotos');
         }
       },
       error: (err) => {
@@ -219,7 +224,8 @@ export class TruckFormModalComponent implements OnInit {
     const file = input.files?.[0];
     input.value = '';
 
-    if (!file || !this.truckId || !this.canUploadPhoto) return;
+    const truckId = this.truckId();
+    if (!file || !truckId || !this.canUploadPhoto) return;
 
     if (!PHOTO_ACCEPT.includes(file.type)) {
       this.toast.notify({
@@ -231,11 +237,11 @@ export class TruckFormModalComponent implements OnInit {
     }
 
     this.uploadingPhoto.set(true);
-    this.truckService.uploadTruckPhoto(this.truckId, file).subscribe({
+    this.truckService.uploadTruckPhoto(truckId, file).subscribe({
       next: (truck) => {
         this.uploadingPhoto.set(false);
         this.resultTruck = this.resultTruck ? { ...this.resultTruck, ...truck } : truck;
-        this.photoUrl = truck.photo?.trim() || null;
+        this.photoUrl.set(truck.photo?.trim() || null);
         this.toast.notify({
           message: 'Foto del camión actualizada',
           type: 'success',
@@ -283,14 +289,8 @@ export class TruckFormModalComponent implements OnInit {
       gps_unit_uid: truck.gps_unit_uid ?? '',
       default_billing_branch_id: truck.default_billing_branch_id ?? '',
     });
-    this.photoUrl = truck.photo?.trim() || null;
-    this.cartaPorteMissing = truck.carta_porte_ready ? [] : (truck.carta_porte_missing ?? []);
-  }
-
-  private setFotosEnabled(enabled: boolean): void {
-    this.tabs = this.tabs.map((tab) =>
-      tab.id === 'fotos' ? { ...tab, disabled: !enabled } : tab
-    );
+    this.photoUrl.set(truck.photo?.trim() || null);
+    this.cartaPorteMissing.set(truck.carta_porte_ready ? [] : (truck.carta_porte_missing ?? []));
   }
 
   private buildPayload(): CreateTruckDto {

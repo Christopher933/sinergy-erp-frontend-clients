@@ -1,396 +1,803 @@
-@use '../../styles/logistics-page';
+// Rutas de reparto. La base (.list-page, header, tira, filtros, .lp-card) es global:
+// src/app/core/styles/_list-page.scss. Aquí solo lo propio: catálogo + detalle.
+// Plano: línea #e5e7eb, radio 10px, sin sombras, pesos ≤600. Referencia: Viajes.
+
+$border: #e5e7eb;
+$soft: #f1f5f9;
+$ink: #0f172a;
+$body: #334155;
+$muted: #64748b;
+$faint: #94a3b8;
+$accent: #2563eb;
 
 :host {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
-}
-
-.routes {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-  gap: 0;
-}
-
-.routes-create {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(8rem, 0.7fr) auto;
-  gap: 0.75rem;
-  align-items: end;
-  margin-bottom: 0.85rem;
-  padding: 0.85rem;
-  background: #fff;
-  border: 1px solid #e6e8ee;
-  border-radius: 12px;
-
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    min-width: 0;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #374151;
-  }
-}
-
-.routes-create__actions {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding-bottom: 1px;
-}
-
-.routes-create__cancel {
-  height: 32px;
-  padding: 0 0.75rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fff;
-  color: #4b5563;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    background: #f9fafb;
-  }
-}
-
-.routes-board {
-  display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  gap: 12px;
-  flex: 1 1 auto;
-  min-height: 28rem;
-  align-items: stretch;
-}
-
-.routes-catalog,
-.route-detail {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
-  min-height: 0;
-  background: #fff;
-  border: 1px solid #e6e8ee;
-  border-radius: 12px;
 }
 
-.routes-catalog {
-  padding: 0.7rem 0.45rem;
-}
-
-.routes-catalog__label {
-  margin: 0 0.55rem 0.35rem;
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #9ca3af;
-}
-
-.routes-catalog ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.route-row {
-  width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 0.45rem;
-  align-items: center;
-  padding: 0.55rem 0.55rem;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover {
-    background: #f9fafb;
-  }
-
-  &.is-on {
-    background: #eef2ff;
-    box-shadow: inset 3px 0 0 #4338ca;
-  }
-
-  &.is-off .route-row__name {
-    color: #6b7280;
-  }
-}
-
-.route-row__main {
+.rp {
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
 }
 
-.route-row__name {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: #111827;
-  white-space: nowrap;
+.rp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-.route-row__meta {
-  font-size: 0.6875rem;
-  color: #6b7280;
+// ---------- Tira de números: 5 celdas en una fila mientras quepan ----------
+.rp ::ng-deep .rp-strip .list-strip {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
-.route-detail {
-  padding: 0.9rem 0.9rem 0.4rem;
+@media (max-width: 1100px) {
+  .rp ::ng-deep .rp-strip .list-strip__card {
+    padding: 0.4rem 0.65rem 0.45rem;
+    border-bottom: 0;
+  }
 }
 
-.route-detail__head {
+@media (max-width: 599.98px) {
+  .rp ::ng-deep .rp-strip .list-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rp ::ng-deep .rp-strip .list-strip__card {
+    border-bottom: 1px solid $soft;
+  }
+
+  .rp ::ng-deep .rp-strip .list-strip__card:last-child {
+    grid-column: 1 / -1;
+    border-bottom: 0;
+  }
+}
+
+// ---------- Modo embebido (Configuración) ----------
+.rp--embedded {
+  margin-top: 1rem;
+
+  .rp-body {
+    padding: 0;
+  }
+}
+
+.rp-embed-head {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-}
-
-.route-detail__title {
-  min-width: 0;
-  flex: 1;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
 
   h3 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: 0.95rem;
     font-weight: 600;
-    color: #111827;
+    color: $ink;
   }
 
   p {
     margin: 0.1rem 0 0;
     font-size: 0.75rem;
-    color: #6b7280;
+    color: $muted;
   }
 }
 
-.route-detail__assign {
+// Tooltip (fuera de .list-page la regla global no aplica).
+.rp--embedded [data-tip] {
   position: relative;
-  margin-bottom: 0.65rem;
 
-  .logistics-field {
-    width: 100%;
+  &::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 7px);
+    right: 0;
+    z-index: 50;
+    padding: 0.3rem 0.5rem;
+    border-radius: 6px;
+    background: $ink;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease 0.25s;
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    opacity: 1;
   }
 }
 
-.route-suggest {
+// ---------- Filtros ----------
+.rp-field {
+  width: 168px;
+}
+
+// ---------- Tablero: catálogo | detalle ----------
+.rp-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.rp-master,
+.rp-detail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+@media (min-width: 1280px) {
+  .rp-board {
+    grid-template-columns: minmax(340px, 0.9fr) minmax(0, 1.1fr);
+    align-items: stretch;
+  }
+
+  // Página completa: la vista llena el alto libre y cada tabla trae su scroll.
+  .rp--page {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .rp--page .rp-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+
+    > .list-filters,
+    > app-filter-chips {
+      flex: none;
+    }
+  }
+
+  .rp--page .rp-board {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  // Embebido: alto acotado para no alargar la pantalla de Configuración.
+  .rp--embedded .rp-board {
+    height: 32rem;
+  }
+}
+
+// Abajo de 1280px: lista → detalle (se entra tocando una ruta, "‹ Rutas" regresa).
+@media (max-width: 1279.98px) {
+  .rp:not(.rp--detail) .rp-detail {
+    display: none;
+  }
+
+  .rp--detail {
+    .rp-master,
+    .rp-filters,
+    .rp-chips {
+      display: none;
+    }
+  }
+}
+
+// ---------- Tablas (≥1280px) ----------
+.rp-table {
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.rp-master .rp-table {
+  flex: 1 1 auto;
+}
+
+.rp-table__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 10px;
+  border-bottom: 1px solid $border;
+  background: #f8fafc;
+  color: $faint;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 5px 10px;
+  border-bottom: 1px solid $soft;
+  color: $body;
+  font-size: 0.8rem;
+  vertical-align: middle;
+}
+
+tbody tr {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+
+  &:hover {
+    background: #f8fafc;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: -2px;
+  }
+
+  &.is-on {
+    background: #eff6ff;
+
+    td:first-child {
+      box-shadow: inset 3px 0 0 $accent;
+    }
+
+    .lp-row-go {
+      color: $accent;
+    }
+  }
+}
+
+tbody tr.rp-static-row {
+  cursor: default;
+}
+
+.rp-col-num {
+  width: 84px;
+  text-align: right;
+}
+
+thead th.rp-col-num {
+  text-align: right;
+}
+
+.rp-col-status { width: 104px; }
+.rp-col-city { width: 34%; }
+.rp-col-actions { width: 64px; text-align: right; }
+
+.rp-ink {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: $ink;
+}
+
+.rp-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.rp-table__foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  border-top: 1px solid $border;
+  color: $muted;
+  font-size: 0.75rem;
+}
+
+.rp-table__hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: $faint;
+}
+
+.rp-skel td {
+  cursor: default;
+
+  span {
+    display: block;
+    height: 22px;
+    border-radius: 5px;
+    background: linear-gradient(90deg, #f8fafc 0%, #eef2f7 50%, #f8fafc 100%);
+    background-size: 200% 100%;
+    animation: rp-pulse 1.2s ease-in-out infinite;
+  }
+}
+
+.rp-empty-row td {
+  padding: 2rem 1rem;
+  border-bottom: 0;
+  color: $faint;
+  font-size: 0.8rem;
+  text-align: center;
+  cursor: default;
+
+  strong {
+    font-weight: 600;
+    color: $body;
+  }
+}
+
+.rp-empty-row:hover {
+  background: transparent;
+}
+
+// ---------- Botones de ícono con tooltip ----------
+.rp-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: $muted;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+
+  &:hover:not(:disabled) {
+    border-color: $border;
+    background: #fff;
+    color: $ink;
+  }
+
+  &--warn:hover:not(:disabled) {
+    border-color: #fde68a;
+    background: #fffbeb;
+    color: #b45309;
+  }
+
+  &--good:hover:not(:disabled) {
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+    color: #047857;
+  }
+
+  &--danger:hover:not(:disabled) {
+    border-color: #fecdd3;
+    background: #fff1f2;
+    color: #e11d48;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: wait;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 1px;
+  }
+
+  // Al dedo (tarjetas): 34px y con borde visible.
+  &--touch {
+    width: 34px;
+    height: 34px;
+    border-color: $border;
+    border-radius: 8px;
+    background: #fff;
+  }
+}
+
+// ---------- Detalle de la ruta ----------
+.rp-detail {
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.rp-detail__head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid $soft;
+}
+
+.rp-detail__title {
+  flex: 1 1 auto;
+  min-width: 0;
+
+  h3 {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: $ink;
+  }
+}
+
+.rp-detail__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  margin-top: 0.15rem;
+}
+
+.rp-detail__count {
+  font-size: 0.75rem;
+  color: $muted;
+}
+
+.rp-toggle--warn:hover:not(:disabled) {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.rp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 0.55rem 0 0.35rem;
+  border: 1px solid $border;
+  border-radius: 8px;
+  background: #fff;
+  color: $body;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: #f8fafc;
+  }
+}
+
+// Buscador para asignar clientes (28px; 34px en táctil).
+.rp-assign {
+  position: relative;
+  padding: 0.6rem 0.75rem;
+}
+
+.rp-assign__box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.rp-assign__icon {
   position: absolute;
-  z-index: 4;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
+  left: 0.55rem;
+  color: $faint;
+  pointer-events: none;
+}
+
+.rp-assign .rp-assign__input:not(#x-none) {
+  width: 100% !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  margin: 0 !important;
+  padding: 0 0.6rem 0 1.85rem !important;
+  border: 1px solid $border !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  color: $ink !important;
+  font-size: 0.78rem !important;
+  line-height: 26px !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+
+  &::placeholder {
+    color: $faint;
+  }
+
+  &:focus {
+    border-color: #93c5fd !important;
+    outline: 2px solid rgba(37, 99, 235, 0.15);
+    outline-offset: 0;
+  }
+}
+
+.rp-suggest {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% - 0.35rem);
+  left: 0.75rem;
+  right: 0.75rem;
+  max-height: 17rem;
   margin: 0;
   padding: 0.3rem;
-  list-style: none;
-  max-height: 16rem;
   overflow: auto;
-  background: #fff;
-  border: 1px solid #e5e7eb;
+  list-style: none;
+  border: 1px solid $border;
   border-radius: 10px;
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+  background: #fff;
+  box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.25);
 
   li {
     display: flex;
     align-items: center;
     gap: 0.55rem;
-    padding: 0.4rem 0.35rem;
-    border-radius: 8px;
+    padding: 0.35rem 0.4rem;
+    border-radius: 7px;
 
     &:hover {
-      background: #f9fafb;
+      background: #f8fafc;
     }
   }
 }
 
-.route-suggest__hint {
-  color: #6b7280;
-  font-size: 0.75rem;
+.rp-suggest__hint {
+  color: $muted;
+  font-size: 0.78rem;
 }
 
-.route-suggest__who {
-  min-width: 0;
-  flex: 1;
+.rp-suggest__who {
   display: flex;
-  flex-direction: column;
-
-  strong {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: #111827;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  small {
-    font-size: 0.6875rem;
-    color: #6b7280;
-  }
-}
-
-.route-assign {
-  height: 28px;
-  padding: 0 0.65rem;
-  border: 0;
-  border-radius: 8px;
-  background: #4338ca;
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:disabled {
-    background: #e5e7eb;
-    color: #6b7280;
-    cursor: default;
-  }
-}
-
-.route-table {
   flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  margin: 0 -0.9rem;
-  border-top: 1px solid #f3f4f6;
-}
-
-.route-table__head,
-.route-table__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(6rem, 0.7fr) 5.5rem;
-  gap: 0.75rem;
-  align-items: center;
-  padding: 0 0.9rem;
-}
-
-.route-table__head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  height: 2rem;
-  background: #f9fafb;
-  color: #6b7280;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.route-table__row {
-  min-height: 3rem;
-  border-top: 1px solid #f3f4f6;
-
-  &:hover {
-    background: #f9fafb;
-  }
-
-  a {
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    color: inherit;
-    text-decoration: none;
-  }
-}
-
-.route-table__who {
-  min-width: 0;
-  display: flex;
   flex-direction: column;
+  min-width: 0;
 
   strong {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: #111827;
-    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $ink;
   }
 
   small {
-    font-size: 0.6875rem;
-    color: #6b7280;
-    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.7rem;
+    color: $muted;
   }
 }
 
-.route-table__city {
-  font-size: 0.75rem;
-  color: #4b5563;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.rp-assign__btn {
+  flex-shrink: 0;
+  justify-content: center;
+  min-width: 4.5rem;
 }
 
-.route-avatar {
+.rp-avatar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
   flex-shrink: 0;
+  width: 1.6rem;
+  height: 1.6rem;
   border-radius: 999px;
   background: #eef2ff;
   color: #3730a3;
-  font-size: 0.6875rem;
+  font-size: 0.68rem;
   font-weight: 600;
 }
 
-.route-remove {
-  justify-self: end;
-  height: 28px;
-  padding: 0 0.6rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fff;
-  color: #6b7280;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
+// Tabla de clientes dentro de la tarjeta del detalle: sin borde propio.
+.rp-detail .rp-table--customers {
+  flex: 1 1 auto;
+  border: 0;
+  border-top: 1px solid $soft;
+  border-radius: 0 0 10px 10px;
+}
 
-  &:hover {
-    border-color: #fecaca;
-    background: #fef2f2;
-    color: #b91c1c;
+.rp-customer {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover .lp-cell__main {
+    color: $accent;
   }
 }
 
-.routes-empty {
-  margin: 0.85rem 0.7rem;
-  color: #6b7280;
-  font-size: 0.8125rem;
-  line-height: 1.4;
+// ---------- Tarjetas (< 1280px) ----------
+.rp-card__go {
+  color: #cbd5e1;
 }
 
-.routes-empty--center {
-  margin: auto;
+.rp-card.lp-card--active .rp-card__go {
+  color: $accent;
+}
+
+a.rp-card__link {
+  color: $ink;
+  text-decoration: none;
+
+  &:hover {
+    color: $accent;
+  }
+}
+
+.rp-detail > .lp-mobile-only {
+  padding: 0 0.75rem 0.75rem;
+}
+
+.rp-count {
+  margin: 0.5rem 0 0;
+  color: $faint;
+  font-size: 0.75rem;
   text-align: center;
 }
 
-@media (max-width: 860px) {
-  .routes-create,
-  .routes-board {
-    grid-template-columns: 1fr;
+// ---------- Vacíos ----------
+.rp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.75rem 1rem;
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+  text-align: center;
+
+  p {
+    margin: 0;
+    max-width: 22rem;
+    color: $muted;
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+}
+
+.rp-detail .rp-empty {
+  border: 1px dashed $border;
+  background: #fcfcfd;
+}
+
+.rp-empty--fill {
+  flex: 1 1 auto;
+  justify-content: center;
+  margin: 0.75rem;
+}
+
+.rp-empty__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: $accent;
+}
+
+@keyframes rp-pulse {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+// ---------- Táctil (iPad / celular): controles de 34px ----------
+@media (max-width: 1023px) {
+  .rp-assign .rp-assign__input:not(#x-none) {
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: 8px !important;
+    font-size: 0.85rem !important;
+    line-height: 32px !important;
   }
 
-  .routes-create__actions {
-    justify-content: flex-end;
+  .rp-assign__btn {
+    height: 34px;
+  }
+
+  .rp-toggle {
+    height: 34px;
+  }
+
+  // Embebido: misma regla de 34px que .list-page (que aquí no aplica).
+  .rp--embedded .list-filters {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .rp--embedded ::ng-deep app-search {
+    flex: 1 1 160px;
+    width: auto !important;
+    max-width: none !important;
+  }
+
+  .rp--embedded ::ng-deep .search-input-wrap {
+    height: 34px !important;
+    border-radius: 8px !important;
+  }
+
+  .rp--embedded .lp-field select:not(#x-none) {
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: 8px !important;
+  }
+
+  .rp--embedded [data-tip]::after {
+    display: none;
+  }
+}
+
+// Celular: letra de 16px en el buscador (iOS no hace zoom) y filtros a lo ancho.
+@media (max-width: 639.98px) {
+  .rp-assign .rp-assign__input:not(#x-none) {
+    font-size: 16px !important;
+  }
+
+  .rp-field {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .rp-detail__head {
+    gap: 0.5rem;
+    padding: 0.55rem 0.6rem;
+  }
+
+  // Solo ícono al lado del título (el texto queda en aria-label).
+  .rp-toggle {
+    justify-content: center;
+    width: 34px;
+    padding: 0;
+  }
+
+  .rp-toggle__label {
+    display: none;
+  }
+
+  .rp-suggest li {
+    flex-wrap: wrap;
+  }
+
+  .rp-embed-head {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 479.98px) {
+  .rp-btn-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-skel td span {
+    animation: none;
+  }
+
+  tbody tr,
+  .rp-icon-btn {
+    transition: none;
   }
 }

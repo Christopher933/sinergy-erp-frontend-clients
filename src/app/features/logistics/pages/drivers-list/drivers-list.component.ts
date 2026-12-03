@@ -1,17 +1,21 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { Subject, takeUntil } from 'rxjs';
+import { CircleUserRound, ExternalLink, LucideAngularModule } from 'lucide-angular';
+import {
+  FilterChip,
+  FilterChipsComponent,
+  PageHeaderComponent,
+  StatStripComponent,
+  StatStripItem,
+} from '../../../../core/components/list-page';
+import { SearchComponent } from '../../../../core/components/search/search.component';
 import { User } from '../../../rbac-tenant-ui/models';
 import { ShippingDetailDialogComponent } from '../../components/shipping-detail-dialog/shipping-detail-dialog.component';
 import { truckShippingFolio, truckUsageStatusLabel } from '../../models/truck.model';
 import { ShippingService } from '../../services/shipping.service';
 import { LogisticsBranchScopeService } from '../../services/logistics-branch-scope.service';
-import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
-import {
-  IDatatableConfig,
-  IPaginationEvent,
-} from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
+import { shortDate } from '../../utils/logistics-date.util';
 
 interface DriverRow extends User {
   active_shipping_id?: string | null;
@@ -20,89 +24,172 @@ interface DriverRow extends User {
   active_shipping_truck_name?: string | null;
 }
 
+/** Filtro de la tira de números (cliente): disponibles, en viaje o carta porte incompleta. */
+type DriverFilter = 'free' | 'busy' | 'incomplete';
+
+const PAGE_SIZE = 20;
+
+/**
+ * Choferes: usuarios activos marcados como chofer.
+ * Estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md. La lista llega completa
+ * de la API (una llamada por sucursal); búsqueda, filtro y paginación son locales.
+ */
 @Component({
   selector: 'app-drivers-list',
   standalone: true,
-  imports: [CommonModule, DatatableWrapperComponent],
+  imports: [LucideAngularModule, PageHeaderComponent, StatStripComponent, FilterChipsComponent, SearchComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './drivers-list.component.html',
   styleUrl: './drivers-list.component.scss',
 })
-export class DriversListComponent implements OnInit, OnDestroy {
-  search = '';
-  private drivers: DriverRow[] = [];
-  private destroy$ = new Subject<void>();
+export class DriversListComponent {
+  private readonly shippingService = inject(ShippingService);
+  private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly branchScope = inject(LogisticsBranchScopeService);
 
-  table_config = signal<IDatatableConfig>({
-    rows: [],
-    columns: [
-      { name: 'Nombre', prop: 'name', sortable: false, canAutoResize: true, width: 220 },
-      { name: 'Correo', prop: 'email', sortable: false, canAutoResize: true, width: 240 },
-      { name: 'Uso', prop: 'usage', sortable: false, canAutoResize: false, width: 176 },
-      { name: 'Licencia', prop: 'license', sortable: false, canAutoResize: true, width: 160 },
-      { name: 'Carta porte', prop: 'carta_porte', sortable: false, canAutoResize: true, width: 180 },
-    ],
-    externalPaging: true,
-    externalSorting: false,
-    page: 1,
-    limit: 20,
-    totalResults: 0,
-    loading: true,
-    emptyState: {
-      title: 'Sin choferes',
-      subtitle: 'Marca un usuario como chofer y captura su licencia y RFC',
-    },
-    columnMode: 'force',
-    reorderable: false,
+  readonly ExternalLink = ExternalLink;
+  readonly CircleUserRound = CircleUserRound;
+  readonly skeletonRows = [0, 1, 2, 3, 4, 5];
+
+  readonly drivers = signal<DriverRow[]>([]);
+  readonly loading = signal(true);
+  readonly loadError = signal(false);
+  readonly search = signal('');
+  readonly filter = signal<DriverFilter | null>(null);
+  readonly page = signal(1);
+  readonly limit = signal(PAGE_SIZE);
+
+  readonly freeCount = computed(() => this.drivers().filter((d) => !d.active_shipping_id).length);
+  readonly routeCount = computed(() => this.drivers().filter((d) => this.isRoute(d)).length);
+  readonly busyCount = computed(() => this.drivers().filter((d) => !!d.active_shipping_id).length);
+  readonly incompleteCount = computed(() => this.drivers().filter((d) => !this.cartaPorteReady(d)).length);
+
+  readonly statItems = computed<StatStripItem[]>(() => {
+    const total = this.drivers().length;
+    const busy = this.busyCount();
+    const route = this.routeCount();
+    const incomplete = this.incompleteCount();
+    return [
+      { key: null, label: 'Choferes', count: total, meta: 'Activos en la sucursal' },
+      { key: 'free', label: 'Disponibles', count: this.freeCount(), meta: 'Sin viaje activo' },
+      {
+        key: 'busy',
+        label: 'En viaje',
+        count: busy,
+        meta: route ? `${route} en ruta` : 'Viajes creados o en ruta',
+      },
+      {
+        key: 'incomplete',
+        label: 'Carta porte',
+        count: incomplete,
+        meta: incomplete ? 'Datos por completar' : 'Todos completos',
+        tone: incomplete ? 'late' : 'good',
+        hint: 'Choferes sin licencia o RFC para timbrar la carta porte',
+      },
+    ];
   });
 
-  constructor(
-    private shippingService: ShippingService,
-    private dialog: MatDialog,
-    readonly branchScope: LogisticsBranchScopeService,
-  ) {}
+  readonly filtered = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    const filter = this.filter();
+    return this.drivers().filter((driver) => {
+      if (filter === 'free' && driver.active_shipping_id) return false;
+      if (filter === 'busy' && !driver.active_shipping_id) return false;
+      if (filter === 'incomplete' && this.cartaPorteReady(driver)) return false;
+      return !term || this.searchText(driver).includes(term);
+    });
+  });
 
-  ngOnInit(): void {
+  readonly total = computed(() => this.filtered().length);
+  readonly pageRows = computed(() => {
+    const start = (this.page() - 1) * this.limit();
+    return this.filtered().slice(start, start + this.limit());
+  });
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.limit())));
+  readonly hasNext = computed(() => this.page() * this.limit() < this.total());
+  readonly rangeLabel = computed(() => {
+    const total = this.total();
+    if (!total) return '0 choferes';
+    const start = (this.page() - 1) * this.limit() + 1;
+    const end = Math.min(this.page() * this.limit(), total);
+    return `${start}–${end} de ${total}`;
+  });
+
+  readonly chips = computed<FilterChip[]>(() => {
+    const chips: FilterChip[] = [];
+    const term = this.search().trim();
+    if (term) chips.push({ key: 'search', label: `“${term}”` });
+    const filter = this.filter();
+    if (filter === 'free') chips.push({ key: 'filter', label: 'Disponibles' });
+    if (filter === 'busy') chips.push({ key: 'filter', label: 'En viaje' });
+    if (filter === 'incomplete') chips.push({ key: 'filter', label: 'Carta porte incompleta' });
+    return chips;
+  });
+
+  readonly emptyText = computed(() => {
+    if (this.loadError()) return 'No se pudo cargar la lista. Intenta de nuevo en un momento.';
+    if (!this.drivers().length) return 'Sin choferes. Marca un usuario como chofer y captura su licencia y RFC.';
+    return 'Sin choferes con estos filtros.';
+  });
+
+  constructor() {
     this.branchScope
       .ensureLoaded()
-      .pipe(takeUntil(this.destroy$))
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.load());
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
   }
 
   onBranchChange(id: string): void {
     if (!id || id === this.branchScope.selectedId()) return;
     this.branchScope.setSelected(id);
-    this.table_config.update((config) => ({ ...config, page: 1 }));
+    this.page.set(1);
     this.load();
   }
 
+  onSearch(value: string): void {
+    this.search.set(value ?? '');
+    this.page.set(1);
+  }
+
+  onStatSelect(key: string | null): void {
+    this.filter.set(key === this.filter() ? null : (key as DriverFilter | null));
+    this.page.set(1);
+  }
+
+  removeChip(key: string): void {
+    if (key === 'search') this.search.set('');
+    if (key === 'filter') this.filter.set(null);
+    this.page.set(1);
+  }
+
+  clearAll(): void {
+    this.search.set('');
+    this.filter.set(null);
+    this.page.set(1);
+  }
+
+  goPage(page: number): void {
+    this.page.set(Math.min(Math.max(1, page), this.pageCount()));
+  }
+
   private load(): void {
-    this.table_config.update((config) => ({ ...config, loading: true }));
+    this.loading.set(true);
+    this.loadError.set(false);
     const branchId = this.branchScope.selectedId() || undefined;
     this.shippingService.getDrivers(branchId).subscribe({
       next: (users) => {
-        this.drivers = ((users ?? []) as DriverRow[])
-          .filter((user) => this.isActive(user) && this.isDriver(user))
-          .sort((a, b) => this.displayName(a).localeCompare(this.displayName(b), 'es'));
-        this.applyPage();
+        this.drivers.set(
+          ((users ?? []) as DriverRow[])
+            .filter((user) => this.isActive(user) && this.isDriver(user))
+            .sort((a, b) => this.displayName(a).localeCompare(this.displayName(b), 'es')),
+        );
+        this.loading.set(false);
       },
       error: () => {
-        this.drivers = [];
-        this.table_config.update((config) => ({
-          ...config,
-          rows: [],
-          totalResults: 0,
-          hasNext: false,
-          loading: false,
-          emptyState: {
-            title: 'No se pudo cargar',
-            subtitle: 'Intenta de nuevo en un momento',
-          },
-        }));
+        this.drivers.set([]);
+        this.loadError.set(true);
+        this.loading.set(false);
       },
     });
   }
@@ -113,7 +200,7 @@ export class DriversListComponent implements OnInit, OnDestroy {
   }
 
   licenseOf(user: User): string {
-    return user.driver_license_number?.trim() || '—';
+    return user.driver_license_number?.trim() || '';
   }
 
   cartaPorteReady(user: User): boolean {
@@ -128,17 +215,50 @@ export class DriversListComponent implements OnInit, OnDestroy {
     return truckShippingFolio(driver.active_shipping_id);
   }
 
+  /** Texto de uso: Disponible / En ruta / En uso. */
+  usageLabel(driver: DriverRow): string {
+    if (!driver.active_shipping_id) return 'Disponible';
+    return this.isRoute(driver) ? 'En ruta' : 'En uso';
+  }
+
+  usageTone(driver: DriverRow): string {
+    if (!driver.active_shipping_id) return 'good';
+    return this.isRoute(driver) ? 'warn' : 'info';
+  }
+
   usageTitle(driver: DriverRow): string {
     if (!driver.active_shipping_id) return 'Sin viaje activo';
     const folio = truckShippingFolio(driver.active_shipping_id);
     const status = truckUsageStatusLabel(driver.active_shipping_status);
-    const day = this.formatDay(driver.active_shipping_date);
+    const day = driver.active_shipping_date ? shortDate(driver.active_shipping_date.slice(0, 10)) : '';
     const truck = driver.active_shipping_truck_name?.trim();
     return [`Viaje ${folio}`, status, day, truck].filter(Boolean).join(' · ');
   }
 
-  openShipping(driver: DriverRow, event: Event): void {
-    event.stopPropagation();
+  /** Línea secundaria del uso: unidad y fecha del viaje. */
+  usageDetail(driver: DriverRow): string {
+    if (!driver.active_shipping_id) return '';
+    const day = driver.active_shipping_date ? shortDate(driver.active_shipping_date.slice(0, 10)) : '';
+    const truck = driver.active_shipping_truck_name?.trim();
+    return [truck, day].filter(Boolean).join(' · ');
+  }
+
+  contactLine(driver: DriverRow): string {
+    return [driver.email, driver.phone].filter(Boolean).join(' · ');
+  }
+
+  /** Meta gris de la tarjeta: licencia (si hay viaje), contacto y unidad/fecha del viaje. */
+  cardMeta(driver: DriverRow): string {
+    const license = driver.active_shipping_id ? this.licenseOf(driver) : '';
+    return (
+      [license && `Lic. ${license}`, this.contactLine(driver), this.usageDetail(driver)]
+        .filter(Boolean)
+        .join(' · ') || 'Sin correo'
+    );
+  }
+
+  openShipping(driver: DriverRow, event?: Event): void {
+    event?.stopPropagation();
     const shippingId = driver.active_shipping_id;
     if (!shippingId) return;
     const ref = this.dialog.open(ShippingDetailDialogComponent, {
@@ -152,47 +272,9 @@ export class DriversListComponent implements OnInit, OnDestroy {
     });
   }
 
-  private formatDay(value: string | null | undefined): string {
-    if (!value) return '';
-    const [year, month, day] = value.slice(0, 10).split('-');
-    if (!year || !month || !day) return '';
-    return `${day}/${month}/${year}`;
-  }
-
   private isDriver(user: User): boolean {
     const value = user.is_driver as unknown;
     return value === true || value === 1 || value === '1';
-  }
-
-  onSearch(value: string): void {
-    this.search = value;
-    this.table_config.update((config) => ({ ...config, page: 1 }));
-    this.applyPage();
-  }
-
-  onPageChange(event: IPaginationEvent): void {
-    this.table_config.update((config) => ({
-      ...config,
-      page: event.page,
-      limit: event.limit,
-    }));
-    this.applyPage();
-  }
-
-  private applyPage(): void {
-    const term = this.search.trim().toLowerCase();
-    const filtered = term
-      ? this.drivers.filter((user) => this.searchText(user).includes(term))
-      : this.drivers;
-    const config = this.table_config();
-    const start = (config.page - 1) * config.limit;
-    this.table_config.update((current) => ({
-      ...current,
-      rows: filtered.slice(start, start + current.limit),
-      totalResults: filtered.length,
-      hasNext: start + current.limit < filtered.length,
-      loading: false,
-    }));
   }
 
   private isActive(user: User): boolean {

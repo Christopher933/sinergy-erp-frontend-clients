@@ -1,219 +1,428 @@
-@use '../../styles/logistics-page';
+// Flota y remolques. La base (.list-page, header, tira, filtros, .lp-card) es global:
+// src/app/core/styles/_list-page.scss. Aquí solo lo propio de la vista, con el mismo
+// formato de tabla que Logística › Viajes (logistics-board). Pesos ≤600, sin sombras.
 
-.truck-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
+$border: #e5e7eb;
+$soft: #f1f5f9;
+$ink: #0f172a;
+$body: #334155;
+$muted: #64748b;
+$faint: #94a3b8;
+$accent: #2563eb;
+
+// Página plana a todo lo ancho: sin el padding del contenedor de Logística. En
+// escritorio la vista llena el alto y la tabla trae el único scroll.
+::ng-deep .logistics-content:has(> app-trucks-list) {
+  padding: 0 !important;
 }
 
-.truck-actions__edit,
-.truck-actions__off {
-  height: 1.75rem;
-  padding: 0 0.6rem;
-  border-radius: 8px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
+@media (min-width: 1280px) {
+  ::ng-deep .logistics-content:has(> app-trucks-list) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden !important;
+  }
 
-.truck-actions__edit {
-  border: 0;
-  background: #4338ca;
-  color: #fff;
+  :host {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
 
-  &:hover {
-    background: #3730a3;
+  .tl {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .tl-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+
+    > .list-filters,
+    > app-filter-chips {
+      flex: none;
+    }
   }
 }
 
-.truck-actions__off {
-  border: 1px solid #fecaca;
-  background: #fff;
-  color: #b91c1c;
-
-  &:hover {
-    background: #fef2f2;
-  }
+:host {
+  display: block;
+  min-width: 0;
 }
 
-.trucks-active-btn {
+.tl {
+  min-width: 0;
+}
+
+.tl-field {
+  width: 200px;
+}
+
+// "Solo activos": chip con casilla, mismo alto que los filtros (28px / 34px táctil).
+.tl-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  height: 40px;
-  padding: 0 0.85rem 0 0.65rem;
-  border-radius: 10px;
-  border: 1px solid #d1d5db;
-  background: transparent;
-  color: #4b5563;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  font-family: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-
-  &:hover {
-    border-color: #9ca3af;
-    background: #f9fafb;
-  }
-
-  &:focus-visible {
-    outline: 2px solid rgba(99, 102, 241, 0.4);
-    outline-offset: 2px;
-  }
+  gap: 0.4rem;
+  padding-left: 0.5rem;
 }
 
-.trucks-active-btn--on {
-  background: #eef2ff;
-  border-color: #c7d2fe;
-  color: #4338ca;
-
-  &:hover {
-    background: #e0e7ff;
-    border-color: #a5b4fc;
-  }
-}
-
-.trucks-active-btn__check {
+.tl-toggle__check {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 1rem;
-  height: 1rem;
-  border-radius: 0.25rem;
-  border: 1.5px solid #9ca3af;
-  background: white;
-  flex-shrink: 0;
-  color: white;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 4px;
+  background: #fff;
+  color: #fff;
+  box-sizing: border-box;
 }
 
-.trucks-active-btn--on .trucks-active-btn__check {
+.tl-toggle.is-on .tl-toggle__check {
   border-color: #4f46e5;
   background: #4f46e5;
 }
 
-.usage-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  max-width: 100%;
-  height: 26px;
-  padding: 0 0.35rem 0 0.5rem;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  background: transparent;
-  font-family: inherit;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  box-sizing: border-box;
-}
-
-.usage-badge__dot {
-  width: 0.42rem;
-  height: 0.42rem;
-  border-radius: 999px;
-  background: currentColor;
-  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 16%, transparent);
-  flex-shrink: 0;
-}
-
-.usage-badge__folio {
-  display: inline-flex;
-  align-items: center;
-  height: 18px;
-  padding: 0 0.4rem;
-  border-radius: 999px;
-  background: #fff;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.usage-badge--free {
-  padding-right: 0.65rem;
-  background: #f0fdf4;
-  border-color: #bbf7d0;
-  color: #15803d;
-}
-
-.usage-badge--created {
-  background: #eef2ff;
-  border-color: #c7d2fe;
-  color: #4338ca;
-  cursor: pointer;
-
-  &:hover {
-    background: #e0e7ff;
-    border-color: #a5b4fc;
-  }
-}
-
-.usage-badge--route {
-  background: #fff7ed;
-  border-color: #fed7aa;
-  color: #c2410c;
-  cursor: pointer;
-
-  &:hover {
-    background: #ffedd5;
-    border-color: #fdba74;
-  }
-}
-
-.usage-badge--created:focus-visible,
-.usage-badge--route:focus-visible {
-  outline: 2px solid rgba(99, 102, 241, 0.45);
-  outline-offset: 2px;
-}
-
-.truck-branch {
-  display: flex;
+// ---------- Tabla (≥1280px) ----------
+.tl-table {
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.2rem;
+  flex: 0 1 auto;
+  min-height: 0;
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.tl-table__scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 980px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 10px;
+  border-bottom: 1px solid $border;
+  background: #f8fafc;
+  color: $faint;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+tbody td {
+  height: 46px;
+  padding: 5px 10px;
+  border-bottom: 1px solid $soft;
+  color: $body;
+  font-size: 0.8rem;
+  vertical-align: middle;
+}
+
+tbody tr {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+
+  &:hover {
+    background: #f8fafc;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: -2px;
+  }
+
+  &:last-child td {
+    border-bottom: 0;
+  }
+
+  &.is-inactive .tl-unit,
+  &.is-inactive .tl-plate {
+    opacity: 0.6;
+  }
+}
+
+.tl-col-plate { width: 120px; }
+.tl-col-cp { width: 124px; }
+.tl-col-usage { width: 116px; }
+.tl-col-status { width: 96px; }
+.tl-col-actions { width: 80px; text-align: right; }
+
+.tl-unit {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   min-width: 0;
 }
 
-.truck-branch__mark {
+.tl-thumb {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border: 1px solid $border;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: $faint;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.tl-plate {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+}
+
+.tl-ink {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: $ink;
+}
+
+.tl-mark {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+}
+
+// Folio del viaje activo: enlace que abre el detalle.
+.tl-folio {
   display: inline-flex;
   align-items: center;
-  max-width: 100%;
-  height: 1.05rem;
-  padding: 0 0.4rem;
-  border-radius: 999px;
-  background: #eef2ff;
-  color: #4338ca;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.625rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: $accent;
+  font: inherit;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  &--touch {
+    height: 34px;
+    padding: 0 0.6rem;
+    border: 1px solid #dbeafe;
+    border-radius: 8px;
+    background: #eff6ff;
+
+    &:hover {
+      text-decoration: none;
+      background: #dbeafe;
+    }
+  }
+}
+
+.tl-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.2rem;
+  cursor: default;
+}
+
+// Acción de fila: botón de ícono de 28px con tooltip (data-tip); 34px en tarjeta.
+.tl-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: $muted;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+
+  &:hover {
+    border-color: $border;
+    background: #fff;
+    color: $accent;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 1px;
+  }
+
+  &--danger:hover {
+    border-color: #fecdd3;
+    background: #fff1f2;
+    color: #e11d48;
+  }
+
+  &--touch {
+    width: 34px;
+    height: 34px;
+    border-color: $border;
+    border-radius: 8px;
+  }
+}
+
+.tl-skel td {
+  cursor: default;
+
+  span {
+    display: block;
+    height: 24px;
+    border-radius: 5px;
+    background: linear-gradient(90deg, #f8fafc 0%, #eef2f7 50%, #f8fafc 100%);
+    background-size: 200% 100%;
+    animation: tl-pulse 1.2s ease-in-out infinite;
+  }
+}
+
+.tl-empty-row td {
+  height: auto;
+  padding: 2rem 1rem;
+  color: $faint;
+  font-size: 0.8rem;
+  text-align: center;
+  cursor: default;
+}
+
+.tl-pager {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  border-top: 1px solid $border;
+  color: $muted;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-pager__nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+// ---------- Tarjetas (< 1280px) ----------
+.lp-card.is-inactive .lp-card__title {
+  color: $muted;
+}
+
+.tl-plate-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+}
+
+.tl-card-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-width: 0;
+
+  .lp-status {
+    font-size: 0.75rem;
+  }
+
+  .tl-cp {
+    font-weight: 500;
+  }
+}
+
+.tl-empty {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+  color: $faint;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
 }
 
-.truck-thumb {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+@keyframes tl-pulse {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
 }
 
-.truck-thumb__img {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 0.375rem;
-  object-fit: cover;
-  border: 1px solid #e5e7eb;
-  background: #f9fafb;
+// ---------- Táctil (iPad / celular): controles de 34px ----------
+@media (max-width: 1023px) {
+  .tl-toggle {
+    height: 34px;
+    border-radius: 8px;
+  }
 }
 
-.truck-thumb__placeholder {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 0.375rem;
-  border: 1px solid #e5e7eb;
-  background: #f3f4f6;
+@media (max-width: 720px) {
+  .tl-field {
+    width: 100%;
+  }
+}
+
+@media (max-width: 479.98px) {
+  .tl-btn-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-skel td span {
+    animation: none;
+  }
+
+  tbody tr {
+    transition: none;
+  }
 }
