@@ -56,10 +56,14 @@
 @media (max-width: 1023px) {
   .layout-sidebar {
     position: fixed;
-    inset: 0;
+    // Alto real de pantalla (no inset: 0): en el iPhone instalado el viewport mide menos
+    // y el menú dejaba una franja abajo.
+    top: 0;
+    left: 0;
+    right: 0;
     z-index: 1200;
     width: auto;
-    height: auto;
+    height: var(--app-h, 100dvh);
     overflow: hidden;
     pointer-events: none;
   }

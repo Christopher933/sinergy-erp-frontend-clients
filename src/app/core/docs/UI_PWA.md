@@ -1,5 +1,10 @@
 # UI — App instalable (PWA)
 
+## 2026-12-04 — Franja abajo en el iPhone instalado
+
+- `main.ts` detecta la app instalada también con `display-mode: standalone/fullscreen` (y solo en iPhone). En iOS recientes `navigator.standalone` no siempre viene, `--app-h` se quedaba en 100dvh y todas las vistas terminaban unos 59 pt antes del borde.
+- El menú móvil (`.layout-sidebar`) usa `height: var(--app-h)` en lugar de `inset: 0`, que seguía al viewport corto.
+
 ## 2026-12-03 — Sin contenido cortado abajo (iPhone instalado)
 
 - `.layout-shell` ahora es `position: fixed` (arriba, a lo ancho): con `html`/`body` en `overflow: hidden`, el marco en el flujo quedaba recortado al alto que reporta iOS y lo último de cada vista no se veía.

@@ -28,8 +28,15 @@ document.addEventListener('gesturechange', blockPinch, { passive: false });
 // abajo) y sumarla a mano se pasaba (la barra verde se iba con el scroll). Ahí la app
 // siempre ocupa la pantalla completa, así que se toma el alto de `screen`. iPad (pantalla
 // dividida, ventanas), Android y navegador se quedan con 100dvh.
+// La app instalada se detecta también con display-mode: en iOS recientes navigator.standalone
+// no siempre viene y el ajuste no se aplicaba (franja de ~59 pt abajo en todas las vistas).
 const nav = navigator as Navigator & { standalone?: boolean };
-if (nav.standalone === true && Math.min(screen.width, screen.height) < 768) {
+const isIosPhone = /iPhone|iPod/.test(navigator.userAgent);
+const isInstalledApp =
+  nav.standalone === true ||
+  window.matchMedia('(display-mode: standalone)').matches ||
+  window.matchMedia('(display-mode: fullscreen)').matches;
+if (isIosPhone && isInstalledApp && Math.min(screen.width, screen.height) < 768) {
   const fitAppHeight = () => {
     const portrait = window.matchMedia('(orientation: portrait)').matches;
     const height = portrait
