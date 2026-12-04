@@ -1,12 +1,12 @@
 {
-  "version": "0.0.282",
-  "buildId": "0.0.282-1796340966777",
-  "builtAt": "2026-12-03T23:36:06.777Z",
+  "version": "0.0.283",
+  "buildId": "0.0.283-1796345100432",
+  "builtAt": "2026-12-04T00:45:00.432Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "frontend",
-      "message": "El folio que tienes abierto en el carrito ya no se pierde al salir de la vista, recargar o actualizar, y caja vuelve a abrir la venta que estabas cobrando.",
+      "scope": "backend",
+      "message": "Si el anticipo no cuadra con el total de la cotización, el aviso muestra los dos montos.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }
