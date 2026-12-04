@@ -4,7 +4,10 @@
       <span class="modal-header__icon" aria-hidden="true">
         <lucide-icon [img]="Printer" />
       </span>
-      <h2>Impresoras</h2>
+      <div class="modal-header__text">
+        <h2>Impresoras</h2>
+        <p>Elige por dónde sale el ticket y la factura en esta computadora.</p>
+      </div>
     </div>
     <button type="button" class="close-btn" (click)="cancel()" aria-label="Cerrar">
       <lucide-icon [img]="X" />
@@ -12,86 +15,188 @@
   </div>
 
   <div class="modal-body">
-    <p class="hint">
-      Requiere <strong>QZ Tray</strong> en esta PC. El nombre debe coincidir con el de Windows.
-    </p>
+    <!-- Asignación actual -->
+    <div class="assign-grid">
+      <ng-container
+        *ngTemplateOutlet="slot; context: { target: 'ticket', name: ticketName(), missing: ticketMissing() }" />
+      <ng-container
+        *ngTemplateOutlet="slot; context: { target: 'invoice', name: invoiceName(), missing: invoiceMissing() }" />
+    </div>
 
-    <label class="field">
-      <span class="field__label">Impresora del ticket</span>
-      <input
-        type="text"
-        class="field__input"
-        [(ngModel)]="printerName"
-        placeholder="BIXOLON SRP-330III"
-        autocomplete="off" />
-    </label>
+    @if (testResult(); as result) {
+      <p class="notice" [class.notice--ok]="result.ok" [class.notice--error]="!result.ok">
+        <lucide-icon [img]="result.ok ? CircleCheck : CircleAlert" />
+        <span>{{ result.text }}</span>
+      </p>
+    }
 
-    <label class="field">
-      <span class="field__label">Impresora del PDF de factura</span>
-      <input
-        type="text"
-        class="field__input"
-        [(ngModel)]="invoicePrinterName"
-        placeholder="Nombre en Windows"
-        autocomplete="off" />
-    </label>
-
-    <button
-      type="button"
-      class="detect-btn"
-      (click)="detectPrinters()"
-      [disabled]="loading()">
-      <lucide-icon [img]="RefreshCw" [size]="16" [class.detect-btn__spin]="loading()" />
-      {{ loading() ? 'Buscando impresoras…' : 'Buscar impresoras' }}
-    </button>
-
-    @if (printers().length > 0) {
-      <div class="printer-target" role="group" aria-label="A qué impresora asignar">
-        <button
-          type="button"
-          class="printer-chip"
-          [class.printer-chip--selected]="printerTarget === 'ticket'"
-          (click)="printerTarget = 'ticket'">
-          Asignar al ticket
-        </button>
-        <button
-          type="button"
-          class="printer-chip"
-          [class.printer-chip--selected]="printerTarget === 'invoice'"
-          (click)="printerTarget = 'invoice'">
-          Asignar a la factura
+    <!-- Lista de impresoras de Windows -->
+    <section class="list">
+      <div class="list__bar">
+        <label class="list__search">
+          <lucide-icon [img]="Search" />
+          <input
+            type="search"
+            [ngModel]="query()"
+            (ngModelChange)="query.set($event)"
+            placeholder="Buscar impresora"
+            autocomplete="off" />
+        </label>
+        <button type="button" class="ghost-btn" (click)="detectPrinters()" [disabled]="loading()">
+          <lucide-icon [img]="RefreshCw" [class.spin]="loading()" />
+          {{ loading() ? 'Buscando…' : 'Actualizar' }}
         </button>
       </div>
-      <div class="printer-list">
-        <span class="printer-list__label">Selecciona una impresora</span>
-        <div class="printer-list__items">
-          @for (name of printers(); track name) {
-            <button
-              type="button"
-              class="printer-chip"
-              [class.printer-chip--selected]="(printerTarget === 'invoice' ? invoicePrinterName : printerName) === name"
-              (click)="selectPrinter(name)">
-              {{ name }}
-              @if ((printerTarget === 'invoice' ? invoicePrinterName : printerName) === name) {
-                <lucide-icon [img]="Check" class="printer-chip__check" />
-              }
-            </button>
+
+      @if (rows().length > 0) {
+        <p class="list__meta">
+          {{ rows().length }} {{ rows().length === 1 ? 'impresora' : 'impresoras' }}
+          @if (thermalCount() > 0) {
+            · {{ thermalCount() }} de ticket
           }
-        </div>
+        </p>
+      }
+
+      <div class="list__items">
+        @if (loading() && rows().length === 0) {
+          <div class="list__empty">
+            <lucide-icon [img]="RefreshCw" class="spin" />
+            <span>Conectando con QZ Tray…</span>
+          </div>
+        } @else if (error()) {
+          <div class="list__empty list__empty--error">
+            <lucide-icon [img]="CircleAlert" />
+            <strong>{{ error() }}</strong>
+            <ol>
+              <li>Abre <b>QZ Tray</b> en esta PC (ícono junto al reloj de Windows).</li>
+              <li>Si pregunta, permite la conexión de Synergy.</li>
+              <li>Revisa que la impresora esté encendida e instalada en Windows.</li>
+              <li>Toca <b>Actualizar</b>.</li>
+            </ol>
+          </div>
+        } @else if (searched() && visibleRows().length === 0) {
+          <div class="list__empty">
+            <span>Ninguna impresora coincide con “{{ query() }}”.</span>
+          </div>
+        } @else {
+          @for (row of visibleRows(); track row.name) {
+            <div
+              class="printer-row"
+              [class.printer-row--virtual]="row.kind === 'virtual'"
+              [class.printer-row--active]="row.name === ticketName() || row.name === invoiceName()">
+              <span class="printer-row__icon" aria-hidden="true">
+                <lucide-icon [img]="row.kind === 'thermal' ? Receipt : Printer" />
+              </span>
+              <div class="printer-row__info">
+                <span class="printer-row__name" [title]="row.name">{{ row.name }}</span>
+                <span class="printer-row__tags">
+                  @if (row.kind === 'thermal') {
+                    <span class="tag tag--thermal">Ticket / térmica</span>
+                  } @else if (row.kind === 'virtual') {
+                    <span class="tag tag--virtual">Virtual · no imprime papel</span>
+                  } @else {
+                    <span class="tag">Hoja carta</span>
+                  }
+                  @if (row.name === suggested()) {
+                    <span class="tag tag--suggested">Sugerida</span>
+                  }
+                </span>
+              </div>
+              <div class="printer-row__actions" role="group" [attr.aria-label]="'Asignar ' + row.name">
+                <button
+                  type="button"
+                  class="pick"
+                  [class.pick--on]="row.name === ticketName()"
+                  (click)="assign('ticket', row.name)">
+                  @if (row.name === ticketName()) {
+                    <lucide-icon [img]="Check" />
+                  }
+                  Ticket
+                </button>
+                <button
+                  type="button"
+                  class="pick"
+                  [class.pick--on]="row.name === invoiceName()"
+                  (click)="assign('invoice', row.name)">
+                  @if (row.name === invoiceName()) {
+                    <lucide-icon [img]="Check" />
+                  }
+                  Factura
+                </button>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </section>
+
+    <!-- Respaldo: escribir el nombre a mano -->
+    <button type="button" class="manual-toggle" (click)="toggleManual()" [attr.aria-expanded]="manualOpen()">
+      <lucide-icon [img]="PenLine" />
+      {{ manualOpen() ? 'Ocultar nombre manual' : '¿No aparece? Escribir el nombre a mano' }}
+    </button>
+    @if (manualOpen()) {
+      <div class="manual">
+        <label class="field">
+          <span class="field__label">Impresora del ticket</span>
+          <input
+            type="text"
+            class="field__input"
+            [ngModel]="ticketName()"
+            (ngModelChange)="ticketName.set($event)"
+            placeholder="BIXOLON SRP-330III"
+            autocomplete="off" />
+        </label>
+        <label class="field">
+          <span class="field__label">Impresora de la factura (PDF)</span>
+          <input
+            type="text"
+            class="field__input"
+            [ngModel]="invoiceName()"
+            (ngModelChange)="invoiceName.set($event)"
+            placeholder="Nombre exacto en Windows"
+            autocomplete="off" />
+        </label>
       </div>
     }
-
-    @if (error()) {
-      <p class="error-msg">{{ error() }}</p>
-    }
-
-    <p class="hint">
-      Al cobrar se abre la ventana para imprimir el ticket y, si se timbró factura, el PDF.
-    </p>
   </div>
 
   <div class="modal-footer">
+    <span class="modal-footer__hint">Se guarda solo en esta computadora.</span>
     <button type="button" class="btn btn--ghost" (click)="cancel()">Cancelar</button>
     <button type="button" class="btn btn--primary" (click)="save()">Guardar</button>
   </div>
 </div>
+
+<ng-template #slot let-target="target" let-name="name" let-missing="missing">
+  <div class="slot" [class.slot--empty]="!name" [class.slot--warn]="missing">
+    <div class="slot__head">
+      <span class="slot__icon" aria-hidden="true">
+        <lucide-icon [img]="target === 'ticket' ? Receipt : FileText" />
+      </span>
+      <span class="slot__label">{{ target === 'ticket' ? 'Ticket' : 'Factura (PDF)' }}</span>
+      @if (name) {
+        <button type="button" class="slot__clear" (click)="clear(target)" aria-label="Quitar impresora">
+          <lucide-icon [img]="X" />
+        </button>
+      }
+    </div>
+    <span class="slot__name" [title]="name">
+      {{ name || (target === 'ticket' ? 'Sin impresora · elige una térmica abajo' : 'Sin impresora · opcional') }}
+    </span>
+    @if (missing) {
+      <span class="slot__warn">No aparece en esta PC. Revisa que esté conectada o elige otra.</span>
+    }
+    @if (name) {
+      <button type="button" class="slot__test" (click)="test(target)" [disabled]="testing() !== null">
+        @if (testing() === target) {
+          <lucide-icon [img]="RefreshCw" class="spin" />
+          Imprimiendo…
+        } @else {
+          <lucide-icon [img]="Printer" />
+          Imprimir prueba
+        }
+      </button>
+    }
+  </div>
+</ng-template>

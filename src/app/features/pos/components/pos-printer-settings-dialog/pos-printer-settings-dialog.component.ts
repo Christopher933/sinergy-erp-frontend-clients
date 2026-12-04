@@ -1,18 +1,48 @@
-import { Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { LucideAngularModule, Printer, RefreshCw, Check, X } from 'lucide-angular';
+import { MatDialogConfig, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import {
+  LucideAngularModule,
+  Printer,
+  RefreshCw,
+  Check,
+  X,
+  Search,
+  Receipt,
+  FileText,
+  PenLine,
+  CircleAlert,
+  CircleCheck,
+} from 'lucide-angular';
 import { PosReceiptPrintService } from '../../services/pos-receipt-print.service';
+import { PrinterKind, printerKind, singleThermalPrinter } from '../../utils/printer-kind.util';
+
+/** Config común para abrir el diálogo (caja, punto de venta, pedidos). */
+export const POS_PRINTER_DIALOG_CONFIG: MatDialogConfig = {
+  width: '640px',
+  maxWidth: '96vw',
+  panelClass: 'pos-dialog-panel',
+  autoFocus: false,
+};
+
+type PrinterTarget = 'ticket' | 'invoice';
+
+interface PrinterRow {
+  name: string;
+  kind: PrinterKind;
+}
+
+const KIND_ORDER: Record<PrinterKind, number> = { thermal: 0, other: 1, virtual: 2 };
 
 @Component({
   selector: 'app-pos-printer-settings-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, LucideAngularModule],
+  imports: [NgTemplateOutlet, FormsModule, MatDialogModule, LucideAngularModule],
   templateUrl: './pos-printer-settings-dialog.component.html',
   styleUrl: './pos-printer-settings-dialog.component.scss',
 })
-export class PosPrinterSettingsDialogComponent {
+export class PosPrinterSettingsDialogComponent implements OnInit {
   private readonly dialogRef = inject(MatDialogRef<PosPrinterSettingsDialogComponent>);
   private readonly printService = inject(PosReceiptPrintService);
 
@@ -20,25 +50,69 @@ export class PosPrinterSettingsDialogComponent {
   readonly RefreshCw = RefreshCw;
   readonly Check = Check;
   readonly X = X;
+  readonly Search = Search;
+  readonly Receipt = Receipt;
+  readonly FileText = FileText;
+  readonly PenLine = PenLine;
+  readonly CircleAlert = CircleAlert;
+  readonly CircleCheck = CircleCheck;
 
-  printerName = this.printService.getPrinterName();
-  invoicePrinterName = this.printService.getInvoicePrinterName();
-  printerTarget: 'ticket' | 'invoice' = 'ticket';
-  printers = signal<string[]>([]);
-  loading = signal(false);
-  error = signal<string | null>(null);
+  readonly ticketName = signal(this.printService.getPrinterName());
+  readonly invoiceName = signal(this.printService.getInvoicePrinterName());
+  readonly printers = signal<string[]>([]);
+  readonly loading = signal(false);
+  /** true después del primer intento de búsqueda (para no mostrar "sin impresoras" al abrir). */
+  readonly searched = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly query = signal('');
+  readonly manualOpen = signal(false);
+  readonly testing = signal<PrinterTarget | null>(null);
+  readonly testResult = signal<{ target: PrinterTarget; ok: boolean; text: string } | null>(null);
+  readonly suggested = signal<string | null>(null);
+
+  /** Impresoras ordenadas: térmicas primero, virtuales (PDF/XPS) al final. */
+  readonly rows = computed<PrinterRow[]>(() =>
+    this.printers()
+      .map((name) => ({ name, kind: printerKind(name) }))
+      .sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.name.localeCompare(b.name)),
+  );
+
+  readonly visibleRows = computed(() => {
+    const q = this.query().trim().toLowerCase();
+    return q ? this.rows().filter((row) => row.name.toLowerCase().includes(q)) : this.rows();
+  });
+
+  readonly thermalCount = computed(() => this.rows().filter((row) => row.kind === 'thermal').length);
+
+  /** Nombre guardado que ya no aparece en Windows (renombrada o desconectada). */
+  readonly ticketMissing = computed(() => this.isMissing(this.ticketName()));
+  readonly invoiceMissing = computed(() => this.isMissing(this.invoiceName()));
+
+  ngOnInit(): void {
+    void this.detectPrinters();
+  }
 
   cancel(): void {
     this.dialogRef.close(false);
   }
 
-  selectPrinter(name: string): void {
-    if (this.printerTarget === 'invoice') {
-      this.invoicePrinterName = name;
-    } else {
-      this.printerName = name;
-    }
+  assign(target: PrinterTarget, name: string): void {
+    const current = target === 'ticket' ? this.ticketName : this.invoiceName;
+    // Tocar otra vez la asignada la quita.
+    current.set(current() === name ? '' : name);
     this.error.set(null);
+    this.testResult.set(null);
+    if (target === 'ticket') this.suggested.set(null);
+  }
+
+  clear(target: PrinterTarget): void {
+    (target === 'ticket' ? this.ticketName : this.invoiceName).set('');
+    this.testResult.set(null);
+    if (target === 'ticket') this.suggested.set(null);
+  }
+
+  toggleManual(): void {
+    this.manualOpen.update((open) => !open);
   }
 
   async detectPrinters(): Promise<void> {
@@ -48,23 +122,51 @@ export class PosPrinterSettingsDialogComponent {
       const list = await this.printService.listPrinters();
       this.printers.set(list);
       if (list.length === 0) {
-        this.error.set('No se encontraron impresoras. Verifica que QZ Tray esté abierto.');
+        this.error.set('QZ Tray respondió pero Windows no tiene impresoras instaladas.');
         return;
       }
-      if (list.length === 1 && !(this.printerTarget === 'invoice' ? this.invoicePrinterName : this.printerName)) {
-        this.selectPrinter(list[0]);
+      // Sin ticket elegido: proponer la única térmica (o la única impresora).
+      if (!this.ticketName()) {
+        const pick = singleThermalPrinter(list) ?? (list.length === 1 ? list[0] : null);
+        if (pick) {
+          this.ticketName.set(pick);
+          this.suggested.set(pick);
+        }
       }
     } catch (err) {
-      this.error.set(err instanceof Error ? err.message : 'No se pudo conectar con QZ Tray');
       this.printers.set([]);
+      this.error.set(err instanceof Error && err.message ? err.message : 'No se pudo conectar con QZ Tray');
     } finally {
       this.loading.set(false);
+      this.searched.set(true);
+    }
+  }
+
+  async test(target: PrinterTarget): Promise<void> {
+    const name = (target === 'ticket' ? this.ticketName() : this.invoiceName()).trim();
+    if (!name || this.testing()) return;
+    this.testing.set(target);
+    this.testResult.set(null);
+    try {
+      if (target === 'ticket') await this.printService.printTestTicket(name);
+      else await this.printService.printTestPage(name);
+      this.testResult.set({ target, ok: true, text: `Prueba enviada a ${name}. Revisa que haya salido.` });
+    } catch (err) {
+      const msg = err instanceof Error && err.message ? err.message : 'No se pudo imprimir';
+      this.testResult.set({ target, ok: false, text: msg });
+    } finally {
+      this.testing.set(null);
     }
   }
 
   save(): void {
-    this.printService.setPrinterName(this.printerName.trim());
-    this.printService.setInvoicePrinterName(this.invoicePrinterName.trim());
+    this.printService.setPrinterName(this.ticketName().trim());
+    this.printService.setInvoicePrinterName(this.invoiceName().trim());
     this.dialogRef.close(true);
+  }
+
+  private isMissing(name: string): boolean {
+    const value = name.trim();
+    return !!value && this.printers().length > 0 && !this.printers().includes(value);
   }
 }

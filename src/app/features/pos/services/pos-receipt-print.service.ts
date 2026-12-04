@@ -154,6 +154,47 @@ export class PosReceiptPrintService {
     }
   }
 
+  /** Ticket corto de prueba (ESC/POS) en la impresora indicada; no guarda nada. */
+  async printTestTicket(printerName: string): Promise<void> {
+    const name = printerName?.trim();
+    if (!name) throw new Error('Elige primero la impresora del ticket');
+    const qz = await this.ensureQz();
+    await this.connectQz(qz);
+    const stamp = new Date().toLocaleString('es-MX');
+    const text =
+      '\x1b@' + // reinicia
+      '\x1ba\x01' + // centrado
+      '\x1b!\x30PRUEBA\n\x1b!\x00' +
+      'Impresora de ticket\n' +
+      `${name}\n` +
+      `${stamp}\n` +
+      '--------------------------------\n' +
+      'Si lees esto, el ticket esta listo.\n' +
+      '\n\n\n\n' +
+      '\x1dV\x41\x03'; // corte parcial
+    await qz.print(qz.configs.create(name, { jobName: 'Prueba ticket' }), [
+      { type: 'raw', format: 'command', flavor: 'plain', data: text },
+    ]);
+  }
+
+  /** Hoja de prueba (HTML) en la impresora de factura; no guarda nada. */
+  async printTestPage(printerName: string): Promise<void> {
+    const name = printerName?.trim();
+    if (!name) throw new Error('Elige primero la impresora de la factura');
+    const qz = await this.ensureQz();
+    await this.connectQz(qz);
+    const stamp = new Date().toLocaleString('es-MX');
+    const safe = name.replace(/[<>&]/g, '');
+    const html =
+      '<html><body style="font-family:Arial,sans-serif;padding:40px">' +
+      '<h1 style="margin:0 0 8px">Prueba de impresión</h1>' +
+      `<p>Impresora de factura: <b>${safe}</b></p><p>${stamp}</p>` +
+      '<p>Si ves esta hoja, el PDF de la factura saldrá por aquí.</p></body></html>';
+    await qz.print(qz.configs.create(name, { jobName: 'Prueba factura' }), [
+      { type: 'pixel', format: 'html', flavor: 'plain', data: html },
+    ]);
+  }
+
   async printInvoicePdf(url: string, copies = POS_TICKET_COPIES_DEFAULT): Promise<void> {
     const fileUrl = url?.trim();
     if (!fileUrl) {

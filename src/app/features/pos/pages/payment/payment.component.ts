@@ -154,7 +154,10 @@ import {
 import { PosSaleReceipt } from '../../models/pos-receipt.model';
 import { parseApiDateTime } from '../../../../core/utils/api-datetime.util';
 import { posCollectionCardRows, posCollectionTransferRows } from '../../models/pos-sale-collection.model';
-import { PosPrinterSettingsDialogComponent } from '../../components/pos-printer-settings-dialog/pos-printer-settings-dialog.component';
+import {
+  POS_PRINTER_DIALOG_CONFIG,
+  PosPrinterSettingsDialogComponent,
+} from '../../components/pos-printer-settings-dialog/pos-printer-settings-dialog.component';
 import {
   PosCollectPrintDialogComponent,
   PosCollectPrintDialogData,
@@ -2381,12 +2384,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   openPrinterSettings(): void {
-    this.dialog.open(PosPrinterSettingsDialogComponent, {
-      width: '480px',
-      maxWidth: '95vw',
-      panelClass: 'pos-dialog-panel',
-      autoFocus: false,
-    });
+    this.dialog.open(PosPrinterSettingsDialogComponent, POS_PRINTER_DIALOG_CONFIG);
   }
 
   reprintTicket(item: CollectedSaleItem): void {

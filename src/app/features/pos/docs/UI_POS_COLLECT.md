@@ -2,6 +2,19 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-04 — Ventana de impresoras rediseñada
+
+La lista de impresoras medía 120px y había que elegir "asignar a ticket/factura" antes de tocar una. Ahora (640px, `POS_PRINTER_DIALOG_CONFIG`):
+- Arriba, dos tarjetas con la impresora actual de **Ticket** y **Factura**, botón quitar e **Imprimir prueba** (ESC/POS corto en la térmica, hoja HTML en la de factura). Avisa si el nombre guardado ya no existe en esa PC.
+- Busca impresoras sola al abrir. Lista alta (hasta 46vh) con buscador, botones **Ticket** / **Factura** por fila y etiquetas por nombre (`printer-kind.util.ts`): térmica primero, virtuales (PDF, XPS, OneNote, fax) atenuadas al final.
+- Sin ticket elegido, propone la única térmica ("Sugerida"). `ensureTicketPrinter` también la usa sin abrir la ventana.
+- Si QZ no responde, pasos de soporte en la misma lista. El nombre a mano queda como opción plegada.
+- Teléfono: una columna y botones de 34px.
+
+## 2026-12-04 — Ventana de impresoras centrada
+
+El contenido de la ventana Impresoras tenía tope de 440px dentro de un panel de 480px y quedaba pegado a la izquierda. Ahora llena el panel.
+
 ## 2026-12-04 — Imprimir sin impresora elegida
 
 Al imprimir un ticket en una PC sin impresora térmica guardada, antes salía "Configura la impresora térmica en POS Caja" y no llevaba a ningún lado. Ahora `ensureTicketPrinter` (utils) busca en QZ: si hay una sola impresora la usa y la guarda; si hay varias abre el selector de impresoras y al elegir imprime. Aplica en la ventana de cobro y en la vista previa del ticket.

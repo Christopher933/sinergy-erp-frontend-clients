@@ -60,7 +60,10 @@ import {
 } from '../../../pos/models/pos-sale-collection.model';
 import { normalizePosSaleReceipt } from '../../../pos/models/pos-receipt.model';
 import { PosReceiptPrintService } from '../../../pos/services/pos-receipt-print.service';
-import { PosPrinterSettingsDialogComponent } from '../../../pos/components/pos-printer-settings-dialog/pos-printer-settings-dialog.component';
+import {
+  POS_PRINTER_DIALOG_CONFIG,
+  PosPrinterSettingsDialogComponent,
+} from '../../../pos/components/pos-printer-settings-dialog/pos-printer-settings-dialog.component';
 import { PosReceiptPreviewDialogComponent } from '../../../pos/components/pos-receipt-preview-dialog/pos-receipt-preview-dialog.component';
 import { TaxCalculatorService } from '../../../purchase-orders/services/tax-calculator.service';
 import { RemoveTrailingZerosPipe } from '../../../../core/pipes/remove-trailing-zeros.pipe';
@@ -2152,12 +2155,7 @@ export class SalesOrderDetailDialogComponent {
 
     if (!this.receiptPrintService.getPrinterName()) {
       this.toast.warning('Configura la impresora térmica antes de imprimir', { duration: 5000 });
-      this.dialog.open(PosPrinterSettingsDialogComponent, {
-        width: '440px',
-        maxWidth: '95vw',
-        panelClass: 'pos-dialog-panel',
-        autoFocus: false,
-      });
+      this.dialog.open(PosPrinterSettingsDialogComponent, POS_PRINTER_DIALOG_CONFIG);
       return;
     }
 

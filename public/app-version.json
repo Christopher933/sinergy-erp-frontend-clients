@@ -1,14 +1,20 @@
 {
-  "version": "0.0.290",
-  "buildId": "0.0.290-1796425019338",
-  "builtAt": "2026-12-04T22:56:59.338Z",
+  "version": "0.0.291",
+  "buildId": "0.0.291-1796426524049",
+  "builtAt": "2026-12-04T23:22:04.049Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Reporte de requerimiento por razón social: eliges la empresa, el proveedor es opcional (todos por defecto) y los filtros quedan compactos en una línea",
-      "module": "inventory",
-      "moduleLabel": "Inventario"
+      "message": "La ventana de Impresoras de caja ya sale centrada",
+      "module": "pos-cash",
+      "moduleLabel": "POS Caja"
+    },
+    {
+      "scope": "frontend",
+      "message": "Ventana de impresoras rediseñada: lista grande con buscador, asignar Ticket/Factura por fila, etiquetas térmica/virtual, impresión de prueba y pasos de soporte si QZ no responde.",
+      "module": "pos-cash",
+      "moduleLabel": "POS Caja"
     }
   ]
 }
