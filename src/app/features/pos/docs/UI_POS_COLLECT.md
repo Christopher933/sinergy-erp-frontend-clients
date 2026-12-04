@@ -2,6 +2,10 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-04 — Instalador de impresora con certificado de Pólux (Windows)
+
+El certificado de Pólux es autofirmado: QZ lo muestra como "Untrusted website" y, con **Remember** marcado, solo deja Block. Ahora la ventana de impresora del menú descarga `public/qz/Instalar-Impresora-Polux.bat` (un solo archivo): pide permiso de administrador, instala QZ Tray 2.2.4 en silencio (`/S`) si falta, escribe el certificado público como `C:\Program Files\QZ Tray\override.crt` y reinicia QZ. Con QZ ya instalado muestra el aviso "¿Allow gris?" con el mismo botón. En Mac sigue la descarga de QZ. El `.bat` se genera con el certificado público (nunca la llave); si cambia el certificado hay que regenerarlo y volver a correrlo en cada PC. `.gitattributes` fuerza CRLF en `.bat`.
+
 ## 2026-12-04 — Ventana de impresoras rediseñada
 
 La lista de impresoras medía 120px y había que elegir "asignar a ticket/factura" antes de tocar una. Ahora (640px, `POS_PRINTER_DIALOG_CONFIG`):

@@ -586,6 +586,9 @@ export class Sidebar implements OnInit, OnDestroy {
     return QZ_DOWNLOADS.windows;
   }
 
+  /** Windows: instala QZ Tray (si falta) + certificado de Pólux (override.crt) en un paso. */
+  readonly printerInstallerUrl = '/qz/Instalar-Impresora-Polux.bat';
+
   get printerTipLabel(): string {
     const state = this.printerState();
     if (state === 'ready') return 'Impresora de tickets lista';

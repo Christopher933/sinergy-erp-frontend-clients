@@ -215,11 +215,22 @@
             </header>
 
             @if (printerState() !== 'ready') {
-                <ol class="printer-help__steps">
-                    <li><strong>Descarga</strong> el instalador para {{ printerOs === 'mac' ? 'Mac' : 'Windows' }}.</li>
-                    <li><strong>Ábrelo e instala</strong> con las opciones que trae. Puede pedir la contraseña de administrador.</li>
-                    <li><strong>Regresa a Pólux</strong> y toca "Ya lo instalé". Elige la impresora en POS Caja.</li>
-                </ol>
+                @if (printerOs === 'mac') {
+                    <ol class="printer-help__steps">
+                        <li><strong>Descarga</strong> el instalador para Mac.</li>
+                        <li><strong>Ábrelo e instala</strong> con las opciones que trae. Puede pedir la contraseña de administrador.</li>
+                        <li><strong>Regresa a Pólux</strong> y toca "Ya lo instalé". Elige la impresora en POS Caja.</li>
+                    </ol>
+                } @else {
+                    <ol class="printer-help__steps">
+                        <li><strong>Descarga</strong> el instalador de Pólux (un solo archivo).</li>
+                        <li>
+                            <strong>Ábrelo.</strong> Si Windows avisa, toca <em>Más información → Ejecutar de todas formas</em> y luego
+                            <em>Sí</em> al permiso. Instala QZ Tray y el certificado de Pólux solo.
+                        </li>
+                        <li><strong>Regresa a Pólux</strong> y toca "Ya lo instalé". Elige la impresora en POS Caja.</li>
+                    </ol>
+                }
             }
 
             <!-- Aviso de QZ dibujado: qué marcar y dónde dar clic. -->
@@ -260,8 +271,20 @@
                     <li><span class="qz-guide__num">2</span>Da clic en <strong>Allow</strong>.</li>
                 </ol>
                 <p class="qz-guide__note">
-                    Listo: esa computadora ya no vuelve a preguntar. Si el aviso dice <em>"anonymous request"</em> y <strong>Allow</strong> se pone gris al marcar la casilla, actualiza Pólux (recarga la página) y vuelve a imprimir; si sigue igual, avisa a soporte.
+                    Listo: esa computadora ya no vuelve a preguntar.
                 </p>
+                @if (printerOs !== 'mac') {
+                    <div class="qz-guide__fix">
+                        <p>
+                            ¿<strong>Allow</strong> se pone gris al marcar la casilla, o dice <em>"Untrusted website"</em>? A esta computadora le falta
+                            el certificado de Pólux. Descarga y abre el instalador (da <em>Sí</em> al permiso) y vuelve a imprimir.
+                        </p>
+                        <a class="printer-help__btn" [href]="printerInstallerUrl" download="Instalar-Impresora-Polux.bat">
+                            <lucide-icon [img]="icons.Download" class="w-4 h-4"></lucide-icon>
+                            Instalar certificado de Pólux
+                        </a>
+                    </div>
+                }
             </section>
 
             <div class="printer-help__actions">
@@ -271,14 +294,26 @@
                     <button type="button" class="printer-help__btn" [disabled]="printerState() === 'checking'" (click)="checkPrinterConnector()">
                         {{ printerState() === 'checking' ? 'Revisando…' : 'Ya lo instalé' }}
                     </button>
-                    <a class="printer-help__btn printer-help__btn--primary" [href]="printerDownloadUrl" target="_blank" rel="noopener">
-                        <lucide-icon [img]="icons.Download" class="w-4 h-4"></lucide-icon>
-                        Descargar QZ Tray
-                    </a>
+                    @if (printerOs === 'mac') {
+                        <a class="printer-help__btn printer-help__btn--primary" [href]="printerDownloadUrl" target="_blank" rel="noopener">
+                            <lucide-icon [img]="icons.Download" class="w-4 h-4"></lucide-icon>
+                            Descargar QZ Tray
+                        </a>
+                    } @else {
+                        <a class="printer-help__btn printer-help__btn--primary" [href]="printerInstallerUrl" download="Instalar-Impresora-Polux.bat">
+                            <lucide-icon [img]="icons.Download" class="w-4 h-4"></lucide-icon>
+                            Descargar instalador
+                        </a>
+                    }
                 }
             </div>
             @if (printerState() === 'missing') {
-                <p class="printer-help__note">Si ya está instalado, ábrelo desde el menú Inicio (QZ Tray) y toca "Ya lo instalé".</p>
+                <p class="printer-help__note">
+                    Si ya está instalado, ábrelo desde el menú Inicio (QZ Tray) y toca "Ya lo instalé".
+                    @if (printerOs !== 'mac') {
+                        Sin permisos de administrador: <a [href]="printerDownloadUrl" target="_blank" rel="noopener">descargar solo QZ Tray</a>.
+                    }
+                </p>
             }
         </div>
     </div>
