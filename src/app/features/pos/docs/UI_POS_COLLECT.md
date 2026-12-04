@@ -2,6 +2,10 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-04 — Imprimir sin impresora elegida
+
+Al imprimir un ticket en una PC sin impresora térmica guardada, antes salía "Configura la impresora térmica en POS Caja" y no llevaba a ningún lado. Ahora `ensureTicketPrinter` (utils) busca en QZ: si hay una sola impresora la usa y la guarda; si hay varias abre el selector de impresoras y al elegir imprime. Aplica en la ventana de cobro y en la vista previa del ticket.
+
 ## 2026-12-04 — Indicador de impresora para cajeros de terminal
 
 El indicador de impresora (QZ Tray) del menú solo salía con el permiso de menú del POS. Los cajeros y vendedores que entran por su perfil de terminal (vende/cobra) no lo veían y no podían descargar QZ. Ahora también cuenta ese perfil, y se vuelve a revisar cuando termina de cargar.

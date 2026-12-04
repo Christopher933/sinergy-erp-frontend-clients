@@ -128,7 +128,7 @@ export class PosReceiptPrintService {
 
     const printerName = this.getPrinterName();
     if (!printerName) {
-      throw new Error('Configura el nombre de la impresora térmica en POS Caja');
+      throw new Error('Elige la impresora térmica: en POS Caja, botón de impresora arriba.');
     }
 
     const qz = await this.ensureQz();

@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { ensureTicketPrinter } from '../../utils/ensure-ticket-printer.util';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { LucideAngularModule, Eye, Printer, X } from 'lucide-angular';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
@@ -149,8 +150,9 @@ export class PosReceiptPreviewDialogComponent implements OnInit {
       return;
     }
 
-    if (!this.printService.getPrinterName()) {
-      this.error.set('Configura la impresora térmica en POS Caja antes de imprimir.');
+    // Sin impresora elegida en esta PC: se toma la única de QZ o se abre el selector.
+    if (!(await ensureTicketPrinter(this.dialog, this.printService))) {
+      this.error.set('Elige la impresora térmica para imprimir el ticket.');
       return;
     }
 

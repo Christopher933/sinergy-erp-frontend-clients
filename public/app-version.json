@@ -1,12 +1,12 @@
 {
-  "version": "0.0.288",
-  "buildId": "0.0.288-1796421478454",
-  "builtAt": "2026-12-04T21:57:58.454Z",
+  "version": "0.0.289",
+  "buildId": "0.0.289-1796422656050",
+  "builtAt": "2026-12-04T22:17:36.050Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Cajeros y vendedores de terminal ya ven el botón para instalar la impresora (QZ Tray) en el menú",
+      "message": "Al imprimir sin impresora configurada, la caja la elige sola si hay una o abre el selector, en vez de solo mostrar el aviso",
       "module": "pos-cash",
       "moduleLabel": "POS Caja"
     }
