@@ -17,6 +17,17 @@ export interface StockReplenishmentVendor {
   product_count: number;
 }
 
+/** Razón social de la organización (quién compra). */
+export interface StockReplenishmentCompany {
+  id: string;
+  razon_social: string;
+  rfc: string | null;
+}
+
+export interface StockReplenishmentCompaniesResponse {
+  companies: StockReplenishmentCompany[];
+}
+
 export interface StockReplenishmentVendorsResponse {
   vendors: StockReplenishmentVendor[];
 }
@@ -39,6 +50,7 @@ export interface StockReplenishmentRow {
   external_sku: string | null;
   name: string;
   uom_name: string | null;
+  vendor_name: string | null;
   branches: StockReplenishmentBranchCell[];
   on_hand: number;
   sold_qty: number;
@@ -73,7 +85,8 @@ export interface StockReplenishmentReport {
     id: string;
     legal_name: string;
     rfc: string | null;
-  };
+  } | null;
+  company: StockReplenishmentCompany | null;
   period_days: number;
   cover_days: number;
   safety_days: number;
@@ -88,6 +101,8 @@ export interface StockReplenishmentReport {
 }
 
 export interface StockReplenishmentQuery {
+  fiscal_configuration_id: string;
+  /** Vacío = todos los proveedores. */
   vendor_id: string;
   period_days: number;
   cover_days: number;

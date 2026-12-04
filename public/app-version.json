@@ -1,14 +1,14 @@
 {
-  "version": "0.0.289",
-  "buildId": "0.0.289-1796422656050",
-  "builtAt": "2026-12-04T22:17:36.050Z",
+  "version": "0.0.290",
+  "buildId": "0.0.290-1796425019338",
+  "builtAt": "2026-12-04T22:56:59.338Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Al imprimir sin impresora configurada, la caja la elige sola si hay una o abre el selector, en vez de solo mostrar el aviso",
-      "module": "pos-cash",
-      "moduleLabel": "POS Caja"
+      "message": "Reporte de requerimiento por razón social: eliges la empresa, el proveedor es opcional (todos por defecto) y los filtros quedan compactos en una línea",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
     }
   ]
 }

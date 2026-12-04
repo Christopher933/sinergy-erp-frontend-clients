@@ -2,10 +2,12 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { ToastService } from '../../../../core/services/toast.service';
-import { PageHeaderComponent, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
+import { forkJoin } from 'rxjs';
+import { PageHeaderComponent } from '../../../../core/components/list-page';
 import {
   PurchaseTotals,
   StockReplenishmentBranchCell,
+  StockReplenishmentCompany,
   StockReplenishmentReport,
   StockReplenishmentRow,
   StockReplenishmentStatus,
@@ -33,6 +35,7 @@ type RowView = 'buy' | 'out' | 'transfer' | 'all';
 const PREFS_KEY = 'reporte-requerimiento-prefs-v1';
 
 interface ReportPrefs {
+  companyId?: string;
   vendorId?: string;
   periodDays?: number;
   coverDays?: number;
@@ -76,7 +79,7 @@ function writePrefs(prefs: ReportPrefs): void {
 @Component({
   selector: 'app-stock-replenishment-page',
   standalone: true,
-  imports: [CommonModule, PageHeaderComponent, StatStripComponent],
+  imports: [CommonModule, PageHeaderComponent],
   templateUrl: './stock-replenishment-page.component.html',
   styleUrl: './stock-replenishment-page.component.scss',
 })
@@ -84,6 +87,9 @@ export class StockReplenishmentPageComponent implements OnInit {
   readonly periodOptions = PERIOD_OPTIONS;
   readonly coverOptions = COVER_OPTIONS;
 
+  readonly companies = signal<StockReplenishmentCompany[]>([]);
+  /** Razón social que compra: obligatoria. Delimita sucursales, existencias y ventas. */
+  readonly companyId = signal('');
   readonly vendors = signal<StockReplenishmentVendor[]>([]);
   readonly vendorsLoading = signal(true);
   readonly report = signal<StockReplenishmentReport | null>(null);
@@ -170,52 +176,41 @@ export class StockReplenishmentPageComponent implements OnInit {
 
   readonly hasUsdCost = computed(() => this.rows().some((row) => row.cost_currency === 'USD'));
 
-  /** Tira de números: cada celda filtra la tabla; la inversión solo informa. */
-  readonly stats = computed<StatStripItem[]>(() => {
+  /** Vistas compactas (una línea): cada una filtra la tabla. */
+  readonly viewTabs = computed<Array<{ key: RowView; label: string; count: number; hint: string }>>(() => {
     const current = this.report();
     if (!current) return [];
-    const totals = this.supplierTotals();
-    const transfers = current.rows.filter((row) => row.transfer_hint).length;
     return [
       {
         key: 'buy',
         label: 'Por comprar',
-        count: totals.toBuyCount,
-        meta: `${this.qty(totals.orderQty)} unidades`,
-        hint: 'Productos con cantidad a comprar. Nace igual a lo recomendado y se puede cambiar.',
+        count: this.supplierTotals().toBuyCount,
+        hint: 'Productos con cantidad a comprar. Nace igual a lo sugerido y se puede cambiar.',
       },
       {
         key: 'out',
         label: 'Agotados',
         count: current.summary.out_of_stock_count,
-        meta: 'sin existencia y con venta',
-        tone: current.summary.out_of_stock_count > 0 ? 'late' : 'default',
+        hint: 'Sin existencia y con venta en el periodo.',
       },
       {
         key: 'transfer',
         label: 'Traspasar',
-        count: transfers,
-        meta: 'una sucursal corta, el total alcanza',
-        hint: 'En alguna sucursal se vendió más de lo que hay, pero entre todas alcanza. Conviene traspasar antes de comprar.',
+        count: current.rows.filter((row) => row.transfer_hint).length,
+        hint: 'Una sucursal se quedó corta pero entre todas alcanza: traspasa antes de comprar.',
       },
       {
         key: 'all',
         label: 'Todos',
         count: current.summary.product_count,
-        meta: `${current.summary.no_movement_count} sin venta`,
-      },
-      {
-        key: 'investment',
-        label: 'Inversión',
-        amount: this.money(totals.investment),
-        meta: totals.potentialProfit
-          ? `utilidad ${this.money(totals.potentialProfit)} · ${this.percent(totals.marginPercent)}`
-          : 'cantidad × costo',
-        hint: 'Cantidad a comprar × costo del proveedor, en pesos. Si el costo está en dólares se convierte con el tipo de cambio del día.',
-        clickable: false,
+        hint: 'Todos los productos con existencia o venta.',
       },
     ];
   });
+
+  readonly selectedCompany = computed(
+    () => this.companies().find((company) => company.id === this.companyId()) ?? null,
+  );
 
   private readonly moneyFormat = new Intl.NumberFormat('es-MX', {
     style: 'currency',
@@ -242,15 +237,20 @@ export class StockReplenishmentPageComponent implements OnInit {
     if (COVER_OPTIONS.includes(prefs.coverDays as CoverDays)) {
       this.coverDays.set(prefs.coverDays as CoverDays);
     }
-    this.reports.listVendors().subscribe({
-      next: (response) => {
-        const vendors = response.vendors ?? [];
+    forkJoin({ companies: this.reports.listCompanies(), vendors: this.reports.listVendors() }).subscribe({
+      next: ({ companies: companyResponse, vendors: vendorResponse }) => {
+        const companies = companyResponse.companies ?? [];
+        const vendors = vendorResponse.vendors ?? [];
+        this.companies.set(companies);
         this.vendors.set(vendors);
         this.vendorsLoading.set(false);
-        const remembered = vendors.find((vendor) => vendor.id === prefs.vendorId);
-        const initial = remembered ?? (vendors.length === 1 ? vendors[0] : null);
-        if (initial) {
-          this.vendorId.set(initial.id);
+        // Razón social: la última usada o, si solo hay una, esa. Proveedor: el último o todos.
+        const company =
+          companies.find((item) => item.id === prefs.companyId) ?? (companies.length === 1 ? companies[0] : null);
+        const vendor = vendors.find((item) => item.id === prefs.vendorId);
+        this.vendorId.set(vendor?.id ?? '');
+        if (company) {
+          this.companyId.set(company.id);
           this.loadReport();
         }
       },
@@ -290,11 +290,22 @@ export class StockReplenishmentPageComponent implements OnInit {
     }
   }
 
-  pickVendor(vendor: StockReplenishmentVendor): void {
+  /** null = todos los proveedores. */
+  pickVendor(vendor: StockReplenishmentVendor | null): void {
     this.vendorPickerOpen.set(false);
     this.vendorQuery.set('');
-    if (vendor.id === this.vendorId() && this.report()) return;
-    this.vendorId.set(vendor.id);
+    const id = vendor?.id ?? '';
+    if (id === this.vendorId() && this.report()) return;
+    this.vendorId.set(id);
+    this.search.set('');
+    this.view.set('buy');
+    this.expanded.set(new Set());
+    this.loadReport();
+  }
+
+  pickCompany(id: string): void {
+    if (id === this.companyId() && this.report()) return;
+    this.companyId.set(id);
     this.search.set('');
     this.view.set('buy');
     this.expanded.set(new Set());
@@ -320,16 +331,22 @@ export class StockReplenishmentPageComponent implements OnInit {
   }
 
   loadReport(): void {
+    const companyId = this.companyId();
     const vendorId = this.vendorId();
-    if (!vendorId) {
+    if (!companyId) {
       this.report.set(null);
       this.orderQty.set({});
       return;
     }
-    writePrefs({ vendorId, periodDays: this.periodDays(), coverDays: this.coverDays() });
+    writePrefs({ companyId, vendorId, periodDays: this.periodDays(), coverDays: this.coverDays() });
     this.loading.set(true);
     this.reports
-      .getReport({ vendor_id: vendorId, period_days: this.periodDays(), cover_days: this.coverDays() })
+      .getReport({
+        fiscal_configuration_id: companyId,
+        vendor_id: vendorId,
+        period_days: this.periodDays(),
+        cover_days: this.coverDays(),
+      })
       .subscribe({
         next: (report) => {
           const nextQty: Record<string, number> = {};
@@ -480,8 +497,10 @@ export class StockReplenishmentPageComponent implements OnInit {
     try {
       const { downloadStockReplenishmentExcel } = await import('../../utils/stock-replenishment-excel');
       await downloadStockReplenishmentExcel({
-        vendorName: current.vendor.legal_name,
-        rfc: current.vendor.rfc,
+        vendorName: [current.company?.razon_social, current.vendor?.legal_name ?? 'Todos los proveedores']
+          .filter(Boolean)
+          .join(' · '),
+        rfc: current.vendor?.rfc ?? current.company?.rfc ?? null,
         periodLabel: current.period_label,
         periodDays: current.period_days,
         coverDays: current.cover_days,

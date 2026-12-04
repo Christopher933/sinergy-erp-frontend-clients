@@ -3,7 +3,7 @@
 <div class="list-page rr-page">
   <app-page-header
     title="Reporte de requerimiento"
-    [subtitle]="report() ? report()!.period_label : 'Cuánto comprarle a cada proveedor'">
+    [subtitle]="report() ? report()!.period_label : 'Cuánto comprar por razón social y proveedor'">
     <div pageActions class="rr-branches">
       <button
         type="button"
@@ -54,88 +54,135 @@
     </button>
   </app-page-header>
 
-  @if (report()) {
-    <app-stat-strip [items]="stats()" [activeKey]="view()" (select)="setView($event)"></app-stat-strip>
-  }
 
   <div class="list-body rr-body">
-    <div class="list-filters rr-filters">
-      <div class="list-filters__fields">
-        <!-- Proveedor: un solo buscador con lista (antes buscador + select dentro de un label:
-             el label mandaba el foco al buscador y la lista no se podía abrir). -->
-        <div class="rr-vendor" [class.is-open]="vendorPickerOpen()">
-          <input
-            type="search"
-            class="rr-vendor__input"
-            [value]="vendorPickerOpen() ? vendorQuery() : (selectedVendor()?.legal_name ?? '')"
-            [placeholder]="vendorsLoading() ? 'Cargando proveedores…' : 'Elige proveedor (nombre o RFC)'"
-            [disabled]="vendorsLoading()"
-            autocomplete="off"
-            aria-label="Proveedor"
-            (focus)="openVendorPicker()"
-            (input)="onVendorInput($any($event.target).value)"
-            (keydown)="onVendorKey($event)"
-            (blur)="closeVendorPicker()" />
-          @if (vendorPickerOpen()) {
-            <ul class="rr-vendor__list" role="listbox">
-              @for (vendor of filteredVendors(); track vendor.id) {
-                <li
-                  role="option"
-                  [class.is-on]="vendor.id === vendorId()"
-                  [attr.aria-selected]="vendor.id === vendorId()"
-                  (mousedown)="$event.preventDefault(); pickVendor(vendor)">
-                  <span>{{ vendor.legal_name }}</span>
-                  <small>{{ vendor.product_count }} prod.</small>
-                </li>
-              } @empty {
-                <li class="rr-vendor__none">Ningún proveedor coincide</li>
-              }
-            </ul>
-          }
-        </div>
+    <!-- Una sola línea: razón social (quién compra) · proveedor (opcional) · plazos · búsqueda. -->
+    <div class="rr-filters">
+      <select
+        class="rr-control rr-company"
+        [value]="companyId()"
+        [disabled]="vendorsLoading()"
+        aria-label="Razón social"
+        (change)="pickCompany($any($event.target).value)">
+        @if (!companyId()) {
+          <option value="" disabled>Razón social…</option>
+        }
+        @for (company of companies(); track company.id) {
+          <option [value]="company.id">{{ company.razon_social }}</option>
+        }
+      </select>
 
-        <div class="rr-seg" role="group" aria-label="Días de venta a revisar">
-          <span class="rr-seg__label">Vendido en</span>
-          @for (days of periodOptions; track days) {
-            <button type="button" [class.is-on]="periodDays() === days" (click)="setPeriod(days)">{{ days }} d</button>
-          }
-        </div>
-
-        <div class="rr-seg" role="group" aria-label="Días que debe alcanzar el inventario">
-          <span class="rr-seg__label">Que alcance</span>
-          @for (days of coverOptions; track days) {
-            <button type="button" [class.is-on]="coverDays() === days" (click)="setCover(days)">{{ days }} d</button>
-          }
-        </div>
-
-        @if (report()) {
-          <input
-            type="search"
-            class="rr-search"
-            [value]="search()"
-            (input)="search.set($any($event.target).value)"
-            placeholder="Buscar producto o código"
-            aria-label="Buscar producto" />
+      <!-- Proveedor opcional: buscador con lista (sin label envolvente: el label mandaba
+           el foco al buscador y la lista no abría). -->
+      <div class="rr-vendor" [class.is-open]="vendorPickerOpen()">
+        <input
+          type="search"
+          class="rr-control rr-vendor__input"
+          [class.is-all]="!vendorId()"
+          [value]="vendorPickerOpen() ? vendorQuery() : (selectedVendor()?.legal_name ?? 'Todos los proveedores')"
+          placeholder="Buscar proveedor"
+          [disabled]="vendorsLoading() || !companyId()"
+          autocomplete="off"
+          aria-label="Proveedor"
+          (focus)="openVendorPicker()"
+          (input)="onVendorInput($any($event.target).value)"
+          (keydown)="onVendorKey($event)"
+          (blur)="closeVendorPicker()" />
+        @if (vendorPickerOpen()) {
+          <ul class="rr-vendor__list" role="listbox">
+            @if (!vendorQuery().trim()) {
+              <li
+                role="option"
+                class="rr-vendor__all"
+                [class.is-on]="!vendorId()"
+                [attr.aria-selected]="!vendorId()"
+                (mousedown)="$event.preventDefault(); pickVendor(null)">
+                <span>Todos los proveedores</span>
+              </li>
+            }
+            @for (vendor of filteredVendors(); track vendor.id) {
+              <li
+                role="option"
+                [class.is-on]="vendor.id === vendorId()"
+                [attr.aria-selected]="vendor.id === vendorId()"
+                (mousedown)="$event.preventDefault(); pickVendor(vendor)">
+                <span>{{ vendor.legal_name }}</span>
+                <small>{{ vendor.product_count }}</small>
+              </li>
+            } @empty {
+              <li class="rr-vendor__none">Ningún proveedor coincide</li>
+            }
+          </ul>
         }
       </div>
+
+      <div class="rr-seg" role="group" aria-label="Días de venta a revisar">
+        <span class="rr-seg__label">Vendido en</span>
+        @for (days of periodOptions; track days) {
+          <button type="button" [class.is-on]="periodDays() === days" (click)="setPeriod(days)">{{ days }}d</button>
+        }
+      </div>
+
+      <div class="rr-seg" role="group" aria-label="Días que debe alcanzar el inventario">
+        <span class="rr-seg__label">Que alcance</span>
+        @for (days of coverOptions; track days) {
+          <button type="button" [class.is-on]="coverDays() === days" (click)="setCover(days)">{{ days }}d</button>
+        }
+      </div>
+
+      @if (report()) {
+        <input
+          type="search"
+          class="rr-control rr-search"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+          placeholder="Producto o código"
+          aria-label="Buscar producto" />
+      }
       @if (anyDirty()) {
         <button type="button" class="lp-btn" (click)="restoreAll()">Restaurar sugeridos</button>
       }
     </div>
 
+    @if (report()) {
+      <!-- Vistas y dinero en una línea compacta. -->
+      <div class="rr-views">
+        <div class="rr-views__tabs" role="tablist">
+          @for (tab of viewTabs(); track tab.key) {
+            <button
+              type="button"
+              role="tab"
+              [class.is-on]="view() === tab.key"
+              [class.is-alert]="tab.key === 'out' && tab.count > 0"
+              [attr.aria-selected]="view() === tab.key"
+              [title]="tab.hint"
+              (click)="setView(tab.key)">
+              {{ tab.label }} <b>{{ tab.count }}</b>
+            </button>
+          }
+        </div>
+        <span class="rr-views__money" title="Cantidad a comprar × costo del proveedor, en pesos">
+          Inversión <b>{{ money(supplierTotals().investment) }}</b>
+          @if (supplierTotals().potentialProfit) {
+            <span>· utilidad {{ money(supplierTotals().potentialProfit) }} ({{ percent(supplierTotals().marginPercent) }})</span>
+          }
+        </span>
+      </div>
+    }
+
     @if (vendorsLoading()) {
-      <p class="rr-empty">Cargando proveedores…</p>
-    } @else if (!vendors().length) {
-      <p class="rr-empty">No hay proveedores con productos ligados. Liga el costo del proveedor en cada producto.</p>
-    } @else if (!vendorId()) {
-      <!-- Sin proveedor: lista directa para entrar con un toque. -->
+      <p class="rr-empty">Cargando…</p>
+    } @else if (!companyId()) {
+      <!-- Sin razón social: se elige con un toque. -->
       <section class="rr-pick">
-        <p class="rr-pick__title">¿A qué proveedor le vas a comprar?</p>
+        <p class="rr-pick__title">¿Qué razón social va a comprar?</p>
         <div class="rr-pick__grid">
-          @for (vendor of vendors(); track vendor.id) {
-            <button type="button" class="rr-pick__item" (click)="pickVendor(vendor)">
-              <span>{{ vendor.legal_name }}</span>
-              <small>{{ vendor.product_count }} productos</small>
+          @for (company of companies(); track company.id) {
+            <button type="button" class="rr-pick__item" (click)="pickCompany(company.id)">
+              <span>{{ company.razon_social }}</span>
+              @if (company.rfc) {
+                <small>{{ company.rfc }}</small>
+              }
             </button>
           }
         </div>
@@ -185,7 +232,7 @@
                   <td class="rr-col-product">
                     <div class="lp-cell">
                       <span class="lp-cell__main" [title]="row.name">{{ row.name }}</span>
-                      <span class="lp-cell__sub">{{ row.sku }}@if (row.uom_name) { · {{ row.uom_name }} }</span>
+                      <span class="lp-cell__sub">{{ row.sku }}@if (row.uom_name) { · {{ row.uom_name }} }@if (!vendorId() && row.vendor_name) { · {{ row.vendor_name }} }</span>
                     </div>
                   </td>
                   <td>
@@ -260,7 +307,7 @@
                 </span>
                 <span class="lp-card__row">
                   <span class="lp-card__meta">
-                    {{ row.sku }}@if (row.unit_cost != null) { · {{ money(lineInvestment(row)) }} }@if (row.transfer_hint) { · Traspasar }
+                    {{ row.sku }}@if (!vendorId() && row.vendor_name) { · {{ row.vendor_name }} }@if (row.unit_cost != null) { · {{ money(lineInvestment(row)) }} }@if (row.transfer_hint) { · Traspasar }
                   </span>
                   <button type="button" class="rr-card__more" (click)="toggleRow(row)">
                     {{ isExpanded(row) ? 'Ocultar' : 'Detalle' }}

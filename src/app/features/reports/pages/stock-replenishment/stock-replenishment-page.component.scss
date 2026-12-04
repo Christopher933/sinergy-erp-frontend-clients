@@ -147,51 +147,76 @@ $accent: #2563eb;
   }
 }
 
-// ---------- Filtros ----------------------------------------------------------
+// ---------- Filtros (una línea, 28px) ------------------------------------------
+// `:not(#lp-none)` + !important: la regla global de input/select de styles.scss los hace de 40px.
 .rr-filters {
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.45rem;
+}
+
+.rr-control:not(#lp-none) {
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 0.55rem !important;
+  border: 1px solid #d1d5db !important;
+  border-radius: 6px !important;
+  background-color: #fff;
+  color: $ink;
+  font: inherit;
+  font-size: 0.75rem !important;
+  line-height: 26px !important;
+  box-shadow: none !important;
+
+  &:focus {
+    outline: none;
+    border-color: #93c5fd !important;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12) !important;
+  }
+}
+
+select.rr-control:not(#lp-none) {
+  padding-right: 1.6rem !important;
+  font-weight: 600;
+}
+
+.rr-company {
+  width: 210px;
+  max-width: 100%;
 }
 
 .rr-vendor {
   position: relative;
-  width: 280px;
+  width: 230px;
   max-width: 100%;
-}
 
-.rr-vendor__input,
-.rr-search {
-  width: 100%;
-  height: 28px;
-  padding: 0 0.55rem;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  background: #fff;
-  color: $ink;
-  font: inherit;
-  font-size: 0.78rem;
-
-  &:focus {
-    outline: none;
-    border-color: #93c5fd;
-    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  .rr-control {
+    width: 100%;
   }
 }
 
-// Proveedor elegido: se lee como valor, no como placeholder.
-.rr-vendor__input:not(:placeholder-shown) {
+// Proveedor elegido en negritas; "Todos los proveedores" normal.
+.rr-vendor__input:not(#lp-none) {
   font-weight: 600;
+
+  &.is-all {
+    font-weight: 500;
+    color: #475569;
+  }
 }
 
 .rr-search {
-  width: 220px;
+  width: 190px;
 }
 
 .rr-vendor__list {
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
-  right: 0;
   z-index: 50;
+  width: max(100%, 320px);
   max-height: 320px;
   margin: 0;
   padding: 0.25rem;
@@ -207,9 +232,9 @@ $accent: #2563eb;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    padding: 0.4rem 0.5rem;
+    padding: 0.35rem 0.5rem;
     border-radius: 6px;
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     cursor: pointer;
 
     &:hover,
@@ -226,10 +251,17 @@ $accent: #2563eb;
 
     small {
       flex-shrink: 0;
-      color: $muted;
-      font-size: 0.7rem;
+      color: $faint;
+      font-size: 0.68rem;
+      font-variant-numeric: tabular-nums;
     }
   }
+}
+
+.rr-vendor__all {
+  font-weight: 600;
+  border-bottom: 1px solid #f1f5f9;
+  border-radius: 6px 6px 0 0 !important;
 }
 
 .rr-vendor__none {
@@ -243,17 +275,17 @@ $accent: #2563eb;
   height: 28px;
   padding: 2px;
   border: 1px solid $border;
-  border-radius: 7px;
+  border-radius: 6px;
   background: #fff;
 
   button {
     height: 22px;
-    padding: 0 0.5rem;
+    padding: 0 0.45rem;
     border: 0;
-    border-radius: 5px;
+    border-radius: 4px;
     background: transparent;
     color: #475569;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
@@ -267,10 +299,70 @@ $accent: #2563eb;
 }
 
 .rr-seg__label {
-  padding: 0 0.45rem 0 0.35rem;
+  padding: 0 0.4rem 0 0.3rem;
   font-size: 0.68rem;
   color: $muted;
   white-space: nowrap;
+}
+
+// ---------- Vistas + dinero (línea compacta) ---------------------------------
+.rr-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  margin-bottom: 0.4rem;
+}
+
+.rr-views__tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+
+  button {
+    height: 26px;
+    padding: 0 0.6rem;
+    border: 1px solid $border;
+    border-radius: 999px;
+    background: #fff;
+    color: #475569;
+    font-size: 0.74rem;
+    font-weight: 500;
+    cursor: pointer;
+
+    b {
+      margin-left: 0.2rem;
+      font-weight: 600;
+      color: $ink;
+      font-variant-numeric: tabular-nums;
+    }
+
+    &.is-alert b {
+      color: #e11d48;
+    }
+
+    &.is-on {
+      border-color: #93c5fd;
+      background: #eff6ff;
+      color: #1e40af;
+
+      b {
+        color: #1e40af;
+      }
+    }
+  }
+}
+
+.rr-views__money {
+  font-size: 0.75rem;
+  color: $muted;
+  font-variant-numeric: tabular-nums;
+
+  b {
+    color: $ink;
+    font-weight: 600;
+  }
 }
 
 // ---------- Avisos y vacíos -----------------------------------------------------
@@ -460,17 +552,18 @@ $accent: #2563eb;
   gap: 0.2rem;
 }
 
-.rr-buy input,
-.rr-card__buy input {
-  width: 5.5rem;
-  height: 28px;
-  padding: 0 0.45rem;
+.rr-buy input:not(#lp-none),
+.rr-card__buy input:not(#lp-none) {
+  width: 5.5rem !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 0.45rem !important;
   border: 1px solid #93c5fd;
-  border-radius: 6px;
+  border-radius: 6px !important;
   background: #eff6ff;
   color: #1e3a8a;
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.82rem !important;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -628,8 +721,8 @@ $accent: #2563eb;
   }
 }
 
-.rr-card__buy input {
-  height: 34px;
+.rr-card__buy input:not(#lp-none) {
+  height: 34px !important;
   font-size: 0.95rem;
 }
 
@@ -676,18 +769,15 @@ $accent: #2563eb;
 
 // ---------- Táctil -------------------------------------------------------------
 @media (max-width: 1023px) {
-  .rr-vendor {
+  .rr-company,
+  .rr-vendor,
+  .rr-search {
     width: 100%;
   }
 
-  .rr-vendor__input,
-  .rr-search {
-    height: 34px;
-    font-size: 16px; // sin zoom al enfocar en iPhone
-  }
-
-  .rr-search {
-    width: 100%;
+  .rr-control:not(#lp-none) {
+    height: 34px !important;
+    font-size: 16px !important; // sin zoom al enfocar en iPhone
   }
 
   .rr-seg {
@@ -698,8 +788,8 @@ $accent: #2563eb;
     }
   }
 
-  .rr-card__buy input {
-    font-size: 16px;
+  .rr-card__buy input:not(#lp-none) {
+    font-size: 16px !important;
   }
 }
 

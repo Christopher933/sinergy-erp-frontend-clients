@@ -1,5 +1,12 @@
 # UI — Reporte de requerimiento
 
+## 2026-12-04 — Por razón social, proveedor opcional y controles compactos
+
+- Primero se elige la **razón social** que compra (MADERERIA ZONA NORTE, MADERAS FINAS…): limita sucursales, existencias y ventas a esa empresa. El **proveedor** es opcional; por defecto **Todos los proveedores** (cada producto muestra su proveedor). Se recuerdan la última razón social y proveedor.
+- Filtros en una línea a 28px (34px táctil): razón social, proveedor, vendido en, que alcance y búsqueda. Antes los campos salían de 40px por la regla global y la búsqueda bajaba de línea.
+- La tira de números grande se cambió por una línea de vistas (Por comprar, Agotados, Traspasar, Todos) con la inversión y utilidad a la derecha.
+- API: `GET /tenant/reporte-requerimiento/companies`; el reporte recibe `fiscal_configuration_id` y `vendor_id` opcional.
+
 ## 2026-12-04 — Rediseño: tengo, vendí, necesito, compro
 
 - **Proveedor**: un solo buscador con lista (nombre o RFC). Antes el buscador y el select estaban dentro del mismo `<label>`: al tocar el select el foco se iba al buscador y la lista no abría ("no me deja seleccionar"). Se recuerda el último proveedor y los plazos; al volver a entrar el reporte ya sale armado. Sin proveedor se muestra la lista para entrar con un toque.
