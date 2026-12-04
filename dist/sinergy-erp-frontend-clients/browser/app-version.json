@@ -1,14 +1,14 @@
 {
-  "version": "0.0.287",
-  "buildId": "0.0.287-1796417591381",
-  "builtAt": "2026-12-04T20:53:11.381Z",
+  "version": "0.0.288",
+  "buildId": "0.0.288-1796421478454",
+  "builtAt": "2026-12-04T21:57:58.454Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "IPhone con iOS 26 (app instalada): la pantalla ya llega hasta abajo, sin la franja gris",
-      "module": "platform",
-      "moduleLabel": "Plataforma"
+      "message": "Cajeros y vendedores de terminal ya ven el botón para instalar la impresora (QZ Tray) en el menú",
+      "module": "pos-cash",
+      "moduleLabel": "POS Caja"
     }
   ]
 }

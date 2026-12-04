@@ -2,6 +2,10 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-04 — Indicador de impresora para cajeros de terminal
+
+El indicador de impresora (QZ Tray) del menú solo salía con el permiso de menú del POS. Los cajeros y vendedores que entran por su perfil de terminal (vende/cobra) no lo veían y no podían descargar QZ. Ahora también cuenta ese perfil, y se vuelve a revisar cuando termina de cargar.
+
 ## 2026-12-03 — Caja recuerda la venta abierta
 
 La venta abierta en el panel de cobro se recuerda en la pestaña (`sessionStorage`, `pos.caja.selectedSale`). Al recargar o volver a POS Caja se abre otra vez si sigue pendiente; si ya se cobró o regresó, se olvida. Cerrar el panel también la olvida.

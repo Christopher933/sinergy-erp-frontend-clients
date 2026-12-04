@@ -441,6 +441,7 @@ export class Sidebar implements OnInit, OnDestroy {
 
     this.auth_service.ensurePosProfile().subscribe(() => {
       this.updateVisibleMenuSections();
+      this.syncPrinterConnector();
     });
 
     this.routerSubscription = this.router.events.subscribe(event => {
@@ -555,8 +556,14 @@ export class Sidebar implements OnInit, OnDestroy {
   };
 
   private syncPrinterConnector(): void {
-    const canPrint = ['pos:Update', 'pos:Read', 'pos:ViewMenu', PERMISSIONS.pos.viewMenu]
-      .some((p) => this.auth_service.hasPermission(p));
+    // Cajeros y vendedores de terminal entran al POS por su perfil (vende/cobra), no siempre
+    // con el permiso de menú: también imprimen tickets y necesitan QZ.
+    const canPrint =
+      ['pos:Update', 'pos:Read', 'pos:ViewMenu', PERMISSIONS.pos.viewMenu].some((p) =>
+        this.auth_service.hasPermission(p),
+      ) ||
+      this.auth_service.canPosSell() ||
+      this.auth_service.canPosCollect();
     const show = canPrint && this.printerOs !== null;
     this.showPrinterConnector.set(show);
     if (show && !this.printerChecked) {
