@@ -1,12 +1,12 @@
 {
-  "version": "0.0.283",
-  "buildId": "0.0.283-1796345100432",
-  "builtAt": "2026-12-04T00:45:00.432Z",
+  "version": "0.0.284",
+  "buildId": "0.0.284-1796356942495",
+  "builtAt": "2026-12-04T04:02:22.495Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "backend",
-      "message": "Si el anticipo no cuadra con el total de la cotización, el aviso muestra los dos montos.",
+      "message": "Anticipo por el total ya no se rechaza: el total de la cotización calcula el IVA sobre la base de cada línea (antes se desviaba centavos con cantidades grandes)",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }
