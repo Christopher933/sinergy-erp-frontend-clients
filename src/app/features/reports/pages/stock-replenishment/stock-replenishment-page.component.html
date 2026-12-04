@@ -1,349 +1,339 @@
-<div class="report-page">
-  <header class="report-header">
-    <div>
-      <p class="report-kicker">Maderería</p>
-      <h1>Reporte de requerimiento</h1>
-      <p class="report-subtitle">
-        Existencias por proveedor, con mínimos y máximos.
-        @if (report(); as current) {
-          <span>{{ current.period_label }}</span>
-        }
-      </p>
-    </div>
-    <div class="header-actions">
-      <div class="branch-config">
-        <button
-          type="button"
-          class="icon-btn"
-          [class.is-on]="branchPanelOpen"
-          [disabled]="!report()"
-          (click)="branchPanelOpen = !branchPanelOpen"
-          aria-haspopup="dialog"
-          [attr.aria-expanded]="branchPanelOpen">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 13a7.8 7.8 0 0 0 .1-2l1.8-1.1-1.8-3.1-2 .7a7.6 7.6 0 0 0-1.7-1L15.4 4h-3.6l-.4 2.5a7.6 7.6 0 0 0-1.7 1l-2-.7-1.8 3.1 1.8 1.1a7.8 7.8 0 0 0 .1 2l-1.8 1.1 1.8 3.1 2-.7a7.6 7.6 0 0 0 1.7 1l.4 2.5h3.6l.4-2.5a7.6 7.6 0 0 0 1.7-1l2 .7 1.8-3.1-1.8-1.1Z" />
-          </svg>
-          Sucursales
-          @if (report(); as current) {
-            <span class="count">{{ visibleBranches.length }}/{{ current.branches.length }}</span>
-          }
-        </button>
-        @if (branchPanelOpen && report()) {
-          <button type="button" class="panel-backdrop" aria-label="Cerrar sucursales" (click)="branchPanelOpen = false"></button>
-          <div class="branch-panel" role="dialog" aria-label="Sucursales del reporte">
-            <div class="branch-panel__head">
-              <strong>Qué sucursales mostrar</strong>
-              <p>Las que dicen CEDIS empiezan ocultas. Ocultarlas no cambia cuánto comprar.</p>
-            </div>
-            <div class="branch-panel__actions">
-              <button type="button" (click)="hideCedis()">Ocultar CEDIS</button>
-              <button type="button" (click)="showAllBranches()">Mostrar todas</button>
-            </div>
-            <ul>
-              @for (choice of branchChoices; track choice.id) {
-                <li>
-                  <label>
-                    <input
-                      type="checkbox"
-                      [checked]="choice.visible"
-                      (change)="setBranchVisible(choice.id, $any($event.target).checked)" />
-                    <span>
-                      {{ choice.label }}
-                      @if (choice.cedis) {
-                        <em>CEDIS</em>
-                      }
-                    </span>
-                    <small>{{ qty(choice.onHand) }}</small>
-                  </label>
-                </li>
-              }
-            </ul>
-          </div>
-        }
-      </div>
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<!-- Cada producto se lee como: tengo → vendí → necesito → compro. -->
+<div class="list-page rr-page">
+  <app-page-header
+    title="Reporte de requerimiento"
+    [subtitle]="report() ? report()!.period_label : 'Cuánto comprarle a cada proveedor'">
+    <div pageActions class="rr-branches">
       <button
         type="button"
-        class="excel-btn"
-        [disabled]="!report() || loading() || exporting()"
-        (click)="downloadExcel()">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" />
-          <path d="M14 3v5h5M8 13h8M8 17h5" />
-        </svg>
-        {{ exporting() ? 'Armando…' : 'Excel' }}
-      </button>
-    </div>
-  </header>
-
-  <section class="toolbar">
-    <label class="field field--vendor">
-      <span>Razón social</span>
-      <input
-        type="search"
-        [(ngModel)]="vendorQuery"
-        placeholder="Buscar proveedor"
-        [disabled]="vendorsLoading()"
-        aria-label="Buscar proveedor por razón social" />
-      <select
-        [(ngModel)]="vendorId"
-        (ngModelChange)="onVendorChange()"
-        [disabled]="vendorsLoading()"
-        aria-label="Seleccionar proveedor">
-        <option value="">Selecciona un proveedor</option>
-        @for (vendor of filteredVendors; track vendor.id) {
-          <option [value]="vendor.id">
-            {{ vendor.legal_name }} · {{ vendor.product_count }} productos
-          </option>
-        }
-      </select>
-      @if (selectedVendor?.rfc) {
-        <small>RFC {{ selectedVendor?.rfc }}</small>
-      }
-    </label>
-
-    <div class="field">
-      <span [appTip]="periodFieldTip">Ventas a analizar</span>
-      <div class="chips" role="group" aria-label="Días de venta">
-        @for (days of periodOptions; track days) {
-          <button type="button" [class.is-on]="periodDays === days" [appTip]="periodTip(days)" (click)="setPeriod(days)">
-            {{ days }} días
-          </button>
-        }
-      </div>
-    </div>
-
-    <div class="field">
-      <span [appTip]="coverFieldTip">Días a cubrir</span>
-      <div class="chips" role="group" aria-label="Días de inventario a cubrir">
-        @for (days of coverOptions; track days) {
-          <button type="button" [class.is-on]="coverDays === days" [appTip]="coverTip(days)" (click)="setCover(days)">
-            {{ days }}
-          </button>
-        }
-      </div>
-    </div>
-
-    <label class="field">
-      <span>Producto</span>
-      <input
-        type="search"
-        [(ngModel)]="search"
-        placeholder="Código o nombre"
+        class="lp-btn"
+        [class.is-on]="branchPanelOpen()"
         [disabled]="!report()"
-        aria-label="Filtrar productos" />
-    </label>
+        (click)="branchPanelOpen.set(!branchPanelOpen())"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="branchPanelOpen()">
+        Sucursales
+        @if (report(); as current) {
+          <span class="rr-count">{{ visibleBranches().length }}/{{ current.branches.length }}</span>
+        }
+      </button>
+      @if (branchPanelOpen() && report()) {
+        <button type="button" class="rr-backdrop" aria-label="Cerrar sucursales" (click)="branchPanelOpen.set(false)"></button>
+        <div class="rr-branch-panel" role="dialog" aria-label="Sucursales del reporte">
+          <strong>Sucursales en el detalle</strong>
+          <p>Las que dicen CEDIS empiezan ocultas. Ocultarlas no cambia cuánto comprar.</p>
+          <div class="rr-branch-panel__actions">
+            <button type="button" (click)="hideCedis()">Ocultar CEDIS</button>
+            <button type="button" (click)="showAllBranches()">Mostrar todas</button>
+          </div>
+          <ul>
+            @for (choice of branchChoices(); track choice.id) {
+              <li>
+                <label>
+                  <input
+                    type="checkbox"
+                    [checked]="choice.visible"
+                    (change)="setBranchVisible(choice.id, $any($event.target).checked)" />
+                  <span>{{ choice.label }} @if (choice.cedis) { <em>CEDIS</em> }</span>
+                  <small>{{ qty(choice.onHand) }}</small>
+                </label>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+    <button
+      pageActions
+      type="button"
+      class="lp-btn"
+      [disabled]="!report() || loading() || exporting()"
+      (click)="downloadExcel()">
+      {{ exporting() ? 'Armando…' : 'Excel' }}
+    </button>
+  </app-page-header>
 
-    <label class="check">
-      <input type="checkbox" [(ngModel)]="onlyToBuy" [disabled]="!report()" />
-      Solo por comprar
-    </label>
-
-    @if (anyDirty) {
-      <button type="button" class="text-btn" (click)="restoreAll()">Restaurar recomendaciones</button>
-    }
-  </section>
-
-  @if (report(); as current) {
-    <section class="kpis" aria-label="Totales del proveedor">
-      <article [appTip]="productsTip">
-        <p>Productos</p>
-        <strong>{{ current.summary.product_count }}</strong>
-        <small>{{ current.summary.out_of_stock_count }} agotados</small>
-      </article>
-      <article [appTip]="toBuyTip">
-        <p>Por comprar</p>
-        <strong>{{ supplierTotals().toBuyCount }}</strong>
-        <small>{{ qty(supplierTotals().orderQty) }} unidades</small>
-      </article>
-      <article [appTip]="investmentTip">
-        <p>Inversión estimada</p>
-        <strong>{{ money(supplierTotals().investment) }}</strong>
-        <small>cantidad × costo</small>
-      </article>
-      <article [appTip]="salesTip">
-        <p>Venta potencial</p>
-        <strong>{{ money(supplierTotals().potentialSales) }}</strong>
-        <small>cantidad × precio promedio</small>
-      </article>
-      <article class="kpis__profit" [appTip]="profitTip">
-        <p>Utilidad posible</p>
-        <strong>{{ money(supplierTotals().potentialProfit) }}</strong>
-        <small>{{ percent(supplierTotals().marginPercent) }} de margen</small>
-      </article>
-    </section>
-
-    @if (supplierTotals().missingPriceCount > 0) {
-      <p class="note">
-        {{ supplierTotals().missingPriceCount }}
-        {{ supplierTotals().missingPriceCount === 1 ? 'producto no entra' : 'productos no entran' }}
-        al dinero porque les falta precio o costo.
-      </p>
-    }
-    @if (hasUsdCost && current.exchange_rate) {
-      <p class="note">Costos en dólares convertidos a pesos con el tipo de cambio {{ current.exchange_rate }}.</p>
-    }
-
-    @if (filterActive) {
-      <p class="note">Las tarjetas son de todo el proveedor. El pie de la hoja suma solo lo que se está viendo.</p>
-    }
-
-    <details class="formula">
-      <summary>Cómo se calcula la recomendación</summary>
-      <p>{{ current.formula }}</p>
-      <p>
-        En este corte la seguridad es de {{ current.safety_days }} días y el objetivo es cubrir
-        {{ current.cover_days }}. La cantidad de <strong>A comprar</strong> nace igual a la recomendación
-        y se puede cambiar; los totales usan lo que quede escrito.
-      </p>
-    </details>
+  @if (report()) {
+    <app-stat-strip [items]="stats()" [activeKey]="view()" (select)="setView($event)"></app-stat-strip>
   }
 
-  @if (vendorsLoading()) {
-    <p class="empty">Cargando proveedores…</p>
-  } @else if (!vendors().length) {
-    <p class="empty">No hay proveedores con productos para armar el reporte.</p>
-  } @else if (!vendorId) {
-    <p class="empty">Selecciona la razón social del proveedor para ver sus productos y cuánto conviene comprar.</p>
-  } @else if (loading()) {
-    <p class="empty">Armando el requerimiento…</p>
-  } @else if (report(); as current) {
-    @if (!current.rows.length) {
-      <p class="empty">Este proveedor no tiene productos activos.</p>
-    } @else if (!visibleRows.length) {
-      <p class="empty">Ningún producto coincide con el filtro.</p>
-    } @else {
-      <div class="sheet-scroll">
-        <table class="sheet">
-          <thead>
-            <tr>
-              <th class="col-name" rowspan="2">Producto</th>
-              @for (branch of visibleBranches; track branch.id; let index = $index) {
-                <th [class]="toneClass(index, 'branch-head')" [attr.colspan]="3">{{ branch.label }}</th>
+  <div class="list-body rr-body">
+    <div class="list-filters rr-filters">
+      <div class="list-filters__fields">
+        <!-- Proveedor: un solo buscador con lista (antes buscador + select dentro de un label:
+             el label mandaba el foco al buscador y la lista no se podía abrir). -->
+        <div class="rr-vendor" [class.is-open]="vendorPickerOpen()">
+          <input
+            type="search"
+            class="rr-vendor__input"
+            [value]="vendorPickerOpen() ? vendorQuery() : (selectedVendor()?.legal_name ?? '')"
+            [placeholder]="vendorsLoading() ? 'Cargando proveedores…' : 'Elige proveedor (nombre o RFC)'"
+            [disabled]="vendorsLoading()"
+            autocomplete="off"
+            aria-label="Proveedor"
+            (focus)="openVendorPicker()"
+            (input)="onVendorInput($any($event.target).value)"
+            (keydown)="onVendorKey($event)"
+            (blur)="closeVendorPicker()" />
+          @if (vendorPickerOpen()) {
+            <ul class="rr-vendor__list" role="listbox">
+              @for (vendor of filteredVendors(); track vendor.id) {
+                <li
+                  role="option"
+                  [class.is-on]="vendor.id === vendorId()"
+                  [attr.aria-selected]="vendor.id === vendorId()"
+                  (mousedown)="$event.preventDefault(); pickVendor(vendor)">
+                  <span>{{ vendor.legal_name }}</span>
+                  <small>{{ vendor.product_count }} prod.</small>
+                </li>
+              } @empty {
+                <li class="rr-vendor__none">Ningún proveedor coincide</li>
               }
-              <th rowspan="2" [appTip]="priceTip">Precio</th>
-              <th rowspan="2" [appTip]="marginTip">Utilidad</th>
-              <th rowspan="2" [appTip]="minTip">Mín</th>
-              <th rowspan="2" [appTip]="maxTip">Máx</th>
-              <th rowspan="2" [appTip]="coverColTip">Cob.</th>
-              <th rowspan="2" [appTip]="recommendedTip">Rec.</th>
-              <th rowspan="2" [appTip]="buyTip">Comprar</th>
-            </tr>
-            <tr>
-              @for (branch of visibleBranches; track branch.id; let index = $index) {
-                <th [class]="toneClass(index, 'subhead')" [appTip]="onHandTip">Exist.</th>
-                <th [class]="toneClass(index, 'subhead')" [appTip]="soldTip">Venta</th>
-                <th [class]="toneClass(index, 'subhead')" [appTip]="differenceTip">Dif.</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of visibleRows; track row.product_id) {
-              <tr [attr.data-status]="row.status">
-                <td class="col-name">
-                  <div class="product-line">
-                    <span class="sku">{{ row.sku }}</span>
-                    @if (row.external_sku && row.external_sku !== row.sku) {
-                      <span class="sku-alt">{{ row.external_sku }}</span>
-                    }
-                    <span class="product-name">{{ row.name }}</span>
-                  </div>
-                  <div class="product-meta">
-                    @if (row.uom_name) {
-                      <span>{{ row.uom_name }}</span>
-                    }
-                    <span class="status" [attr.data-status]="row.status" [appTip]="statusTip(row)">{{ statusLabel(row.status) }}</span>
-                    @if (trendLabel(row.trend)) {
-                      <span class="trend" [attr.data-trend]="row.trend" [appTip]="trendTip(row)">{{ trendLabel(row.trend) }}</span>
-                    }
-                    @if (row.transfer_hint) {
-                      <span class="status" data-status="transfer" [appTip]="transferTip">Traspasar</span>
-                    }
-                  </div>
-                </td>
-                @for (branch of visibleBranches; track branch.id; let index = $index) {
-                  <td [class]="toneClass(index, 'num')">{{ qty(cell(row, branch.id).on_hand) }}</td>
-                  <td [class]="toneClass(index, 'num')">{{ qty(cell(row, branch.id).sold_qty) }}</td>
-                  <td [class]="toneClass(index, 'num' + (cell(row, branch.id).difference < 0 ? ' is-neg' : ''))">
-                    {{ qty(cell(row, branch.id).difference) }}
+            </ul>
+          }
+        </div>
+
+        <div class="rr-seg" role="group" aria-label="Días de venta a revisar">
+          <span class="rr-seg__label">Vendido en</span>
+          @for (days of periodOptions; track days) {
+            <button type="button" [class.is-on]="periodDays() === days" (click)="setPeriod(days)">{{ days }} d</button>
+          }
+        </div>
+
+        <div class="rr-seg" role="group" aria-label="Días que debe alcanzar el inventario">
+          <span class="rr-seg__label">Que alcance</span>
+          @for (days of coverOptions; track days) {
+            <button type="button" [class.is-on]="coverDays() === days" (click)="setCover(days)">{{ days }} d</button>
+          }
+        </div>
+
+        @if (report()) {
+          <input
+            type="search"
+            class="rr-search"
+            [value]="search()"
+            (input)="search.set($any($event.target).value)"
+            placeholder="Buscar producto o código"
+            aria-label="Buscar producto" />
+        }
+      </div>
+      @if (anyDirty()) {
+        <button type="button" class="lp-btn" (click)="restoreAll()">Restaurar sugeridos</button>
+      }
+    </div>
+
+    @if (vendorsLoading()) {
+      <p class="rr-empty">Cargando proveedores…</p>
+    } @else if (!vendors().length) {
+      <p class="rr-empty">No hay proveedores con productos ligados. Liga el costo del proveedor en cada producto.</p>
+    } @else if (!vendorId()) {
+      <!-- Sin proveedor: lista directa para entrar con un toque. -->
+      <section class="rr-pick">
+        <p class="rr-pick__title">¿A qué proveedor le vas a comprar?</p>
+        <div class="rr-pick__grid">
+          @for (vendor of vendors(); track vendor.id) {
+            <button type="button" class="rr-pick__item" (click)="pickVendor(vendor)">
+              <span>{{ vendor.legal_name }}</span>
+              <small>{{ vendor.product_count }} productos</small>
+            </button>
+          }
+        </div>
+      </section>
+    } @else if (loading() && !report()) {
+      <p class="rr-empty">Armando el requerimiento…</p>
+    } @else if (report(); as current) {
+      <p class="rr-how">
+        <strong>Cómo se calcula:</strong>
+        lo vendido en {{ current.period_days }} días ÷ {{ current.period_days }} = venta por día.
+        Necesito = venta por día × {{ current.cover_days }} días. Comprar = necesito − tengo.
+        @if (hasUsdCost() && current.exchange_rate) {
+          Costos en dólares a {{ current.exchange_rate }}.
+        }
+      </p>
+
+      @if (!visibleRows().length) {
+        <p class="rr-empty">
+          @if (!current.rows.length) {
+            Este proveedor no tiene productos activos.
+          } @else if (view() === 'buy' && !search()) {
+            Con lo que hay alcanza: no hace falta comprarle nada a este proveedor.
+          } @else {
+            Ningún producto {{ viewLabel() }} coincide.
+          }
+        </p>
+      } @else {
+        <!-- Escritorio (≥1280px): tabla con scroll propio. -->
+        <div class="rr-table-wrap lp-desktop-only" [class.is-busy]="loading()">
+          <table class="rr-table">
+            <thead>
+              <tr>
+                <th class="rr-col-product">Producto</th>
+                <th>Estado</th>
+                <th class="num">Tengo</th>
+                <th class="num">Vendí · {{ current.period_days }} d</th>
+                <th class="num">Necesito · {{ current.cover_days }} d</th>
+                <th class="num rr-col-buy">Comprar</th>
+                <th class="num">Costo</th>
+                <th class="num">Inversión</th>
+                <th class="rr-col-more" aria-label="Detalle"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of visibleRows(); track row.product_id) {
+                <tr class="rr-row" [class.is-open]="isExpanded(row)" (click)="toggleRow(row)">
+                  <td class="rr-col-product">
+                    <div class="lp-cell">
+                      <span class="lp-cell__main" [title]="row.name">{{ row.name }}</span>
+                      <span class="lp-cell__sub">{{ row.sku }}@if (row.uom_name) { · {{ row.uom_name }} }</span>
+                    </div>
                   </td>
+                  <td>
+                    <span class="lp-status" [attr.data-tone]="statusTone(row.status)">{{ statusLabel(row.status) }}</span>
+                    @if (row.transfer_hint) {
+                      <span class="rr-flag">Traspasar</span>
+                    }
+                  </td>
+                  <td class="num" [class.is-neg]="row.on_hand <= 0">{{ qty(row.on_hand) }}</td>
+                  <td class="num">{{ qty(row.sold_qty) }}</td>
+                  <td class="num">{{ qty(row.max_stock) }}</td>
+                  <td class="num rr-col-buy" (click)="$event.stopPropagation()">
+                    <span class="rr-buy">
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        inputmode="decimal"
+                        [class.is-edited]="isDirty(row)"
+                        [class.is-zero]="qtyOf(row.product_id) <= 0"
+                        [value]="qtyOf(row.product_id)"
+                        [attr.aria-label]="'Comprar de ' + row.name"
+                        (focus)="$any($event.target).select()"
+                        (input)="setQty(row.product_id, $any($event.target).value)" />
+                      @if (isDirty(row)) {
+                        <button type="button" class="rr-restore" title="Volver al sugerido ({{ qty(row.recommended_qty) }})" (click)="restoreRow(row)">↺</button>
+                      }
+                    </span>
+                  </td>
+                  <td class="num rr-muted">{{ money(row.unit_cost) }}</td>
+                  <td class="num">{{ money(lineInvestment(row)) }}</td>
+                  <td class="rr-col-more"><span class="rr-chevron" aria-hidden="true">›</span></td>
+                </tr>
+                @if (isExpanded(row)) {
+                  <tr class="rr-detail-row">
+                    <td colspan="9">
+                      <ng-container *ngTemplateOutlet="detail; context: { $implicit: row }"></ng-container>
+                    </td>
+                  </tr>
                 }
-                <td class="num">
-                  <div>{{ money(row.average_price) }}</div>
-                  <div class="cell-note">{{ priceSourceLabel(row) }}</div>
-                  @if (row.unit_cost != null) {
-                    <div class="cell-note">Costo {{ money(row.unit_cost) }}</div>
-                  }
-                </td>
-                <td class="num" [class.is-neg]="(row.unit_margin ?? 0) < 0">
-                  @if (row.unit_margin != null) {
-                    <div>{{ money(row.unit_margin) }}</div>
-                    <div class="cell-note">{{ percent(row.margin_percent) }}</div>
-                  } @else {
-                    —
-                  }
-                </td>
-                <td class="num">{{ qty(row.min_stock) }}</td>
-                <td class="num">{{ qty(row.max_stock) }}</td>
-                <td class="num">
-                  @if (row.days_of_cover != null) {
-                    {{ qty(row.days_of_cover) }} d
-                  } @else {
-                    —
-                  }
-                </td>
-                <td class="num recommended" [class.is-hot]="row.recommended_qty > 0">
-                  {{ qty(row.recommended_qty) }}
-                </td>
-                <td class="buy">
-                  <div class="buy-line">
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tarjetas (< 1280px). -->
+        <div class="lp-mobile-only">
+          <div class="lp-cards lp-cards--single">
+            @for (row of visibleRows(); track row.product_id) {
+              <div class="lp-card lp-card--static rr-card" [class.lp-card--alert]="row.status === 'out'">
+                <span class="lp-card__row">
+                  <span class="lp-card__title" [title]="row.name">{{ row.name }}</span>
+                  <span class="lp-status" [attr.data-tone]="statusTone(row.status)">{{ statusLabel(row.status) }}</span>
+                </span>
+                <span class="rr-card__math">
+                  <span><small>Tengo</small>{{ qty(row.on_hand) }}</span>
+                  <span><small>Vendí</small>{{ qty(row.sold_qty) }}</span>
+                  <span><small>Necesito</small>{{ qty(row.max_stock) }}</span>
+                  <label class="rr-card__buy">
+                    <small>Comprar</small>
                     <input
                       type="number"
                       min="0"
-                      step="0.001"
+                      step="any"
+                      inputmode="decimal"
                       [class.is-edited]="isDirty(row)"
-                      [ngModel]="qtyOf(row.product_id)"
-                      [attr.aria-label]="'Cantidad a comprar de ' + row.name"
+                      [value]="qtyOf(row.product_id)"
+                      [attr.aria-label]="'Comprar de ' + row.name"
                       (focus)="$any($event.target).select()"
-                      (ngModelChange)="setQty(row.product_id, $event)" />
-                    @if (isDirty(row)) {
-                      <button type="button" class="restore" title="Restaurar" (click)="restoreRow(row)">↺</button>
-                    }
-                  </div>
-                </td>
-              </tr>
+                      (input)="setQty(row.product_id, $any($event.target).value)" />
+                  </label>
+                </span>
+                <span class="lp-card__row">
+                  <span class="lp-card__meta">
+                    {{ row.sku }}@if (row.unit_cost != null) { · {{ money(lineInvestment(row)) }} }@if (row.transfer_hint) { · Traspasar }
+                  </span>
+                  <button type="button" class="rr-card__more" (click)="toggleRow(row)">
+                    {{ isExpanded(row) ? 'Ocultar' : 'Detalle' }}
+                  </button>
+                </span>
+                @if (isExpanded(row)) {
+                  <ng-container *ngTemplateOutlet="detail; context: { $implicit: row }"></ng-container>
+                }
+              </div>
             }
-          </tbody>
-          <tfoot>
-            <tr>
-              <td class="col-name">
-                {{ filterActive ? 'Totales en pantalla' : 'Totales' }}
-                <span class="cell-note">{{ totalsLabel(visibleTotals) }}</span>
-              </td>
-              @for (branch of visibleBranches; track branch.id; let index = $index) {
-                <td [class]="toneClass(index, 'num')">{{ qty(branchSum(branch.id, 'on_hand')) }}</td>
-                <td [class]="toneClass(index, 'num')">{{ qty(branchSum(branch.id, 'sold_qty')) }}</td>
-                <td [class]="toneClass(index, 'num' + (branchSum(branch.id, 'difference') < 0 ? ' is-neg' : ''))">
-                  {{ qty(branchSum(branch.id, 'difference')) }}
-                </td>
-              }
-              <td class="num">
-                <div class="cell-note">Venta potencial</div>
-                {{ money(visibleTotals.potentialSales) }}
-              </td>
-              <td class="num">
-                <div>{{ money(visibleTotals.potentialProfit) }}</div>
-                <div class="cell-note">{{ percent(visibleTotals.marginPercent) }}</div>
-              </td>
-              <td></td>
-              <td></td>
-              <td></td>
-              <td class="num">{{ qty(visibleTotals.recommendedQty) }}</td>
-              <td class="num">{{ qty(visibleTotals.orderQty) }}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+          </div>
+        </div>
+
+        <!-- Total de la compra: siempre a la vista. -->
+        <div class="rr-total">
+          <span>
+            <strong>{{ totalsLabel(visibleTotals()) }}</strong>
+            · {{ qty(visibleTotals().orderQty) }} unidades
+          </span>
+          <span>Inversión <strong>{{ money(visibleTotals().investment) }}</strong></span>
+          @if (visibleTotals().potentialProfit) {
+            <span class="rr-total__soft">
+              Utilidad {{ money(visibleTotals().potentialProfit) }} · {{ percent(visibleTotals().marginPercent) }}
+            </span>
+          }
+          @if (visibleTotals().missingPriceCount > 0) {
+            <span class="rr-total__soft">{{ visibleTotals().missingPriceCount }} sin costo o precio</span>
+          }
+        </div>
+      }
     }
-  }
+  </div>
 </div>
+
+<!-- Detalle de un producto: la cuenta en palabras y cómo está cada sucursal. -->
+<ng-template #detail let-row>
+  <div class="rr-detail">
+    <p class="rr-detail__explain">{{ explain(row) }}</p>
+    @if (trendNote(row)) {
+      <p class="rr-detail__note">Tendencia: {{ trendNote(row) }}; por eso la venta por día se ajustó.</p>
+    }
+    @if (row.transfer_hint) {
+      <p class="rr-detail__note rr-detail__note--warn">
+        En alguna sucursal se vendió más de lo que hay ahí, pero entre todas alcanza: traspasa antes de comprar.
+      </p>
+    }
+    <div class="rr-detail__grid">
+      <table class="rr-branch-table">
+        <thead>
+          <tr>
+            <th>Sucursal</th>
+            <th class="num">Tengo</th>
+            <th class="num">Vendí</th>
+            <th class="num" title="Existencia de hoy menos lo vendido en el periodo">Tengo − vendí</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (branch of visibleBranches(); track branch.id) {
+            <tr>
+              <td>{{ branch.label }}</td>
+              <td class="num">{{ qty(cell(row, branch.id).on_hand) }}</td>
+              <td class="num">{{ qty(cell(row, branch.id).sold_qty) }}</td>
+              <td class="num" [class.is-neg]="cell(row, branch.id).difference < 0">{{ qty(cell(row, branch.id).difference) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <dl class="rr-facts">
+        <div><dt>Mínimo</dt><dd>{{ qty(row.min_stock) }}</dd></div>
+        <div><dt>Alcanza para</dt><dd>{{ row.days_of_cover != null ? qty(row.days_of_cover) + ' días' : '—' }}</dd></div>
+        <div><dt>Precio prom.</dt><dd>{{ money(row.average_price) }}</dd></div>
+        <div><dt>Utilidad</dt><dd [class.is-neg]="(row.unit_margin ?? 0) < 0">{{ money(row.unit_margin) }} · {{ percent(row.margin_percent) }}</dd></div>
+      </dl>
+    </div>
+  </div>
+</ng-template>
