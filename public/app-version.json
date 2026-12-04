@@ -1,14 +1,14 @@
 {
-  "version": "0.0.286",
-  "buildId": "0.0.286-1796415712603",
-  "builtAt": "2026-12-04T20:21:52.603Z",
+  "version": "0.0.287",
+  "buildId": "0.0.287-1796417591381",
+  "builtAt": "2026-12-04T20:53:11.381Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Reporte de requerimiento: ya se puede elegir el proveedor y la vista se rediseñó para ver rápido cuánto comprar (tengo, vendí, necesito, compro)",
-      "module": "inventory",
-      "moduleLabel": "Inventario"
+      "message": "IPhone con iOS 26 (app instalada): la pantalla ya llega hasta abajo, sin la franja gris",
+      "module": "platform",
+      "moduleLabel": "Plataforma"
     }
   ]
 }

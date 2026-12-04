@@ -1,5 +1,9 @@
 # UI — App instalable (PWA)
 
+## 2026-12-04 — Franja abajo: bug de iOS 26 (WebKit 301108)
+
+El ajuste anterior no bastó: en iOS 26 la app instalada con `viewport-fit=cover` y barra translúcida deja el viewport corto por el alto de la barra de estado mientras el documento mida menos que la pantalla, y WebKit recorta todo lo que pase de ahí (por eso estirar el marco o el menú no servía: el menú se cortaba en la misma línea). Ahora `styles.scss` hace más alto el `<html>` solo en `display-mode: standalone/fullscreen`: `min-height: min(100lvh, calc(100% + env(safe-area-inset-top)))`. Con el tope de 100lvh no hay scroll donde el bug no existe. Solo se puede comprobar en un iPhone real (Chrome no reproduce el viewport corto).
+
 ## 2026-12-04 — Franja abajo en el iPhone instalado
 
 - `main.ts` detecta la app instalada también con `display-mode: standalone/fullscreen` (y solo en iPhone). En iOS recientes `navigator.standalone` no siempre viene, `--app-h` se quedaba en 100dvh y todas las vistas terminaban unos 59 pt antes del borde.

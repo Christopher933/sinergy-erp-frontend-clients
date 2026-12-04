@@ -1276,3 +1276,14 @@ body.has-app-chrome {
   overflow: hidden;
   overscroll-behavior: none;
 }
+
+/* iOS 26, app instalada (WebKit 301108): con viewport-fit=cover y barra translúcida, mientras
+   el documento mida menos que la pantalla iOS deja el viewport corto por el alto de la barra
+   de estado y abajo queda una franja donde no se pinta nada (ni estirando el marco: WebKit lo
+   recorta). Hacer más alto el <html> lo corrige. Con min() nunca pasa de la pantalla (100lvh),
+   así que donde no hay bug (Android, navegador, inset 0) no cambia nada ni aparece scroll. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html {
+    min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
+  }
+}
