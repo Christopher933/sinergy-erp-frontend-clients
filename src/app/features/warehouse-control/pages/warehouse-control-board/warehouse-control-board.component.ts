@@ -4,18 +4,26 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, Subscription, debounceTime, takeUntil } from 'rxjs';
 import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { RealtimeService } from '../../../../core/services/realtime.service';
 import { BranchService } from '../../../settings/services/branch.service';
 import { AddToShippingDialogComponent } from '../../components/add-to-shipping-dialog/add-to-shipping-dialog.component';
+import {
+  DispatchDialogComponent,
+  DispatchDialogResult,
+} from '../../components/dispatch-dialog/dispatch-dialog.component';
 import { WarehouseControlDetailPanelComponent } from '../../components/warehouse-control-detail-panel/warehouse-control-detail-panel.component';
 import { WarehousePickLinesDialogComponent } from '../../components/warehouse-pick-lines-dialog/warehouse-pick-lines-dialog.component';
 import { WAREHOUSE_CONTROL_PERMISSIONS } from '../../config/permissions.config';
 import {
   AssignedWarehouse,
+  ControlDeskSettings,
+  DEFAULT_CONTROL_DESK_SETTINGS,
+  PlannedShipment,
   allTasksClosed,
   bayPhase,
   jobCustomerName,
@@ -93,6 +101,10 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   deskFilter = signal<DeskOrderStatus | ''>('');
   selectedDay = signal(boardTodayIso());
   queueOpen = signal(false);
+  /** Interruptores del proceso (Configuración → Proceso de Mesa de Control). */
+  settings = signal<ControlDeskSettings>({ ...DEFAULT_CONTROL_DESK_SETTINGS });
+  plannedShipments = signal<PlannedShipment[]>([]);
+  shipmentById = computed(() => new Map(this.plannedShipments().map((s) => [s.id, s])));
 
   searchControl = new FormControl('', { nonNullable: true });
   branchControl = new FormControl('', { nonNullable: true });
@@ -122,6 +134,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
       .slice()
       .sort(
         (a, b) =>
+          this.shipmentOrder(a) - this.shipmentOrder(b) ||
           (a.planner_seq ?? 9999) - (b.planner_seq ?? 9999) ||
           (a.folio || '').localeCompare(b.folio || '', 'es'),
       ),
@@ -199,7 +212,11 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     const codes = [...known].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
     return { all, none, codes, counts, hasUnassigned };
   });
-  freePositions = computed(() => this.positions().filter((p) => !p.occupied));
+  /** Tarimas de armado libres (las de resguardo no se usan para iniciar armado). */
+  freePositions = computed(() =>
+    this.positions().filter((p) => !p.occupied && (p.kind ?? 'assembly') === 'assembly'),
+  );
+  storagePositions = computed(() => this.positions().filter((p) => p.kind === 'storage'));
   hasPositionsCatalog = computed(() => this.positions().length > 0);
   canConfigure = computed(
     () =>
@@ -251,8 +268,12 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     private toast: ToastService,
     private authService: AuthService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private realtime: RealtimeService
   ) {}
+
+  private liveSub: Subscription | null = null;
+  private pollTimer: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {
     this.assignedWarehouses.set(this.authService.getAssignedWarehouses());
@@ -301,8 +322,31 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.stopLive();
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /** Tiempo real: recarga en silencio cuando otro usuario mueve algo (respaldo cada 30 s). */
+  private syncLive(enabled: boolean): void {
+    if (enabled && !this.liveSub) {
+      this.liveSub = this.realtime
+        .on('control-desk:changed')
+        .pipe(debounceTime(700), takeUntil(this.destroy$))
+        .subscribe(() => this.loadBoard(true));
+      this.pollTimer = setInterval(() => {
+        if (document.visibilityState === 'visible') this.loadBoard(true);
+      }, 30000);
+    } else if (!enabled) {
+      this.stopLive();
+    }
+  }
+
+  private stopLive(): void {
+    this.liveSub?.unsubscribe();
+    this.liveSub = null;
+    if (this.pollTimer) clearInterval(this.pollTimer);
+    this.pollTimer = null;
   }
 
   loadBranches(): void {
@@ -325,8 +369,9 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     });
   }
 
-  loadBoard(): void {
-    this.loading.set(true);
+  loadBoard(silent = false): void {
+    if (silent && (this.loading() || this.acting())) return;
+    if (!silent) this.loading.set(true);
     this.warehouseControlService
       .getBoard({
         billing_branch_id: this.branchControl.value || undefined,
@@ -338,11 +383,15 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
         next: (board) => {
           const sentBranch = this.branchControl.value;
           this.applyBoard(board);
+          this.settings.set(board.settings ?? { ...DEFAULT_CONTROL_DESK_SETTINGS });
+          this.plannedShipments.set(board.planned_shipments ?? []);
+          this.syncLive(!!board.settings?.realtime);
           this.syncWarehouseScope(board, sentBranch);
           this.loading.set(false);
         },
         error: (err) => {
           this.loading.set(false);
+          if (silent) return;
           this.stats.set({ ...EMPTY_WAREHOUSE_CONTROL_STATS });
           this.jobs.set([]);
           this.positions.set([]);
@@ -396,12 +445,61 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   }
 
   canAddToShipping(job: WarehouseControlJob): boolean {
+    // Solo órdenes corroboradas (Lista para envío); "armada" sin corroborar no puede subir.
     const orderStatus = job.sales_order?.general_status;
-    return (
-      job.status === 'assembled' ||
-      orderStatus === 'Lista para entrega' ||
-      orderStatus === 'Lista para envío'
-    );
+    return orderStatus === 'Lista para entrega' || orderStatus === 'Lista para envío';
+  }
+
+  /** Con resguardo o envíos activos, el botón abre la decisión subir / guardar. */
+  usesDispatch(): boolean {
+    const s = this.settings();
+    return s.storage_positions || s.planner_shipments;
+  }
+
+  plannedShipment(job: WarehouseControlJob): PlannedShipment | null {
+    return job.planned_shipment_id ? this.shipmentById().get(job.planned_shipment_id) ?? null : null;
+  }
+
+  shipmentLabel(job: WarehouseControlJob): string {
+    const shipment = this.plannedShipment(job);
+    if (!shipment) return '';
+    return [shipment.name || 'Envío', shipment.truck_name].filter(Boolean).join(' · ');
+  }
+
+  private shipmentOrder(job: WarehouseControlJob): number {
+    const shipment = this.plannedShipment(job);
+    return shipment ? shipment.sort_order : 9999;
+  }
+
+  isStored(job: WarehouseControlJob): boolean {
+    return !!job.stored_at || job.position?.kind === 'storage';
+  }
+
+  dispatchJob(job: WarehouseControlJob, event?: Event): void {
+    event?.stopPropagation();
+    this.dialog
+      .open<DispatchDialogComponent, unknown, DispatchDialogResult>(DispatchDialogComponent, {
+        width: '520px',
+        maxWidth: '96vw',
+        autoFocus: false,
+        data: {
+          job,
+          shipment: this.plannedShipment(job),
+          storagePositions: this.storagePositions(),
+          storageEnabled: this.settings().storage_positions,
+          billingBranchId: this.branchControl.value || job.billing_branch?.id,
+        },
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result === 'other') {
+          this.addToShipping(job);
+          return;
+        }
+        if (result === 'loaded') this.toast.success('Orden arriba de la unidad');
+        if (result === 'stored') this.toast.success('Orden guardada en resguardo');
+        if (result) this.loadBoard();
+      });
   }
 
   markAssembled(job: WarehouseControlJob, event?: Event): void {
@@ -436,7 +534,10 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
 
   assignNextFree(jobId: string, event?: Event): void {
     event?.stopPropagation();
-    this.runAction(() => this.warehouseControlService.assignPosition(jobId), 'Posición asignada');
+    this.runAction(
+      () => this.warehouseControlService.assignPosition(jobId),
+      this.settings().confirm_assembly_start ? 'Armado iniciado: ya les llegó a los almacenes' : 'Posición asignada',
+    );
   }
 
   assignPosition(jobId: string, positionId: string, event?: Event): void {
@@ -444,7 +545,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     if (!positionId) return;
     this.runAction(
       () => this.warehouseControlService.assignPosition(jobId, { position_id: positionId }),
-      'Posición asignada'
+      this.settings().confirm_assembly_start ? 'Armado iniciado: ya les llegó a los almacenes' : 'Posición asignada'
     );
   }
 

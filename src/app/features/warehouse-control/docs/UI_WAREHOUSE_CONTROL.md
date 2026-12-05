@@ -8,6 +8,16 @@ Menú: **Mesa de Control** (`WarehouseControl` + `ViewMenu`).
 
 POS no entra. OV sin checkbox siguen `Creada` → fulfill.
 
+## 2026-12-04 — Proceso por envío (Verdulería)
+
+Con los interruptores de **Configuración → Proceso de Mesa de Control**:
+- **Órdenes en cola:** el botón es **Iniciar armado** (asigna tarima y manda el surtido a los almacenes frío/seco). Cada tarjeta muestra su envío planeado y se ordena por envío.
+- **Armadas:** columna **Envío** y botón **Subir / Guardar** (`dispatch-dialog`): subir a la unidad del envío (pide unidad/chofer si faltan) o guardar en una posición de resguardo. "Otro viaje" abre el diálogo de siempre.
+- Mapa: las posiciones de resguardo tienen borde punteado ámbar; "Resguardo" junto a la posición en la tabla.
+- **Tiempo real:** `RealtimeService` (Socket.IO) recarga en silencio al recibir `control-desk:changed`, con respaldo cada 30 s.
+- Frío/Seco sale del dato del almacén (`storage_kind`); si falta, del nombre.
+- Arreglos: "Agregar a viaje" solo con la orden corroborada (Lista para envío); la pestaña Mesa de Control de la OV se refresca al agregarla a un viaje.
+
 ## Flujo
 
 ```

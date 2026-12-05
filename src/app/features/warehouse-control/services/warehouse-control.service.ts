@@ -24,6 +24,10 @@ import {
   WarehouseControlTaskStatus,
   WarehouseControlWarehouseStats,
   firstPositiveQty,
+  ControlDeskSettings,
+  DEFAULT_CONTROL_DESK_SETTINGS,
+  DispatchPayload,
+  PlannedShipment,
 } from '../models/warehouse-control.model';
 
 @Injectable({
@@ -67,6 +71,19 @@ export class WarehouseControlService {
     return this.http
       .post<unknown>(`${this.baseUrl}/${jobId}/assemble`, {})
       .pipe(map((raw) => this.normalizeJob(this.unwrapRecord(raw))));
+  }
+
+  /** Pedido armado: subir a la unidad del envío planeado o guardar en resguardo. */
+  dispatch(jobId: string, payload: DispatchPayload): Observable<WarehouseControlJob> {
+    return this.http
+      .post<unknown>(`${this.baseUrl}/${jobId}/dispatch`, payload)
+      .pipe(map((raw) => this.normalizeJob(this.unwrapRecord(raw))));
+  }
+
+  getSettings(): Observable<ControlDeskSettings> {
+    return this.http
+      .get<Partial<ControlDeskSettings>>(`${this.baseUrl}/settings`)
+      .pipe(map((raw) => ({ ...DEFAULT_CONTROL_DESK_SETTINGS, ...(raw ?? {}) })));
   }
 
   corroborate(jobId: string, payload?: CorroboratePayload): Observable<WarehouseControlJob> {
@@ -215,6 +232,8 @@ export class WarehouseControlService {
       ),
       billing_branch_id:
         this.firstString(data['billing_branch_id'], root['billing_branch_id']) || undefined,
+      settings: { ...DEFAULT_CONTROL_DESK_SETTINGS, ...((data['settings'] as Partial<ControlDeskSettings>) ?? {}) },
+      planned_shipments: this.asArray(data['planned_shipments']) as PlannedShipment[],
     };
   }
 
@@ -305,6 +324,7 @@ export class WarehouseControlService {
       row: Number(row['row'] ?? 0),
       col: Number(row['col'] ?? 0),
       sort_order: row['sort_order'] != null ? Number(row['sort_order']) : undefined,
+      kind: row['kind'] === 'storage' ? 'storage' : 'assembly',
       occupied: Boolean(row['occupied'] ?? jobRaw),
       job: jobRaw && typeof jobRaw === 'object' ? this.normalizeJob(jobRaw) : null,
     };
@@ -425,6 +445,7 @@ export class WarehouseControlService {
       name: row['name'] != null ? String(row['name']) : undefined,
       row: row['row'] != null ? Number(row['row']) : undefined,
       col: row['col'] != null ? Number(row['col']) : undefined,
+      kind: row['kind'] === 'storage' ? 'storage' : 'assembly',
     };
   }
 

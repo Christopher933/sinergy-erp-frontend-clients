@@ -43,6 +43,8 @@ export interface WarehouseControlWarehouseSummary {
   id?: string;
   name?: string;
   code?: string;
+  /** `cold` (frío) / `dry` (seco). */
+  storage_kind?: string | null;
 }
 
 export interface WarehouseControlMissingItem {
@@ -89,6 +91,47 @@ export interface WarehouseControlPositionRef {
   name?: string;
   row?: number;
   col?: number;
+  /** `assembly` = tarima de armado; `storage` = resguardo. */
+  kind?: WarehousePositionKind;
+}
+
+export type WarehousePositionKind = 'assembly' | 'storage';
+
+/** Interruptores del proceso de Mesa de Control (Configuración → Proceso de Mesa de Control). */
+export interface ControlDeskSettings {
+  planner_shipments: boolean;
+  confirm_assembly_start: boolean;
+  storage_positions: boolean;
+  realtime: boolean;
+}
+
+export const DEFAULT_CONTROL_DESK_SETTINGS: ControlDeskSettings = {
+  planner_shipments: false,
+  confirm_assembly_start: false,
+  storage_positions: false,
+  realtime: false,
+};
+
+/** Envío planeado del Planificador (agrupa órdenes de un día). */
+export interface PlannedShipment {
+  id: string;
+  planned_date: string;
+  name: string | null;
+  sort_order: number;
+  billing_branch_id: string | null;
+  truck_id: string | null;
+  truck_name: string | null;
+  driver_id: string | null;
+  driver_name: string | null;
+  shipping_id: string | null;
+  shipping_status: string | null;
+}
+
+export interface DispatchPayload {
+  action: 'load' | 'store';
+  position_id?: string;
+  truck_id?: string;
+  driver_id?: string;
 }
 
 export interface WarehouseControlJob {
@@ -103,6 +146,12 @@ export interface WarehouseControlJob {
   desk_date?: string | null;
   /** Lugar en la columna de ese día del planificador. */
   planner_seq?: number | null;
+  /** Inicio de armado confirmado (tarima asignada). */
+  assembly_started_at?: string | null;
+  /** Guardada en posición de resguardo esperando envío. */
+  stored_at?: string | null;
+  /** Envío planeado del Planificador. */
+  planned_shipment_id?: string | null;
   notes?: string | null;
   created_at?: string;
   customer?: WarehouseControlCustomerSummary;
@@ -130,6 +179,7 @@ export interface WarehouseControlPosition {
   row: number;
   col: number;
   sort_order?: number;
+  kind?: WarehousePositionKind;
   occupied?: boolean;
   job?: WarehouseControlJob | null;
 }
@@ -192,6 +242,8 @@ export interface WarehouseControlBoardResponse {
   assigned_warehouses?: AssignedWarehouse[];
   billing_branches?: WarehouseControlBillingBranch[];
   billing_branch_id?: string;
+  settings?: ControlDeskSettings;
+  planned_shipments?: PlannedShipment[];
 }
 
 export interface WarehouseControlPositionPayload {
@@ -450,6 +502,10 @@ export function warehouseKindFromLabel(value?: string | null): WarehouseKind {
 }
 
 export function warehouseKindOf(task: WarehouseControlTask): WarehouseKind {
+  // Dato del almacén (Configurar → Almacenes); si falta, se deduce del nombre.
+  const stored = task.warehouse?.storage_kind;
+  if (stored === 'cold') return 'frio';
+  if (stored === 'dry') return 'seco';
   return warehouseKindFromLabel(`${task.warehouse?.code || ''} ${warehouseNameOf(task)}`);
 }
 

@@ -249,9 +249,234 @@
   padding: 20px;
 }
 
+// ---------- Tipo de posición (armado / resguardo) ----------------------------
+.wc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+// Control segmentado de 28px (34px táctil): tipo de posición y frío/seco.
+.wc-segmented {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 2px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #f8fafc;
+
+  button {
+    height: 22px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: #64748b;
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+
+    &:hover:not(:disabled):not(.is-on) {
+      color: #1f2937;
+    }
+
+    &:disabled {
+      cursor: progress;
+      opacity: 0.6;
+    }
+
+    &.is-on {
+      background: #fff;
+      color: #1f2937;
+      box-shadow: 0 0 0 1px #e5e7eb;
+    }
+
+    &.is-on[data-kind='storage'] {
+      background: #f5f3ff;
+      color: #6d28d9;
+      box-shadow: 0 0 0 1px #ddd6fe;
+    }
+
+    &.is-on[data-kind='cold'] {
+      background: #eff6ff;
+      color: #1d4ed8;
+      box-shadow: 0 0 0 1px #bfdbfe;
+    }
+
+    &.is-on[data-kind='dry'] {
+      background: #fffbeb;
+      color: #b45309;
+      box-shadow: 0 0 0 1px #fde68a;
+    }
+  }
+}
+
+.wc-kind-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #ede9fe;
+  color: #6d28d9;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.wc-kind-text {
+  color: #64748b;
+  font-size: 12px;
+}
+
+// Resguardo: tinte violeta para distinguirlo de las tarimas de armado.
+.wc-preview__cell.is-storage {
+  background: #faf5ff;
+  border-color: #ddd6fe;
+
+  strong {
+    color: #6d28d9;
+  }
+
+  .wc-kind-chip {
+    margin: 2px 0 4px;
+  }
+
+  &.is-busy {
+    background: #fef3c7;
+  }
+}
+
+.wc-table tr.is-storage td {
+  background: #fcfaff;
+}
+
+.wc-table tr.is-storage td:first-child {
+  box-shadow: inset 3px 0 0 #a78bfa;
+}
+
+// Tarjetas (abajo de 1280px).
+.lp-cards {
+  margin-bottom: 16px;
+}
+
+.wc-card--storage {
+  background: #fcfaff;
+  box-shadow: inset 3px 0 0 #a78bfa;
+}
+
+.wc-card-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #4338ca;
+  cursor: pointer;
+
+  &:disabled {
+    color: #cbd5e1;
+    cursor: not-allowed;
+  }
+}
+
+// ---------- Almacenes (frío / seco) -------------------------------------------
+.wc-warehouses {
+  margin-top: 16px;
+  box-shadow: none;
+
+  h3 {
+    margin: 0;
+  }
+}
+
+.wc-warehouses__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 10px;
+}
+
+.wc-warehouses__hint {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.wc-warehouses__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wc-warehouses__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid #f1f5f9;
+
+  &:first-child {
+    border-top: 0;
+  }
+}
+
+.wc-warehouses__name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+
+  strong {
+    font-size: 13px;
+    color: #1f2937;
+  }
+
+  small {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+}
+
+.wc-warehouses__auto {
+  font-style: italic;
+}
+
+@media (max-width: 1023px) {
+  .wc-segmented button {
+    height: 28px;
+    padding: 0 14px;
+  }
+}
+
 @media (max-width: 900px) {
   .wc-pos-grid,
   .wc-card__row {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .wc-warehouses__row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wc-segmented button {
+    transition: none;
   }
 }

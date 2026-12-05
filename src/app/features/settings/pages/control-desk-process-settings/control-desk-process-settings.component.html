@@ -1,0 +1,46 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <a routerLink="/settings" class="back">Configuración</a>
+      <h1>Proceso de Mesa de Control</h1>
+      <p>Activa las etapas del flujo de armado y envío de pedidos.</p>
+    </div>
+    <button
+      type="button"
+      class="save"
+      (click)="save()"
+      [disabled]="loading() || saving() || !canEdit() || !dirty()">
+      {{ saving() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </header>
+
+  @if (loading()) {
+    <p class="status">Cargando…</p>
+  } @else {
+    @if (!canEdit()) {
+      <p class="status">Solo lectura: necesitas permiso para crear en Mesa de Control.</p>
+    }
+    <div class="list">
+      @for (row of rows; track row.key) {
+        <article class="card">
+          <div class="card-copy">
+            <h2>{{ row.label }}</h2>
+            <p>{{ row.hint }}</p>
+          </div>
+          <div class="controls">
+            <label class="switch-row">
+              <span>{{ settings()[row.key] ? 'Activo' : 'Apagado' }}</span>
+              <input
+                type="checkbox"
+                class="switch"
+                [checked]="settings()[row.key]"
+                (change)="onToggle(row.key, $any($event.target).checked)"
+                [disabled]="!canEdit() || saving()"
+                [attr.aria-label]="row.label" />
+            </label>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>

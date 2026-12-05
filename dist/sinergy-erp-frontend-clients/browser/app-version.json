@@ -1,14 +1,20 @@
 {
-  "version": "0.0.292",
-  "buildId": "0.0.292-1796428405752",
-  "builtAt": "2026-12-04T23:53:25.752Z",
+  "version": "0.0.293",
+  "buildId": "0.0.293-1796449944217",
+  "builtAt": "2026-12-05T05:52:24.217Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Instalador de impresora para Windows: un solo archivo instala QZ Tray y el certificado de Pólux, para que QZ deje recordar Allow y no vuelva a preguntar.",
-      "module": "pos-cash",
-      "moduleLabel": "POS Caja"
+      "message": "Mesa de Control por envío (Verdulería): envíos planeados en el Planificador, iniciar armado por orden, subir a la unidad o guardar en resguardo, almacenes frío/seco, posiciones de resguardo, configuración en Ajustes y actualización en tiemp",
+      "module": "logistics",
+      "moduleLabel": "Logística"
+    },
+    {
+      "scope": "frontend",
+      "message": "Planificador por sucursal: semana y envíos planeados filtrados por la sucursal elegida; un envío solo acepta órdenes de su sucursal",
+      "module": "logistics",
+      "moduleLabel": "Logística"
     }
   ]
 }

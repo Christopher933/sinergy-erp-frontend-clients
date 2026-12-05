@@ -24,6 +24,7 @@ import {
   Target,
   UserCog,
   Users,
+  Warehouse,
 } from 'lucide-angular';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PageHeaderComponent } from '../../../../core/components/list-page';
@@ -35,6 +36,7 @@ import { NOTIFICATIONS_PERMISSIONS } from '../../../notifications/config/permiss
 import { SETTINGS_PERMISSIONS } from '../../../settings/config/permissions.config';
 import { SALES_ORDER_PERMISSIONS } from '../../../sales-orders/config/permissions.config';
 import { CUSTOMER_PERMISSIONS } from '../../../customers/config/permissions.config';
+import { WAREHOUSE_CONTROL_PERMISSIONS } from '../../../warehouse-control/config/permissions.config';
 
 interface SettingsSection {
   id: string;
@@ -425,6 +427,14 @@ export class SettingsComponent implements OnInit, OnDestroy {
       icon: ClipboardList,
       route: 'sales-order-creation',
       permissions: [SALES_ORDER_PERMISSIONS.update, SALES_ORDER_PERMISSIONS.viewMenu],
+    },
+    {
+      id: 'control-desk-process',
+      title: 'Proceso de Mesa de Control',
+      description: 'Envíos, inicio de armado, resguardo y tiempo real',
+      icon: Warehouse,
+      route: 'control-desk-process',
+      permissions: [WAREHOUSE_CONTROL_PERMISSIONS.read],
     },
     {
       id: 'exchange-rates',

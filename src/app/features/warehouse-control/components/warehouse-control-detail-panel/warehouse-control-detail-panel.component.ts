@@ -88,8 +88,9 @@ export class WarehouseControlDetailPanelComponent implements OnInit {
   canAddToShipping = computed(() => {
     const job = this.job();
     if (!job) return false;
+    // Solo corroboradas: "Lista para envío" (o el nombre anterior "Lista para entrega").
     const orderStatus = job.sales_order?.general_status;
-    return job.status === 'assembled' || orderStatus === 'Lista para entrega';
+    return orderStatus === 'Lista para envío' || orderStatus === 'Lista para entrega';
   });
 
   constructor(

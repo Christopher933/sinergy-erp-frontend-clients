@@ -1,17 +1,42 @@
 import { CdkDragDrop, CdkDropList, CdkDropListGroup, CdkDrag, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
-import { Component, HostListener, OnInit, signal } from '@angular/core';
+import { CdkScrollable } from '@angular/cdk/scrolling';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, HostListener, OnInit, computed, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
-import { LucideAngularModule, ChevronLeft, ChevronRight, CalendarDays, ExternalLink, FileText } from 'lucide-angular';
+import {
+  LucideAngularModule,
+  ChevronLeft,
+  ChevronRight,
+  CalendarDays,
+  ExternalLink,
+  FileText,
+  Pencil,
+  Plus,
+  Truck,
+  UserRound,
+} from 'lucide-angular';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { BranchService } from '../../../settings/services/branch.service';
 import { formatCompactBusinessDate } from '../../../../core/utils/api-datetime.util';
 import { SalesOrderDetailDialogComponent } from '../../../sales-orders/components/sales-order-detail-dialog/sales-order-detail-dialog.component';
 import { PlannerMoveWeekDialogComponent } from '../../components/planner-move-week-dialog/planner-move-week-dialog.component';
+import {
+  PlannerShipmentDialogComponent,
+  PlannerShipmentDialogData,
+  PlannerShipmentDialogResult,
+} from '../../components/planner-shipment-dialog/planner-shipment-dialog.component';
 import { PLANNER_PERMISSIONS } from '../../config/permissions.config';
-import { PlannerCard, PlannerPlacementUpdate } from '../../models/planner.model';
+import {
+  PlannerCard,
+  PlannerPlacementUpdate,
+  PlannerShipmentCard,
+  PlannerWeek,
+  UpdatePlannerShipmentPayload,
+} from '../../models/planner.model';
 import { PlannerService } from '../../services/planner.service';
 import {
   addDays,
@@ -23,9 +48,23 @@ import {
   weekdayName,
 } from '../../utils/planner-week.util';
 
+/** Envío planeado del día con sus órdenes (en orden de armado). */
+interface ShipmentGroup {
+  shipment: PlannerShipmentCard;
+  items: PlannerCard[];
+}
+
 interface DayColumn {
   date: string;
+  /** Órdenes sueltas del día (sin envío planeado). */
   items: PlannerCard[];
+  shipments: ShipmentGroup[];
+}
+
+/** A dónde cae una lista: bandeja (date null), suelta en el día o dentro de un envío. */
+interface DropTarget {
+  date: string | null;
+  shipmentId: string | null;
 }
 
 interface CardMenu {
@@ -35,10 +74,12 @@ interface CardMenu {
   y: number;
 }
 
+const PLANNER_BRANCH_KEY = 'planner.billing_branch_id';
+
 @Component({
   selector: 'app-planner-board',
   standalone: true,
-  imports: [CdkDropListGroup, CdkDropList, CdkDrag, LucideAngularModule, SpinnerComponent],
+  imports: [CdkDropListGroup, CdkDropList, CdkDrag, CdkScrollable, NgTemplateOutlet, LucideAngularModule, SpinnerComponent],
   templateUrl: './planner-board.component.html',
   styleUrl: './planner-board.component.scss',
 })
@@ -48,6 +89,10 @@ export class PlannerBoardComponent implements OnInit {
   readonly ExternalLink = ExternalLink;
   readonly FileText = FileText;
   readonly CalendarDays = CalendarDays;
+  readonly Pencil = Pencil;
+  readonly Plus = Plus;
+  readonly Truck = Truck;
+  readonly UserRound = UserRound;
   readonly canUpdate = signal(false);
   readonly cardMenu = signal<CardMenu | null>(null);
 
@@ -57,10 +102,21 @@ export class PlannerBoardComponent implements OnInit {
   readonly outsideCount = signal(0);
   readonly weekLabel = signal('');
   readonly today = signal(todayIso());
-  readonly renderTick = signal(0);
+  /** Envíos planeados activos para la organización (si no, el tablero queda como antes). */
+  readonly shipmentsEnabled = signal(false);
 
-  inboxItems: PlannerCard[] = [];
-  days: DayColumn[] = [];
+  /**
+   * Listas del tablero. CDK mueve las órdenes dentro de los arreglos; después de cada
+   * cambio se publica una copia superficial (`refresh`) para que la plantilla se vuelva a pintar.
+   */
+  readonly inbox = signal<PlannerCard[]>([]);
+  readonly days = signal<DayColumn[]>([]);
+
+  /** El planificador es por sucursal: órdenes y envíos de la sucursal elegida. */
+  readonly branches = signal<{ id: string; label: string }[]>([]);
+  readonly branchId = signal<string | null>(null);
+  readonly showBranchSelect = computed(() => this.branches().length > 1);
+
   private weekStart = mondayOf(todayIso());
   private loadSeq = 0;
   private pointerDragged = false;
@@ -71,12 +127,52 @@ export class PlannerBoardComponent implements OnInit {
     private readonly toast: ToastService,
     private readonly dialog: MatDialog,
     private readonly router: Router,
+    private readonly branchService: BranchService,
   ) {
     this.canUpdate.set(this.auth.hasPermission(PLANNER_PERMISSIONS.update));
   }
 
   ngOnInit(): void {
+    this.branchId.set(this.defaultBranchId());
+    this.loadBranches();
     this.load();
+  }
+
+  selectBranch(id: string): void {
+    if (!id || id === this.branchId()) return;
+    this.branchId.set(id);
+    localStorage.setItem(PLANNER_BRANCH_KEY, id);
+    this.load();
+  }
+
+  /** Sucursales visibles: las asignadas al usuario o, si no tiene, todas. */
+  private loadBranches(): void {
+    const assigned = new Set(this.auth.getAssignedBranches().map((row) => row.id).filter(Boolean));
+    this.branchService.getAllBranches().subscribe({
+      next: (list) => {
+        const options = (list ?? [])
+          .filter((branch) => !assigned.size || assigned.has(branch.id))
+          .map((branch) => ({
+            id: branch.id,
+            label: (branch as { display_name?: string }).display_name || branch.name || branch.code || 'Sucursal',
+          }));
+        this.branches.set(options);
+        const current = this.branchId();
+        if (options.length && (!current || !options.some((item) => item.id === current))) {
+          this.selectBranch(options[0].id);
+        }
+      },
+      error: () => this.branches.set([]),
+    });
+  }
+
+  private defaultBranchId(): string | null {
+    const assigned = this.auth.getAssignedBranches().map((row) => row.id).filter(Boolean);
+    const cached = localStorage.getItem(PLANNER_BRANCH_KEY);
+    if (cached && (!assigned.length || assigned.includes(cached))) return cached;
+    const own = this.auth.user_info?.billing_branch_id;
+    if (own) return String(own);
+    return assigned[0] ?? null;
   }
 
   weekday(date: string): string {
@@ -85,6 +181,18 @@ export class PlannerBoardComponent implements OnInit {
 
   dayNum(date: string): number {
     return dayNumber(date);
+  }
+
+  dayCount(day: DayColumn): number {
+    return day.shipments.reduce((total, group) => total + group.items.length, day.items.length);
+  }
+
+  shipmentLabel(group: ShipmentGroup, index: number): string {
+    return group.shipment.name || `Envío ${index + 1}`;
+  }
+
+  isLocked(group: ShipmentGroup): boolean {
+    return !!group.shipment.shipping_id;
   }
 
   tentativeLabel(card: PlannerCard): string {
@@ -207,10 +315,10 @@ export class PlannerBoardComponent implements OnInit {
     this.cardMenu.set(null);
   }
 
-  drop(event: CdkDragDrop<PlannerCard[]>, plannedDate: string | null): void {
+  drop(event: CdkDragDrop<PlannerCard[]>, target: DropTarget): void {
     if (!this.canUpdate() || this.saving()) return;
     const sameList = event.previousContainer === event.container;
-    if (sameList && (plannedDate === null || event.previousIndex === event.currentIndex)) {
+    if (sameList && (target.date === null || event.previousIndex === event.currentIndex)) {
       return;
     }
 
@@ -226,39 +334,125 @@ export class PlannerBoardComponent implements OnInit {
     }
 
     const moved = event.container.data[event.currentIndex];
-    if (moved) moved.planned_date = plannedDate;
-    if (plannedDate === null) this.inboxItems.sort(compareInbox);
+    if (moved) {
+      moved.planned_date = target.date;
+      moved.planner_shipment_id = target.shipmentId;
+    }
+    if (target.date === null) event.container.data.sort(compareInbox);
 
-    const lists: { date: string | null; items: PlannerCard[] }[] = [
-      { date: plannedDate, items: event.container.data },
-    ];
+    const lists: (DropTarget & { items: PlannerCard[] })[] = [{ ...target, items: event.container.data }];
     if (!sameList) {
       lists.push({
-        date: this.dateOf(event.previousContainer.data, event.previousContainer.id),
+        ...this.targetOf(event.previousContainer.data, event.previousContainer.id),
         items: event.previousContainer.data,
       });
     }
     this.persist(lists);
-    this.renderTick.update((value) => value + 1);
+    this.refresh();
+  }
+
+  /** "+ Envío": crea un envío vacío en el día; luego se edita nombre, unidad y chofer. */
+  createShipment(day: DayColumn): void {
+    if (!this.canUpdate() || this.saving()) return;
+    this.saving.set(true);
+    this.planner.createShipment({ planned_date: day.date, billing_branch_id: this.branchId() }).subscribe({
+      next: (shipment) => {
+        this.saving.set(false);
+        const column = this.days().find((item) => item.date === shipment.planned_date) ?? day;
+        column.shipments.push({ shipment, items: [] });
+        column.shipments.sort((left, right) => left.shipment.sort_order - right.shipment.sort_order);
+        this.refresh();
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.toast.error(errorMessage(err, 'No se pudo crear el envío.'));
+      },
+    });
+  }
+
+  editShipment(day: DayColumn, group: ShipmentGroup, index: number): void {
+    if (!this.canUpdate()) return;
+    this.cardMenu.set(null);
+    const data: PlannerShipmentDialogData = {
+      shipment: group.shipment,
+      defaultName: `Envío ${index + 1}`,
+      weekDays: this.days().map((item) => item.date),
+    };
+    this.dialog
+      .open<PlannerShipmentDialogComponent, PlannerShipmentDialogData, PlannerShipmentDialogResult>(
+        PlannerShipmentDialogComponent,
+        {
+          width: '480px',
+          maxWidth: '96vw',
+          autoFocus: false,
+          panelClass: 'plm-modal-panel',
+          data,
+        },
+      )
+      .afterClosed()
+      .subscribe((result) => {
+        if (!result) return;
+        if (result.action === 'delete') this.deleteShipment(group);
+        else this.updateShipment(day, group, result.payload);
+      });
+  }
+
+  private updateShipment(
+    day: DayColumn,
+    group: ShipmentGroup,
+    payload: UpdatePlannerShipmentPayload,
+  ): void {
+    if (!Object.keys(payload).length) return;
+    this.saving.set(true);
+    this.planner.updateShipment(group.shipment.id, payload).subscribe({
+      next: (shipment) => {
+        this.saving.set(false);
+        if (shipment.planned_date !== day.date) {
+          // Cambió de día: sus órdenes se van con él; se vuelve a leer la semana.
+          this.toast.success(`El envío quedó el ${weekdayName(shipment.planned_date)} ${formatCompactBusinessDate(shipment.planned_date)}`);
+          this.load();
+          return;
+        }
+        group.shipment = shipment;
+        this.refresh();
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.toast.error(errorMessage(err, 'No se pudo guardar el envío.'));
+      },
+    });
+  }
+
+  private deleteShipment(group: ShipmentGroup): void {
+    if (this.isLocked(group)) return;
+    this.saving.set(true);
+    this.planner.deleteShipment(group.shipment.id).subscribe({
+      next: () => {
+        this.saving.set(false);
+        // Las órdenes quedan sueltas en el día; se relee para tomar su orden real.
+        this.load();
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.toast.error(errorMessage(err, 'No se pudo borrar el envío.'));
+      },
+    });
   }
 
   private load(): void {
     const seq = ++this.loadSeq;
     this.loading.set(true);
     this.error.set('');
-    this.planner.getWeek(this.weekStart).subscribe({
+    this.planner.getWeek(this.weekStart, this.branchId()).subscribe({
       next: (week) => {
         if (seq !== this.loadSeq) return;
         this.weekStart = week.week_start;
         this.weekLabel.set(formatWeekRange(week.week_start, week.week_end));
         this.outsideCount.set(week.outside_count);
-        this.inboxItems = week.unscheduled.map((card) => ({ ...card }));
-        this.days = week.days.map((day) => ({
-          date: day.date,
-          items: day.items.map((card) => ({ ...card })),
-        }));
+        this.shipmentsEnabled.set(!!week.shipments_enabled);
+        this.inbox.set(week.unscheduled.map((card) => ({ ...card })));
+        this.days.set(buildColumns(week));
         this.loading.set(false);
-        this.renderTick.update((value) => value + 1);
       },
       error: () => {
         if (seq !== this.loadSeq) return;
@@ -268,17 +462,23 @@ export class PlannerBoardComponent implements OnInit {
     });
   }
 
-  private persist(lists: { date: string | null; items: PlannerCard[] }[]): void {
+  private persist(lists: (DropTarget & { items: PlannerCard[] })[]): void {
+    const withShipments = this.shipmentsEnabled();
     const placements: PlannerPlacementUpdate[] = [];
     for (const list of lists) {
       list.items.forEach((card, index) => {
         card.planned_date = list.date;
         card.sort_order = index;
-        placements.push({
+        const placement: PlannerPlacementUpdate = {
           sales_order_id: card.sales_order_id,
           planned_date: list.date,
           sort_order: index,
-        });
+        };
+        if (withShipments) {
+          card.planner_shipment_id = list.shipmentId;
+          placement.planner_shipment_id = list.shipmentId;
+        }
+        placements.push(placement);
       });
     }
     if (!placements.length) return;
@@ -297,41 +497,93 @@ export class PlannerBoardComponent implements OnInit {
   private moveToDate(card: PlannerCard, target: string): void {
     this.removeCard(card);
     card.planned_date = target;
+    const placement: PlannerPlacementUpdate = {
+      sales_order_id: card.sales_order_id,
+      planned_date: target,
+      sort_order: 1000,
+    };
+    if (this.shipmentsEnabled()) {
+      // En la otra semana queda suelta en el día.
+      card.planner_shipment_id = null;
+      placement.planner_shipment_id = null;
+    }
     this.saving.set(true);
-    this.planner
-      .savePlacements([{ sales_order_id: card.sales_order_id, planned_date: target, sort_order: 1000 }])
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.toast.success(`Quedó el ${weekdayName(target)} ${formatCompactBusinessDate(target)}`);
-        },
-        error: () => {
-          this.saving.set(false);
-          this.toast.error('No se pudo mover la orden.');
-          this.load();
-        },
-      });
+    this.planner.savePlacements([placement]).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.toast.success(`Quedó el ${weekdayName(target)} ${formatCompactBusinessDate(target)}`);
+      },
+      error: () => {
+        this.saving.set(false);
+        this.toast.error('No se pudo mover la orden.');
+        this.load();
+      },
+    });
   }
 
   private removeCard(card: PlannerCard): void {
-    this.inboxItems = this.inboxItems.filter((item) => item.sales_order_id !== card.sales_order_id);
-    this.days = this.days.map((day) => ({
-      ...day,
-      items: day.items.filter((item) => item.sales_order_id !== card.sales_order_id),
-    }));
-    this.renderTick.update((value) => value + 1);
+    const keep = (item: PlannerCard) => item.sales_order_id !== card.sales_order_id;
+    this.inbox.set(this.inbox().filter(keep));
+    this.days.set(
+      this.days().map((day) => ({
+        ...day,
+        items: day.items.filter(keep),
+        shipments: day.shipments.map((group) => ({ ...group, items: group.items.filter(keep) })),
+      })),
+    );
   }
 
-  private dateOf(items: PlannerCard[], containerId?: string): string | null {
-    if (items === this.inboxItems || containerId === 'planner-inbox') return null;
-    const match = this.days.find((day) => day.items === items)?.date;
-    if (match) return match;
+  /** Publica copias de las listas para que la plantilla vea los cambios hechos en sitio. */
+  private refresh(): void {
+    this.inbox.set([...this.inbox()]);
+    this.days.set([...this.days()]);
+  }
+
+  private targetOf(items: PlannerCard[], containerId?: string): DropTarget {
+    if (items === this.inbox() || containerId === 'planner-inbox') return { date: null, shipmentId: null };
+    for (const day of this.days()) {
+      if (day.items === items) return { date: day.date, shipmentId: null };
+      const group = day.shipments.find((item) => item.items === items);
+      if (group) return { date: day.date, shipmentId: group.shipment.id };
+    }
+    if (containerId?.startsWith('planner-ship-')) {
+      const id = containerId.slice('planner-ship-'.length);
+      for (const day of this.days()) {
+        if (day.shipments.some((group) => group.shipment.id === id)) return { date: day.date, shipmentId: id };
+      }
+    }
     if (containerId?.startsWith('planner-')) {
       const date = containerId.slice('planner-'.length);
-      if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return { date, shipmentId: null };
     }
-    return null;
+    return { date: null, shipmentId: null };
   }
+}
+
+/** Arma las columnas; con envíos activos reparte las órdenes del día entre sus envíos. */
+function buildColumns(week: PlannerWeek): DayColumn[] {
+  const enabled = !!week.shipments_enabled;
+  return week.days.map((day) => {
+    const cards = day.items.map((card) => ({ ...card }));
+    if (!enabled) return { date: day.date, items: cards, shipments: [] };
+    const groups: ShipmentGroup[] = [...(day.shipments ?? [])]
+      .sort((left, right) => left.sort_order - right.sort_order)
+      .map((shipment) => ({ shipment: { ...shipment }, items: [] }));
+    const byId = new Map(groups.map((group) => [group.shipment.id, group]));
+    const loose: PlannerCard[] = [];
+    for (const card of cards) {
+      const group = card.planner_shipment_id ? byId.get(card.planner_shipment_id) : undefined;
+      if (group) group.items.push(card);
+      else loose.push(card);
+    }
+    return { date: day.date, items: loose, shipments: groups };
+  });
+}
+
+function errorMessage(err: unknown, fallback: string): string {
+  const message = (err as { error?: { message?: string | string[] } })?.error?.message;
+  if (Array.isArray(message)) return message[0] || fallback;
+  return message || fallback;
 }
 
 function compareInbox(left: PlannerCard, right: PlannerCard): number {

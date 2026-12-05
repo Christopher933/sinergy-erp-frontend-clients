@@ -5,6 +5,18 @@
       @if (saving()) {
         <span class="planner__saving">Guardando…</span>
       }
+      @if (showBranchSelect()) {
+        <select
+          class="planner__branch"
+          aria-label="Sucursal"
+          [value]="branchId() ?? ''"
+          (change)="selectBranch($any($event.target).value)"
+        >
+          @for (branch of branches(); track branch.id) {
+            <option [value]="branch.id" [selected]="branch.id === branchId()">{{ branch.label }}</option>
+          }
+        </select>
+      }
       <button type="button" class="icon-btn" (click)="prevWeek()" aria-label="Semana anterior">
         <lucide-icon [img]="ChevronLeft" class="w-4 h-4"></lucide-icon>
       </button>
@@ -16,6 +28,24 @@
     </div>
   </header>
 
+  <!-- Contenido de la tarjeta (el cdkDrag queda en cada lista para que encuentre su cdkDropList). -->
+  <ng-template #cardBody let-card let-seq="seq">
+    <div class="order-card__line">
+      @if (seq) {
+        <span class="order-card__seq">{{ seq }}</span>
+      }
+      <p class="order-card__name">{{ card.customer_name }}</p>
+    </div>
+    <div class="order-card__sub">
+      <span class="dt-folio-badge" title="Número de orden">{{ card.folio }}</span>
+      @if (card.route_name || card.route_code) {
+        <span class="order-card__route">{{ card.route_name || card.route_code }}</span>
+      }
+      <span [class]="statusClass(card.general_status)">{{ card.general_status }}</span>
+      <span class="order-card__date">{{ tentativeLabel(card) }}</span>
+    </div>
+  </ng-template>
+
   @if (loading()) {
     <div class="planner__state">
       <app-spinner size="sm" />
@@ -26,21 +56,21 @@
       <button type="button" class="today-btn" (click)="retry()">Reintentar</button>
     </div>
   } @else {
-    <div class="planner__board" cdkDropListGroup [attr.data-tick]="renderTick()">
+    <div class="planner__board" cdkDropListGroup>
       <section class="column column--inbox">
         <header class="column__head">
           <span class="column__title">Sin acomodar</span>
-          <span class="column__count">{{ inboxItems.length }}</span>
+          <span class="column__count">{{ inbox().length }}</span>
         </header>
         <div
           class="column__list"
           cdkDropList
           id="planner-inbox"
-          [cdkDropListData]="inboxItems"
+          [cdkDropListData]="inbox()"
           [cdkDropListDisabled]="!canUpdate() || saving()"
-          (cdkDropListDropped)="drop($event, null)"
+          (cdkDropListDropped)="drop($event, { date: null, shipmentId: null })"
         >
-          @for (card of inboxItems; track card.sales_order_id) {
+          @for (card of inbox(); track card.sales_order_id) {
             <article
               class="order-card"
               cdkDrag
@@ -49,17 +79,7 @@
               (cdkDragEnded)="onDragEnded()"
               (click)="openCardMenu($event, card, card.planned_date || card.tentative_date)"
             >
-              <div class="order-card__line">
-                <p class="order-card__name">{{ card.customer_name }}</p>
-              </div>
-              <div class="order-card__sub">
-                <span class="dt-folio-badge" title="Número de orden">{{ card.folio }}</span>
-                @if (card.route_name || card.route_code) {
-                  <span class="order-card__route">{{ card.route_name || card.route_code }}</span>
-                }
-                <span [class]="statusClass(card.general_status)">{{ card.general_status }}</span>
-                <span class="order-card__date">{{ tentativeLabel(card) }}</span>
-              </div>
+              <ng-container *ngTemplateOutlet="cardBody; context: { $implicit: card, seq: 0 }"></ng-container>
             </article>
           }
         </div>
@@ -68,44 +88,128 @@
         }
       </section>
 
-      @for (day of days; track day.date) {
+      @for (day of days(); track day.date) {
         <section class="column" [class.column--today]="day.date === today()">
           <header class="column__head">
             <span class="column__title">{{ weekday(day.date) }} {{ dayNum(day.date) }}</span>
-            <span class="column__count">{{ day.items.length }}</span>
+            <span class="column__count">{{ dayCount(day) }}</span>
           </header>
-          <div
-            class="column__list"
-            cdkDropList
-            [id]="'planner-' + day.date"
-            [cdkDropListData]="day.items"
-            [cdkDropListDisabled]="!canUpdate() || saving()"
-            (cdkDropListDropped)="drop($event, day.date)"
-          >
-            @for (card of day.items; track card.sales_order_id; let i = $index) {
-              <article
-                class="order-card"
-                cdkDrag
-                [cdkDragDisabled]="!canUpdate() || saving()"
-                (cdkDragStarted)="onDragStarted()"
-                (cdkDragEnded)="onDragEnded()"
-                (click)="openCardMenu($event, card, day.date)"
+
+          @if (shipmentsEnabled()) {
+            <!-- Envíos planeados arriba, sueltas abajo; un solo scroll por columna. -->
+            <div class="column__body" cdkScrollable>
+              @for (group of day.shipments; track group.shipment.id; let gi = $index) {
+                <div class="shipment" [class.shipment--locked]="isLocked(group)">
+                  <div class="shipment__head">
+                    <span class="shipment__name" [title]="shipmentLabel(group, gi)">{{ shipmentLabel(group, gi) }}</span>
+                    <span class="shipment__count">{{ group.items.length }}</span>
+                    @if (canUpdate()) {
+                      <button
+                        type="button"
+                        class="shipment__edit"
+                        aria-label="Editar envío"
+                        title="Editar envío"
+                        [disabled]="saving()"
+                        (click)="editShipment(day, group, gi)"
+                      >
+                        <lucide-icon [img]="Pencil" [size]="13"></lucide-icon>
+                      </button>
+                    }
+                  </div>
+                  <div class="shipment__chips">
+                    <span class="shipment__chip" [class.shipment__chip--empty]="!group.shipment.truck_name" [title]="group.shipment.truck_name || 'Sin unidad'">
+                      <lucide-icon [img]="Truck" [size]="11"></lucide-icon>
+                      {{ group.shipment.truck_name || 'Sin unidad' }}
+                    </span>
+                    <span class="shipment__chip" [class.shipment__chip--empty]="!group.shipment.driver_name" [title]="group.shipment.driver_name || 'Sin chofer'">
+                      <lucide-icon [img]="UserRound" [size]="11"></lucide-icon>
+                      {{ group.shipment.driver_name || 'Sin chofer' }}
+                    </span>
+                    @if (group.shipment.shipping_id) {
+                      <span class="shipment__badge">En logística · {{ group.shipment.shipping_status || 'Creado' }}</span>
+                    }
+                  </div>
+                  <div
+                    class="shipment__list"
+                    cdkDropList
+                    [id]="'planner-ship-' + group.shipment.id"
+                    [cdkDropListData]="group.items"
+                    [cdkDropListDisabled]="!canUpdate() || saving() || isLocked(group)"
+                    (cdkDropListDropped)="drop($event, { date: day.date, shipmentId: group.shipment.id })"
+                  >
+                    @for (card of group.items; track card.sales_order_id; let i = $index) {
+                      <article
+                        class="order-card"
+                        cdkDrag
+                        [cdkDragDisabled]="!canUpdate() || saving() || isLocked(group)"
+                        (cdkDragStarted)="onDragStarted()"
+                        (cdkDragEnded)="onDragEnded()"
+                        (click)="openCardMenu($event, card, isLocked(group) ? null : day.date)"
+                      >
+                        <ng-container *ngTemplateOutlet="cardBody; context: { $implicit: card, seq: i + 1 }"></ng-container>
+                      </article>
+                    } @empty {
+                      <p class="shipment__empty">Arrastra órdenes aquí</p>
+                    }
+                  </div>
+                </div>
+              }
+
+              @if (canUpdate()) {
+                <button type="button" class="shipment-add" [disabled]="saving()" (click)="createShipment(day)">
+                  <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+                  Envío
+                </button>
+              }
+
+              <div
+                class="column__list column__list--loose"
+                cdkDropList
+                [id]="'planner-' + day.date"
+                [cdkDropListData]="day.items"
+                [cdkDropListDisabled]="!canUpdate() || saving()"
+                (cdkDropListDropped)="drop($event, { date: day.date, shipmentId: null })"
               >
-                <div class="order-card__line">
-                  <span class="order-card__seq">{{ i + 1 }}</span>
-                  <p class="order-card__name">{{ card.customer_name }}</p>
-                </div>
-                <div class="order-card__sub">
-                  <span class="dt-folio-badge" title="Número de orden">{{ card.folio }}</span>
-                  @if (card.route_name || card.route_code) {
-                    <span class="order-card__route">{{ card.route_name || card.route_code }}</span>
-                  }
-                  <span [class]="statusClass(card.general_status)">{{ card.general_status }}</span>
-                  <span class="order-card__date">{{ tentativeLabel(card) }}</span>
-                </div>
-              </article>
-            }
-          </div>
+                @if (day.shipments.length) {
+                  <p class="column__loose-title">Sueltas</p>
+                }
+                @for (card of day.items; track card.sales_order_id; let i = $index) {
+                  <article
+                    class="order-card"
+                    cdkDrag
+                    [cdkDragDisabled]="!canUpdate() || saving()"
+                    (cdkDragStarted)="onDragStarted()"
+                    (cdkDragEnded)="onDragEnded()"
+                    (click)="openCardMenu($event, card, day.date)"
+                  >
+                    <ng-container *ngTemplateOutlet="cardBody; context: { $implicit: card, seq: i + 1 }"></ng-container>
+                  </article>
+                }
+              </div>
+            </div>
+          } @else {
+            <div
+              class="column__list"
+              cdkDropList
+              [id]="'planner-' + day.date"
+              [cdkDropListData]="day.items"
+              [cdkDropListDisabled]="!canUpdate() || saving()"
+              (cdkDropListDropped)="drop($event, { date: day.date, shipmentId: null })"
+            >
+              @for (card of day.items; track card.sales_order_id; let i = $index) {
+                <article
+                  class="order-card"
+                  cdkDrag
+                  [cdkDragDisabled]="!canUpdate() || saving()"
+                  (cdkDragStarted)="onDragStarted()"
+                  (cdkDragEnded)="onDragEnded()"
+                  (click)="openCardMenu($event, card, day.date)"
+                >
+                  <ng-container *ngTemplateOutlet="cardBody; context: { $implicit: card, seq: i + 1 }"></ng-container>
+                </article>
+              }
+            </div>
+          }
         </section>
       }
     </div>

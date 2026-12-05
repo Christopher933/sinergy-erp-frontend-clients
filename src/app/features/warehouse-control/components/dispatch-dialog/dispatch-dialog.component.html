@@ -1,0 +1,102 @@
+<div class="wcm-modal">
+  <div class="wcm-modal__head">
+    <div class="wcm-modal__heading">
+      <h2 class="wcm-modal__title">Pedido armado · {{ data.job.folio || data.job.id.slice(0, 8) }}</h2>
+      <p class="wcm-modal__sub">¿Sube a la unidad o se guarda para después?</p>
+    </div>
+    <button type="button" class="wcm-modal__close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </div>
+
+  <div class="wcm-modal__body">
+    <!-- Subir a la unidad del envío planeado -->
+    <section class="dp-option">
+      <div class="dp-option__head">
+        <strong>Subir a la unidad</strong>
+        @if (shipment) {
+          <span class="dp-chip">{{ shipmentTitle() }}</span>
+        }
+      </div>
+      @if (!shipment) {
+        <p class="dp-hint">Sin envío planeado. Acomódala en un envío del Planificador o elige otro viaje.</p>
+      } @else {
+        <p class="dp-hint">{{ crewLabel() }}</p>
+        @if (inLogistics && shipment.shipping_status !== 'Creado') {
+          <p class="dp-hint dp-hint--warn">La unidad ya está {{ shipment.shipping_status }}. Elige otro viaje.</p>
+        }
+        @if (needsCrew()) {
+          <div class="dp-grid">
+            @if (!shipment.truck_id) {
+              <label class="dp-field">
+                <span>Unidad</span>
+                <select [value]="truckId()" (change)="truckId.set($any($event.target).value)">
+                  <option value="">Elige unidad</option>
+                  @for (t of trucks(); track t.id) {
+                    <option [value]="t.id">{{ t.label }}</option>
+                  }
+                </select>
+              </label>
+            }
+            @if (!shipment.driver_id) {
+              <label class="dp-field">
+                <span>Chofer</span>
+                <select [value]="driverId()" (change)="driverId.set($any($event.target).value)">
+                  <option value="">Elige chofer</option>
+                  @for (d of drivers(); track d.id) {
+                    <option [value]="d.id">{{ d.label }}</option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
+        }
+      }
+      <div class="dp-actions">
+        <button type="button" class="wcm-btn wcm-btn--primary" [disabled]="!canLoad() || !!saving()" (click)="load()">
+          {{ saving() === 'load' ? 'Subiendo…' : 'Subir a la unidad' }}
+        </button>
+        <button type="button" class="wcm-btn wcm-btn--ghost" [disabled]="!!saving()" (click)="other()">Otro viaje</button>
+      </div>
+    </section>
+
+    @if (data.storageEnabled) {
+      <!-- Guardar en resguardo -->
+      <section class="dp-option">
+        <div class="dp-option__head">
+          <strong>Guardar en resguardo</strong>
+          <span class="dp-chip dp-chip--muted">{{ freeStorage().length }} libres</span>
+        </div>
+        @if (!freeStorage().length) {
+          <p class="dp-hint">No hay posiciones de resguardo libres. Créalas en Configurar.</p>
+        } @else {
+          <label class="dp-field">
+            <span>Posición</span>
+            <select [value]="positionId()" (change)="positionId.set($any($event.target).value)">
+              @for (pos of freeStorage(); track pos.id) {
+                <option [value]="pos.id">{{ pos.code }}{{ pos.name ? ' · ' + pos.name : '' }}</option>
+              }
+            </select>
+          </label>
+        }
+        <div class="dp-actions">
+          <button
+            type="button"
+            class="wcm-btn wcm-btn--ghost"
+            [disabled]="!freeStorage().length || !!saving()"
+            (click)="store()">
+            {{ saving() === 'store' ? 'Guardando…' : 'Guardar aquí' }}
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (error()) {
+      <p class="dp-error" role="alert">{{ error() }}</p>
+    }
+  </div>
+
+  <div class="wcm-modal__foot">
+    <button type="button" class="wcm-btn wcm-btn--ghost" (click)="close()">Cancelar</button>
+  </div>
+</div>

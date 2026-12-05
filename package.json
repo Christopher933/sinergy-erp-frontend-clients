@@ -1,6 +1,6 @@
 {
   "name": "sinergy-erp-frontend-clients",
-  "version": "0.0.292",
+  "version": "0.0.293",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -50,6 +50,7 @@
     "primeicons": "^7.0.0",
     "primeng": "^21.1.5",
     "rxjs": "~7.8.0",
+    "socket.io-client": "^4.8.4",
     "tslib": "^2.3.0",
     "uqr": "^0.1.3"
   },

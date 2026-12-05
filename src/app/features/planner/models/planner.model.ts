@@ -10,11 +10,31 @@ export interface PlannerCard {
   route_name: string | null;
   sort_order: number | null;
   planned_date: string | null;
+  has_placement?: boolean;
+  /** Envío planeado del día donde va la orden (null = suelta en el día). */
+  planner_shipment_id?: string | null;
+}
+
+/** Envío planeado: agrupa órdenes de un día con unidad y chofer opcionales. */
+export interface PlannerShipmentCard {
+  id: string;
+  planned_date: string;
+  name: string | null;
+  sort_order: number;
+  billing_branch_id: string | null;
+  truck_id: string | null;
+  truck_name: string | null;
+  driver_id: string | null;
+  driver_name: string | null;
+  /** Envío logístico ya creado; con él no se cambia el día ni se borra. */
+  shipping_id: string | null;
+  shipping_status: string | null;
 }
 
 export interface PlannerDay {
   date: string;
   items: PlannerCard[];
+  shipments?: PlannerShipmentCard[];
 }
 
 export interface PlannerWeek {
@@ -23,10 +43,29 @@ export interface PlannerWeek {
   outside_count: number;
   unscheduled: PlannerCard[];
   days: PlannerDay[];
+  /** Interruptor de envíos planeados de la organización. */
+  shipments_enabled?: boolean;
 }
 
 export interface PlannerPlacementUpdate {
   sales_order_id: string;
   planned_date: string | null;
   sort_order: number;
+  /** Solo se manda con envíos planeados activos. */
+  planner_shipment_id?: string | null;
+}
+
+export interface CreatePlannerShipmentPayload {
+  planned_date: string;
+  name?: string | null;
+  truck_id?: string | null;
+  driver_id?: string | null;
+  billing_branch_id?: string | null;
+}
+
+export interface UpdatePlannerShipmentPayload {
+  planned_date?: string;
+  name?: string | null;
+  truck_id?: string | null;
+  driver_id?: string | null;
 }

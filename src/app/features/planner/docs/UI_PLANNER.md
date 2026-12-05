@@ -1,0 +1,17 @@
+# UI — Tablero del Planificador
+
+Vista `features/planner/pages/planner-board/` (ruta `/planner`). Semana de lunes a domingo con la bandeja "Sin acomodar"; arrastrar fija día y orden de armado (`PATCH /tenant/planner/placements`). Modales en `UI_PLANNER_MODALS.md`.
+
+## 2026-12-04 — Planificador por sucursal
+
+- Selector de sucursal en el encabezado (solo si el usuario ve más de una; asignadas o todas). Se recuerda en `localStorage` (`planner.billing_branch_id`).
+- La semana y los envíos nuevos se piden con la sucursal elegida; el chofer del envío se filtra por esa sucursal.
+
+## 2026-12-04 — Envíos planeados por día
+
+- Solo si la semana trae `shipments_enabled: true` (interruptor de la organización). Apagado, el tablero se ve y funciona igual que antes.
+- Cada día muestra arriba sus envíos ("Envío N" o su nombre) con chips de unidad y chofer ("Sin unidad"/"Sin chofer"), conteo de órdenes y lápiz para editar; abajo quedan las órdenes sueltas. Botón "+ Envío" por día (crea uno vacío con `POST /tenant/planner/shipments`).
+- Las órdenes se arrastran a un envío, entre envíos, a sueltas o a la bandeja. Se guarda con el mismo PATCH de acomodo, ahora con `planner_shipment_id` (null = suelta); `sort_order` es la posición dentro de cada lista.
+- Envío con `shipping_id` muestra "En logística · estatus", queda bloqueado (no se arrastran órdenes dentro/fuera) y no se puede cambiar de día ni borrar.
+- Modal "Editar envío" (`planner-shipment-dialog`): nombre, día de la semana, unidad y chofer (opcionales) y "Borrar envío" con confirmación; borrar deja las órdenes sueltas en el día.
+- Por qué: agrupar las órdenes del día en camiones antes de mandarlos a logística.

@@ -1,0 +1,65 @@
+<div class="plm-modal">
+  <div class="plm-modal__head">
+    <div class="plm-modal__heading">
+      <h2 class="plm-modal__title">{{ shipment.name || data.defaultName }}</h2>
+      <p class="plm-modal__sub">Envío planeado</p>
+    </div>
+    <button type="button" class="plm-modal__close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </div>
+
+  <div class="plm-modal__body">
+    @if (locked) {
+      <p class="ship-dialog__note">
+        En logística · {{ shipment.shipping_status || 'Creado' }}. El día no se puede cambiar y el envío no se puede borrar.
+      </p>
+    }
+    <div class="plm-grid">
+      <label class="plm-field plm-field--full">
+        <span class="plm-field__label">Nombre</span>
+        <input type="text" maxlength="80" [value]="name()" [placeholder]="data.defaultName" (input)="onName($event)" />
+      </label>
+      <label class="plm-field plm-field--full">
+        <span class="plm-field__label">Día</span>
+        <select [disabled]="locked" (change)="onSelect('day', $event)">
+          @for (option of dayOptions(); track option.id) {
+            <option [value]="option.id" [selected]="option.id === day()">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="plm-field">
+        <span class="plm-field__label">Unidad</span>
+        <select [disabled]="loadingCatalogs()" (change)="onSelect('truck', $event)">
+          <option value="" [selected]="!truckId()">Sin unidad</option>
+          @for (option of trucks(); track option.id) {
+            <option [value]="option.id" [selected]="option.id === truckId()">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="plm-field">
+        <span class="plm-field__label">Chofer</span>
+        <select [disabled]="loadingCatalogs()" (change)="onSelect('driver', $event)">
+          <option value="" [selected]="!driverId()">Sin chofer</option>
+          @for (option of drivers(); track option.id) {
+            <option [value]="option.id" [selected]="option.id === driverId()">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="plm-modal__foot">
+    @if (confirmDelete()) {
+      <span class="ship-dialog__confirm">¿Borrar el envío? Las órdenes quedan sueltas en el día.</span>
+      <button type="button" class="plm-btn plm-btn--ghost" (click)="cancelDelete()">No</button>
+      <button type="button" class="plm-btn plm-btn--danger" (click)="remove()">Borrar</button>
+    } @else {
+      @if (!locked) {
+        <button type="button" class="plm-btn plm-btn--ghost ship-dialog__delete" (click)="askDelete()">Borrar envío</button>
+      }
+      <button type="button" class="plm-btn plm-btn--ghost" (click)="close()">Cancelar</button>
+      <button type="button" class="plm-btn plm-btn--primary" (click)="save()">Guardar</button>
+    }
+  </div>
+</div>

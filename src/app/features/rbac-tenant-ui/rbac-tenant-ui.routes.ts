@@ -15,6 +15,8 @@ import { NotificationsSettingsComponent } from '../notifications/pages/notificat
 import { NOTIFICATIONS_PERMISSIONS } from '../notifications/config/permissions.config';
 import { ExchangeRateSettingsComponent } from '../settings/components/exchange-rate-settings/exchange-rate-settings.component';
 import { SalesOrderCreationSettingsComponent } from '../settings/pages/sales-order-creation-settings/sales-order-creation-settings.component';
+import { ControlDeskProcessSettingsComponent } from '../settings/pages/control-desk-process-settings/control-desk-process-settings.component';
+import { WAREHOUSE_CONTROL_PERMISSIONS } from '../warehouse-control/config/permissions.config';
 import { CustomerListSettingsComponent } from '../settings/pages/customer-list-settings/customer-list-settings.component';
 import { SALES_ORDER_PERMISSIONS } from '../sales-orders/config/permissions.config';
 import { CUSTOMER_PERMISSIONS } from '../customers/config/permissions.config';
@@ -139,6 +141,16 @@ export const RBAC_TENANT_UI_ROUTES: Routes = [
           permissions: [SALES_ORDER_PERMISSIONS.update, SALES_ORDER_PERMISSIONS.viewMenu],
           permissionMode: 'any',
           title: 'Órdenes de venta',
+        },
+      },
+      {
+        path: 'control-desk-process',
+        component: ControlDeskProcessSettingsComponent,
+        canActivate: [permissionGuard],
+        data: {
+          permissions: [WAREHOUSE_CONTROL_PERMISSIONS.read],
+          permissionMode: 'any',
+          title: 'Proceso de Mesa de Control',
         },
       },
       {

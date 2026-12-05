@@ -176,6 +176,7 @@
                       [class.wc-bay--ready]="cellPhase(cell) === 'ready'"
                       [class.wc-bay--focus]="bayFocused(cell)"
                       [class.wc-bay--dim]="bayDimmed(cell)"
+                      [class.wc-bay--storage]="pos.kind === 'storage'"
                       [disabled]="view() === 'warehouse' || !dayCellJob(cell)"
                       (click)="onCellClick(cell)">
                       <span class="wc-bay__code">{{ pos.code }}</span>
@@ -213,6 +214,9 @@
                       <th>Cliente</th>
                       <th>Estado</th>
                       <th>Posición</th>
+                      @if (settings().planner_shipments) {
+                        <th>Envío</th>
+                      }
                       <th>Almacenes</th>
                       <th></th>
                     </tr>
@@ -237,7 +241,21 @@
                             matTooltipClass="wc-status-tooltip"
                         matTooltipPosition="above">{{ deskLabel(job) }}</span>
                         </td>
-                        <td>{{ positionCode(job) }}</td>
+                        <td>
+                          {{ positionCode(job) }}
+                          @if (isStored(job)) {
+                            <span class="wc-stored">Resguardo</span>
+                          }
+                        </td>
+                        @if (settings().planner_shipments) {
+                          <td>
+                            @if (shipmentLabel(job)) {
+                              <span class="wc-shipment">{{ shipmentLabel(job) }}</span>
+                            } @else {
+                              <span class="wc-shipment wc-shipment--none">Sin envío</span>
+                            }
+                          </td>
+                        }
                         <td>
                           <div class="wc-ticket__chips">
                             @for (task of jobTasks(job); track task.id) {
@@ -256,20 +274,30 @@
                             </button>
                           }
                           @if (canAddToShipping(job)) {
-                            <button
-                              type="button"
-                              class="wc-ctrl wc-ctrl--ghost"
-                              [disabled]="acting()"
-                              (click)="addToShipping(job, $event)">
-                              Agregar a viaje
-                            </button>
+                            @if (usesDispatch()) {
+                              <button
+                                type="button"
+                                class="wc-ctrl wc-ctrl--primary"
+                                [disabled]="acting()"
+                                (click)="dispatchJob(job, $event)">
+                                {{ isStored(job) ? 'Subir a unidad' : 'Subir / Guardar' }}
+                              </button>
+                            } @else {
+                              <button
+                                type="button"
+                                class="wc-ctrl wc-ctrl--ghost"
+                                [disabled]="acting()"
+                                (click)="addToShipping(job, $event)">
+                                Agregar a viaje
+                              </button>
+                            }
                           }
                           <button type="button" class="wc-ctrl wc-ctrl--ghost" (click)="openJob(job.id)">Ver</button>
                         </td>
                       </tr>
                     } @empty {
                       <tr class="wc-table__empty">
-                        <td colspan="6">{{ loading() ? 'Cargando…' : 'Nada armado este día.' }}</td>
+                        <td [attr.colspan]="settings().planner_shipments ? 7 : 6">{{ loading() ? 'Cargando…' : 'Nada armado este día.' }}</td>
                       </tr>
                     }
                   </tbody>
@@ -345,7 +373,10 @@
           <div class="wc-section-head">
             <div>
               <h3>Órdenes en cola</h3>
-              <p>{{ selectedQueue().length }} del {{ dayLabel() }}, todavía sin tarima</p>
+              <p>
+                {{ selectedQueue().length }} del {{ dayLabel() }},
+                {{ settings().confirm_assembly_start ? 'por iniciar armado' : 'todavía sin tarima' }}
+              </p>
             </div>
             <button type="button" class="wc-drawer__close" (click)="closeQueue()" aria-label="Cerrar">×</button>
           </div>
@@ -370,6 +401,11 @@
                     <span class="wc-qcard__total">{{ orderTotal(job) }}</span>
                   }
                 </div>
+                @if (settings().planner_shipments) {
+                  <span class="wc-shipment" [class.wc-shipment--none]="!shipmentLabel(job)">
+                    {{ shipmentLabel(job) || 'Sin envío' }}
+                  </span>
+                }
                 <div class="wc-qcard__meta">
                   @for (task of jobTasks(job); track task.id) {
                     <span [class]="warehouseKindClass(task)">{{ taskChip(task) }}</span>
@@ -384,13 +420,13 @@
                     class="wc-qcard__next"
                     [disabled]="acting() || !freePositions().length"
                     (click)="assignNextFree(job.id, $event)">
-                    Siguiente libre
+                    {{ settings().confirm_assembly_start ? 'Iniciar armado' : 'Siguiente libre' }}
                   </button>
                   <select
                     class="wc-qcard__assign"
                     [disabled]="acting() || !freePositions().length"
                     (change)="assignPosition(job.id, $any($event.target).value, $event); $any($event.target).value = ''">
-                    <option value="">Asignar</option>
+                    <option value="">{{ settings().confirm_assembly_start ? 'En tarima…' : 'Asignar' }}</option>
                     @for (pos of freePositions(); track pos.id) {
                       <option [value]="pos.id">{{ pos.code }}</option>
                     }

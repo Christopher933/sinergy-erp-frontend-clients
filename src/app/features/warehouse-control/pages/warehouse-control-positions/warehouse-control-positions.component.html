@@ -18,8 +18,8 @@
           <div class="filter-bar__field">
             <select
               class="filter-bar__select"
-              [(ngModel)]="selectedBranchId"
-              (ngModelChange)="onBranchChange()"
+              [ngModel]="selectedBranchId()"
+              (ngModelChange)="onBranchChange($event)"
               aria-label="Sucursal">
               <option value="">Selecciona sucursal</option>
               @for (branch of branches(); track branch.id) {
@@ -30,7 +30,7 @@
         </div>
       </div>
 
-      @if (!selectedBranchId) {
+      @if (!selectedBranchId()) {
         <app-empty-stage
           icon="fi fi-rr-map-marker"
           message="Elige una sucursal"
@@ -45,6 +45,22 @@
               <span>Código *</span>
               <input class="filter-bar__input" formControlName="code" placeholder="A1" />
             </label>
+            <div class="wc-field">
+              <span id="wc-kind-label">Tipo</span>
+              <div class="wc-segmented" role="radiogroup" aria-labelledby="wc-kind-label">
+                @for (option of kindOptions; track option.value) {
+                  <button
+                    type="button"
+                    role="radio"
+                    [attr.aria-checked]="formKind() === option.value"
+                    [class.is-on]="formKind() === option.value"
+                    [attr.data-kind]="option.value"
+                    (click)="setFormKind(option.value)">
+                    {{ option.label }}
+                  </button>
+                }
+              </div>
+            </div>
             <label>
               <span>Nombre</span>
               <input class="filter-bar__input" formControlName="name" placeholder="Pasillo A · 1" />
@@ -81,8 +97,14 @@
                 [style.grid-template-columns]="'repeat(' + previewGrid().columns + ', minmax(96px, 1fr))'">
                 @for (cell of previewGrid().cells; track cell.key) {
                   @if (cell.position; as pos) {
-                    <div class="wc-preview__cell" [class.is-busy]="pos.occupied">
+                    <div
+                      class="wc-preview__cell"
+                      [class.is-busy]="pos.occupied"
+                      [class.is-storage]="kindOf(pos) === 'storage'">
                       <strong>{{ pos.code }}</strong>
+                      @if (kindOf(pos) === 'storage') {
+                        <span class="wc-kind-chip">Resguardo</span>
+                      }
                       <small>{{ pos.occupied ? (pos.job?.folio || 'Ocupada') : 'Libre' }}</small>
                     </div>
                   } @else {
@@ -96,12 +118,13 @@
           </section>
         </div>
 
-        <div class="wc-table-wrap">
+        <div class="wc-table-wrap lp-desktop-only">
           <table class="wc-table">
             <thead>
               <tr>
                 <th>Código</th>
                 <th>Nombre</th>
+                <th>Tipo</th>
                 <th>Fila</th>
                 <th>Col</th>
                 <th>Estado</th>
@@ -110,9 +133,16 @@
             </thead>
             <tbody>
               @for (pos of positions(); track pos.id) {
-                <tr>
+                <tr [class.is-storage]="kindOf(pos) === 'storage'">
                   <td><strong>{{ pos.code }}</strong></td>
                   <td>{{ pos.name || '—' }}</td>
+                  <td>
+                    @if (kindOf(pos) === 'storage') {
+                      <span class="wc-kind-chip">Resguardo</span>
+                    } @else {
+                      <span class="wc-kind-text">Armado</span>
+                    }
+                  </td>
                   <td>{{ pos.row }}</td>
                   <td>{{ pos.col }}</td>
                   <td>
@@ -133,7 +163,7 @@
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="6" class="wc-hint">
+                  <td colspan="7" class="wc-hint">
                     Sin posiciones. El picking sí puede arrancar.
                   </td>
                 </tr>
@@ -141,6 +171,81 @@
             </tbody>
           </table>
         </div>
+
+        <!-- Tarjetas abajo de 1280px -->
+        <div class="lp-cards lp-mobile-only">
+          @for (pos of positions(); track pos.id) {
+            <div class="lp-card lp-card--static" [class.wc-card--storage]="kindOf(pos) === 'storage'">
+              <span class="lp-card__row">
+                <span class="lp-card__title">{{ pos.code }}{{ pos.name ? ' · ' + pos.name : '' }}</span>
+                <span class="wc-state" [class.is-busy]="pos.occupied">
+                  {{ pos.occupied ? (pos.job?.folio || 'Ocupada') : 'Libre' }}
+                </span>
+              </span>
+              <span class="lp-card__row">
+                <span class="lp-card__meta">
+                  {{ kindOf(pos) === 'storage' ? 'Resguardo' : 'Armado' }} · Fila {{ pos.row }} · Col {{ pos.col }}
+                </span>
+                <span class="lp-card__actions wc-card-actions">
+                  <button type="button" (click)="startEdit(pos)" aria-label="Editar posición">
+                    <i class="fi fi-rr-pencil" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" [disabled]="pos.occupied" (click)="remove(pos)" aria-label="Borrar posición">
+                    <i class="fi fi-rr-trash" aria-hidden="true"></i>
+                  </button>
+                </span>
+              </span>
+            </div>
+          } @empty {
+            <p class="wc-hint">Sin posiciones. El picking sí puede arrancar.</p>
+          }
+        </div>
+
+        <!-- Almacenes: tipo frío/seco, se guarda al elegir -->
+        <section class="wc-card wc-warehouses" aria-labelledby="wc-warehouses-title">
+          <div class="wc-warehouses__head">
+            <h3 id="wc-warehouses-title">Almacenes</h3>
+            <span class="wc-warehouses__hint">Define a qué almacén va cada surtido.</span>
+          </div>
+          @if (warehousesLoading()) {
+            <p class="wc-hint">Cargando almacenes…</p>
+          } @else {
+            <ul class="wc-warehouses__list">
+              @for (warehouse of warehouses(); track warehouse.id) {
+                <li class="wc-warehouses__row">
+                  <span class="wc-warehouses__name">
+                    <strong>{{ warehouse.name }}</strong>
+                    @if (warehouse.code) {
+                      <small>{{ warehouse.code }}</small>
+                    }
+                    @if (!warehouse.storage_kind) {
+                      <small class="wc-warehouses__auto">Sin definir · se deduce del nombre</small>
+                    }
+                  </span>
+                  <div
+                    class="wc-segmented"
+                    role="radiogroup"
+                    [attr.aria-label]="'Tipo de ' + warehouse.name">
+                    @for (option of storageKindOptions; track option.value) {
+                      <button
+                        type="button"
+                        role="radio"
+                        [attr.aria-checked]="warehouse.storage_kind === option.value"
+                        [class.is-on]="warehouse.storage_kind === option.value"
+                        [attr.data-kind]="option.value"
+                        [disabled]="isSavingWarehouse(warehouse.id)"
+                        (click)="setWarehouseKind(warehouse, option.value)">
+                        {{ option.label }}
+                      </button>
+                    }
+                  </div>
+                </li>
+              } @empty {
+                <li class="wc-hint">Esta sucursal no tiene almacenes.</li>
+              }
+            </ul>
+          }
+        </section>
       }
     </div>
   </div>

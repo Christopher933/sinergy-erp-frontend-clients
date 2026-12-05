@@ -70,6 +70,11 @@ export class SalesOrderControlDeskTabComponent {
         salesOrderId: this.order.id,
         billingBranchId: this.order.billing_branch_id || this.order.billing_branch?.id,
       },
-    });
+    })
+      .afterClosed()
+      .subscribe((added) => {
+        // Refresca la orden al agregarla a un viaje (cambia a En camión).
+        if (added) this.changed.emit();
+      });
   }
 }
