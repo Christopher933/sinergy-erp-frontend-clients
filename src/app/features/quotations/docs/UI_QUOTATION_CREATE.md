@@ -2,6 +2,10 @@
 
 La cotización se crea y edita con el mismo modal que la OV (`sales-orders/components/create-sales-order-modal`, `data: { asQuotation: true }` y `quotationId` para editar). Detalle del alta: `sales-orders/docs/UI_SALES_ORDER_CREATE.md`.
 
+## 2026-12-05 — Productos sin stock
+
+La búsqueda de productos en Crear cotización ya muestra productos sin existencia (badge "Sin stock") y se pueden agregar. Cambio en el backend (`products-summary` de cotizaciones). La orden de venta sigue bloqueando sin stock.
+
 ## 2026-12-02 — Creación responsive
 
 - Secciones **Cliente** y **Datos de la cotización** (fecha, observaciones) y **Productos** en un solo scroll; sin pestañas. El header dice "No aparta inventario".

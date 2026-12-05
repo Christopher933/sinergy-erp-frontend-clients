@@ -1,14 +1,14 @@
 {
-  "version": "0.0.298",
-  "buildId": "0.0.298-1796510516270",
-  "builtAt": "2026-12-05T22:41:56.270Z",
+  "version": "0.0.299",
+  "buildId": "0.0.299-1796511560417",
+  "builtAt": "2026-12-05T22:59:20.417Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Crear orden/cotización: el buscador de clientes busca en el servidor (antes solo los primeros 100) y coincide por palabras",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
+      "message": "La búsqueda de productos incluye los que no tienen stock (antes solo con existencia) y se pueden agregar",
+      "module": "quotations",
+      "moduleLabel": "Cotizaciones"
     }
   ]
 }
