@@ -173,3 +173,74 @@
     cursor: not-allowed;
   }
 }
+
+// ---------- Pestañas Datos | Productos ----------
+.oc-tabs {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  padding: 0 20px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
+}
+
+.oc-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  margin-bottom: -1px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    color: #0f172a;
+  }
+
+  &.is-on {
+    border-bottom-color: #2563eb;
+    color: #1d4ed8;
+  }
+}
+
+.oc-tabs__n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.oc-tab-off {
+  display: none !important;
+}
+
+@media (max-width: 1023.98px) {
+  .oc-tabs {
+    padding: 0 12px;
+  }
+
+  .oc-tabs__tab {
+    flex: 1 1 0;
+    justify-content: center;
+    height: 44px;
+    font-size: 14px;
+  }
+}
+
+// El título "Productos N" ya va en la pestaña.
+.oc-section--products > .oc-section__head {
+  display: none;
+}

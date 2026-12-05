@@ -66,6 +66,13 @@ interface LineItem {
   styleUrl: './create-sales-order-modal.component.scss'
 })
 export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
+  setTab(tab: 'data' | 'products'): void {
+    this.activeTab.set(tab);
+    if (tab === 'products' && !this.compact()) {
+      setTimeout(() => this.productSearchInput?.nativeElement.focus(), 0);
+    }
+  }
+
   isNoteOpen(item: LineItem): boolean {
     return !!item.note_open || !!item.notes?.trim();
   }
@@ -89,6 +96,8 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
   branches: Branch[] = [];
   /** < 1024px: una columna y renglones como tarjetas. */
   readonly compact = signal(false);
+  /** Pestaña visible: datos de la orden o productos. */
+  readonly activeTab = signal<'data' | 'products'>('data');
   private readonly destroyRef = inject(DestroyRef);
   productSearchTerm = '';
   selectedProduct: any = null;
@@ -915,8 +924,9 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** La lista sale hasta que se empieza a escribir (al solo dar clic confundía). */
   get filteredProductsForModal(): any[] {
-    return this.products;
+    return this.productSearchText.length > 0 ? this.products : [];
   }
 
   get selectedProductUoms(): any[] {
@@ -1302,6 +1312,9 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
 
   save(): void {
     if (!this.form.valid || this.lineItems.length === 0) {
+      // Lleva a la pestaña donde falta algo.
+      this.activeTab.set(!this.form.valid ? 'data' : 'products');
+      this.form.markAllAsTouched();
       this.toast.warning('Por favor completa todos los campos y agrega al menos un renglón');
       return;
     }

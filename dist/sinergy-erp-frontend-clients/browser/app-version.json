@@ -1,12 +1,12 @@
 {
-  "version": "0.0.295",
-  "buildId": "0.0.295-1796465270300",
-  "builtAt": "2026-12-05T10:07:50.300Z",
+  "version": "0.0.296",
+  "buildId": "0.0.296-1796467933313",
+  "builtAt": "2026-12-05T10:52:13.313Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Crear OV: la nota de cada renglón se abre con un botón + Nota en lugar de estar siempre visible",
+      "message": "Crear OV: pestañas Datos y Productos; la lista de productos sale hasta que empiezas a escribir",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
     }

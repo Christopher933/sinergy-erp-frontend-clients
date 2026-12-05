@@ -1,5 +1,11 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-05 — Pestañas Datos | Productos y búsqueda al escribir
+
+- El alta de OV/cotización se divide en pestañas: **Datos de la orden** (cliente + datos) y **Productos** (con contador). Una orden puede tener 40+ renglones y ya no comparte scroll con los datos.
+- Botón "Productos →" en el pie mientras se está en Datos. Al guardar con faltantes lleva a la pestaña que falta.
+- Buscador de productos: la lista sale hasta que se empieza a escribir (al solo dar clic mostraba productos y confundía).
+
 ## 2026-12-05 — Nota de la línea bajo demanda
 
 - Al crear la OV, la nota de cada renglón ya no está siempre abierta: hay un botón **+ Nota** junto a la bodega (tabla) o bajo el renglón (tarjetas). Al tocarlo aparece la nota con el cursor puesto.

@@ -25,9 +25,32 @@
     </button>
   </header>
 
+  <!-- Pestañas: datos de la orden | productos (pueden ser 40+ renglones) -->
+  <nav class="oc-tabs" role="tablist" aria-label="Secciones">
+    <button
+      type="button"
+      role="tab"
+      class="oc-tabs__tab"
+      [class.is-on]="activeTab() === 'data'"
+      [attr.aria-selected]="activeTab() === 'data'"
+      (click)="setTab('data')">
+      {{ asQuotation ? 'Datos de la cotización' : 'Datos de la orden' }}
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="oc-tabs__tab"
+      [class.is-on]="activeTab() === 'products'"
+      [attr.aria-selected]="activeTab() === 'products'"
+      (click)="setTab('products')">
+      {{ productsTitle }}
+      <span class="oc-tabs__n">{{ lineItems.length }}</span>
+    </button>
+  </nav>
+
   <div class="oc-body">
     <form class="oc-form" [formGroup]="form">
-      <div class="oc-top">
+      <div class="oc-top" [class.oc-tab-off]="activeTab() !== 'data'">
         <!-- Cliente -->
         <section class="oc-section">
           <div class="oc-section__head">
@@ -204,7 +227,7 @@
       </div>
 
       <!-- Productos -->
-      <section class="oc-section">
+      <section class="oc-section oc-section--products" [class.oc-tab-off]="activeTab() !== 'products'">
         <div class="oc-section__head">
           <h3 class="oc-section__title">
             {{ productsTitle }}
@@ -571,6 +594,9 @@
     </div>
     <div class="oc-actions">
       <button class="btn btn--secondary" (click)="cancel()" type="button">Cancelar</button>
+      @if (activeTab() === 'data') {
+        <button class="btn btn--secondary oc-next" (click)="setTab('products')" type="button">{{ productsTitle }} →</button>
+      }
       <button class="btn btn--primary" (click)="save()" [disabled]="saving" type="button" title="Guardar (Ctrl+Enter)">
         @if (saving) {
           {{ isEditingQuotation ? 'Guardando...' : 'Creando...' }}
