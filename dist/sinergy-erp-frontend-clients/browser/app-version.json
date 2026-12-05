@@ -1,26 +1,14 @@
 {
-  "version": "0.0.294",
-  "buildId": "0.0.294-1796451701041",
-  "builtAt": "2026-12-05T06:21:41.041Z",
+  "version": "0.0.295",
+  "buildId": "0.0.295-1796465270300",
+  "builtAt": "2026-12-05T10:07:50.300Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Código de caja en celular: tarjeta compacta arriba en lugar de pantalla completa, código grande tipo PIN",
-      "module": "pos-cash",
-      "moduleLabel": "POS Caja"
-    },
-    {
-      "scope": "frontend",
-      "message": "POS Caja en celular: filtros de Por cobrar acomodados (tipo a lo ancho, vendedor y actualizar abajo)",
-      "module": "pos-cash",
-      "moduleLabel": "POS Caja"
-    },
-    {
-      "scope": "frontend",
-      "message": "Viajes en celular: filtros compactos y calendario que abre la semana del día tocado para ver todos sus viajes",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "message": "Crear OV: la nota de cada renglón se abre con un botón + Nota en lugar de estar siempre visible",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
     }
   ]
 }

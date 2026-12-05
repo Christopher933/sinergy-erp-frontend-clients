@@ -54,6 +54,8 @@ interface LineItem {
   iva_percentage: number;
   ieps_percentage: number;
   notes?: string;
+  /** La nota de la línea se muestra solo al pedirla ("+ Nota") o si ya trae texto. */
+  note_open?: boolean;
 }
 
 @Component({
@@ -64,6 +66,16 @@ interface LineItem {
   styleUrl: './create-sales-order-modal.component.scss'
 })
 export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
+  isNoteOpen(item: LineItem): boolean {
+    return !!item.note_open || !!item.notes?.trim();
+  }
+
+  /** Muestra la nota de la línea y le pone el cursor. */
+  openLineNote(item: LineItem, inputId: string): void {
+    item.note_open = true;
+    setTimeout(() => (document.getElementById(inputId) as HTMLTextAreaElement | null)?.focus(), 0);
+  }
+
   form: FormGroup;
   loading = false;
   saving = false;

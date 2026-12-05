@@ -1,5 +1,10 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-05 — Nota de la línea bajo demanda
+
+- Al crear la OV, la nota de cada renglón ya no está siempre abierta: hay un botón **+ Nota** junto a la bodega (tabla) o bajo el renglón (tarjetas). Al tocarlo aparece la nota con el cursor puesto.
+- Si la línea ya trae nota, se muestra abierta. Cotizaciones no cambian (no llevan nota de línea).
+
 ## 2026-12-02 — Creación responsive
 
 El alta de OV y de cotización (`create-sales-order-modal`) se rehízo para escritorio, iPad y celular. Mismo comportamiento: API, validaciones, stock, listas de precio, IVA/IEPS por razón social, moneda, ruta y envío.

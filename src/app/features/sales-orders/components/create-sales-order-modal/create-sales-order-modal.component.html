@@ -339,9 +339,13 @@
                         @if (item.warehouse_names?.length) {
                           <span class="lines-wh" [title]="item.warehouse_names.join(', ')">{{ item.warehouse_names.join(', ') }}</span>
                         }
+                        @if (!asQuotation && !isNoteOpen(item)) {
+                          <button type="button" class="oc-note-btn" (click)="openLineNote(item, 'so-note-d-' + i)">+ Nota</button>
+                        }
                       </div>
-                      @if (!asQuotation) {
+                      @if (!asQuotation && isNoteOpen(item)) {
                         <textarea
+                          [id]="'so-note-d-' + i"
                           class="oc-line-note"
                           rows="1"
                           maxlength="500"
@@ -521,8 +525,12 @@
                   }
                 </div>
 
-                @if (!asQuotation) {
+                @if (!asQuotation && !isNoteOpen(item)) {
+                  <button type="button" class="oc-note-btn oc-note-btn--card" (click)="openLineNote(item, 'so-note-m-' + i)">+ Nota</button>
+                }
+                @if (!asQuotation && isNoteOpen(item)) {
                   <textarea
+                    [id]="'so-note-m-' + i"
                     class="oc-line-note"
                     rows="1"
                     maxlength="500"

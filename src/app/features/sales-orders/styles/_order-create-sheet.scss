@@ -618,6 +618,40 @@ $oc-text-inputs: "input:not([type='checkbox']):not([type='radio']):not([type='fi
     box-sizing: border-box;
   }
 
+  // "+ Nota": botón chico junto a la bodega; la nota de la línea se abre al pedirla.
+  .oc-note-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 7px;
+    border: 1px dashed #fcd34d;
+    border-radius: 999px;
+    background: #fffbeb;
+    color: #b45309;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      border-style: solid;
+      background: #fef3c7;
+    }
+
+    &--card {
+      align-self: flex-start;
+      height: 28px;
+      margin-top: 6px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+  }
+
+  .oc-line-note:not(#x-none) {
+    height: auto;
+    min-height: 34px !important;
+    max-height: 120px;
+  }
+
   .oc-icon-btn {
     display: inline-flex;
     align-items: center;
