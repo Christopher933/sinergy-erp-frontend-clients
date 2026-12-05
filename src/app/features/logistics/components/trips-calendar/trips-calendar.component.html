@@ -29,7 +29,13 @@
   @if (mode() === 'week') {
     <div class="tc-week">
       @for (day of days(); track day.iso) {
-        <section class="tc-wday" [class.is-today]="day.isToday" [class.is-empty]="!day.events.length">
+        <section
+          class="tc-wday"
+          [attr.data-iso]="day.iso"
+          [class.is-today]="day.isToday"
+          [class.is-sel]="day.iso === selectedIso()"
+          [class.is-empty]="!day.events.length"
+        >
           <header class="tc-wday__head">
             <span class="tc-wday__name">{{ day.weekday }}</span>
             <span class="tc-wday__num">{{ day.day }}</span>
@@ -77,6 +83,9 @@
             (keydown.space)="selectDay(day); $event.preventDefault()"
           >
             <span class="tc-cell__num">{{ day.day }}</span>
+            @if (day.events.length) {
+              <span class="tc-cell__n" aria-hidden="true">{{ day.events.length }}</span>
+            }
             <span class="tc-cell__chips">
               @for (ev of day.events.slice(0, chipLimit); track ev.id) {
                 <button type="button" class="tc-chip" [attr.data-tone]="ev.tone" [title]="ev.hint" (click)="open(ev, $event)">

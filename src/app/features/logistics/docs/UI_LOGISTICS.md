@@ -1,5 +1,10 @@
 # UI — Logística (lista y calendario)
 
+## 2026-12-04 — Viajes en celular: filtros y calendario
+
+- Filtros (≤ 720px): 2 columnas de 34px con fondo suave; sucursal a lo ancho, estado y chofer lado a lado (antes 3 selects enormes apilados).
+- Calendario Mes en celular: cada día con viajes muestra cuántos tiene; al tocarlo se abre la **Semana** de ese día en lista, con el día resaltado y desplazado a la vista. Cada viaje abre su detalle.
+
 ## 2026-12-03 — Nuevo viaje: transferencias más claras
 
 En el paso Transferencias de "Nuevo viaje" cada fila muestra folio, antigüedad ("Hoy", "Ayer", "Hace N días"; ámbar desde 3 días), destino, cuántos productos y sus primeros nombres, notas, y quién la creó con fecha y hora. Ya no muestra cantidades (sin unidades no decían nada). Van de la más antigua a la más nueva y hay "Seleccionar todas".

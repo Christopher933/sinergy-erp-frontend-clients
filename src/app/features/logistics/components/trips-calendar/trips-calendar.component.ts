@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -71,6 +72,7 @@ export class TripsCalendarComponent {
   private readonly shippingService = inject(ShippingService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly ChevronLeft = ChevronLeft;
   readonly ChevronRight = ChevronRight;
@@ -204,6 +206,28 @@ export class TripsCalendarComponent {
   selectDay(day: CalendarDay): void {
     this.selected.set(day.iso);
     this.daySelect.emit(day.iso);
+    // Celular: el mes solo trae puntos; tocar un día con viajes abre su semana en lista.
+    if (this.mode() === 'month' && day.events.length && this.isNarrow()) {
+      if (day.iso !== this.anchor()) this.anchorChange.emit(day.iso);
+      this.modeChange.emit('week');
+      this.scrollToDay(day.iso);
+    }
+  }
+
+  /** Mismo corte que el container query del mes angosto (640px). */
+  private isNarrow(): boolean {
+    return this.host.nativeElement.clientWidth < 640;
+  }
+
+  private scrollToDay(iso: string, tries = 0): void {
+    setTimeout(() => {
+      const el = this.host.nativeElement.querySelector<HTMLElement>(`.tc-wday[data-iso="${iso}"]`);
+      if (el) {
+        el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      } else if (tries < 10) {
+        this.scrollToDay(iso, tries + 1);
+      }
+    }, 40);
   }
 
   open(event: CalendarEvent, domEvent?: Event): void {

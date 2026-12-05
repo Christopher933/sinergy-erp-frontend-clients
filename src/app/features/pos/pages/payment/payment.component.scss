@@ -3642,3 +3642,42 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+// Filtros de "Por cobrar" en celular/iPad: tipo a lo ancho y abajo vendedor + actualizar,
+// sin fila deslizable (el select de 16px se veía enorme y cortado a la derecha).
+@media (max-width: 1023.98px) {
+  .cobranza-queue-bar .cobranza-queue-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 34px;
+    gap: 0.5rem;
+    overflow: visible;
+    white-space: normal;
+
+    > * {
+      flex-shrink: 1;
+    }
+  }
+
+  .cobranza-queue-bar .cobranza-queue-kinds {
+    grid-column: 1 / -1;
+    display: flex;
+    width: 100%;
+
+    button {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 0 0.4rem;
+      font-size: 0.8125rem;
+    }
+  }
+
+  .cobranza-queue-bar .cobranza-queue-seller {
+    width: 100%;
+    max-width: none;
+    font-size: 16px;
+    font-weight: 500;
+    padding: 0 1.75rem 0 0.75rem;
+    background-position: right 0.6rem center;
+    text-overflow: ellipsis;
+  }
+}

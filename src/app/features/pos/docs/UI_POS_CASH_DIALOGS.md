@@ -4,6 +4,11 @@ Diálogos de caja que usan el formato completo de "Crear cliente" en escritorio 
 
 Estilos: `sheet.pos-modal('<host>')` en `styles/_pos-modal.scss`, expuesto desde `styles/_pos-dialog-sheet.scss` (`@forward`). El mixin `pos-dialog-sheet` (solo celular) sigue igual para los demás diálogos.
 
+## 2026-12-04 — Código de caja compacto en celular
+
+- `seller-code-dialog`: en celular (< 640px) ya no es pantalla completa; es una tarjeta de ~420px arriba de la pantalla para que el teclado no la tape.
+- El código se teclea grande y centrado (tipo PIN, 22–24px).
+
 ## 2026-12-02 — Modales con el formato nuevo
 
 - Header de 56px (título + subtítulo, X fantasma de 32px), cuerpo 16px 20px como único scroll, etiquetas arriba (13px/500), campos `.pdm-input` de 34px (40px y letra de 16px en <640px), footer fijo con zona segura (Cancelar fantasma / primario), radio 14px y sombra suave; pantalla completa en <640px.

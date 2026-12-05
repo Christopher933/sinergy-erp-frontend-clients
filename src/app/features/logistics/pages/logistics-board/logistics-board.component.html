@@ -31,7 +31,7 @@
     <div class="list-filters">
       <div class="list-filters__fields">
         @if (branchScope.options().length > 1) {
-          <div class="lp-field lb-field">
+          <div class="lp-field lb-field lb-field--branch">
             <select aria-label="Sucursal" [value]="branchScope.selectedId()" (change)="onBranchChange($any($event.target).value)">
               @for (option of branchScope.options(); track option.id) {
                 <option [value]="option.id" [selected]="option.id === branchScope.selectedId()">{{ option.label }}</option>

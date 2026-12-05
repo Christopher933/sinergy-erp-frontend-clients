@@ -21,3 +21,62 @@
     margin: 0;
   }
 }
+
+// Código grande y centrado, tipo PIN.
+.seller-code__input:not(#x-none) {
+  height: 48px !important;
+  min-height: 48px !important;
+  text-align: center;
+  font-size: 22px !important;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+
+  &::placeholder {
+    font-size: 16px;
+    font-weight: 400;
+    letter-spacing: normal;
+  }
+}
+
+// Celular: tarjeta compacta arriba (no pantalla completa) para que el teclado no la tape.
+@media (max-width: 639.98px) {
+  ::ng-deep .cdk-overlay-pane:has(app-seller-code-dialog) {
+    width: calc(100vw - 24px) !important;
+    max-width: 420px !important;
+    height: auto !important;
+    max-height: calc(var(--app-h, 100dvh) - 24px) !important;
+    align-self: flex-start !important;
+    margin: max(16px, 8vh) auto auto !important;
+
+    .mat-mdc-dialog-container,
+    .mat-mdc-dialog-inner-container,
+    .mat-mdc-dialog-surface {
+      height: auto !important;
+    }
+
+    .mat-mdc-dialog-container,
+    .mat-mdc-dialog-surface {
+      border-radius: 16px !important;
+      box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.45) !important;
+    }
+  }
+
+  :host {
+    height: auto;
+  }
+
+  .pdm {
+    height: auto;
+  }
+
+  .pdm__footer {
+    padding-bottom: 12px;
+  }
+
+  .seller-code__input:not(#x-none) {
+    height: 52px !important;
+    min-height: 52px !important;
+    font-size: 24px !important;
+  }
+}

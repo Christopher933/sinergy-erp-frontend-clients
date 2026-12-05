@@ -630,6 +630,21 @@ $accent: #2563eb;
   .tc-cell__dots {
     display: flex;
   }
+
+  // Celular: número de viajes del día (los puntos solo llegan a 4).
+  .tc-cell .tc-cell__n {
+    display: inline-flex;
+  }
+
+  // Semana abierta desde el mes: el día tocado resaltado.
+  .tc-wday.is-sel {
+    background: #eef2ff;
+    box-shadow: inset 3px 0 0 $accent;
+  }
+
+  .tc-wday {
+    scroll-margin-top: 0.5rem;
+  }
 }
 
 // Táctil: controles de 34px.
@@ -664,4 +679,21 @@ $accent: #2563eb;
   .tc-cell {
     transition: none;
   }
+}
+
+// Contador de viajes en la celda del mes (solo celular, ver container query).
+.tc-cell__n {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
 }
