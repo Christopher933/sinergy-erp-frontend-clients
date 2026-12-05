@@ -1,12 +1,12 @@
 {
-  "version": "0.0.296",
-  "buildId": "0.0.296-1796467933313",
-  "builtAt": "2026-12-05T10:52:13.313Z",
+  "version": "0.0.297",
+  "buildId": "0.0.297-1796510154694",
+  "builtAt": "2026-12-05T22:35:54.694Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Crear OV: pestañas Datos y Productos; la lista de productos sale hasta que empiezas a escribir",
+      "message": "Crear orden/cotización en móvil: tarjeta compacta (cantidad, precio e importe en una fila; detalles plegables) y pie con número de productos y total grande",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
     }

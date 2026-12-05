@@ -56,6 +56,8 @@ interface LineItem {
   notes?: string;
   /** La nota de la línea se muestra solo al pedirla ("+ Nota") o si ya trae texto. */
   note_open?: boolean;
+  /** Móvil: la tarjeta muestra UOM, lista, descuento e impuestos solo al abrirla. */
+  details_open?: boolean;
 }
 
 @Component({
@@ -75,6 +77,24 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
 
   isNoteOpen(item: LineItem): boolean {
     return !!item.note_open || !!item.notes?.trim();
+  }
+
+  toggleLineDetails(item: LineItem): void {
+    item.details_open = !item.details_open;
+  }
+
+  /** Resumen de la tarjeta móvil cerrada: "Pie Tabla · Sugerido · Desc 5% · IVA 16%". */
+  lineDetailSummary(item: LineItem, index: number): string {
+    const uom = this.getProductUoms(index).find((row) => (row.id || row.product_uom_id || row.uom_id) === item.product_uom_id);
+    const parts: string[] = [uom?.uom_name || uom?.name || item.uom_name || 'Sin UOM'];
+    const option = this.visiblePricingOptions(item.pricing_options).find(
+      (row) => String(row.price_list_id || row.id || '') === String(item.selected_pricing_option_id || ''),
+    );
+    parts.push(option?.price_list_name || 'Sugerido');
+    if (Number(item.discount_percentage) > 0) parts.push(`Desc ${Number(item.discount_percentage)}%`);
+    if (this.showIva) parts.push(`IVA ${Number(item.iva_percentage) || 0}%`);
+    if (this.showIeps && Number(item.ieps_percentage) > 0) parts.push(`IEPS ${Number(item.ieps_percentage)}%`);
+    return parts.join(' · ');
   }
 
   /** Muestra la nota de la línea y le pone el cursor. */

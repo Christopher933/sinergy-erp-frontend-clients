@@ -450,11 +450,12 @@
             </table>
           </div>
         } @else {
-          <!-- Táctil: un renglón por tarjeta -->
+          <!-- Táctil: tarjeta compacta (cantidad, precio e importe a la vista; lo demás al abrir "detalles") -->
           <div class="line-cards">
             @for (item of lineItems; track $index; let i = $index) {
-              <article class="line-card">
+              <article class="line-card line-card--compact" [class.is-open]="item.details_open">
                 <div class="line-card__head">
+                  <span class="line-card__n" aria-hidden="true">{{ i + 1 }}</span>
                   <div class="line-card__info">
                     <div class="line-card__name">{{ item.product_name || '—' }}</div>
                     <div class="line-card__sku">
@@ -475,8 +476,8 @@
                   </button>
                 </div>
 
-                <div class="line-card__grid">
-                  <!-- div y no label: el clic en la etiqueta no debe activar el botón − -->
+                <!-- Fila principal: cantidad · precio · importe -->
+                <div class="line-card__main">
                   <div class="line-card__field">
                     <span>Cantidad</span>
                     <span class="qty-stepper">
@@ -486,71 +487,87 @@
                     </span>
                   </div>
                   <label class="line-card__field">
-                    <span>Precio (sin IVA)</span>
+                    <span>Precio s/IVA</span>
                     <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.unit_price" [ngModelOptions]="{standalone: true}" min="0" step="any">
                   </label>
-                  <label class="line-card__field">
-                    <span>UOM</span>
-                    <select
-                      class="cell-input"
-                      [(ngModel)]="item.product_uom_id"
-                      [ngModelOptions]="{standalone: true}"
-                      (change)="onLineUomChange(i)">
-                      <option value="">UOM</option>
-                      @if (item.product_uom_id && getProductUoms(i).length === 0) {
-                        <option [value]="item.product_uom_id">{{ item.uom_name || 'UOM' }}</option>
-                      }
-                      @for (uom of getProductUoms(i); track uom.id || uom.product_uom_id || uom.uom_id) {
-                        <option [value]="uom.id || uom.product_uom_id || uom.uom_id">
-                          {{ uom.name || uom.uom_name }}
-                        </option>
-                      }
-                    </select>
-                  </label>
-                  <label class="line-card__field">
-                    <span>Lista</span>
-                    <select
-                      class="cell-input"
-                      [(ngModel)]="item.selected_pricing_option_id"
-                      [ngModelOptions]="{standalone: true}"
-                      (change)="onLinePricingOptionChange(i)">
-                      <option value="">Sugerido</option>
-                      @for (option of visiblePricingOptions(item.pricing_options); track option.price_list_id || option.id) {
-                        <option [value]="option.price_list_id || option.id">
-                          {{ option.price_list_name || 'Lista' }} ({{ option.price }})
-                        </option>
-                      }
-                    </select>
-                  </label>
-                  <label class="line-card__field">
-                    <span>Desc. %</span>
-                    <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.discount_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01">
-                  </label>
-                  @if (showIva) {
-                    <label class="line-card__field">
-                      <span>IVA</span>
-                      <select
-                        class="cell-input"
-                        [ngModel]="item.iva_percentage"
-                        (ngModelChange)="setLineIva(i, $event)"
-                        [ngModelOptions]="{standalone: true}">
-                        @for (preset of ivaChoices(item.iva_percentage); track preset) {
-                          <option [ngValue]="preset">{{ preset }}%</option>
-                        }
-                      </select>
-                    </label>
-                  }
-                  @if (showIeps) {
-                    <label class="line-card__field">
-                      <span>IEPS %</span>
-                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.ieps_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01">
-                    </label>
+                  <div class="line-card__amount">
+                    <span>Importe</span>
+                    <strong>{{ formatMoney(lineTotal(item)) }}</strong>
+                  </div>
+                </div>
+
+                <div class="line-card__bar">
+                  <button type="button" class="line-card__more" (click)="toggleLineDetails(item)" [attr.aria-expanded]="!!item.details_open">
+                    <span class="line-card__summary">{{ lineDetailSummary(item, i) }}</span>
+                    <i class="fi fi-rr-angle-small-down" aria-hidden="true"></i>
+                  </button>
+                  @if (!asQuotation && !isNoteOpen(item)) {
+                    <button type="button" class="oc-note-btn oc-note-btn--card" (click)="openLineNote(item, 'so-note-m-' + i)">+ Nota</button>
                   }
                 </div>
 
-                @if (!asQuotation && !isNoteOpen(item)) {
-                  <button type="button" class="oc-note-btn oc-note-btn--card" (click)="openLineNote(item, 'so-note-m-' + i)">+ Nota</button>
+                @if (item.details_open) {
+                  <div class="line-card__grid">
+                    <label class="line-card__field">
+                      <span>UOM</span>
+                      <select
+                        class="cell-input"
+                        [(ngModel)]="item.product_uom_id"
+                        [ngModelOptions]="{standalone: true}"
+                        (change)="onLineUomChange(i)">
+                        <option value="">UOM</option>
+                        @if (item.product_uom_id && getProductUoms(i).length === 0) {
+                          <option [value]="item.product_uom_id">{{ item.uom_name || 'UOM' }}</option>
+                        }
+                        @for (uom of getProductUoms(i); track uom.id || uom.product_uom_id || uom.uom_id) {
+                          <option [value]="uom.id || uom.product_uom_id || uom.uom_id">
+                            {{ uom.name || uom.uom_name }}
+                          </option>
+                        }
+                      </select>
+                    </label>
+                    <label class="line-card__field">
+                      <span>Lista</span>
+                      <select
+                        class="cell-input"
+                        [(ngModel)]="item.selected_pricing_option_id"
+                        [ngModelOptions]="{standalone: true}"
+                        (change)="onLinePricingOptionChange(i)">
+                        <option value="">Sugerido</option>
+                        @for (option of visiblePricingOptions(item.pricing_options); track option.price_list_id || option.id) {
+                          <option [value]="option.price_list_id || option.id">
+                            {{ option.price_list_name || 'Lista' }} ({{ option.price }})
+                          </option>
+                        }
+                      </select>
+                    </label>
+                    <label class="line-card__field">
+                      <span>Desc. %</span>
+                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.discount_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01">
+                    </label>
+                    @if (showIva) {
+                      <label class="line-card__field">
+                        <span>IVA</span>
+                        <select
+                          class="cell-input"
+                          [ngModel]="item.iva_percentage"
+                          (ngModelChange)="setLineIva(i, $event)"
+                          [ngModelOptions]="{standalone: true}">
+                          @for (preset of ivaChoices(item.iva_percentage); track preset) {
+                            <option [ngValue]="preset">{{ preset }}%</option>
+                          }
+                        </select>
+                      </label>
+                    }
+                    @if (showIeps) {
+                      <label class="line-card__field">
+                        <span>IEPS %</span>
+                        <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.ieps_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01">
+                      </label>
+                    }
+                  </div>
                 }
+
                 @if (!asQuotation && isNoteOpen(item)) {
                   <textarea
                     [id]="'so-note-m-' + i"
@@ -561,11 +578,6 @@
                     [ngModelOptions]="{standalone: true}"
                     placeholder="Nota de la línea"></textarea>
                 }
-
-                <div class="line-card__total">
-                  <span>Importe</span>
-                  <strong>{{ formatMoney(lineTotal(item)) }}</strong>
-                </div>
               </article>
             }
           </div>
@@ -579,17 +591,19 @@
   <footer class="oc-foot">
     <div class="oc-totals" aria-live="polite">
       @if (lineItems.length > 0) {
-        <span>{{ lineItems.length }} {{ lineItems.length === 1 ? 'renglón' : 'renglones' }}</span>
-        <span>Subtotal <strong>{{ formatMoney(draftSubtotal) }}</strong></span>
-        @if (showIva) {
-          <span>IVA <strong>{{ formatMoney(draftIva) }}</strong></span>
-        }
-        @if (showIeps && draftIeps > 0) {
-          <span>IEPS <strong>{{ formatMoney(draftIeps) }}</strong></span>
-        }
+        <span class="oc-totals__count"><b>{{ lineItems.length }}</b> {{ lineItems.length === 1 ? 'producto' : 'productos' }}</span>
+        <span class="oc-totals__breakdown">
+          <span>Subtotal <strong>{{ formatMoney(draftSubtotal) }}</strong></span>
+          @if (showIva) {
+            <span>IVA <strong>{{ formatMoney(draftIva) }}</strong></span>
+          }
+          @if (showIeps && draftIeps > 0) {
+            <span>IEPS <strong>{{ formatMoney(draftIeps) }}</strong></span>
+          }
+        </span>
         <span class="oc-totals__total">Total <strong>{{ formatMoney(draftTotal) }} {{ orderCurrency }}</strong></span>
       } @else {
-        <span>Sin renglones</span>
+        <span class="oc-totals__count">Sin productos</span>
       }
     </div>
     <div class="oc-actions">

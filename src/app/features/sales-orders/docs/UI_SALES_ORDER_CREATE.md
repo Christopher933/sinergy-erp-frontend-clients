@@ -1,5 +1,13 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-05 — Tarjeta móvil compacta y conteo de productos
+
+En celular/iPad cada producto ocupaba casi una pantalla; con 40 renglones no se podía revisar.
+- Tarjeta: número de renglón, nombre/código/stock y una sola fila **Cantidad · Precio s/IVA · Importe**.
+- UOM, lista, descuento e impuestos van plegados; la línea de resumen ("Pie Tabla · Sugerido · IVA 16%") los abre. "+ Nota" al lado.
+- Pie: **N productos** (pastilla) y **Total** grande arriba; subtotal/IVA chico abajo.
+- El buscador queda fijo arriba al recorrer la lista; en celular la sección pierde el marco para ganar ancho.
+
 ## 2026-12-05 — Pestañas Datos | Productos y búsqueda al escribir
 
 - El alta de OV/cotización se divide en pestañas: **Datos de la orden** (cliente + datos) y **Productos** (con contador). Una orden puede tener 40+ renglones y ya no comparte scroll con los datos.
