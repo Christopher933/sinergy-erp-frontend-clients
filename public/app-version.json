@@ -1,12 +1,12 @@
 {
-  "version": "0.0.297",
-  "buildId": "0.0.297-1796510154694",
-  "builtAt": "2026-12-05T22:35:54.694Z",
+  "version": "0.0.298",
+  "buildId": "0.0.298-1796510516270",
+  "builtAt": "2026-12-05T22:41:56.270Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Crear orden/cotización en móvil: tarjeta compacta (cantidad, precio e importe en una fila; detalles plegables) y pie con número de productos y total grande",
+      "message": "Crear orden/cotización: el buscador de clientes busca en el servidor (antes solo los primeros 100) y coincide por palabras",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
     }

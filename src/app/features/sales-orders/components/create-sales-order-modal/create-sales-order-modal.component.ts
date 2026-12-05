@@ -7,7 +7,8 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { Subject, Subscription } from 'rxjs';
-import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
+import { catchError, debounceTime, distinctUntilChanged, filter, switchMap, takeUntil } from 'rxjs/operators';
+import { of } from 'rxjs';
 import { SalesOrderService } from '../../services/sales-order.service';
 import { QuotationService } from '../../../quotations/services/quotation.service';
 import { ProductService } from '../../../settings/services/product.service';
@@ -240,6 +241,35 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
       }
       this.filterCustomers(value ?? '');
     });
+    // Búsqueda en servidor: el modal solo trae 100 clientes; los demás se buscan al escribir.
+    this.form.get('customer_search')?.valueChanges
+      .pipe(
+        filter((value): value is string => typeof value === 'string'),
+        debounceTime(300),
+        distinctUntilChanged(),
+        filter((value) => value.trim().length >= 2),
+        switchMap((value) =>
+          this.customerService.getCustomers({ search: value.trim(), limit: 30 }).pipe(catchError(() => of(null))),
+        ),
+        takeUntil(this.destroy$),
+      )
+      .subscribe((response) => {
+        const rows = (response as any)?.data || [];
+        if (!rows.length) return;
+        const known = new Set(this.customers.map((c) => c.id));
+        const extra = rows
+          .filter((row: any) => !known.has(row.id))
+          .map((row: any) => ({ ...row, display_name: this.formatCustomerLabel(row) }));
+        this.customers = [...this.customers, ...extra];
+        const serverIds = new Set(rows.map((row: any) => row.id));
+        const search = this.form.get('customer_search')?.value;
+        this.filterCustomers(typeof search === 'string' ? search : '');
+        // Lo que encontró el servidor (p. ej. por RFC) también se muestra.
+        const shown = new Set(this.filteredCustomers.map((c) => c.id));
+        const fromServer = this.customers.filter((c) => serverIds.has(c.id) && !shown.has(c.id));
+        this.filteredCustomers = [...this.filteredCustomers, ...fromServer];
+        this.cdr.detectChanges();
+      });
     if (!this.asQuotation) {
       this.exchangeRateService.getDailyExchangeRate().subscribe({
         next: (rate) => {
@@ -697,9 +727,16 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
       this.filteredCustomers = [...this.customers];
       return;
     }
-    this.filteredCustomers = this.customers.filter((customer) =>
-      String(customer.display_name || '').toLowerCase().includes(term)
-    );
+    // Coincide por palabras: "salvador cor" encuentra "J. SALVADOR CORTES ORTIZ".
+    const words = this.normalizeSearch(term).split(/\s+/).filter(Boolean);
+    this.filteredCustomers = this.customers.filter((customer) => {
+      const label = this.normalizeSearch(String(customer.display_name || ''));
+      return words.every((word) => label.includes(word));
+    });
+  }
+
+  private normalizeSearch(value: string): string {
+    return value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
   }
 
   private applyCreationSettings(): void {

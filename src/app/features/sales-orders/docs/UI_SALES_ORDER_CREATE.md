@@ -1,5 +1,11 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-05 — Búsqueda de clientes en el servidor
+
+El modal (orden y cotización) solo cargaba los primeros 100 clientes y filtraba en pantalla; los demás no aparecían.
+- Al escribir 2+ letras busca también en el servidor (`GET /tenant/customers?search=`, 300 ms) y agrega los resultados.
+- El filtro local coincide por palabras y sin acentos ("salvador cor" → "J. SALVADOR CORTES ORTIZ").
+
 ## 2026-12-05 — Tarjeta móvil compacta y conteo de productos
 
 En celular/iPad cada producto ocupaba casi una pantalla; con 40 renglones no se podía revisar.
