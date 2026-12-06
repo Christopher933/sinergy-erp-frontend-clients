@@ -23,6 +23,14 @@ export interface ViewSlot {
   groupStart: boolean;
 }
 
+/** Celda de una lista en la hoja: sus unidades apiladas (solo las que existen). */
+export interface ViewGroup {
+  listId: string;
+  editable: boolean;
+  changed: boolean;
+  slots: ViewSlot[];
+}
+
 export interface ViewRow {
   id: string;
   code: string;
@@ -47,6 +55,7 @@ export interface ViewRow {
   purchase2Title: string;
   hasChanges: boolean;
   slots: ViewSlot[];
+  groups: ViewGroup[];
 }
 
 const money = new Intl.NumberFormat('es-MX', {
@@ -132,6 +141,7 @@ export function toView(row: VersionRow, lists: VersionList[]): ViewRow {
     purchase2Title: purchaseTitle(row.purchase_2, 'Compra anterior, en unidad base'),
     hasChanges: false,
     slots: [],
+    groups: [],
   };
   return refreshView(view, lists);
 }
@@ -201,6 +211,10 @@ export function refreshView(row: ViewRow, lists: VersionList[]): ViewRow {
       (price) => price.previous_price == null || Math.abs(price.price - price.previous_price) > 0.0001,
     ),
     slots,
+    groups: lists.map((list) => {
+      const own = slots.filter((slot) => slot.listId === list.id && slot.uomId);
+      return { listId: list.id, editable: list.editable, changed: own.some((slot) => slot.changed), slots: own };
+    }),
   };
 }
 

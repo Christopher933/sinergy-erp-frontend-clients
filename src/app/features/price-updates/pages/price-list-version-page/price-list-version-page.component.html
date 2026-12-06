@@ -126,44 +126,44 @@
       } @else {
         <!-- Escritorio: hoja -->
         <div class="pv-grid lp-desktop-only" [class.is-loading]="sheetLoading()">
-          <table>
+          <!-- Anchos fijos para producto y costos; las listas se reparten el resto. -->
+          <table [style.min-width.rem]="31.7 + visibleLists().length * 5.8">
+            <colgroup>
+              <col class="col-product">
+              <col class="col-cost"><col class="col-cost"><col class="col-cost"><col class="col-pc">
+              @for (list of visibleLists(); track list.id) { <col> }
+            </colgroup>
             <thead>
               <tr>
                 <th class="sticky product-head" rowspan="2">Producto</th>
-                <th class="cost-group" colspan="5">Costos <small>unidad base</small></th>
+                <th class="cost-group" colspan="4">Costos <small>unidad base</small></th>
                 @for (list of visibleLists(); track list.id) {
-                  <th class="pv-lh" colspan="2" [class.is-locked]="isDraft() && !list.editable" [class.is-editable]="isDraft() && list.editable" [title]="listTip(list)">
+                  <th class="pv-lh" rowspan="2" [class.is-locked]="isDraft() && !list.editable" [class.is-editable]="isDraft() && list.editable" [title]="listTip(list)">
                     <span class="pv-lh__label">
                       @if (isDraft()) {
                         <i class="fi" [class.fi-rr-pencil]="list.editable" [class.fi-rr-lock]="!list.editable" aria-hidden="true"></i>
                       }
                       {{ list.label }}
                     </span>
-                    <small>{{ list.name }} · {{ marginText(list) }}</small>
+                    <small>{{ list.margin_percent == null ? 'Sin margen' : '+' + list.margin_percent + '%' }}</small>
                   </th>
                 }
               </tr>
               <tr class="sub-head">
-                <th class="cost-head" title="PC con el que se armó la versión vigente">Vigente</th>
+                <th class="cost-head first" title="PC con el que se armó la versión vigente">Vigente</th>
                 <th class="cost-head" title="Última compra recibida">C1</th>
                 <th class="cost-head" title="Compra anterior">C2</th>
-                <th class="cost-head pc" title="Promedio de C1 y C2">PC</th>
-                <th class="cost-head delta" title="Cambio del PC contra el vigente">Δ</th>
-                @for (list of visibleLists(); track list.id) {
-                  <th class="uom-head group-start" [class.is-locked]="isDraft() && !list.editable">Base</th>
-                  <th class="uom-head" [class.is-locked]="isDraft() && !list.editable">2ª unidad</th>
-                }
+                <th class="cost-head pc" title="Promedio de C1 y C2 · cambio contra el vigente">PC · Δ</th>
               </tr>
             </thead>
             <tbody>
               @for (row of rows(); track row.id) {
-                <tr [class.is-saving]="isSaving(row.id)" [class.has-changes]="row.hasChanges">
-                  <th class="sticky product" scope="row">
-                    <span class="code">{{ row.code }}@if (!row.isActive) { <span class="inactive">Inactivo</span> }</span>
-                    <span class="name" [title]="row.name">{{ row.name }}</span>
-                    <span class="base">Base: {{ row.baseLabel }}</span>
+                <tr [class.is-saving]="isSaving(row.id)" [class.has-changes]="row.hasChanges" [class.is-inactive]="!row.isActive">
+                  <th class="sticky product" scope="row" [title]="row.name + ' · ' + row.code + (row.isActive ? '' : ' · Inactivo')">
+                    <span class="name">{{ row.name }}</span>
+                    <span class="meta">{{ row.code }} · {{ row.baseLabel }}@if (!row.isActive) { · <span class="inactive">Inactivo</span> }</span>
                   </th>
-                  <td class="cost prev">{{ row.previousAverageText }}</td>
+                  <td class="cost prev" title="PC de la versión vigente">{{ row.previousAverageText }}</td>
                   <td class="cost">
                     @if (isEditingCost(row.id, 'c1')) {
                       <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" (blur)="commitCost(row, 'c1', $any($event.target).value)" (keydown)="onEditorKey($event)">
@@ -180,33 +180,39 @@
                   </td>
                   <td class="cost pc" [class.is-manual]="row.averageManual">
                     @if (isEditingCost(row.id, 'pc')) {
-                      <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" placeholder="Vacío = promedio" (blur)="commitCost(row, 'pc', $any($event.target).value)" (keydown)="onEditorKey($event)">
+                      <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" placeholder="Promedio" (blur)="commitCost(row, 'pc', $any($event.target).value)" (keydown)="onEditorKey($event)">
                     } @else {
-                      <button type="button" class="cell-btn" [title]="row.averageManual ? 'PC fijado a mano. Déjalo vacío para volver al promedio.' : 'Promedio de C1 y C2. Al cambiarlo se recalculan las listas con margen.'" [disabled]="!canEditCells()" (click)="beginCost(row, 'pc')">
-                        @if (row.averageManual) { <i class="fi fi-rr-lock pc-lock" aria-hidden="true"></i> }
-                        {{ row.averageText }}
+                      <button type="button" class="cell-btn cell-btn--pc" [title]="row.averageManual ? 'PC fijado a mano. Déjalo vacío para volver al promedio.' : 'Promedio de C1 y C2. Al cambiarlo se recalculan las listas con margen.'" [disabled]="!canEditCells()" (click)="beginCost(row, 'pc')">
+                        <span class="pc-value">
+                          @if (row.averageManual) { <i class="fi fi-rr-lock pc-lock" aria-hidden="true"></i> }
+                          {{ row.averageText }}
+                        </span>
+                        @if (row.changeTone !== 'none') {
+                          <span class="pc-delta" [attr.data-tone]="row.changeTone">{{ row.changeText }}</span>
+                        }
                       </button>
                     }
                   </td>
-                  <td class="delta" [attr.data-tone]="row.changeTone">{{ row.changeText }}</td>
-                  @for (slot of row.slots; track slot.key) {
-                    <td class="price" [class.group-start]="slot.groupStart" [class.is-locked]="isDraft() && !slot.editable" [class.is-manual]="slot.manual" [class.is-changed]="slot.changed">
-                      @if (!slot.uomId) {
-                        <span class="empty">—</span>
-                      } @else if (isEditingPrice(row.id, slot.key)) {
-                        <span class="um">{{ slot.uomName }}</span>
-                        <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" (blur)="commitPrice(row, slot, $any($event.target).value)" (keydown)="onEditorKey($event)">
-                      } @else {
-                        <button type="button" class="price-btn" [title]="slotTitle(slot)" [disabled]="!canEditCells() || !slot.editable" (click)="beginPrice(row, slot)">
-                          <span class="um">{{ slot.uomName }}</span>
-                          <span class="amount">{{ slot.text }}</span>
-                          @if (slot.changed) {
-                            <span class="was" [attr.data-dir]="slot.direction">
-                              @if (slot.direction === 'up') { ▲ } @else if (slot.direction === 'down') { ▼ }
-                              <s>{{ slot.previousText }}</s>
+                  @for (group of row.groups; track group.listId) {
+                    <td class="price" [class.is-locked]="isDraft() && !group.editable" [class.is-changed]="group.changed">
+                      @for (slot of group.slots; track slot.key) {
+                        @if (isEditingPrice(row.id, slot.key)) {
+                          <label class="price-line is-editing">
+                            <span class="um">{{ slot.uomName }}</span>
+                            <input class="pv-editor pv-editor--line" inputmode="decimal" [value]="editing()!.initial" (blur)="commitPrice(row, slot, $any($event.target).value)" (keydown)="onEditorKey($event)">
+                          </label>
+                        } @else {
+                          <button type="button" class="price-line" [class.is-manual]="slot.manual" [class.is-changed]="slot.changed" [attr.data-dir]="slot.direction"
+                            [title]="slotTitle(slot)" [disabled]="!canEditCells() || !slot.editable" (click)="beginPrice(row, slot)">
+                            <span class="um">{{ slot.uomName }}</span>
+                            <span class="amount">
+                              @if (slot.direction === 'up') { <i class="dir">▲</i> } @else if (slot.direction === 'down') { <i class="dir">▼</i> }
+                              {{ slot.text }}
                             </span>
-                          }
-                        </button>
+                          </button>
+                        }
+                      } @empty {
+                        <span class="empty">—</span>
                       }
                     </td>
                   }
@@ -214,7 +220,7 @@
               }
               @if (sheetLoading() && !rows().length) {
                 @for (n of [1, 2, 3, 4, 5, 6]; track n) {
-                  <tr class="skeleton"><th class="sticky product"><span></span></th><td [attr.colspan]="5 + visibleLists().length * 2"><span></span></td></tr>
+                  <tr class="skeleton"><th class="sticky product"><span></span></th><td [attr.colspan]="4 + visibleLists().length"><span></span></td></tr>
                 }
               }
             </tbody>

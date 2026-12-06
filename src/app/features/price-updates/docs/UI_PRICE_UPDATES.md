@@ -1,5 +1,16 @@
 # UI — Actualización de precios
 
+## 2026-12-06 — Hoja densa para hasta 7 listas
+
+La hoja no cabía con muchas listas y el editor de precio crecía. Cambios:
+
+- Producto en 12.5rem: nombre en una línea y abajo código · unidad base (Inactivo en gris).
+- Costos en 4 columnas: Vigente, C1, C2 y PC con el Δ% debajo.
+- **Una columna por lista** con sus unidades apiladas (unidad a la izquierda, precio a la derecha). Ya no hay sub-columnas Base / 2ª unidad. El precio anterior va en el tooltip y el cambio se marca con ▲/▼.
+- Anchos fijos (`table-layout: fixed`): las listas se reparten el espacio. Con 7 listas cabe desde 1280px.
+- El editor ocupa la misma línea del precio, sin crecer.
+- Hover en filas, encabezados, costos y cada línea de precio.
+
 ## 2026-12-06 — Versiones de listas de precio
 
 El módulo pasa de una hoja que escribía directo en `product_prices` a **versiones semanales** que incluyen todas las listas. Así se revisa en borrador y se publica de una vez.

@@ -1,20 +1,14 @@
 {
-  "version": "0.0.301",
-  "buildId": "0.0.301-1796590502071",
-  "builtAt": "2026-12-06T20:55:02.071Z",
+  "version": "0.0.302",
+  "buildId": "0.0.302-1796598107001",
+  "builtAt": "2026-12-06T23:01:47.001Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Actualización de precio ahora trabaja por versiones semanales con todas las listas: borrador, publicar, costo vigente/C1/C2, engrane para ver o modificar listas, descarga PDF/Excel y envío por correo a clientes. Incluye guía «Cómo funciona»",
+      "message": "Actualización de precio: hoja más compacta, con una columna por lista para que quepan hasta 7 listas. Editor de precio sin crecer y hover en toda la hoja.",
       "module": "products",
       "moduleLabel": "Productos"
-    },
-    {
-      "scope": "frontend",
-      "message": "Ficha de cliente en celular: header compacto en una sola fila (regresar, nombre, estado y editar) con chips chicos de Llamar, WhatsApp y Correo.",
-      "module": "customers",
-      "moduleLabel": "Clientes"
     }
   ]
 }
