@@ -682,6 +682,131 @@ tbody tr:hover td.price:not(.is-locked) {
   background: linear-gradient(90deg, #f1f5f9, #e2e8f0, #f1f5f9);
 }
 
+/* Paginación web: misma que app-datatable-wrapper (rango · por página · ‹ 1 / 10 ›). */
+.pv-paging {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -1px;
+  padding: 8px 12px;
+  border: 1px solid #e5e7eb;
+  border-top-color: #eef0f3;
+  border-radius: 0 0 10px 10px;
+  background: #fff;
+
+  &__summary {
+    font-size: 12px;
+    color: #94a3b8;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+
+    strong {
+      font-weight: 600;
+      color: #475569;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  &__size {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 12px;
+    color: #94a3b8;
+    cursor: pointer;
+
+    span {
+      white-space: nowrap;
+    }
+
+    select {
+      width: auto !important;
+      min-width: 54px;
+      height: 28px !important;
+      min-height: 0 !important;
+      padding: 0 24px 0 9px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 600;
+      appearance: none;
+      cursor: pointer;
+
+      &:hover {
+        border-color: #cbd5e1;
+      }
+    }
+  }
+
+  &__nav {
+    display: inline-flex;
+    align-items: stretch;
+    height: 28px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #fff;
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #475569;
+      cursor: pointer;
+
+      &:hover:not(:disabled) {
+        background: #f1f5f9;
+        color: #4338ca;
+      }
+
+      &:disabled {
+        color: #cbd5e1;
+        cursor: not-allowed;
+      }
+    }
+  }
+
+  &__page {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 52px;
+    padding: 0 8px;
+    border-inline: 1px solid #e2e8f0;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    span {
+      margin-left: 3px;
+      font-weight: 500;
+      color: #94a3b8;
+    }
+  }
+}
+
+/* La hoja pega con su paginación: sin radio abajo. */
+.pv-grid:has(~ .pv-paging) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
 .pv-pager {
   margin-top: 0.6rem;
   flex: none;

@@ -299,8 +299,35 @@
           }
         </div>
 
-        @if (total() > limit) {
-          <footer class="lp-cards__pager pv-pager">
+        <!-- Escritorio: paginación de tabla (igual que app-datatable-wrapper) -->
+        @if (total() > 0) {
+          <footer class="pv-paging lp-desktop-only lp-flex">
+            <span class="pv-paging__summary"><strong>{{ rangeStart() }}–{{ rangeEnd() }}</strong> de {{ total() }} productos</span>
+            <div class="pv-paging__actions">
+              <label class="pv-paging__size">
+                <span>Por página</span>
+                <select (change)="setLimit($any($event.target).value)" [disabled]="sheetLoading()">
+                  @for (size of pageSizes; track size) {
+                    <option [value]="size" [selected]="size === limit()">{{ size }}</option>
+                  }
+                </select>
+              </label>
+              <div class="pv-paging__nav" role="group" aria-label="Paginación">
+                <button type="button" aria-label="Página anterior" (click)="prev()" [disabled]="page() <= 1 || sheetLoading()">
+                  <i class="fi fi-rr-angle-small-left" aria-hidden="true"></i>
+                </button>
+                <span class="pv-paging__page">{{ page() }} <span>/ {{ pageCount() }}</span></span>
+                <button type="button" aria-label="Página siguiente" (click)="next()" [disabled]="page() >= pageCount() || sheetLoading()">
+                  <i class="fi fi-rr-angle-small-right" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </footer>
+        }
+
+        <!-- Táctil (celular y iPad): paginador de tarjetas -->
+        @if (total() > limit()) {
+          <footer class="lp-cards__pager pv-pager lp-mobile-only">
             <button type="button" class="lp-btn" (click)="prev()" [disabled]="page() <= 1 || sheetLoading()">‹ Anterior</button>
             <span>{{ page() }} / {{ pageCount() }} · {{ total() }} productos</span>
             <button type="button" class="lp-btn" (click)="next()" [disabled]="page() >= pageCount() || sheetLoading()">Siguiente ›</button>

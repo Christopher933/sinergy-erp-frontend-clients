@@ -94,7 +94,8 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   readonly showPublish = signal(false);
   readonly confirm = signal<Confirm>(null);
   readonly editingName = signal(false);
-  readonly limit = 40;
+  readonly limit = signal(40);
+  readonly pageSizes = [20, 40, 80, 100];
   readonly statusMap = VERSION_STATUS;
 
   readonly canEdit: boolean;
@@ -111,7 +112,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   });
   readonly editableLists = computed(() => this.lists().filter((list) => list.editable));
   readonly marginTargets = computed(() => this.editableLists().filter((list) => list.margin_percent != null));
-  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.limit)));
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.limit())));
   readonly hiddenEditable = computed(() => {
     const visible = new Set(this.visibleLists().map((list) => list.id));
     return this.editableLists().filter((list) => !visible.has(list.id)).length;
@@ -220,6 +221,18 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   clearAll(): void {
     this.filter.set('all');
     this.search.set('');
+    this.page.set(1);
+    this.loadSheet();
+  }
+
+  /** Rango visible en la paginación web ("41–80"). */
+  readonly rangeStart = computed(() => (this.total() ? (this.page() - 1) * this.limit() + 1 : 0));
+  readonly rangeEnd = computed(() => Math.min(this.page() * this.limit(), this.total()));
+
+  setLimit(value: string): void {
+    const size = Number(value);
+    if (!this.pageSizes.includes(size) || size === this.limit()) return;
+    this.limit.set(size);
     this.page.set(1);
     this.loadSheet();
   }
@@ -541,7 +554,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     this.sheetLoading.set(true);
     this.editing.set(null);
     this.api
-      .sheet(this.versionId, { page: this.page(), limit: this.limit, search: this.search(), filter: this.filter() })
+      .sheet(this.versionId, { page: this.page(), limit: this.limit(), search: this.search(), filter: this.filter() })
       .subscribe({
         next: (sheet) => {
           if (!this.alive) return;

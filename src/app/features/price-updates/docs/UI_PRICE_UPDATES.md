@@ -1,5 +1,9 @@
 # UI — Actualización de precios
 
+## 2026-12-06 — Paginación web en la hoja
+
+En escritorio la hoja usaba el paginador de tarjetas (‹ Anterior · Siguiente ›). Ahora, desde 1280px, usa la paginación de tablas de `app-datatable-wrapper`: rango (`1–40 de 377 productos`), **Por página** (20/40/80/100) y ‹ 1 / 10 › pegado a la hoja. En celular y iPad se queda el paginador de tarjetas.
+
 ## 2026-12-06 — Hoja densa para hasta 7 listas
 
 La hoja no cabía con muchas listas y el editor de precio crecía. Cambios:

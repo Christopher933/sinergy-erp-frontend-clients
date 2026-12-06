@@ -1,12 +1,12 @@
 {
-  "version": "0.0.302",
-  "buildId": "0.0.302-1796598107001",
-  "builtAt": "2026-12-06T23:01:47.001Z",
+  "version": "0.0.303",
+  "buildId": "0.0.303-1796600776292",
+  "builtAt": "2026-12-06T23:46:16.292Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Actualización de precio: hoja más compacta, con una columna por lista para que quepan hasta 7 listas. Editor de precio sin crecer y hover en toda la hoja.",
+      "message": "Actualización de precio: en escritorio, la hoja usa la paginación de tablas (rango, por página y páginas). En celular y iPad se queda la de tarjetas.",
       "module": "products",
       "moduleLabel": "Productos"
     }
