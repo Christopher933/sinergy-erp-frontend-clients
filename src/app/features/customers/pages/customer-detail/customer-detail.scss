@@ -675,28 +675,6 @@
    Gutter 16px, 12px entre secciones, tarjetas radio 12px, toques ≥40px.
    ===================================================================== */
 @media (max-width: 767px) {
-  .cd-head {
-    gap: 0.6rem;
-    padding: 0.6rem 1rem;
-  }
-
-  .cd-head__back {
-    width: 40px;
-    height: 40px;
-    margin-left: -0.6rem;
-    border-radius: 10px;
-  }
-
-  .cd-head__mark {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-  }
-
-  .cd-head__title h2 {
-    font-size: 1.0625rem;
-  }
-
   .cd-strip__cell {
     padding: 0.55rem 1rem 0.6rem;
   }
@@ -855,36 +833,86 @@
   }
 }
 
-/* ---------- Header: barra de app y acciones rápidas (solo celular) ---------- */
-.cd-head__bar,
+/* ---------- Header: editar como ícono y acciones rápidas (solo celular) ---------- */
+.cd-head__icon-btn,
 .cd-head__quick {
   display: none;
 }
 
 @media (max-width: 767px) {
-  /* Celular: barra de app arriba (← Clientes … ✎), identidad grande y acciones de contacto.
-     Nada de botón ancho "Editar cliente" ni flecha suelta junto al avatar. */
+  /* Celular: una sola fila compacta (← · iniciales · nombre/estado/correo · ✎)
+     y debajo chips chicos de contacto. Sin barra "Clientes" aparte ni avatar gigante. */
   .cd-head {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.75rem;
-    min-height: 0;
-    padding: 0.25rem 1rem 0.9rem;
-  }
-
-  .cd-head__bar {
-    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.25rem;
-    min-height: 44px;
-    margin: 0 -0.5rem;
+    gap: 0.55rem 0.5rem;
+    min-height: 0;
+    padding: 0.55rem 0.75rem 0.65rem 0.5rem;
   }
 
-  .cd-head__bar-title {
-    flex: 1 1 auto;
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: var(--cd-muted);
+  .cd-head__lead {
+    flex: 1 1 0;
+    gap: 0.55rem;
+  }
+
+  .cd-head__back {
+    width: 36px;
+    height: 36px;
+    margin-left: 0;
+    border-radius: 999px;
+    color: var(--cd-ink);
+
+    &:active {
+      background: #f1f5f9;
+    }
+  }
+
+  .cd-head__edit {
+    display: none !important;
+  }
+
+  .cd-head__mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: 0.75rem;
+  }
+
+  .cd-head__body {
+    gap: 0.1rem;
+  }
+
+  .cd-head__title {
+    gap: 0.4rem;
+
+    h2 {
+      font-size: 1rem;
+      line-height: 1.25;
+    }
+  }
+
+  .cd-head__status {
+    transform: scale(0.88);
+  }
+
+  /* El grupo y el RFC ya están en la ficha; aquí solo un dato de contacto. */
+  .cd-head__group,
+  .cd-head__rfc {
+    display: none;
+  }
+
+  .cd-head__facts {
+    flex-wrap: nowrap;
+    font-size: 0.75rem;
+  }
+
+  .cd-head__fact {
+    max-width: 100%;
+
+    /* Un solo dato bajo el nombre; el correo también está en el chip. */
+    & ~ .cd-head__fact {
+      display: none;
+    }
   }
 
   .cd-head__icon-btn {
@@ -892,101 +920,53 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    border: 0;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--cd-border);
     border-radius: 999px;
-    background: transparent;
-    color: var(--cd-ink);
-    text-decoration: none;
+    background: #fff;
+    color: var(--cd-body);
     cursor: pointer;
 
     &:active {
       background: #f1f5f9;
     }
-
-    &--edit {
-      background: #eef2ff;
-      color: #4338ca;
-    }
-  }
-
-  .cd-head__lead {
-    align-items: center;
-    gap: 0.85rem;
-  }
-
-  .cd-head__lead > .cd-head__back,
-  .cd-head__edit {
-    display: none !important;
-  }
-
-  .cd-head__mark {
-    width: 52px;
-    height: 52px;
-    border-radius: 14px;
-    font-size: 1rem;
-  }
-
-  .cd-head__body {
-    gap: 0.3rem;
-  }
-
-  .cd-head__title {
-    flex-wrap: wrap;
-    row-gap: 0.3rem;
-
-    h2 {
-      flex: 1 1 100%;
-      font-size: 1.15rem;
-      line-height: 1.25;
-      white-space: normal;
-    }
-  }
-
-  .cd-head__status {
-    transform: none;
-  }
-
-  .cd-head__facts {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.2rem;
-    font-size: 0.8rem;
-  }
-
-  .cd-head__fact {
-    max-width: 100%;
   }
 
   .cd-head__quick {
-    display: grid;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-    gap: 0.5rem;
+    display: flex;
+    flex: 1 1 100%;
+    gap: 0.4rem;
+    padding-left: 2.6rem; /* alineado con las iniciales */
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 
   .cd-quick {
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    height: 40px;
-    border: 1px solid var(--cd-border);
-    border-radius: 10px;
-    background: #fff;
-    color: var(--cd-ink);
-    font-size: 0.82rem;
+    gap: 0.3rem;
+    height: 30px;
+    padding: 0 0.7rem;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: var(--cd-body);
+    font-size: 0.75rem;
     font-weight: 600;
     text-decoration: none;
 
     lucide-icon {
       display: inline-flex;
-      color: #4f46e5;
+      color: var(--cd-muted);
     }
 
     &:active {
-      background: #f8fafc;
+      background: #e2e8f0;
     }
   }
 }

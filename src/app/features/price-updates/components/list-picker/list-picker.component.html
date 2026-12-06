@@ -1,0 +1,68 @@
+<button type="button" class="lpk-trigger" [class.is-open]="open()" (click)="toggleOpen()" [attr.aria-expanded]="open()" aria-haspopup="dialog">
+  <i class="fi fi-rr-settings" aria-hidden="true"></i>
+  <span>Listas</span>
+  <span class="lpk-count">{{ visibleCount() }}/{{ listsSig().length }}</span>
+  @if (canEditLists) {
+    <span class="lpk-edit-count" title="Listas que modificas en este borrador"><i class="fi fi-rr-pencil" aria-hidden="true"></i> {{ editableCount() }}</span>
+  }
+</button>
+
+@if (open()) {
+  <div class="lpk-panel" role="dialog" aria-label="Listas de la hoja">
+    <div class="lpk-head">
+      <div>
+        <b>Listas en la hoja</b>
+        <small>
+          @if (canEditLists) {
+            Ojo = ver en la hoja · Lápiz = modificar en este borrador
+          } @else {
+            Elige qué listas ver. La versión publicada ya no se modifica.
+          }
+        </small>
+      </div>
+    </div>
+
+    @if (listsSig().length > 6) {
+      <input class="lpk-search" type="search" placeholder="Buscar lista" [value]="query()" (input)="query.set($any($event.target).value)" aria-label="Buscar lista">
+    }
+
+    <div class="lpk-cols" aria-hidden="true">
+      <span>Lista</span>
+      <span>Ver</span>
+      @if (canEditLists) { <span>Modificar</span> }
+    </div>
+
+    <ul class="lpk-list">
+      @for (list of filtered(); track list.id) {
+        <li [class.is-hidden]="!isVisible(list.id)">
+          <span class="lpk-badge" [class.is-editable]="list.editable">{{ list.label }}</span>
+          <span class="lpk-name">
+            <span>{{ list.name }}</span>
+            <small>{{ marginText(list) }} · {{ list.price_count }} precios@if (list.changed_count) { · <b>{{ list.changed_count }} cambios</b> }</small>
+          </span>
+          <button type="button" class="lpk-toggle" [class.is-on]="isVisible(list.id)" (click)="toggleVisible(list.id)"
+            [attr.aria-pressed]="isVisible(list.id)" [attr.aria-label]="(isVisible(list.id) ? 'Ocultar ' : 'Mostrar ') + list.name"
+            [title]="isVisible(list.id) ? 'Ocultar de la hoja' : 'Mostrar en la hoja'">
+            <i class="fi" [class.fi-rr-eye]="isVisible(list.id)" [class.fi-rr-eye-crossed]="!isVisible(list.id)" aria-hidden="true"></i>
+          </button>
+          @if (canEditLists) {
+            <button type="button" class="lpk-toggle lpk-toggle--edit" [class.is-on]="list.editable" [disabled]="saving" (click)="toggleEditable(list)"
+              [attr.aria-pressed]="list.editable" [attr.aria-label]="(list.editable ? 'Bloquear ' : 'Modificar ') + list.name"
+              [title]="list.editable ? 'Se modifica en este borrador' : 'Bloqueada: pasa igual a la versión'">
+              <i class="fi" [class.fi-rr-pencil]="list.editable" [class.fi-rr-lock]="!list.editable" aria-hidden="true"></i>
+            </button>
+          }
+        </li>
+      } @empty {
+        <li class="lpk-none">Sin coincidencias</li>
+      }
+    </ul>
+
+    <div class="lpk-foot">
+      <button type="button" (click)="showAll()">Ver todas</button>
+      @if (canEditLists) {
+        <button type="button" (click)="showEditableOnly()" [disabled]="!editableCount()">Solo las que modifico</button>
+      }
+    </div>
+  </div>
+}

@@ -1,0 +1,333 @@
+<div class="list-page pv-page" [class.is-sends]="tab() === 'sends'">
+  <app-page-header [title]="version()?.name || 'Versión'" [subtitle]="version() ? '#' + version()!.number + ' · ' + validity() : null">
+    <nav pageTabs class="list-tabs" aria-label="Secciones">
+      <button type="button" [class.is-on]="tab() === 'prices'" (click)="setTab('prices')">Precios</button>
+      <button type="button" [class.is-on]="tab() === 'sends'" (click)="setTab('sends')">Envíos</button>
+    </nav>
+    <button pageActions type="button" class="lp-btn" (click)="back()" aria-label="Volver a versiones">
+      <i class="fi fi-rr-angle-small-left" aria-hidden="true"></i> Versiones
+    </button>
+    @if (isDraft() && canEdit) {
+      <button pageActions type="button" class="lp-btn pv-btn-danger" [disabled]="!!busy()" (click)="confirm.set('discard')" title="Descartar borrador">
+        <i class="fi fi-rr-trash" aria-hidden="true"></i><span class="pv-hide-sm">Descartar</span>
+      </button>
+    }
+    @if (isDraft() && canPublish) {
+      <button pageActions type="button" class="lp-btn pv-btn-publish" [disabled]="!!busy() || loading()" (click)="showPublish.set(true)">
+        <i class="fi fi-rr-rocket-lunch" aria-hidden="true"></i> Publicar
+      </button>
+    }
+    @if (!isDraft() && version() && canSend && tab() === 'prices') {
+      <button pageActions type="button" class="lp-btn lp-btn--primary" (click)="setTab('sends')">
+        <i class="fi fi-rr-paper-plane" aria-hidden="true"></i> Enviar listas
+      </button>
+    }
+  </app-page-header>
+
+  @if (version(); as v) {
+    <!-- Barra de la versión: estado, vigencia, origen y listas en edición -->
+    <div class="pv-bar" [attr.data-status]="v.display_status">
+      <span class="lp-status" [attr.data-tone]="statusMap[v.display_status].tone" [title]="statusMap[v.display_status].hint">
+        {{ statusMap[v.display_status].label }}
+      </span>
+      @if (editingName()) {
+        <input class="pv-name-input" type="text" maxlength="120" [value]="v.name" (blur)="saveName($any($event.target).value)"
+          (keydown.enter)="$any($event.target).blur()" (keydown.escape)="editingName.set(false)" aria-label="Nombre de la versión" autofocus>
+      } @else {
+        <span class="pv-bar__name">{{ v.name }}</span>
+        @if (canEdit) {
+          <button type="button" class="pv-icon" (click)="editingName.set(true)" title="Cambiar nombre" aria-label="Cambiar nombre">
+            <i class="fi fi-rr-pencil" aria-hidden="true"></i>
+          </button>
+        }
+      }
+      <span class="pv-bar__sep" aria-hidden="true"></span>
+      <span class="pv-bar__item"><i class="fi fi-rr-calendar" aria-hidden="true"></i> {{ validity() }}</span>
+      @if (v.base_version) {
+        <span class="pv-bar__item pv-hide-sm"><i class="fi fi-rr-copy-alt" aria-hidden="true"></i> Sale de {{ v.base_version.name }}</span>
+      }
+      @if (isDraft()) {
+        <span class="pv-bar__sep pv-hide-sm" aria-hidden="true"></span>
+        <span class="pv-bar__item pv-bar__editing">
+          <i class="fi fi-rr-pencil" aria-hidden="true"></i>
+          @if (editableLists().length) {
+            Modificas
+            @for (list of editableLists(); track list.id) {
+              <span class="pv-mini-badge" [title]="list.name">{{ list.label }}</span>
+            }
+          } @else {
+            Ninguna lista en edición
+          }
+        </span>
+      } @else if (v.published_at) {
+        <span class="pv-bar__item pv-hide-sm"><i class="fi fi-rr-rocket-lunch" aria-hidden="true"></i> Publicada {{ v.published_by_name ? 'por ' + v.published_by_name : '' }}</span>
+      }
+      @if (v.notes) {
+        <span class="pv-bar__note" [title]="v.notes"><i class="fi fi-rr-comment-alt" aria-hidden="true"></i> {{ v.notes }}</span>
+      }
+    </div>
+  }
+
+  @if (tab() === 'sends') {
+    @if (detail(); as d) {
+      <app-version-sends-panel [detail]="d" [canSend]="canSend"></app-version-sends-panel>
+    }
+  } @else {
+    <app-stat-strip [items]="stats()" [activeKey]="filter()" [loading]="loading()" (select)="applyFilter($event)"></app-stat-strip>
+
+    <div class="list-body pv-body">
+      <div class="list-filters">
+        <div class="list-filters__fields">
+          <label class="pv-search">
+            <i class="fi fi-rr-search" aria-hidden="true"></i>
+            <input type="search" placeholder="Buscar producto o código" [value]="search()" (input)="onSearch($any($event.target).value)" aria-label="Buscar producto">
+          </label>
+          <app-list-picker
+            [lists]="lists()"
+            [visible]="visibleIds()"
+            [canEditLists]="isDraft() && canEdit"
+            [saving]="savingLists()"
+            (visibleChange)="onVisibleChange($event)"
+            (editableChange)="onEditableChange($event)"></app-list-picker>
+          @if (chips().length) {
+            <button type="button" class="list-filters__clear" (click)="clearAll()" aria-label="Limpiar filtros" data-tip="Limpiar filtros">
+              <i class="fi fi-rr-filter-slash" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+        @if (isDraft() && canEdit) {
+          <div class="pv-tools">
+            <button type="button" class="lp-btn" [disabled]="!!busy()" (click)="refreshCosts()" title="Vuelve a leer C1 y C2 de las compras recibidas y agrega productos nuevos">
+              <i class="fi fi-rr-refresh" [class.pv-spin]="busy() === 'refresh'" aria-hidden="true"></i>
+              <span class="pv-hide-sm">{{ busy() === 'refresh' ? 'Actualizando…' : 'Actualizar costos' }}</span>
+            </button>
+            <button type="button" class="lp-btn lp-btn--primary" [disabled]="!!busy()" (click)="askMargins()" title="Recalcula con margen todas las páginas en las listas que modificas">
+              <i class="fi fi-rr-calculator" aria-hidden="true"></i>
+              <span>{{ busy() === 'margins' ? 'Aplicando…' : 'Aplicar márgenes' }}</span>
+            </button>
+          </div>
+        }
+      </div>
+      <app-filter-chips [chips]="chips()" (remove)="clearChip($event)"></app-filter-chips>
+
+      @if (isDraft() && hiddenEditable() > 0) {
+        <div class="pv-hint">
+          <i class="fi fi-rr-eye-crossed" aria-hidden="true"></i>
+          {{ hiddenEditable() }} {{ hiddenEditable() === 1 ? 'lista que modificas está oculta' : 'listas que modificas están ocultas' }}. Al cambiar un costo también se recalculan.
+        </div>
+      }
+
+      @if (!loading() && !sheetLoading() && !rows().length) {
+        <div class="pv-empty">
+          <i class="fi fi-rr-search-alt" aria-hidden="true"></i>
+          <b>Sin productos</b>
+          <span>No hay productos con este filtro o búsqueda.</span>
+        </div>
+      } @else {
+        <!-- Escritorio: hoja -->
+        <div class="pv-grid lp-desktop-only" [class.is-loading]="sheetLoading()">
+          <table>
+            <thead>
+              <tr>
+                <th class="sticky product-head" rowspan="2">Producto</th>
+                <th class="cost-group" colspan="5">Costos <small>unidad base</small></th>
+                @for (list of visibleLists(); track list.id) {
+                  <th class="pv-lh" colspan="2" [class.is-locked]="isDraft() && !list.editable" [class.is-editable]="isDraft() && list.editable" [title]="listTip(list)">
+                    <span class="pv-lh__label">
+                      @if (isDraft()) {
+                        <i class="fi" [class.fi-rr-pencil]="list.editable" [class.fi-rr-lock]="!list.editable" aria-hidden="true"></i>
+                      }
+                      {{ list.label }}
+                    </span>
+                    <small>{{ list.name }} · {{ marginText(list) }}</small>
+                  </th>
+                }
+              </tr>
+              <tr class="sub-head">
+                <th class="cost-head" title="PC con el que se armó la versión vigente">Vigente</th>
+                <th class="cost-head" title="Última compra recibida">C1</th>
+                <th class="cost-head" title="Compra anterior">C2</th>
+                <th class="cost-head pc" title="Promedio de C1 y C2">PC</th>
+                <th class="cost-head delta" title="Cambio del PC contra el vigente">Δ</th>
+                @for (list of visibleLists(); track list.id) {
+                  <th class="uom-head group-start" [class.is-locked]="isDraft() && !list.editable">Base</th>
+                  <th class="uom-head" [class.is-locked]="isDraft() && !list.editable">2ª unidad</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.id) {
+                <tr [class.is-saving]="isSaving(row.id)" [class.has-changes]="row.hasChanges">
+                  <th class="sticky product" scope="row">
+                    <span class="code">{{ row.code }}@if (!row.isActive) { <span class="inactive">Inactivo</span> }</span>
+                    <span class="name" [title]="row.name">{{ row.name }}</span>
+                    <span class="base">Base: {{ row.baseLabel }}</span>
+                  </th>
+                  <td class="cost prev">{{ row.previousAverageText }}</td>
+                  <td class="cost">
+                    @if (isEditingCost(row.id, 'c1')) {
+                      <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" (blur)="commitCost(row, 'c1', $any($event.target).value)" (keydown)="onEditorKey($event)">
+                    } @else {
+                      <button type="button" class="cell-btn" [title]="row.purchase1Title" [disabled]="!canEditCells()" (click)="beginCost(row, 'c1')">{{ row.cost1Text }}</button>
+                    }
+                  </td>
+                  <td class="cost">
+                    @if (isEditingCost(row.id, 'c2')) {
+                      <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" (blur)="commitCost(row, 'c2', $any($event.target).value)" (keydown)="onEditorKey($event)">
+                    } @else {
+                      <button type="button" class="cell-btn" [title]="row.purchase2Title" [disabled]="!canEditCells()" (click)="beginCost(row, 'c2')">{{ row.cost2Text }}</button>
+                    }
+                  </td>
+                  <td class="cost pc" [class.is-manual]="row.averageManual">
+                    @if (isEditingCost(row.id, 'pc')) {
+                      <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" placeholder="Vacío = promedio" (blur)="commitCost(row, 'pc', $any($event.target).value)" (keydown)="onEditorKey($event)">
+                    } @else {
+                      <button type="button" class="cell-btn" [title]="row.averageManual ? 'PC fijado a mano. Déjalo vacío para volver al promedio.' : 'Promedio de C1 y C2. Al cambiarlo se recalculan las listas con margen.'" [disabled]="!canEditCells()" (click)="beginCost(row, 'pc')">
+                        @if (row.averageManual) { <i class="fi fi-rr-lock pc-lock" aria-hidden="true"></i> }
+                        {{ row.averageText }}
+                      </button>
+                    }
+                  </td>
+                  <td class="delta" [attr.data-tone]="row.changeTone">{{ row.changeText }}</td>
+                  @for (slot of row.slots; track slot.key) {
+                    <td class="price" [class.group-start]="slot.groupStart" [class.is-locked]="isDraft() && !slot.editable" [class.is-manual]="slot.manual" [class.is-changed]="slot.changed">
+                      @if (!slot.uomId) {
+                        <span class="empty">—</span>
+                      } @else if (isEditingPrice(row.id, slot.key)) {
+                        <span class="um">{{ slot.uomName }}</span>
+                        <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" (blur)="commitPrice(row, slot, $any($event.target).value)" (keydown)="onEditorKey($event)">
+                      } @else {
+                        <button type="button" class="price-btn" [title]="slotTitle(slot)" [disabled]="!canEditCells() || !slot.editable" (click)="beginPrice(row, slot)">
+                          <span class="um">{{ slot.uomName }}</span>
+                          <span class="amount">{{ slot.text }}</span>
+                          @if (slot.changed) {
+                            <span class="was" [attr.data-dir]="slot.direction">
+                              @if (slot.direction === 'up') { ▲ } @else if (slot.direction === 'down') { ▼ }
+                              <s>{{ slot.previousText }}</s>
+                            </span>
+                          }
+                        </button>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+              @if (sheetLoading() && !rows().length) {
+                @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+                  <tr class="skeleton"><th class="sticky product"><span></span></th><td [attr.colspan]="5 + visibleLists().length * 2"><span></span></td></tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Táctil: tarjetas -->
+        <div class="pv-cards lp-mobile-only">
+          @for (row of rows(); track row.id) {
+            <article class="pv-card" [class.is-saving]="isSaving(row.id)" [class.has-changes]="row.hasChanges">
+              <header class="pv-card__head">
+                <div>
+                  <span class="pv-card__code">{{ row.code }} · {{ row.baseLabel }}@if (!row.isActive) { · Inactivo }</span>
+                  <b class="pv-card__name">{{ row.name }}</b>
+                </div>
+                <span class="pv-card__delta" [attr.data-tone]="row.changeTone">{{ row.changeText }}</span>
+              </header>
+
+              <div class="pv-card__costs">
+                <div><span>Vigente</span><b>{{ row.previousAverageText }}</b></div>
+                <div>
+                  <span>C1</span>
+                  @if (isEditingCost(row.id, 'c1')) {
+                    <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" (blur)="commitCost(row, 'c1', $any($event.target).value)" (keydown)="onEditorKey($event)">
+                  } @else {
+                    <button type="button" [disabled]="!canEditCells()" (click)="beginCost(row, 'c1')">{{ row.cost1Text }}</button>
+                  }
+                </div>
+                <div>
+                  <span>C2</span>
+                  @if (isEditingCost(row.id, 'c2')) {
+                    <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" (blur)="commitCost(row, 'c2', $any($event.target).value)" (keydown)="onEditorKey($event)">
+                  } @else {
+                    <button type="button" [disabled]="!canEditCells()" (click)="beginCost(row, 'c2')">{{ row.cost2Text }}</button>
+                  }
+                </div>
+                <div class="is-pc">
+                  <span>PC @if (row.averageManual) { <i class="fi fi-rr-lock" aria-hidden="true"></i> }</span>
+                  @if (isEditingCost(row.id, 'pc')) {
+                    <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" (blur)="commitCost(row, 'pc', $any($event.target).value)" (keydown)="onEditorKey($event)">
+                  } @else {
+                    <button type="button" [disabled]="!canEditCells()" (click)="beginCost(row, 'pc')">{{ row.averageText }}</button>
+                  }
+                </div>
+              </div>
+
+              <div class="pv-card__lists">
+                @for (list of visibleLists(); track list.id; let li = $index) {
+                  <div class="pv-card__list" [class.is-locked]="isDraft() && !list.editable">
+                    <span class="pv-card__list-label" [title]="list.name">
+                      @if (isDraft()) { <i class="fi" [class.fi-rr-pencil]="list.editable" [class.fi-rr-lock]="!list.editable" aria-hidden="true"></i> }
+                      {{ list.label }}
+                    </span>
+                    @for (slot of row.slots.slice(li * 2, li * 2 + 2); track slot.key) {
+                      @if (slot.uomId) {
+                        <div class="pv-card__price" [class.is-manual]="slot.manual" [class.is-changed]="slot.changed">
+                          @if (isEditingPrice(row.id, slot.key)) {
+                            <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" (blur)="commitPrice(row, slot, $any($event.target).value)" (keydown)="onEditorKey($event)">
+                          } @else {
+                            <button type="button" [disabled]="!canEditCells() || !slot.editable" (click)="beginPrice(row, slot)">
+                              <small>{{ slot.uomName }}</small>
+                              <b>{{ slot.text }}</b>
+                              @if (slot.changed) { <s [attr.data-dir]="slot.direction">{{ slot.previousText }}</s> }
+                            </button>
+                          }
+                        </div>
+                      }
+                    }
+                  </div>
+                }
+              </div>
+            </article>
+          }
+          @if (sheetLoading() && !rows().length) {
+            @for (n of [1, 2, 3]; track n) { <div class="lp-card lp-card--skeleton" aria-hidden="true"></div> }
+          }
+        </div>
+
+        @if (total() > limit) {
+          <footer class="lp-cards__pager pv-pager">
+            <button type="button" class="lp-btn" (click)="prev()" [disabled]="page() <= 1 || sheetLoading()">‹ Anterior</button>
+            <span>{{ page() }} / {{ pageCount() }} · {{ total() }} productos</span>
+            <button type="button" class="lp-btn" (click)="next()" [disabled]="page() >= pageCount() || sheetLoading()">Siguiente ›</button>
+          </footer>
+        }
+      }
+    </div>
+  }
+</div>
+
+@if (showPublish() && detail()) {
+  <app-publish-dialog [detail]="detail()!" [currentName]="currentVersionName()" (closed)="showPublish.set(false)" (published)="onPublished($event)"></app-publish-dialog>
+}
+
+@if (confirm() === 'discard') {
+  <app-pu-confirm-dialog
+    title="¿Descartar el borrador?"
+    [message]="'Se borra ' + (version()?.name || 'el borrador') + ' con todos sus cambios. Los precios en uso no se tocan.'"
+    detail="Esta acción no se puede deshacer."
+    confirmLabel="Descartar borrador"
+    tone="danger"
+    [busy]="busy() === 'discard'"
+    (confirm)="runDiscard()"
+    (cancel)="confirm.set(null)"></app-pu-confirm-dialog>
+}
+
+@if (confirm() === 'margins') {
+  <app-pu-confirm-dialog
+    title="Aplicar márgenes a todo el borrador"
+    message="Se recalcula el precio de todos los productos con costo (todas las páginas): PC × factor de la unidad × (1 + margen)."
+    [detail]="marginsDetail()"
+    confirmLabel="Aplicar márgenes"
+    [busy]="busy() === 'margins'"
+    (confirm)="runMargins()"
+    (cancel)="confirm.set(null)"></app-pu-confirm-dialog>
+}

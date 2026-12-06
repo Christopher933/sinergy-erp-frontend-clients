@@ -1,0 +1,12 @@
+@use '../../styles/pu-dialog' as *;
+
+:host {
+  --pu-dialog-w: 440px;
+}
+
+.cd-message {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: $pu-body;
+}

@@ -1,0 +1,120 @@
+<div class="vs">
+  @if (sendBlockedReason(); as reason) {
+    <div class="vs-note" [class.vs-note--draft]="isDraft">
+      <i class="fi" [class.fi-rr-info]="true" aria-hidden="true"></i>
+      <span>{{ reason }}</span>
+    </div>
+  }
+
+  <section class="vs-grid" aria-label="Listas de esta versión">
+    @for (list of detail.lists; track list.id) {
+      <article class="vs-card">
+        <header class="vs-card__head">
+          <span class="vs-badge">{{ list.label }}</span>
+          <div class="vs-card__title">
+            <b>{{ list.name }}</b>
+            <small>{{ marginText(list) }}</small>
+          </div>
+        </header>
+
+        <dl class="vs-card__stats">
+          <div><dt>Precios</dt><dd>{{ list.price_count }}</dd></div>
+          <div><dt>Cambios</dt><dd [class.is-warn]="list.changed_count">{{ list.changed_count }}</dd></div>
+          <div><dt>Enviada a</dt><dd>{{ sentTo(list) }}</dd></div>
+        </dl>
+
+        <div class="vs-card__actions">
+          <button type="button" class="vs-btn" [disabled]="!!downloading()" (click)="download(list, 'pdf')" [title]="isDraft ? 'Vista previa (marca de agua BORRADOR)' : 'Descargar PDF'">
+            <i class="fi fi-rr-file-pdf vs-pdf" aria-hidden="true"></i>
+            {{ isDownloading(list, 'pdf') ? 'Generando…' : 'PDF' }}
+          </button>
+          <button type="button" class="vs-btn" [disabled]="!!downloading()" (click)="download(list, 'xlsx')" title="Descargar Excel">
+            <i class="fi fi-rr-file-excel vs-xls" aria-hidden="true"></i>
+            {{ isDownloading(list, 'xlsx') ? 'Generando…' : 'Excel' }}
+          </button>
+          <button type="button" class="vs-btn vs-btn--send" [disabled]="!!sendBlockedReason()" (click)="openSend(list)" [title]="sendBlockedReason() || 'Enviar por correo'">
+            <i class="fi fi-rr-paper-plane" aria-hidden="true"></i> Enviar
+          </button>
+        </div>
+      </article>
+    }
+  </section>
+
+  <section class="vs-log">
+    <header class="vs-log__head">
+      <h4>Bitácora</h4>
+      <small>Descargas y correos de esta versión</small>
+    </header>
+
+    @if (loadingLogs() && !logs().length) {
+      <p class="vs-log__empty">Cargando…</p>
+    } @else if (!logs().length) {
+      <p class="vs-log__empty">Todavía no se descarga ni se envía ninguna lista.</p>
+    } @else {
+      <div class="lp-desktop-only">
+        <table class="vs-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Lista</th>
+              <th>Destinatario</th>
+              <th>Canal</th>
+              <th>Archivo</th>
+              <th>Usuario</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (log of logs(); track log.id) {
+              <tr>
+                <td class="lp-num">{{ when(log.sent_at) }}</td>
+                <td>{{ log.price_list_name || '—' }}</td>
+                <td>
+                  @if (log.channel === 'email') {
+                    <div class="lp-cell">
+                      <span class="lp-cell__main">{{ log.customer_name || log.to_email }}</span>
+                      @if (log.customer_name) { <span class="lp-cell__sub">{{ log.to_email }}</span> }
+                    </div>
+                  } @else {
+                    <span class="lp-muted">—</span>
+                  }
+                </td>
+                <td>
+                  <span class="vs-channel" [class.is-mail]="log.channel === 'email'">
+                    <i class="fi" [class.fi-rr-envelope]="log.channel === 'email'" [class.fi-rr-download]="log.channel === 'download'" aria-hidden="true"></i>
+                    {{ log.channel === 'email' ? 'Correo' : 'Descarga' }}
+                  </span>
+                </td>
+                <td>{{ formatsText(log.formats) }}</td>
+                <td>{{ log.sent_by_name || '—' }}</td>
+                <td>
+                  <span class="lp-status" [attr.data-tone]="log.status === 'sent' ? 'good' : 'bad'" [title]="log.error_message || ''">
+                    {{ log.status === 'sent' ? 'OK' : 'Error' }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <ul class="vs-log-cards lp-mobile-only">
+        @for (log of logs(); track log.id) {
+          <li>
+            <span class="vs-channel" [class.is-mail]="log.channel === 'email'">
+              <i class="fi" [class.fi-rr-envelope]="log.channel === 'email'" [class.fi-rr-download]="log.channel === 'download'" aria-hidden="true"></i>
+            </span>
+            <div>
+              <b>{{ log.channel === 'email' ? (log.customer_name || log.to_email) : 'Descarga ' + formatsText(log.formats) }}</b>
+              <small>{{ log.price_list_name }} · {{ when(log.sent_at) }}@if (log.sent_by_name) { · {{ log.sent_by_name }} }</small>
+            </div>
+            <span class="lp-status" [attr.data-tone]="log.status === 'sent' ? 'good' : 'bad'">{{ log.status === 'sent' ? 'OK' : 'Error' }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</div>
+
+@if (sendingList(); as list) {
+  <app-send-dialog [version]="detail.version" [list]="list" (closed)="sendingList.set(null)" (sent)="onSent()"></app-send-dialog>
+}

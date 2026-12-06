@@ -1,0 +1,263 @@
+@use '../../styles/pu-dialog' as *;
+
+:host {
+  --pu-dialog-w: 580px;
+}
+
+h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sd-head__actions {
+  display: flex;
+  gap: 0.6rem;
+  text-transform: none;
+  letter-spacing: 0;
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $pu-accent;
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.sd-add {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 0.5rem;
+}
+
+.sd-search {
+  position: relative;
+
+  > i {
+    position: absolute;
+    left: 0.6rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: $pu-faint;
+    font-size: 0.75rem;
+  }
+
+  input {
+    padding-left: 1.8rem !important;
+  }
+}
+
+.sd-results-pop {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  border: 1px solid $pu-line;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  overflow-y: auto;
+
+  button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.05rem;
+    padding: 0.45rem 0.7rem;
+    border: 0;
+    background: #fff;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: #eff6ff;
+    }
+
+    b {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: $pu-ink;
+    }
+
+    small {
+      font-size: 0.72rem;
+      color: $pu-muted;
+    }
+  }
+}
+
+.sd-pop-empty {
+  padding: 0.5rem 0.7rem;
+  font-size: 0.74rem;
+  color: $pu-faint;
+}
+
+.sd-free {
+  display: flex;
+  gap: 0.4rem;
+
+  .pu-btn {
+    height: 34px;
+  }
+}
+
+.sd-empty {
+  padding: 0.9rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  font-size: 0.76rem;
+  color: $pu-muted;
+  text-align: center;
+  line-height: 1.45;
+}
+
+.sd-targets {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.sd-target {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+
+  b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $pu-ink;
+  }
+
+  small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.72rem;
+    color: $pu-muted;
+  }
+}
+
+.sd-tag {
+  flex-shrink: 0;
+  padding: 0.1rem 0.4rem;
+  border-radius: 5px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.66rem;
+  font-weight: 600;
+
+  &--sent {
+    background: #ecfdf5;
+    color: $pu-good;
+  }
+}
+
+.sd-formats {
+  display: flex;
+  gap: 0.5rem;
+
+  .pu-check {
+    flex: 1;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $pu-ink;
+  }
+}
+
+.sd-pdf {
+  color: #dc2626;
+}
+
+.sd-xls {
+  color: #15803d;
+}
+
+.sd-outcome {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border-radius: 12px;
+  background: #ecfdf5;
+  color: $pu-good;
+
+  i {
+    font-size: 1.5rem;
+  }
+
+  b {
+    display: block;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  span {
+    font-size: 0.78rem;
+    color: $pu-bad;
+  }
+
+  &.has-failed {
+    background: #fff7ed;
+    color: $pu-warn;
+  }
+}
+
+.sd-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 280px;
+  overflow-y: auto;
+
+  li {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    gap: 0.1rem 0.5rem;
+    font-size: 0.78rem;
+  }
+
+  small {
+    grid-column: 2;
+    font-size: 0.7rem;
+    color: $pu-bad;
+  }
+}
+
+.sd-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: $pu-ink;
+}
+
+@media (max-width: 767px) {
+  .sd-add {
+    grid-template-columns: 1fr;
+  }
+}

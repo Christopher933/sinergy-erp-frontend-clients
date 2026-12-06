@@ -1,0 +1,138 @@
+<div class="pu-overlay" (click)="closed.emit()">
+  <div class="pu-dialog" role="dialog" aria-modal="true" aria-labelledby="sd-title" (click)="$event.stopPropagation()">
+    <header class="pu-dialog__head">
+      <div>
+        <h3 id="sd-title"><span class="pu-list-badge">{{ list.label }}</span> Enviar {{ list.name }}</h3>
+        <p>{{ version.name }} · cada cliente recibe su propio correo con la lista adjunta.</p>
+      </div>
+      <button type="button" class="pu-dialog__close" (click)="closed.emit()" aria-label="Cerrar">×</button>
+    </header>
+
+    @if (outcome(); as result) {
+      <div class="pu-dialog__body">
+        <div class="sd-outcome" [class.has-failed]="result.failed > 0">
+          <i class="fi" [class.fi-rr-check-circle]="!result.failed" [class.fi-rr-exclamation]="result.failed" aria-hidden="true"></i>
+          <div>
+            <b>{{ result.sent }} {{ result.sent === 1 ? 'correo enviado' : 'correos enviados' }}</b>
+            @if (result.failed) { <span>{{ result.failed }} con error</span> }
+          </div>
+        </div>
+        <ul class="sd-results">
+          @for (row of result.results; track row.email) {
+            <li>
+              <span class="lp-status" [attr.data-tone]="row.status === 'sent' ? 'good' : 'bad'">{{ row.status === 'sent' ? 'Enviado' : 'Error' }}</span>
+              <span class="sd-email">{{ row.email }}</span>
+              @if (row.error) { <small>{{ row.error }}</small> }
+            </li>
+          }
+        </ul>
+      </div>
+      <footer class="pu-dialog__foot">
+        <button type="button" class="pu-btn pu-btn--primary" (click)="closed.emit()">Listo</button>
+      </footer>
+    } @else {
+      <div class="pu-dialog__body">
+        <div class="pu-field">
+          <span class="sd-head">
+            Destinatarios
+            @if (targets().length) {
+              <span class="sd-head__actions">
+                <button type="button" (click)="selectAll(true)">Todos</button>
+                <button type="button" (click)="selectAll(false)">Ninguno</button>
+              </span>
+            }
+          </span>
+
+          <div class="sd-add">
+            <div class="sd-search">
+              <i class="fi fi-rr-search" aria-hidden="true"></i>
+              <input type="search" placeholder="Buscar otro cliente por nombre o correo" [value]="search()" (input)="onSearch($any($event.target).value)" aria-label="Buscar cliente">
+              @if (results().length || searching()) {
+                <div class="sd-results-pop">
+                  @if (searching()) { <div class="sd-pop-empty">Buscando…</div> }
+                  @for (r of results(); track r.customer_id) {
+                    @if (r.email) {
+                      <button type="button" (click)="addResult(r, r.email)">
+                        <b>{{ r.name }}</b><small>{{ r.email }}</small>
+                      </button>
+                    }
+                    @if (r.additional_email) {
+                      <button type="button" (click)="addResult(r, r.additional_email)">
+                        <b>{{ r.name }}</b><small>{{ r.additional_email }} · adicional</small>
+                      </button>
+                    }
+                    @if (!r.email && !r.additional_email) {
+                      <div class="sd-pop-empty">{{ r.name }} · sin correo</div>
+                    }
+                  }
+                </div>
+              }
+            </div>
+            <div class="sd-free">
+              <input type="email" placeholder="o escribe un correo" [value]="freeEmail()" (input)="freeEmail.set($any($event.target).value)" (keydown.enter)="addFreeEmail()" aria-label="Correo">
+              <button type="button" class="pu-btn" [disabled]="!freeEmailValid()" (click)="addFreeEmail()">Agregar</button>
+            </div>
+          </div>
+
+          @if (loading()) {
+            <div class="sd-empty">Cargando clientes de la lista…</div>
+          } @else if (!targets().length) {
+            <div class="sd-empty">
+              Ningún cliente con correo tiene asignada {{ list.label }}. Búscalos arriba o escribe un correo.
+            </div>
+          } @else {
+            <ul class="sd-targets">
+              @for (t of targets(); track t.key) {
+                <li>
+                  <label class="pu-check" [class.is-on]="isSelected(t.key)">
+                    <input type="checkbox" [checked]="isSelected(t.key)" (change)="toggle(t.key)">
+                    <span class="sd-target">
+                      <b>{{ t.name }}</b>
+                      <small>{{ t.email }}</small>
+                    </span>
+                    @if (t.last_sent_at) {
+                      <span class="sd-tag sd-tag--sent" title="Ya recibió esta lista en esta versión">Enviada {{ short(t.last_sent_at) }}</span>
+                    } @else if (t.assigned) {
+                      <span class="sd-tag">Asignada</span>
+                    }
+                  </label>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <div class="pu-field">
+          <span>Adjuntar</span>
+          <div class="sd-formats">
+            <label class="pu-check" [class.is-on]="pdf()">
+              <input type="checkbox" [checked]="pdf()" (change)="pdf.set(!pdf())">
+              <i class="fi fi-rr-file-pdf sd-pdf" aria-hidden="true"></i> PDF
+            </label>
+            <label class="pu-check" [class.is-on]="xlsx()">
+              <input type="checkbox" [checked]="xlsx()" (change)="xlsx.set(!xlsx())">
+              <i class="fi fi-rr-file-excel sd-xls" aria-hidden="true"></i> Excel
+            </label>
+          </div>
+        </div>
+
+        <label class="pu-field">
+          <span>Asunto</span>
+          <input type="text" maxlength="200" [value]="subject()" (input)="subject.set($any($event.target).value)">
+        </label>
+        <label class="pu-field">
+          <span>Mensaje (opcional)</span>
+          <textarea rows="3" maxlength="2000" [value]="message()" (input)="message.set($any($event.target).value)" placeholder="Te compartimos nuestra lista de precios vigente…"></textarea>
+        </label>
+      </div>
+
+      <footer class="pu-dialog__foot">
+        <button type="button" class="pu-btn" (click)="closed.emit()">Cancelar</button>
+        <button type="button" class="pu-btn pu-btn--primary" [disabled]="sending() || !selectedCount() || !formats().length" (click)="submit()">
+          <i class="fi fi-rr-paper-plane" aria-hidden="true"></i>
+          {{ sending() ? 'Enviando…' : 'Enviar a ' + selectedCount() + (selectedCount() === 1 ? ' cliente' : ' clientes') }}
+        </button>
+      </footer>
+    }
+  </div>
+</div>

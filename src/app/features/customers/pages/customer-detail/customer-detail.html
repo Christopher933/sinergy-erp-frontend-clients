@@ -20,21 +20,6 @@
     @if (customer() && !isLoading() && !error()) {
       <!-- HEADER: identidad del cliente + acción principal -->
       <header class="cd-head">
-        <!-- Celular: barra de app (regresar · "Clientes" · editar como ícono). En escritorio se oculta. -->
-        <div class="cd-head__bar">
-          <a routerLink="/customers" class="cd-head__icon-btn" aria-label="Volver a clientes">
-            <lucide-icon [img]="ArrowLeftIcon" [size]="18"></lucide-icon>
-          </a>
-          <span class="cd-head__bar-title">Clientes</span>
-          <button
-            *hasPermission="permissions.update"
-            type="button"
-            class="cd-head__icon-btn cd-head__icon-btn--edit"
-            aria-label="Editar cliente"
-            (click)="editCustomer()">
-            <lucide-icon [img]="PencilIcon" [size]="17"></lucide-icon>
-          </button>
-        </div>
         <!-- Izquierda: regresar · iniciales · nombre con estado y grupo · datos de contacto -->
         <div class="cd-head__lead">
           <a routerLink="/customers" class="cd-head__back" aria-label="Volver a clientes" title="Clientes">
@@ -78,21 +63,31 @@
           <lucide-icon [img]="PencilIcon" [size]="13"></lucide-icon>
           Editar cliente
         </button>
+        <!-- Celular: editar como ícono en la misma fila del nombre. -->
+        <button
+          *hasPermission="permissions.update"
+          type="button"
+          class="cd-head__icon-btn"
+          aria-label="Editar cliente"
+          title="Editar cliente"
+          (click)="editCustomer()">
+          <lucide-icon [img]="PencilIcon" [size]="16"></lucide-icon>
+        </button>
 
         <!-- Celular: acciones rápidas de contacto (solo las que tienen dato). -->
         @if (contactPhoneLink(customer()!) || customer()!.email) {
           <div class="cd-head__quick">
             @if (contactPhoneLink(customer()!); as tel) {
               <a class="cd-quick" [href]="'tel:' + tel">
-                <lucide-icon [img]="PhoneIcon" [size]="16"></lucide-icon>Llamar
+                <lucide-icon [img]="PhoneIcon" [size]="14"></lucide-icon>Llamar
               </a>
               <a class="cd-quick" [href]="'https://wa.me/' + tel.replace('+', '')" target="_blank" rel="noopener">
-                <lucide-icon [img]="MessageCircleIcon" [size]="16"></lucide-icon>WhatsApp
+                <lucide-icon [img]="MessageCircleIcon" [size]="14"></lucide-icon>WhatsApp
               </a>
             }
             @if (customer()!.email) {
               <a class="cd-quick" [href]="'mailto:' + customer()!.email">
-                <lucide-icon [img]="MailIcon" [size]="16"></lucide-icon>Correo
+                <lucide-icon [img]="MailIcon" [size]="14"></lucide-icon>Correo
               </a>
             }
           </div>

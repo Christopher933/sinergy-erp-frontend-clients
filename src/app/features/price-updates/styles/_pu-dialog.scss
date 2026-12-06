@@ -1,0 +1,296 @@
+// Piezas compartidas de los diálogos de Actualización de precio.
+// Escritorio: tarjeta centrada. Táctil (<768px): hoja que sube desde abajo.
+
+$pu-ink: #0f172a;
+$pu-body: #334155;
+$pu-muted: #64748b;
+$pu-faint: #94a3b8;
+$pu-line: #e5e7eb;
+$pu-soft: #f8fafc;
+$pu-accent: #2563eb;
+$pu-good: #047857;
+$pu-warn: #b45309;
+$pu-bad: #e11d48;
+
+.pu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.pu-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, var(--pu-dialog-w, 520px));
+  max-height: min(92vh, 860px);
+  border-radius: 14px;
+  background: #fff;
+  color: $pu-body;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+  overflow: hidden;
+}
+
+.pu-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem 0.75rem;
+  border-bottom: 1px solid $pu-line;
+
+  h3 {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: $pu-ink;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    margin: 0.2rem 0 0;
+    font-size: 0.76rem;
+    color: $pu-muted;
+    line-height: 1.4;
+  }
+}
+
+.pu-dialog__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: $pu-muted;
+  font-size: 1.1rem;
+  cursor: pointer;
+
+  &:hover {
+    background: #f1f5f9;
+    color: $pu-ink;
+  }
+}
+
+.pu-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem;
+  overflow-y: auto;
+}
+
+.pu-dialog__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1.1rem;
+  border-top: 1px solid $pu-line;
+  background: $pu-soft;
+}
+
+.pu-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+
+  > span {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: $pu-muted;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  input,
+  textarea,
+  select {
+    width: 100%;
+    min-height: 34px !important;
+    height: auto !important;
+    padding: 0.4rem 0.6rem !important;
+    border: 1px solid $pu-line !important;
+    border-radius: 8px !important;
+    background: #fff;
+    color: $pu-ink;
+    font: inherit;
+    font-size: 0.84rem !important;
+
+    &:focus {
+      outline: 2px solid #bfdbfe;
+      border-color: $pu-accent !important;
+    }
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 64px !important;
+  }
+}
+
+.pu-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.pu-note {
+  display: flex;
+  gap: 0.55rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #1e40af;
+  font-size: 0.76rem;
+  line-height: 1.45;
+
+  &--warn {
+    background: #fffbeb;
+    color: #92400e;
+  }
+
+  &--bad {
+    background: #fff1f2;
+    color: #9f1239;
+  }
+
+  i {
+    margin-top: 0.1rem;
+  }
+}
+
+.pu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 32px;
+  padding: 0 0.85rem;
+  border: 1px solid $pu-line;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: #f9fafb;
+  }
+
+  &--primary {
+    border-color: $pu-accent;
+    background: $pu-accent;
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      border-color: #1d4ed8;
+      background: #1d4ed8;
+    }
+  }
+
+  &--good {
+    border-color: $pu-good;
+    background: $pu-good;
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      background: #065f46;
+    }
+  }
+
+  &--danger {
+    border-color: #fecdd3;
+    color: $pu-bad;
+
+    &:hover:not(:disabled) {
+      background: #fff1f2;
+    }
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.pu-check {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid $pu-line;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    border-color: #cbd5e1;
+  }
+
+  &.is-on {
+    border-color: #93c5fd;
+    background: #eff6ff;
+  }
+
+  input {
+    width: 16px;
+    height: 16px;
+    accent-color: $pu-accent;
+  }
+}
+
+.pu-list-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 22px;
+  padding: 0 0.35rem;
+  border-radius: 6px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 767px) {
+  .pu-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .pu-dialog {
+    width: 100%;
+    max-height: 92vh;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .pu-row {
+    grid-template-columns: 1fr;
+  }
+
+  .pu-btn {
+    height: 38px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pu-btn,
+  .pu-check {
+    transition: none;
+  }
+}

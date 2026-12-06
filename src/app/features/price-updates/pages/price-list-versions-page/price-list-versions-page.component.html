@@ -1,0 +1,140 @@
+<div class="list-page plv-page">
+  <app-page-header title="Listas de precio" subtitle="Versiones semanales para tus clientes">
+    <nav pageTabs class="list-tabs" aria-label="Secciones">
+      <button type="button" [class.is-on]="tab() === 'versions'" (click)="setTab('versions')">Versiones</button>
+      <button type="button" [class.is-on]="tab() === 'guide'" (click)="setTab('guide')">Cómo funciona</button>
+    </nav>
+    @if (canEdit) {
+      <button pageActions type="button" class="lp-btn lp-btn--primary" [disabled]="loading()" (click)="primaryAction()">
+        @if (draft()) {
+          <i class="fi fi-rr-edit" aria-hidden="true"></i> Continuar borrador
+        } @else {
+          <i class="fi fi-rr-plus-small" aria-hidden="true"></i> Nueva versión
+        }
+      </button>
+    }
+  </app-page-header>
+
+  @if (tab() === 'guide') {
+    <app-price-list-guide></app-price-list-guide>
+  } @else {
+    <app-stat-strip [items]="stats()" [activeKey]="filter()" [loading]="loading()" (select)="applyFilter($event)"></app-stat-strip>
+
+    <div class="list-body">
+      @if (!loading() && !versions().length) {
+        <section class="plv-empty">
+          <div class="plv-empty__icon"><i class="fi fi-rr-tags" aria-hidden="true"></i></div>
+          <h3>Aún no hay versiones</h3>
+          <p>
+            Crea la primera: copia los precios que hoy usas, revisa costos contra tus últimas compras,
+            ajusta y publica con vigencia. Luego la mandas a tus clientes.
+          </p>
+          <div class="plv-empty__actions">
+            @if (canEdit) {
+              <button type="button" class="lp-btn lp-btn--primary" (click)="showNew.set(true)">
+                <i class="fi fi-rr-plus-small" aria-hidden="true"></i> Nueva versión
+              </button>
+            }
+            <button type="button" class="lp-btn" (click)="setTab('guide')">Ver cómo funciona</button>
+          </div>
+        </section>
+      } @else {
+        <!-- Escritorio -->
+        <div class="plv-table-wrap lp-desktop-only">
+          <table class="plv-table">
+            <thead>
+              <tr>
+                <th>Versión</th>
+                <th>Estado</th>
+                <th>Vigencia</th>
+                <th>Listas</th>
+                <th class="num">Productos</th>
+                <th class="num">Precios cambiados</th>
+                <th class="num">Costo cambió</th>
+                <th class="num">Enviada a</th>
+                <th>Movimiento</th>
+                <th aria-hidden="true"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (loading()) {
+                @for (n of [1, 2, 3]; track n) {
+                  <tr class="is-skeleton"><td colspan="10"><span></span></td></tr>
+                }
+              }
+              @for (row of rows(); track row.id) {
+                <tr (click)="open(row)" [class.is-current]="row.status === 'published'" [class.is-draft]="row.status === 'draft'">
+                  <td>
+                    <div class="lp-cell">
+                      <span class="lp-cell__main">{{ row.name }}</span>
+                      <span class="lp-cell__sub">#{{ row.number }}@if (row.base_version) { · sale de {{ row.base_version.name }} }</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="lp-status" [attr.data-tone]="status[row.display_status].tone" [title]="status[row.display_status].hint">
+                      {{ status[row.display_status].label }}
+                    </span>
+                  </td>
+                  <td class="lp-num">{{ validity(row) }}</td>
+                  <td><span class="lp-tag">{{ listsText(row) }}</span></td>
+                  <td class="num lp-num">{{ row.product_count }}</td>
+                  <td class="num lp-num">
+                    @if (row.changed_prices) {
+                      <b>{{ row.changed_prices }}</b> <span class="lp-muted">en {{ row.changed_products }} prod.</span>
+                    } @else {
+                      <span class="lp-muted">—</span>
+                    }
+                  </td>
+                  <td class="num lp-num">{{ row.cost_changed || '—' }}</td>
+                  <td class="num lp-num">
+                    @if (row.customers_sent) {
+                      {{ row.customers_sent }} {{ row.customers_sent === 1 ? 'cliente' : 'clientes' }}
+                    } @else {
+                      <span class="lp-muted">—</span>
+                    }
+                  </td>
+                  <td><span class="lp-cell__sub">{{ dateLine(row) }}</span></td>
+                  <td class="go"><span class="lp-row-go">›</span></td>
+                </tr>
+              }
+              @if (!loading() && !rows().length) {
+                <tr><td colspan="10" class="plv-none">No hay versiones con este filtro.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Táctil -->
+        <div class="lp-cards lp-mobile-only">
+          @if (loading()) {
+            @for (n of [1, 2, 3]; track n) {
+              <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
+            }
+          }
+          @for (row of rows(); track row.id) {
+            <button type="button" class="lp-card" [class.lp-card--active]="row.status === 'published'" [class.lp-card--alert]="row.display_status === 'expired'" (click)="open(row)">
+              <span class="lp-card__row">
+                <span class="lp-card__code">#{{ row.number }}</span>
+                <span class="lp-card__title">{{ row.name }}</span>
+                <span class="lp-status" [attr.data-tone]="status[row.display_status].tone">{{ status[row.display_status].label }}</span>
+              </span>
+              <span class="lp-card__row">
+                <span class="lp-card__amount">{{ row.changed_prices }} <small class="lp-card__cur">precios cambiados</small></span>
+                <span class="lp-card__side">{{ validity(row) }}</span>
+              </span>
+              <span class="lp-card__meta">{{ listsText(row) }} · {{ row.product_count }} productos · {{ dateLine(row) }}</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (showNew()) {
+  <app-new-version-dialog
+    [lists]="priceLists()"
+    [current]="current()"
+    (closed)="showNew.set(false)"
+    (created)="onCreated($event)"></app-new-version-dialog>
+}

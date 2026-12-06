@@ -1,0 +1,70 @@
+@use '../../styles/pu-dialog' as *;
+
+.pd-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid $pu-line;
+  border-radius: 10px;
+  overflow: hidden;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.6rem 0.75rem;
+
+    & + div {
+      border-left: 1px solid $pu-line;
+    }
+  }
+
+  span {
+    font-size: 0.66rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: $pu-muted;
+  }
+
+  b {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: $pu-ink;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pd-lists {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 180px;
+  overflow-y: auto;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.3rem 0.1rem;
+  }
+}
+
+.pd-list-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: $pu-ink;
+}
+
+.pd-list-count {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #d97706;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,77 @@
+<div class="pu-overlay" (click)="closed.emit()">
+  <div class="pu-dialog" role="dialog" aria-modal="true" aria-labelledby="pd-title" (click)="$event.stopPropagation()">
+    <header class="pu-dialog__head">
+      <div>
+        <h3 id="pd-title">Publicar {{ detail.version.name }}</h3>
+        <p>Los precios cambiados pasan a ventas y cotizaciones desde ahora.</p>
+      </div>
+      <button type="button" class="pu-dialog__close" (click)="closed.emit()" aria-label="Cerrar">×</button>
+    </header>
+
+    <div class="pu-dialog__body">
+      <div class="pd-summary">
+        <div>
+          <span>Precios cambiados</span>
+          <b>{{ detail.version.changed_prices }}</b>
+        </div>
+        <div>
+          <span>Productos</span>
+          <b>{{ detail.version.changed_products }}</b>
+        </div>
+        <div>
+          <span>Listas con cambios</span>
+          <b>{{ changedLists().length }} / {{ detail.lists.length }}</b>
+        </div>
+      </div>
+
+      @if (changedLists().length) {
+        <ul class="pd-lists">
+          @for (list of changedLists(); track list.id) {
+            <li>
+              <span class="pu-list-badge">{{ list.label }}</span>
+              <span class="pd-list-name">{{ list.name }}</span>
+              <span class="pd-list-count">{{ list.changed_count }} {{ list.changed_count === 1 ? 'precio' : 'precios' }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="pu-note pu-note--warn">
+          <i class="fi fi-rr-info" aria-hidden="true"></i>
+          <span>No cambió ningún precio. Se publica igual para marcar la nueva vigencia.</span>
+        </div>
+      }
+
+      <div class="pu-row">
+        <label class="pu-field">
+          <span>Vigente desde</span>
+          <input type="date" [value]="validFrom()" (change)="validFrom.set($any($event.target).value)">
+        </label>
+        <label class="pu-field">
+          <span>Hasta</span>
+          <input type="date" [value]="validTo()" [min]="validFrom()" (change)="validTo.set($any($event.target).value)">
+        </label>
+      </div>
+      @if (rangeInvalid()) {
+        <div class="pu-note pu-note--bad"><i class="fi fi-rr-exclamation" aria-hidden="true"></i> La fecha final es anterior al inicio.</div>
+      }
+
+      <div class="pu-note">
+        <i class="fi fi-rr-info" aria-hidden="true"></i>
+        <span>
+          @if (currentName) {
+            <b>{{ currentName }}</b> quedará como Reemplazada.
+          }
+          Publicar no se puede deshacer; si algo sale mal, crea otra versión.
+        </span>
+      </div>
+    </div>
+
+    <footer class="pu-dialog__foot">
+      <button type="button" class="pu-btn" (click)="closed.emit()">Cancelar</button>
+      <button type="button" class="pu-btn pu-btn--good" [disabled]="saving() || !validFrom() || rangeInvalid()" (click)="submit()">
+        <i class="fi fi-rr-rocket-lunch" aria-hidden="true"></i>
+        {{ saving() ? 'Publicando…' : 'Publicar versión' }}
+      </button>
+    </footer>
+  </div>
+</div>

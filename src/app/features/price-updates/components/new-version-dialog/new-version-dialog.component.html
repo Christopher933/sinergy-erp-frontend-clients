@@ -1,0 +1,77 @@
+<div class="pu-overlay" (click)="closed.emit()">
+  <div class="pu-dialog" role="dialog" aria-modal="true" aria-labelledby="nv-title" (click)="$event.stopPropagation()">
+    <header class="pu-dialog__head">
+      <div>
+        <h3 id="nv-title">Nueva versión de precios</h3>
+        <p>{{ baseText() }} Nada cambia en ventas hasta que la publiques.</p>
+      </div>
+      <button type="button" class="pu-dialog__close" (click)="closed.emit()" aria-label="Cerrar">×</button>
+    </header>
+
+    <div class="pu-dialog__body">
+      <label class="pu-field">
+        <span>Nombre</span>
+        <input type="text" maxlength="120" [value]="name()" (input)="onName($any($event.target).value)" placeholder="Semana 49 · 2026">
+      </label>
+
+      <div class="pu-row">
+        <label class="pu-field">
+          <span>Vigente desde</span>
+          <input type="date" [value]="validFrom()" (change)="onFrom($any($event.target).value)">
+        </label>
+        <label class="pu-field">
+          <span>Hasta</span>
+          <input type="date" [value]="validTo()" [min]="validFrom()" (change)="validTo.set($any($event.target).value)">
+        </label>
+      </div>
+      <div class="nv-durations" role="group" aria-label="Duración">
+        <button type="button" (click)="setDuration(7)">1 semana</button>
+        <button type="button" (click)="setDuration(14)">2 semanas</button>
+        <button type="button" (click)="setDuration(30)">1 mes</button>
+        @if (days(); as d) {
+          <span class="nv-days">{{ d }} {{ d === 1 ? 'día' : 'días' }} · {{ short(validFrom()) }} – {{ short(validTo()) }}</span>
+        }
+      </div>
+      @if (rangeInvalid()) {
+        <div class="pu-note pu-note--bad"><i class="fi fi-rr-exclamation"></i> La fecha final es anterior al inicio.</div>
+      }
+
+      <div class="pu-field">
+        <span class="nv-lists-head">
+          ¿Qué listas vas a modificar?
+          <span class="nv-lists-actions">
+            <button type="button" (click)="selectAll(true)">Todas</button>
+            <button type="button" (click)="selectAll(false)">Ninguna</button>
+          </span>
+        </span>
+        <div class="nv-lists">
+          @for (list of lists; track list.id) {
+            <label class="pu-check" [class.is-on]="isSelected(list.id)">
+              <input type="checkbox" [checked]="isSelected(list.id)" (change)="toggle(list.id)">
+              <span class="pu-list-badge">{{ list.label }}</span>
+              <span class="nv-list-name">{{ list.name }}</span>
+              <span class="nv-list-margin" [class.is-empty]="list.margin_percent == null">{{ marginText(list) }}</span>
+            </label>
+          } @empty {
+            <div class="pu-note pu-note--warn">No hay listas de precio activas. Crea una en Productos → Gestionar listas de precios.</div>
+          }
+        </div>
+        <small class="nv-hint">
+          Todas las listas entran en la versión. Las que no marques se copian igual, sin cambios. Puedes cambiarlo después con el engrane.
+        </small>
+      </div>
+
+      <label class="pu-field">
+        <span>Nota interna (opcional)</span>
+        <textarea maxlength="1000" rows="2" [value]="notes()" (input)="notes.set($any($event.target).value)" placeholder="Ej. Subió el jitomate por temporada"></textarea>
+      </label>
+    </div>
+
+    <footer class="pu-dialog__foot">
+      <button type="button" class="pu-btn" (click)="closed.emit()">Cancelar</button>
+      <button type="button" class="pu-btn pu-btn--primary" [disabled]="saving() || rangeInvalid() || !selectedCount()" (click)="submit()">
+        {{ saving() ? 'Creando…' : 'Crear borrador' }}
+      </button>
+    </footer>
+  </div>
+</div>

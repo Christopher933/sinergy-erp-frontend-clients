@@ -1,5 +1,9 @@
 # UI — Ficha de cliente
 
+## 2026-12-06 — Header compacto en celular
+
+En celular (<768px) el header ocupaba media pantalla: barra «← Clientes» aparte, iniciales grandes y tres botones anchos. Ahora es una sola fila: regresar, iniciales de 36px, nombre con estado, un dato debajo y el lápiz de editar a la derecha. Abajo van chips chicos de Llamar / WhatsApp / Correo. En celular se ocultan el grupo y el RFC (están en la ficha). Tablet y escritorio quedan igual.
+
 ## 2026-12-02 — PDF de orden dentro del sistema
 
 En las órdenes del cliente, el botón que decía «Orden» / «Entrega» abría el PDF en otra pestaña. Ahora dice «PDF de orden» / «PDF de entrega» y lo abre en el visor del sistema (como la factura), con título y descarga `ORDEN-<folio>` / `ENTREGA-<folio>`.

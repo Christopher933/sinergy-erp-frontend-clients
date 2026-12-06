@@ -5,7 +5,7 @@ import { permissionGuard } from '../../core/guards/permission.guard';
 import { AuthService } from '../../core/services/auth.service';
 import { PRICE_UPDATE_PERMISSIONS } from './config/permissions.config';
 
-/** La hoja solo está prendida para la verdulería. */
+/** El módulo solo está prendido para la verdulería. */
 export const verduleriaPriceUpdateGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
@@ -16,18 +16,28 @@ export const verduleriaPriceUpdateGuard: CanActivateFn = () => {
   return router.createUrlTree([fallback || '/customers']);
 };
 
+const READ_DATA = {
+  permissions: [PRICE_UPDATE_PERMISSIONS.read, PRICE_UPDATE_PERMISSIONS.viewMenu],
+  permissionMode: 'any',
+};
+
 export const PRICE_UPDATE_ROUTES: Routes = [
   {
     path: '',
     canActivate: [verduleriaPriceUpdateGuard, permissionGuard],
     loadComponent: () =>
-      import('./pages/price-update-page/price-update-page.component').then(
-        (m) => m.PriceUpdatePageComponent,
+      import('./pages/price-list-versions-page/price-list-versions-page.component').then(
+        (m) => m.PriceListVersionsPageComponent,
       ),
-    data: {
-      permissions: [PRICE_UPDATE_PERMISSIONS.read, PRICE_UPDATE_PERMISSIONS.viewMenu],
-      permissionMode: 'any',
-      title: 'Actualización de precio',
-    },
+    data: { ...READ_DATA, title: 'Listas de precio' },
+  },
+  {
+    path: ':id',
+    canActivate: [verduleriaPriceUpdateGuard, permissionGuard],
+    loadComponent: () =>
+      import('./pages/price-list-version-page/price-list-version-page.component').then(
+        (m) => m.PriceListVersionPageComponent,
+      ),
+    data: { ...READ_DATA, title: 'Versión de precios' },
   },
 ];

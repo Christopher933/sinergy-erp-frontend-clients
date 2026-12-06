@@ -1,0 +1,80 @@
+<div class="guide">
+  <section class="guide-hero">
+    <div class="guide-hero__text">
+      <span class="guide-kicker">Cómo funciona</span>
+      <h3>Una versión por semana, con todas tus listas</h3>
+      <p>
+        Las listas de precio no se cambian en caliente. Cada semana (o cuando tú decidas) armas una
+        <b>versión</b>: revisas costos, ajustas precios y la publicas con su vigencia. Después mandas a cada
+        cliente su lista en PDF o Excel.
+      </p>
+    </div>
+    <ol class="guide-flow" aria-label="Estados de una versión">
+      <li><span class="lp-status" data-tone="warn">Borrador</span><small>Preparas</small></li>
+      <li class="guide-flow__arrow" aria-hidden="true">›</li>
+      <li><span class="lp-status" data-tone="good">Vigente</span><small>Se usa en ventas</small></li>
+      <li class="guide-flow__arrow" aria-hidden="true">›</li>
+      <li><span class="lp-status" data-tone="neutral">Reemplazada</span><small>Historial</small></li>
+    </ol>
+  </section>
+
+  <section class="guide-steps">
+    @for (step of steps; track step.n) {
+      <article class="guide-step">
+        <div class="guide-step__icon"><i class="fi {{ step.icon }}" aria-hidden="true"></i></div>
+        <div class="guide-step__body">
+          <span class="guide-step__n">Paso {{ step.n }}</span>
+          <h4>{{ step.title }}</h4>
+          <p>{{ step.text }}</p>
+          <p class="guide-step__tip"><i class="fi fi-rr-bulb" aria-hidden="true"></i> {{ step.tip }}</p>
+        </div>
+      </article>
+    }
+  </section>
+
+  <div class="guide-grid">
+    <section class="guide-card">
+      <h4>Columnas de la hoja</h4>
+      <dl class="guide-dl">
+        @for (col of columns; track col.code) {
+          <div>
+            <dt>{{ col.code }}</dt>
+            <dd>{{ col.text }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+
+    <section class="guide-card">
+      <h4>Estados</h4>
+      <ul class="guide-states">
+        @for (s of statuses; track s.label) {
+          <li>
+            <span class="lp-status" [attr.data-tone]="s.tone">{{ s.label }}</span>
+            <span>{{ s.text }}</span>
+          </li>
+        }
+      </ul>
+
+      <h4 class="guide-card__sub">Marcas en los precios</h4>
+      <ul class="guide-marks">
+        <li><span class="mark mark--up">▲</span> Subió contra el precio vigente.</li>
+        <li><span class="mark mark--down">▼</span> Bajó contra el precio vigente.</li>
+        <li><span class="mark mark--dot"></span> Capturado a mano (no coincide con el margen).</li>
+        <li><span class="mark mark--lock"><i class="fi fi-rr-lock"></i></span> Lista que no se modifica en este borrador.</li>
+      </ul>
+    </section>
+
+    <section class="guide-card">
+      <h4>Reglas</h4>
+      <ul class="guide-rules">
+        <li>Una versión incluye <b>todas</b> las listas activas. Las que no modificas pasan igual.</li>
+        <li>Solo puede haber un borrador y una versión vigente.</li>
+        <li>Al publicar solo se escriben los precios que cambiaron. Lo que no tocaste se queda como está.</li>
+        <li>La lista que se envía incluye solo productos <b>activos</b> con precio en esa lista.</li>
+        <li>Si la vigencia vence y no hay versión nueva, los precios siguen en uso y la versión se marca en rojo.</li>
+        <li>Para enviar por correo se necesita una configuración de correo activa (Sistema → Correo).</li>
+      </ul>
+    </section>
+  </div>
+</div>
