@@ -1,5 +1,9 @@
 # UI — Listado de órdenes de venta
 
+## 2026-12-05 — Buscar por UUID
+
+El buscador del listado acepta el UUID de la factura (completo o un pedazo); placeholder "Buscar folio, cliente o UUID…". La búsqueda la hace el backend.
+
 ## 2026-12-02 — Tarjeta móvil unificada
 
 - Las tarjetas (< 1280px) usan la forma global `.lp-cards` / `.lp-card` (`_list-page.scss`), igual que OC y cotizaciones.

@@ -1,14 +1,14 @@
 {
-  "version": "0.0.299",
-  "buildId": "0.0.299-1796511560417",
-  "builtAt": "2026-12-05T22:59:20.417Z",
+  "version": "0.0.300",
+  "buildId": "0.0.300-1796518520563",
+  "builtAt": "2026-12-06T00:55:20.563Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "La búsqueda de productos incluye los que no tienen stock (antes solo con existencia) y se pueden agregar",
-      "module": "quotations",
-      "moduleLabel": "Cotizaciones"
+      "message": "El buscador encuentra la orden por el UUID de su factura (directa, anticipo de cotización o global)",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
     }
   ]
 }
