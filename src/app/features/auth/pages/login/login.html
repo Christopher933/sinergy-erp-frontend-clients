@@ -1,14 +1,14 @@
 <div class="login-shell flex items-center justify-center px-4 login-bg">
     <div class="w-full max-w-md">
-  
+
       <!-- Card -->
       <div class="bg-white rounded-xl shadow-lg p-8 login-fade-card">
-  
+
         <!-- Logo -->
         <div class="flex justify-center mb-6">
           <app-pollux-brand-text theme="light" size="lg" />
         </div>
-  
+
         <!-- Título -->
         <h1 class="text-2xl font-semibold text-center text-gray-800">
           Bienvenido
@@ -16,7 +16,33 @@
         <p class="text-sm text-center text-gray-500 mt-1 mb-6">
           Ingresa a tu cuenta
         </p>
-  
+
+        @if (organizations().length) {
+          <!-- Paso 2: el usuario tiene acceso a varias organizaciones -->
+          <div class="login-orgs">
+            <p class="login-orgs__title">¿A qué organización quieres entrar?</p>
+            <div class="login-orgs__list" role="list">
+              @for (org of organizations(); track org.id) {
+                <button type="button" role="listitem" class="login-orgs__item"
+                  [class.is-last]="org.id === lastOrganizationId()"
+                  [disabled]="loading()"
+                  (click)="selectOrganization(org.id)">
+                  <span class="login-orgs__avatar" aria-hidden="true">{{ org.name.charAt(0) }}</span>
+                  <span class="login-orgs__name">{{ org.name }}</span>
+                  @if (loading() && pendingOrganizationId() === org.id) {
+                    <span class="login-orgs__meta">Entrando…</span>
+                  } @else if (org.id === lastOrganizationId()) {
+                    <span class="login-orgs__meta">Última usada</span>
+                  }
+                </button>
+              }
+            </div>
+            @if (error()) {
+              <p class="mt-3 text-sm text-red-600">{{ error() }}</p>
+            }
+            <button type="button" class="login-orgs__back" (click)="backToCredentials()">Usar otra cuenta</button>
+          </div>
+        } @else {
         <!-- Form -->
         <form [formGroup]="form" (ngSubmit)="submit()">
 
@@ -26,7 +52,7 @@
               type="email"
               label="Correo"
             ></app-input>
-          
+
             <app-password
               [form_control]="form.controls['password']"
               label="Contraseña"
@@ -45,7 +71,7 @@
           <p *ngIf="error()" class="mt-3 text-sm text-red-600">
             {{ error() }}
           </p>
-        
+
           <!-- Button -->
           <app-button
             type="submit"
@@ -55,10 +81,11 @@
             Iniciar sesión
           </app-button>
           <button type="submit" class="hidden" aria-hidden="true" tabindex="-1"></button>
-        
+
         </form>
-        
-  
+        }
+
+
         <!-- Footer -->
         <div class="mt-6 text-center">
           <a
@@ -68,8 +95,8 @@
             ¿Olvidaste tu contraseña?
           </a>
         </div>
-  
+
       </div>
-  
+
     </div>
   </div>

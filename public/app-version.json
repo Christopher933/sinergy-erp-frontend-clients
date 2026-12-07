@@ -1,20 +1,14 @@
 {
-  "version": "0.0.305",
-  "buildId": "0.0.305-1796671969902",
-  "builtAt": "2026-12-07T19:32:49.902Z",
+  "version": "0.0.306",
+  "buildId": "0.0.306-1796674300301",
+  "builtAt": "2026-12-07T20:11:40.301Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Nueva organización Inmobiliaria Demo, copia de Divino con usuarios y proyectos renombrados; dashboard, reservaciones y menú también aplican a ella y muestran 'Arboleda'.",
+      "message": "Correo único en todo el sistema. Si alguien tiene acceso a varias organizaciones, al entrar elige a cuál.",
       "module": "platform",
       "moduleLabel": "Plataforma"
-    },
-    {
-      "scope": "frontend",
-      "message": "Plano de lotes: manzana con lotes por estado; al tocar un lote se editan vértices, medidas por lado, colindancias y rumbos, con vista 3D. Incluye un Lote de prueba.",
-      "module": "contracts",
-      "moduleLabel": "Contratos"
     }
   ]
 }

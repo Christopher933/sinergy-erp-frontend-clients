@@ -20,9 +20,15 @@ export class Login{
 
   private readonly rememberedEmailKey = 'sinergy_erp_remembered_email';
 
+  private readonly lastOrganizationKey = 'sinergy_erp_last_organization';
+
   form: FormGroup;
   loading:any = signal(false);
   error = signal<string | null>(null);
+  /** Organizaciones para elegir cuando el usuario tiene acceso a varias. */
+  readonly organizations = signal<{ id: string; name: string }[]>([]);
+  readonly lastOrganizationId = signal<string | null>(this.getLastOrganizationId());
+  readonly pendingOrganizationId = signal<string | null>(null);
 
   constructor(
     private fb: FormBuilder,
@@ -49,14 +55,37 @@ export class Login{
       this.form.markAllAsTouched();
       return;
     }
-  
+    this.authenticate(null);
+  }
+
+  /** Paso 2: entra a la organización elegida. */
+  selectOrganization(organizationId: string): void {
+    if (this.loading()) return;
+    this.authenticate(organizationId);
+  }
+
+  backToCredentials(): void {
+    this.organizations.set([]);
+    this.error.set(null);
+  }
+
+  private authenticate(organizationId: string | null): void {
     this.loading.set(true);
+    this.pendingOrganizationId.set(organizationId);
     this.error.set(null);
 
     const { email, password, rememberUser } = this.form.value;
-  
-    this.authService.login({ email, password }).subscribe({
-      next: () => {
+    const payload = organizationId ? { email, password, organization_id: organizationId } : { email, password };
+
+    this.authService.login(payload).subscribe({
+      next: (response: any) => {
+        if (response?.requires_organization) {
+          this.loading.set(false);
+          this.organizations.set(Array.isArray(response.organizations) ? response.organizations : []);
+          return;
+        }
+        if (organizationId) this.persistLastOrganization(organizationId);
+        this.organizations.set([]);
         this.persistRememberedEmail(email, rememberUser);
         const isPosTerminal = this.authService.isPosTerminalUser();
         const route = this.authService.resolvePostLoginRoute();
@@ -72,11 +101,33 @@ export class Login{
         }
         void this.router.navigateByUrl(route, { replaceUrl: true });
       },
-      error: () => {
+      error: (err: any) => {
         this.loading.set(false);
-        this.error.set('Usuario o contraseña incorrectos');
+        const message = String(err?.error?.message ?? '');
+        this.error.set(
+          organizationId && /organizaci/i.test(message)
+            ? 'No tienes acceso a esa organización'
+            : 'Usuario o contraseña incorrectos',
+        );
       },
     });
+  }
+
+  private getLastOrganizationId(): string | null {
+    try {
+      return localStorage.getItem(this.lastOrganizationKey);
+    } catch {
+      return null;
+    }
+  }
+
+  private persistLastOrganization(organizationId: string): void {
+    try {
+      localStorage.setItem(this.lastOrganizationKey, organizationId);
+      this.lastOrganizationId.set(organizationId);
+    } catch {
+      // Sin almacenamiento solo se pierde la sugerencia de la última organización.
+    }
   }
 
   private getRememberedEmail(): string {
