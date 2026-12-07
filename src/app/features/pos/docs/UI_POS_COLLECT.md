@@ -2,6 +2,10 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-07 — Botón fijo "Configurar impresora" en el menú
+
+El chip del menú lateral cambiaba entre "Instalar impresora" (amarillo) y "Impresora lista" (verde). Revisaba QZ Tray solo una vez al cargar, así que muchas veces se quedaba en amarillo aunque sí estuviera instalado, y eso confundía. Ahora es un botón fijo y neutro, "Configurar impresora" (`core/components/sidebar`). Al darle clic revisa QZ en ese momento: si está, abre el selector de impresoras; si no, abre la guía para instalarlo.
+
 ## 2026-12-07 — Si falla la impresión, se abre Impresoras
 
 Antes, si la PC ya tenía una impresora guardada, "Imprimir ticket" mandaba directo a esa impresora. Si QZ Tray estaba cerrado o la impresora cambió, solo aparecía un error abajo y no había forma de llegar al selector. Ahora `printTicketWithPrinterFallback` (`utils/ensure-ticket-printer.util.ts`) abre el selector de impresoras cuando la impresión falla; ahí dice qué revisar, y si guardan una impresora se reintenta una vez. Aplica a la vista previa del ticket, al cobro y al detalle de la orden de venta. No depende de permisos.

@@ -1,12 +1,12 @@
 {
-  "version": "0.0.307",
-  "buildId": "0.0.307-1796674617351",
-  "builtAt": "2026-12-07T20:16:57.351Z",
+  "version": "0.0.308",
+  "buildId": "0.0.308-1796683991689",
+  "builtAt": "2026-12-07T22:53:11.689Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Si falla imprimir el ticket (QZ cerrado o impresora cambiada), se abre la ventana de Impresoras para elegirla y se reintenta.",
+      "message": "Menú: botón fijo 'Configurar impresora' que abre el selector de impresoras (o la guía para instalar QZ), sin cambiar de color",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

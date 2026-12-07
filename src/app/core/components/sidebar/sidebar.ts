@@ -55,6 +55,11 @@ import { AuthService } from '../../services/auth.service';
 import { SidebarService } from '../../services/sidebar.service';
 import { PERMISSIONS } from '../../config/permissions.config';
 import { PosReceiptPrintService } from '../../../features/pos/services/pos-receipt-print.service';
+import { MatDialog } from '@angular/material/dialog';
+import {
+  POS_PRINTER_DIALOG_CONFIG,
+  PosPrinterSettingsDialogComponent,
+} from '../../../features/pos/components/pos-printer-settings-dialog/pos-printer-settings-dialog.component';
 
 /** Instaladores oficiales de QZ Tray, misma versión que usa el POS (2.2.4). */
 const QZ_DOWNLOADS = {
@@ -412,6 +417,7 @@ export class Sidebar implements OnInit, OnDestroy {
 
   /** "Instalar app": diálogo nativo en Android/Chrome/Edge, instrucciones en iPhone. */
   readonly pwa = inject(PwaInstallService);
+  private readonly dialog = inject(MatDialog);
 
   async installApp(): Promise<void> {
     if (this.pwa.platform() === 'native') {
@@ -547,8 +553,6 @@ export class Sidebar implements OnInit, OnDestroy {
   }
 
   // ── Impresora de tickets (QZ Tray) ─────────────────────────────────────────
-  private printerChecked = false;
-
   private readonly onWindowFocus = () => {
     // Al regresar de instalar QZ Tray se vuelve a revisar solo.
     if (this.showPrinterConnector() && this.printerState() === 'missing') {
@@ -565,12 +569,7 @@ export class Sidebar implements OnInit, OnDestroy {
       ) ||
       this.auth_service.canPosSell() ||
       this.auth_service.canPosCollect();
-    const show = canPrint && this.printerOs !== null;
-    this.showPrinterConnector.set(show);
-    if (show && !this.printerChecked) {
-      this.printerChecked = true;
-      void this.checkPrinterConnector();
-    }
+    this.showPrinterConnector.set(canPrint && this.printerOs !== null);
   }
 
   async checkPrinterConnector(): Promise<void> {
@@ -590,17 +589,26 @@ export class Sidebar implements OnInit, OnDestroy {
   /** Windows: instala QZ Tray (si falta) + certificado de Pólux (override.crt) en un paso. */
   readonly printerInstallerUrl = '/qz/Instalar-Impresora-Polux.bat';
 
-  get printerTipLabel(): string {
-    const state = this.printerState();
-    if (state === 'ready') return 'Impresora de tickets lista';
-    if (state === 'checking') return 'Revisando impresora…';
-    return 'Instalar impresora de tickets';
-  }
+  /** Abriendo la configuración (revisando QZ Tray). */
+  readonly printerOpening = signal(false);
 
-  /** Abre la ventana: instalar (si falta) o qué hacer con el aviso de permiso (si ya está). */
-  onPrinterChipClick(): void {
-    if (this.printerState() === 'checking') return;
-    this.printerHelpOpen.set(true);
+  /**
+   * Botón fijo "Configurar impresora": revisa QZ Tray al momento.
+   * Si está instalado abre el selector de impresoras; si no, la guía para instalarlo.
+   */
+  async onPrinterChipClick(): Promise<void> {
+    if (this.printerOpening()) return;
+    this.printerOpening.set(true);
+    try {
+      await this.checkPrinterConnector();
+    } finally {
+      this.printerOpening.set(false);
+    }
+    if (this.printerState() === 'ready') {
+      this.dialog.open(PosPrinterSettingsDialogComponent, POS_PRINTER_DIALOG_CONFIG);
+    } else {
+      this.printerHelpOpen.set(true);
+    }
   }
 
   ngOnDestroy(): void {

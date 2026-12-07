@@ -225,15 +225,14 @@
       cursor: pointer;
       transition: border-color 0.2s ease, background 0.2s ease;
 
-      &.is-missing {
-        border-color: rgba(251, 191, 36, 0.45);
-        background: rgba(251, 191, 36, 0.12);
-        color: #fde68a;
-        cursor: pointer;
+      &:hover:not(:disabled) {
+        border-color: rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.09);
+      }
 
-        &:hover {
-          background: rgba(251, 191, 36, 0.2);
-        }
+      &:disabled {
+        cursor: progress;
+        opacity: 0.8;
       }
 
       &--compact {
@@ -248,36 +247,12 @@
       flex-shrink: 0;
     }
 
-    .printer-chip__dot {
-      position: absolute;
-      right: -3px;
-      bottom: -2px;
-      width: 7px;
-      height: 7px;
-      border: 1.5px solid rgba(0, 0, 0, 0.35);
-      border-radius: 50%;
-      background: #94a3b8;
-    }
-
-    .printer-chip.is-ready .printer-chip__dot {
-      background: #34d399;
-    }
-
-    .printer-chip.is-missing .printer-chip__dot {
-      background: #fbbf24;
-    }
-
     .printer-chip__text {
       flex: 1;
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-    }
-
-    .printer-chip__go {
-      flex-shrink: 0;
-      opacity: 0.85;
     }
 
     .fx-card {
