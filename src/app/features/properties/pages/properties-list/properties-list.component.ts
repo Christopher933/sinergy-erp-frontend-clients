@@ -19,7 +19,8 @@ import { PropertyEditModalComponent } from '../../components/property-edit-modal
 import { PROPERTY_FORM_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 import { PropertyStatusDropdownComponent } from '../../components/property-status-dropdown/property-status-dropdown.component';
 import { PropertyBlockDropdownComponent } from '../../components/property-block-dropdown/property-block-dropdown.component';
-import { ChevronRight, Plus, Upload, X, LucideAngularModule } from 'lucide-angular';
+import { ChevronRight, Map as MapIcon, Plus, Upload, X, LucideAngularModule } from 'lucide-angular';
+import { RouterLink } from '@angular/router';
 import { PropertyImportModalComponent } from '../../components/property-import-modal/property-import-modal.component';
 import { CustomerGroupDropdownComponent } from '../../../customers/components/customer-group-dropdown/customer-group-dropdown.component';
 import { CustomerGroupFetchService } from '../../../customers/services/customer-group-fetch.service';
@@ -37,6 +38,7 @@ import {
   selector: 'app-properties-list',
   standalone: true,
   imports: [
+    RouterLink,
     CommonModule,
     DatatableWrapperComponent,
     EmptyStageComponent,
@@ -125,6 +127,7 @@ export class PropertiesListComponent implements AfterViewInit, OnDestroy {
 
   readonly ChevronRight = ChevronRight;
   readonly Plus = Plus;
+  readonly MapIcon = MapIcon;
   readonly X = X;
   Upload = Upload;
   readonly skeletonSlots = [0, 1, 2, 3];

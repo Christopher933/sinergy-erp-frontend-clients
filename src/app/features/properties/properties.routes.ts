@@ -11,5 +11,15 @@ export const PROPERTIES_ROUTES: Routes = [
     data: {
       permissions: [PROPERTY_PERMISSIONS.viewList]
     }
+  },
+  {
+    // Plano de la manzana con medidas por lado y vista 3D.
+    path: 'plan',
+    loadComponent: () => import('./pages/lot-plan/lot-plan.component').then(m => m.LotPlanComponent),
+    canActivate: [madereriaRealEstateGuard, permissionGuard],
+    data: {
+      permissions: [PROPERTY_PERMISSIONS.viewList],
+      title: 'Plano de lotes'
+    }
   }
 ];

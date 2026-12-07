@@ -1,4 +1,6 @@
-import { Component, Inject, signal, ViewEncapsulation } from '@angular/core';
+import { Component, inject, Inject, signal, ViewEncapsulation } from '@angular/core';
+import { AuthService } from '../../../../core/services/auth.service';
+import { divinoSuiteBrand } from '../../../../core/config/organizations.constants';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -37,7 +39,7 @@ export class SendReservationFormatModalComponent {
       to_email: [this.data.format?.buyer_email ?? '', [Validators.email]],
       cc: [''],
       bcc: [''],
-      subject: ['Tu formato de reservación - Divino'],
+      subject: [`Tu formato de reservación - ${divinoSuiteBrand(inject(AuthService).user_info?.tenant_id)}`],
       message: ['Adjuntamos tu formato de reservación.'],
     });
   }

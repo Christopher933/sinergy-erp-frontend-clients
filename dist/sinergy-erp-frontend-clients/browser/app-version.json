@@ -1,14 +1,20 @@
 {
-  "version": "0.0.304",
-  "buildId": "0.0.304-1796609816988",
-  "builtAt": "2026-12-07T02:16:56.988Z",
+  "version": "0.0.305",
+  "buildId": "0.0.305-1796671969902",
+  "builtAt": "2026-12-07T19:32:49.902Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Listas de precio con número automático (L1, L2, L3…). Si cambias el número, las demás se recorren. En Actualización de precio salen como L1, L2… y el nombre aparece al pasar el mouse o al tocar en iPad.",
-      "module": "products",
-      "moduleLabel": "Productos"
+      "message": "Nueva organización Inmobiliaria Demo, copia de Divino con usuarios y proyectos renombrados; dashboard, reservaciones y menú también aplican a ella y muestran 'Arboleda'.",
+      "module": "platform",
+      "moduleLabel": "Plataforma"
+    },
+    {
+      "scope": "frontend",
+      "message": "Plano de lotes: manzana con lotes por estado; al tocar un lote se editan vértices, medidas por lado, colindancias y rumbos, con vista 3D. Incluye un Lote de prueba.",
+      "module": "contracts",
+      "moduleLabel": "Contratos"
     }
   ]
 }

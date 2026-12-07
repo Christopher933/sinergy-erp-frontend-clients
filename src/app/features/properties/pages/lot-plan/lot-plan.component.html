@@ -1,0 +1,266 @@
+<div class="list-page lpl">
+  <header class="list-head">
+    <div class="list-head__lead">
+      <a routerLink="/properties" class="lpl-back" aria-label="Volver a lotes">
+        <lucide-icon [img]="icons.ArrowLeft" [size]="16"></lucide-icon>
+      </a>
+      <h2>Plano de lotes</h2>
+      <span class="list-head__sub">Manzana A · {{ siteSummary().total }} lotes · {{ siteSummary().area | number: '1.0-0' }} m²</span>
+    </div>
+    <div class="list-head__actions">
+      <button type="button" class="lp-btn" (click)="resetPlan()" aria-label="Restablecer plano">
+        <lucide-icon [img]="icons.RotateCcw" [size]="14"></lucide-icon>
+        <span class="btn-label">Restablecer</span>
+      </button>
+      <button type="button" class="lp-btn lp-btn--primary" (click)="addLot()" aria-label="Agregar lote al plano">
+        <lucide-icon [img]="icons.Plus" [size]="13"></lucide-icon>
+        <span class="btn-label">Agregar lote</span>
+      </button>
+    </div>
+  </header>
+
+  @if (selected(); as lot) {
+    <div class="list-strip" style="--lp-strip-cols: 5" aria-label="Medidas del lote seleccionado">
+      <div class="list-strip__card list-strip__card--static">
+        <span class="list-strip__top"><span class="list-strip__label">Superficie</span></span>
+        <span class="list-strip__amount">{{ metrics().area | number: '1.2-2' }} m²</span>
+        <span class="list-strip__meta">{{ lot.name }}</span>
+      </div>
+      <div class="list-strip__card list-strip__card--static">
+        <span class="list-strip__top"><span class="list-strip__label">Perímetro</span></span>
+        <span class="list-strip__amount">{{ metrics().perimeter | number: '1.2-2' }} m</span>
+        <span class="list-strip__meta">{{ lot.points.length }} lados</span>
+      </div>
+      <div class="list-strip__card list-strip__card--static">
+        <span class="list-strip__top"><span class="list-strip__label">Frente</span></span>
+        <span class="list-strip__amount">{{ metrics().front | number: '1.2-2' }} m</span>
+        <span class="list-strip__meta">Lado {{ metrics().frontName }}</span>
+      </div>
+      <div class="list-strip__card list-strip__card--static">
+        <span class="list-strip__top"><span class="list-strip__label">Fondo</span></span>
+        <span class="list-strip__amount">{{ metrics().depth | number: '1.2-2' }} m</span>
+        <span class="list-strip__meta">perpendicular al frente</span>
+      </div>
+      <div class="list-strip__card list-strip__card--static">
+        <span class="list-strip__top"><span class="list-strip__label">Precio total</span></span>
+        <span class="list-strip__amount">${{ metrics().total | number: '1.2-2' }}</span>
+        <span class="list-strip__meta">${{ lot.pricePerM2 | number: '1.2-2' }} por m²</span>
+      </div>
+    </div>
+
+    <div class="lpl-body">
+      <!-- Plano general: clic en un lote para editarlo -->
+      <section class="lpl-card lpl-site" aria-label="Plano general de la manzana">
+        <div class="lpl-card__head">
+          <h3>Manzana A</h3>
+          <div class="lpl-legend">
+            <span><i class="is-disponible"></i>Disponible {{ siteSummary().available }}</span>
+            <span><i class="is-reservado"></i>Reservado {{ siteSummary().reserved }}</span>
+            <span><i class="is-vendido"></i>Vendido {{ siteSummary().sold }}</span>
+          </div>
+        </div>
+        <svg class="lpl-site__svg" [attr.viewBox]="siteBox().x + ' ' + siteBox().y + ' ' + siteBox().w + ' ' + siteBox().h" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Lotes de la manzana">
+          <!-- Calles -->
+          <rect class="lpl-street" [attr.x]="siteBox().x" [attr.y]="0.6" [attr.width]="siteBox().w" height="7"></rect>
+          <text class="lpl-street__label" [attr.x]="siteBox().x + siteBox().w / 2" y="5">AV. DEL BOSQUE</text>
+          <rect class="lpl-street" x="76" [attr.y]="siteBox().y" width="6.5" [attr.height]="siteBox().h"></rect>
+          <text class="lpl-street__label" x="79.6" [attr.y]="siteBox().y + siteBox().h / 2" [attr.transform]="'rotate(-90 79.6 ' + (siteBox().y + siteBox().h / 2) + ')'">CALLE ENCINO</text>
+          @for (item of siteLots(); track item.lot.id) {
+            <g class="lpl-lot" [class]="'lpl-lot is-' + item.lot.status" [class.is-selected]="item.lot.id === lot.id"
+              (click)="select(item.lot.id)" tabindex="0" role="button" [attr.aria-label]="item.lot.name" (keydown.enter)="select(item.lot.id)">
+              <polygon [attr.points]="item.points"></polygon>
+              <text class="lpl-lot__num" [attr.x]="item.cx" [attr.y]="item.cy - 0.6">{{ item.lot.number }}</text>
+              <text class="lpl-lot__area" [attr.x]="item.cx" [attr.y]="item.cy + 2.4">{{ item.area | number: '1.0-0' }} m²</text>
+            </g>
+          }
+          <!-- Norte -->
+          <g class="lpl-north" [attr.transform]="'translate(' + (siteBox().x + 4) + ' ' + (siteBox().y + 5) + ')'">
+            <path d="M0,-3.2 L1.6,1.6 L0,0.7 L-1.6,1.6 Z"></path>
+            <text y="4.4">N</text>
+          </g>
+        </svg>
+        <p class="lpl-hint">Toca un lote para ver y cambiar sus medidas.</p>
+      </section>
+
+      <!-- Editor del lote -->
+      <section #editorCard class="lpl-card lpl-editor" aria-label="Editor del lote">
+        <div class="lpl-card__head">
+          <h3>{{ lot.name }} <small>Mz {{ lot.block }} · Lt {{ lot.number }}</small></h3>
+          <div class="lpl-tabs" role="tablist">
+            <button type="button" role="tab" [class.is-on]="view() === 'plan'" [attr.aria-selected]="view() === 'plan'" (click)="view.set('plan')">
+              <lucide-icon [img]="icons.MapIcon" [size]="13"></lucide-icon> Plano
+            </button>
+            <button type="button" role="tab" [class.is-on]="view() === '3d'" [attr.aria-selected]="view() === '3d'" (click)="view.set('3d')">
+              <lucide-icon [img]="icons.Box" [size]="13"></lucide-icon> 3D
+            </button>
+          </div>
+        </div>
+
+        <div class="lpl-canvas" [class.is-3d]="view() === '3d'">
+          @if (view() === 'plan') {
+            <svg #editorSvg class="lpl-canvas__svg" [class.is-dragging]="draggingVertex() !== null"
+              [attr.viewBox]="editorBox().x + ' ' + editorBox().y + ' ' + editorBox().w + ' ' + editorBox().h"
+              (pointermove)="moveVertex($event)" (pointerup)="endVertexDrag()" (pointercancel)="endVertexDrag()" (pointerleave)="endVertexDrag()">
+              @for (g of gridLines(); track $index) {
+                <line [attr.x1]="g.x1" [attr.y1]="g.y1" [attr.x2]="g.x2" [attr.y2]="g.y2" [class.is-major]="g.major" class="lpl-grid"></line>
+              }
+              <polygon class="lpl-shape" [class]="'lpl-shape is-' + lot.status" [attr.points]="svgPoints(lot.points)"></polygon>
+              @for (l of sideLabels(); track l.side.index) {
+                <g class="lpl-side">
+                  <text [attr.x]="l.x" [attr.y]="l.y" [attr.transform]="'rotate(' + l.angle + ' ' + l.x + ' ' + l.y + ')'"
+                    [attr.font-size]="editorScale() * 3.1">{{ l.side.length | number: '1.2-2' }} m</text>
+                  <circle class="lpl-side__add" [attr.cx]="l.hx" [attr.cy]="l.hy" [attr.r]="editorScale() * 1.5"
+                    (click)="insertVertex(l.side.index)"><title>Agregar vértice en {{ l.side.from }}–{{ l.side.to }}</title></circle>
+                  <text class="lpl-side__plus" [attr.x]="l.hx" [attr.y]="l.hy + editorScale() * 0.9" [attr.font-size]="editorScale() * 2.6">+</text>
+                </g>
+              }
+              @for (p of lot.points; track $index; let i = $index) {
+                <g class="lpl-vertex" [class.is-active]="draggingVertex() === i" (pointerdown)="startVertexDrag(i, $event)">
+                  <circle [attr.cx]="p.x" [attr.cy]="-p.y" [attr.r]="editorScale() * 2.2"></circle>
+                  <text [attr.x]="p.x" [attr.y]="-p.y + editorScale() * 1" [attr.font-size]="editorScale() * 2.6">{{ vertexLabel(i) }}</text>
+                </g>
+              }
+            </svg>
+            <p class="lpl-hint">Arrastra los vértices (cada 10 cm; con Shift, cada metro). Toca + para agregar un vértice.</p>
+          } @else if (scene(); as s) {
+            <svg class="lpl-canvas__svg lpl-3d" [attr.viewBox]="s.viewBox"
+              (pointerdown)="startOrbit($event)" (pointermove)="moveOrbit($event)" (pointerup)="endOrbit()" (pointercancel)="endOrbit()">
+              <defs>
+                <linearGradient id="lplGround" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#eef2e6"></stop>
+                  <stop offset="1" stop-color="#dfe7d3"></stop>
+                </linearGradient>
+              </defs>
+              <polygon class="lpl-3d__ground" [attr.points]="s.ground" fill="url(#lplGround)"></polygon>
+              @for (f of s.back; track f.side.index) {
+                <polygon [attr.points]="s.pts(f.slab)" [attr.fill]="shadeColor(s.status, f.shade * 0.8)"></polygon>
+                @if (f.wall) { <polygon class="lpl-3d__wall" [attr.points]="s.pts(f.wall)"></polygon> }
+              }
+              <polygon class="lpl-3d__top" [class]="'lpl-3d__top is-' + s.status" [attr.points]="s.top"></polygon>
+              @for (f of s.front; track f.side.index) {
+                <polygon [attr.points]="s.pts(f.slab)" [attr.fill]="shadeColor(s.status, f.shade)"></polygon>
+                @if (f.wall) { <polygon class="lpl-3d__wall is-front" [attr.points]="s.pts(f.wall)"></polygon> }
+              }
+              @for (f of s.back.concat(s.front); track f.side.index) {
+                <g class="lpl-3d__label">
+                  <rect [attr.x]="f.label.x - s.unit * 7" [attr.y]="f.label.y - s.unit * 2.6" [attr.width]="s.unit * 14" [attr.height]="s.unit * 4.2" [attr.rx]="s.unit * 1"></rect>
+                  <text [attr.x]="f.label.x" [attr.y]="f.label.y + s.unit * 0.6" [attr.font-size]="s.unit * 2.6">{{ f.side.length | number: '1.2-2' }} m</text>
+                </g>
+              }
+              @for (v of s.vertices; track v.label) {
+                <text class="lpl-3d__vertex" [attr.x]="v.x" [attr.y]="v.y - s.unit * 1.2" [attr.font-size]="s.unit * 2.6">{{ v.label }}</text>
+              }
+            </svg>
+            <span class="lpl-compass" [style.transform]="'rotate(' + compassAngle() + 'deg)'" aria-hidden="true"><i></i><b>N</b></span>
+            <div class="lpl-3d__controls">
+              <button type="button" class="lpl-chip" [class.is-on]="spinning()" (click)="toggleSpin()">{{ spinning() ? 'Detener' : 'Girar' }}</button>
+              <label class="lpl-range">
+                <span>Inclinación</span>
+                <input type="range" min="12" max="80" [value]="elevation()" (input)="setElevation($any($event.target).value)" />
+              </label>
+              <span class="lpl-hint">Arrastra para girar.</span>
+            </div>
+          }
+        </div>
+
+        <!-- Datos del lote -->
+        <div class="lpl-form">
+          <label class="lpl-field lpl-field--wide">
+            <span>Nombre</span>
+            <input type="text" class="capture-control" [value]="lot.name" (input)="setField('name', $any($event.target).value)" />
+          </label>
+          <label class="lpl-field">
+            <span>Manzana</span>
+            <input type="text" class="capture-control" [value]="lot.block" (input)="setField('block', $any($event.target).value)" />
+          </label>
+          <label class="lpl-field">
+            <span>Lote</span>
+            <input type="text" class="capture-control" [value]="lot.number" (input)="setField('number', $any($event.target).value)" />
+          </label>
+          <label class="lpl-field">
+            <span>Estado</span>
+            <select [value]="lot.status" (change)="setStatus($any($event.target).value)">
+              @for (s of statuses; track s) { <option [value]="s" [selected]="s === lot.status">{{ statusLabels[s] }}</option> }
+            </select>
+          </label>
+          <label class="lpl-field">
+            <span>Precio por m²</span>
+            <input type="text" inputmode="decimal" class="capture-control" [value]="lot.pricePerM2" (change)="setNumberField('pricePerM2', $any($event.target).value)" />
+          </label>
+          <label class="lpl-field">
+            <span>Barda (m)</span>
+            <input type="text" inputmode="decimal" class="capture-control" [value]="lot.wallHeight" (change)="setNumberField('wallHeight', $any($event.target).value)" />
+          </label>
+        </div>
+
+        <!-- Forma rápida -->
+        <div class="lpl-preset">
+          <span class="lpl-preset__title">Forma rápida</span>
+          <label class="lpl-field lpl-field--inline">
+            <span>Frente</span>
+            <input type="text" inputmode="decimal" class="capture-control" [value]="presetWidth()" (input)="setPreset('width', $any($event.target).value)" />
+          </label>
+          <label class="lpl-field lpl-field--inline">
+            <span>Fondo</span>
+            <input type="text" inputmode="decimal" class="capture-control" [value]="presetDepth()" (input)="setPreset('depth', $any($event.target).value)" />
+          </label>
+          <button type="button" class="lpl-chip" (click)="applyPreset('rect')">Rectangular</button>
+          <button type="button" class="lpl-chip" (click)="applyPreset('corner')">Esquina con ochavo</button>
+        </div>
+
+        <!-- Cuadro de construcción -->
+        <div class="lpl-table-wrap">
+          <table class="lpl-table">
+            <caption>Medidas y colindancias</caption>
+            <thead>
+              <tr><th>Lado</th><th>Rumbo</th><th>Distancia (m)</th><th>Orientación</th><th>Colinda con</th></tr>
+            </thead>
+            <tbody>
+              @for (s of sides(); track s.index) {
+                <tr>
+                  <td class="lpl-table__side">{{ s.from }}–{{ s.to }}</td>
+                  <td class="lpl-table__mono">{{ s.bearing }}</td>
+                  <td><input type="text" inputmode="decimal" class="capture-control lpl-cell-input" [value]="s.length.toFixed(2)" (change)="setSide(s.index, $any($event.target).value)" [attr.aria-label]="'Distancia ' + s.from + '–' + s.to" /></td>
+                  <td>{{ s.orientation }}</td>
+                  <td><input type="text" class="capture-control lpl-cell-input lpl-cell-input--wide" [value]="s.neighbor" placeholder="Lote, calle…" (input)="setNeighbor(s.index, $any($event.target).value)" [attr.aria-label]="'Colindancia ' + s.from + '–' + s.to" /></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="lpl-table-wrap">
+          <table class="lpl-table">
+            <caption>Coordenadas de vértices (m)</caption>
+            <thead><tr><th>Vértice</th><th>X (oriente)</th><th>Y (norte)</th><th></th></tr></thead>
+            <tbody>
+              @for (p of lot.points; track $index; let i = $index) {
+                <tr>
+                  <td class="lpl-table__side">{{ vertexLabel(i) }}</td>
+                  <td><input type="text" inputmode="decimal" class="capture-control lpl-cell-input" [value]="p.x" (change)="setVertex(i, 'x', $any($event.target).value)" [attr.aria-label]="'X de ' + vertexLabel(i)" /></td>
+                  <td><input type="text" inputmode="decimal" class="capture-control lpl-cell-input" [value]="p.y" (change)="setVertex(i, 'y', $any($event.target).value)" [attr.aria-label]="'Y de ' + vertexLabel(i)" /></td>
+                  <td class="lpl-table__actions">
+                    <button type="button" class="lpl-icon-btn" [disabled]="lot.points.length <= 3" (click)="removeVertex(i)" [attr.aria-label]="'Quitar vértice ' + vertexLabel(i)">
+                      <lucide-icon [img]="icons.Trash2" [size]="13"></lucide-icon>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <label class="lpl-field lpl-field--block">
+          <span>Notas</span>
+          <textarea rows="2" [value]="lot.notes" (input)="setField('notes', $any($event.target).value)"></textarea>
+        </label>
+
+        <div class="lpl-editor__foot">
+          <button type="button" class="lpl-danger" [disabled]="lots().length <= 1" (click)="removeLot()">
+            <lucide-icon [img]="icons.Trash2" [size]="13"></lucide-icon> Quitar lote del plano
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+</div>

@@ -1,4 +1,6 @@
-import { Component, OnInit, signal, TemplateRef, ViewChild, computed } from '@angular/core';
+import { Component, inject, OnInit, signal, TemplateRef, ViewChild, computed } from '@angular/core';
+import { AuthService } from '../../../../core/services/auth.service';
+import { divinoSuiteBrand } from '../../../../core/config/organizations.constants';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -72,6 +74,9 @@ const MONTH_LABELS = [
   styleUrl: './divino-dashboard.component.scss',
 })
 export class DivinoDashboardComponent implements OnInit {
+  /** Nombre del proyecto según la organización (la copia no dice "Divino"). */
+  readonly brand = divinoSuiteBrand(inject(AuthService).user_info?.tenant_id);
+
   @ViewChild('sellersTemplate') sellersTemplate!: TemplateRef<unknown>;
 
   readonly icons = { Info, Loader2 };

@@ -42,11 +42,11 @@ import {
   Tags,
 } from 'lucide-angular';
 import {
-  COSTA_CAMPESTRE_DIVINO_ORGANIZATION_ID,
+  DIVINO_SUITE_ORGANIZATION_IDS,
+  divinoSuiteBrand,
   MADERERIA_ZONA_NORTE_ORGANIZATION_ID,
   VERDULERIA_ORGANIZATION_ID,
 } from '../../config/organizations.constants';
-import { DIVINO_DASHBOARD_TENANT_ID } from '../../../features/divino-dashboard/config/divino-dashboard.constants';
 import { VEXIA_TENANT_ID } from '../../../features/service-subscriptions/config/service-subscription.constants';
 import { SERVICE_SUBSCRIPTION_PERMISSIONS } from '../../../features/service-subscriptions/config/permissions.config';
 import { DIVINO_DASHBOARD_PERMISSIONS } from '../../../features/divino-dashboard/config/permissions.config';
@@ -76,9 +76,10 @@ interface MenuItem {
   /** Si se define, basta con tener uno de estos permisos. */
   permissions?: string[];
   /** Si se define, el ítem solo se muestra para este tenant. */
-  tenantId?: string;
+  /** Solo para estas organizaciones (una o varias). */
+  tenantId?: string | readonly string[];
   /** Organizaciones que no deben ver este ítem. */
-  hiddenForOrganizationIds?: string[];
+  hiddenForOrganizationIds?: readonly string[];
   /** false = activo en rutas hijas (p. ej. /inventory/lotes). Default true. */
   exact?: boolean;
 }
@@ -252,7 +253,7 @@ export class Sidebar implements OnInit, OnDestroy {
       icon: FileText,
       id: 'menu-quotations',
       permission: PERMISSIONS.quotations.viewMenu,
-      hiddenForOrganizationIds: [COSTA_CAMPESTRE_DIVINO_ORGANIZATION_ID],
+      hiddenForOrganizationIds: DIVINO_SUITE_ORGANIZATION_IDS,
     },
     {
       label: 'Planificador',
@@ -310,7 +311,7 @@ export class Sidebar implements OnInit, OnDestroy {
       id: 'menu-inventory',
       permission: PERMISSIONS.inventory.viewMenu,
       exact: false,
-      hiddenForOrganizationIds: [COSTA_CAMPESTRE_DIVINO_ORGANIZATION_ID],
+      hiddenForOrganizationIds: DIVINO_SUITE_ORGANIZATION_IDS,
     },
     {
       label: 'Transferencias',
@@ -322,7 +323,7 @@ export class Sidebar implements OnInit, OnDestroy {
         PERMISSIONS.transfers.viewList,
         PERMISSIONS.inventory.transfer,
       ],
-      hiddenForOrganizationIds: [COSTA_CAMPESTRE_DIVINO_ORGANIZATION_ID],
+      hiddenForOrganizationIds: DIVINO_SUITE_ORGANIZATION_IDS,
     },
     {
       label: 'Punto de Venta',
@@ -330,7 +331,7 @@ export class Sidebar implements OnInit, OnDestroy {
       icon: Monitor,
       id: 'menu-pos',
       permission: PERMISSIONS.pos.viewMenu,
-      hiddenForOrganizationIds: [COSTA_CAMPESTRE_DIVINO_ORGANIZATION_ID],
+      hiddenForOrganizationIds: DIVINO_SUITE_ORGANIZATION_IDS,
     },
     {
       label: 'Caja y cuentas',
@@ -375,7 +376,7 @@ export class Sidebar implements OnInit, OnDestroy {
       icon: LayoutDashboard,
       id: 'menu-divino-dashboard',
       permission: DIVINO_DASHBOARD_PERMISSIONS.viewMenu,
-      tenantId: DIVINO_DASHBOARD_TENANT_ID,
+      tenantId: DIVINO_SUITE_ORGANIZATION_IDS,
     },
     {
       label: 'Reservaciones',
@@ -383,7 +384,7 @@ export class Sidebar implements OnInit, OnDestroy {
       icon: FileText,
       id: 'menu-divino-reservation-formats',
       permission: DIVINO_RESERVATION_FORMAT_PERMISSIONS.viewMenu,
-      tenantId: DIVINO_DASHBOARD_TENANT_ID,
+      tenantId: DIVINO_SUITE_ORGANIZATION_IDS,
     },
     {
       label: 'Empleados',
@@ -781,7 +782,8 @@ export class Sidebar implements OnInit, OnDestroy {
   private updateVisibleMenuSections(): void {
     const tenantId = this.auth_service.user_info?.tenant_id;
     const visibleItems = this.getMenuItems().filter(item => {
-      if (item.tenantId && tenantId !== item.tenantId) {
+      const allowedTenants = typeof item.tenantId === 'string' ? [item.tenantId] : item.tenantId;
+      if (allowedTenants && (!tenantId || !allowedTenants.includes(tenantId))) {
         return false;
       }
       if (tenantId && item.hiddenForOrganizationIds?.includes(tenantId)) {
@@ -809,7 +811,12 @@ export class Sidebar implements OnInit, OnDestroy {
       }
       return this.auth_service.hasPermission(item.permission);
     });
-    const itemById = new Map(visibleItems.map(item => [item.id, item]));
+    // La copia de Divino ve su propio nombre de proyecto en el menú.
+    const brand = divinoSuiteBrand(tenantId);
+    const itemById = new Map(visibleItems.map(item => [
+      item.id,
+      item.id === 'menu-divino-dashboard' ? { ...item, label: `${brand} Dashboard` } : item,
+    ]));
 
     this.visibleMenuSections.set(
       MENU_SECTIONS.map(section => ({

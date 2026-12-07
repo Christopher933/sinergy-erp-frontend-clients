@@ -4,6 +4,10 @@
       <h2>Lotes</h2>
     </div>
     <div class="list-head__actions">
+      <a routerLink="/properties/plan" class="btn-export" aria-label="Plano de lotes">
+        <lucide-icon [img]="MapIcon" [size]="14"></lucide-icon>
+        <span class="btn-label">Plano</span>
+      </a>
       <button type="button" class="btn-export" aria-label="Importar lotes" (click)="importProperties()">
         <lucide-icon [img]="Upload" [size]="14"></lucide-icon>
         <span class="btn-label">Importar lotes</span>

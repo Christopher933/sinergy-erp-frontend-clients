@@ -1,4 +1,6 @@
 import { AfterViewInit, Component, ElementRef, inject, OnDestroy, signal, TemplateRef, ViewChild } from '@angular/core';
+import { AuthService } from '../../../../core/services/auth.service';
+import { divinoSuiteBrand } from '../../../../core/config/organizations.constants';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
@@ -48,6 +50,9 @@ import { EmptyStageComponent } from '../../../../core/components/empty-stage/emp
   styleUrls: ['./reservation-formats-list.component.scss'],
 })
 export class ReservationFormatsListComponent implements AfterViewInit, OnDestroy {
+  /** Nombre del proyecto según la organización (la copia no dice "Divino"). */
+  readonly brand = divinoSuiteBrand(inject(AuthService).user_info?.tenant_id);
+
   @ViewChild('tableTemplate') tableTemplate: TemplateRef<any>;
 
   readonly permissions = DIVINO_RESERVATION_FORMAT_PERMISSIONS;

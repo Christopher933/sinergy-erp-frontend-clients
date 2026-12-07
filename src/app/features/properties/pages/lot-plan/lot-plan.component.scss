@@ -1,0 +1,646 @@
+/* Plano de lotes: plano general + editor (2D/3D) del lote seleccionado. */
+$line: #e5e7eb;
+$muted: #64748b;
+$ink: #0f172a;
+$hover: #eef4ff;
+$green: #22a06b;
+$amber: #d98c1a;
+$slate: #64748b;
+$blue: #2563eb;
+
+:host {
+  display: block;
+}
+
+.lpl-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 0.35rem;
+  border: 1px solid $line;
+  border-radius: 8px;
+  color: $muted;
+
+  &:hover {
+    background: $hover;
+    color: $ink;
+  }
+}
+
+.lpl-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  padding: 0.9rem 0 1.2rem;
+
+  @media (min-width: 1280px) {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.lpl-card {
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1px solid $line;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.lpl-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+
+  h3 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: $ink;
+
+    small {
+      margin-left: 0.3rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: $muted;
+    }
+  }
+}
+
+@media (min-width: 1280px) {
+  .lpl-site {
+    position: sticky;
+    top: 0.75rem;
+  }
+}
+
+.lpl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.72rem;
+  color: $muted;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+
+    &.is-disponible { background: $green; }
+    &.is-reservado { background: $amber; }
+    &.is-vendido { background: $slate; }
+  }
+}
+
+.lpl-site__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 60vh;
+  border-radius: 10px;
+  background: #f6f8f3;
+}
+
+.lpl-street {
+  fill: #d7dbe0;
+}
+
+.lpl-street__label {
+  font-size: 2.2px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  fill: #6b7280;
+  text-anchor: middle;
+}
+
+.lpl-lot {
+  cursor: pointer;
+  outline: none;
+
+  polygon {
+    stroke: #fff;
+    stroke-width: 0.35;
+    transition: filter 0.15s, stroke 0.15s;
+  }
+
+  &.is-disponible polygon { fill: rgba($green, 0.78); }
+  &.is-reservado polygon { fill: rgba($amber, 0.8); }
+  &.is-vendido polygon { fill: rgba($slate, 0.7); }
+
+  &:hover polygon,
+  &:focus-visible polygon {
+    filter: brightness(1.1);
+    stroke: $ink;
+  }
+
+  &.is-selected polygon {
+    stroke: $blue;
+    stroke-width: 0.7;
+  }
+}
+
+.lpl-lot__num {
+  font-size: 3.2px;
+  font-weight: 600;
+  fill: #fff;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.lpl-lot__area {
+  font-size: 1.9px;
+  fill: rgba(255, 255, 255, 0.92);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.lpl-north {
+  path { fill: $ink; }
+
+  text {
+    font-size: 2.4px;
+    font-weight: 600;
+    fill: $ink;
+    text-anchor: middle;
+  }
+}
+
+.lpl-hint {
+  margin: 0.45rem 0 0;
+  font-size: 0.72rem;
+  color: $muted;
+}
+
+.lpl-tabs {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid $line;
+  border-radius: 9px;
+  background: #f8fafc;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 26px;
+    padding: 0 0.7rem;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    font: inherit;
+    font-size: 0.78rem;
+    color: $muted;
+    cursor: pointer;
+
+    &:hover { background: $hover; color: $ink; }
+
+    &.is-on {
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+      color: $ink;
+      font-weight: 600;
+    }
+  }
+}
+
+.lpl-canvas {
+  position: relative;
+  margin-bottom: 0.8rem;
+}
+
+/* Brújula de la vista 3D (gira con la cámara). */
+.lpl-compass {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #e2e8f0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  pointer-events: none;
+
+  i {
+    width: 0;
+    height: 0;
+    border-right: 5px solid transparent;
+    border-bottom: 11px solid #dc2626;
+    border-left: 5px solid transparent;
+  }
+
+  b {
+    font-size: 0.6rem;
+    line-height: 1;
+    color: #0f172a;
+  }
+}
+
+.lpl-canvas__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  max-height: 52vh;
+  border: 1px solid $line;
+  border-radius: 10px;
+  background: #fbfcfd;
+  touch-action: none;
+  user-select: none;
+
+  &.is-dragging { cursor: grabbing; }
+}
+
+.lpl-grid {
+  stroke: #eef1f4;
+  stroke-width: 0.05;
+
+  &.is-major {
+    stroke: #dde2e8;
+    stroke-width: 0.09;
+  }
+}
+
+.lpl-shape {
+  stroke: $ink;
+  stroke-width: 0.12;
+  stroke-linejoin: round;
+
+  &.is-disponible { fill: rgba($green, 0.16); stroke: #1a7d53; }
+  &.is-reservado { fill: rgba($amber, 0.16); stroke: #a96d14; }
+  &.is-vendido { fill: rgba($slate, 0.14); stroke: #4b5869; }
+}
+
+.lpl-side {
+  text {
+    font-weight: 600;
+    fill: $ink;
+    text-anchor: middle;
+    dominant-baseline: middle;
+    paint-order: stroke;
+    stroke: #fbfcfd;
+    stroke-width: 0.35;
+  }
+}
+
+.lpl-side__add {
+  fill: #fff;
+  stroke: #cbd5e1;
+  stroke-width: 0.08;
+  cursor: copy;
+  opacity: 0.85;
+
+  &:hover {
+    fill: $hover;
+    stroke: $blue;
+  }
+}
+
+.lpl-side__plus {
+  fill: $muted;
+  text-anchor: middle;
+  pointer-events: none;
+  stroke: none !important;
+}
+
+.lpl-vertex {
+  cursor: grab;
+
+  circle {
+    fill: #fff;
+    stroke: $blue;
+    stroke-width: 0.18;
+    transition: fill 0.12s;
+  }
+
+  text {
+    font-weight: 600;
+    fill: $blue;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+
+  &:hover circle,
+  &.is-active circle {
+    fill: $blue;
+  }
+
+  &:hover text,
+  &.is-active text {
+    fill: #fff;
+  }
+}
+
+/* ---------- 3D ---------- */
+.lpl-3d {
+  cursor: grab;
+  background: linear-gradient(#f4f8fc, #eef3f8);
+
+  &:active { cursor: grabbing; }
+}
+
+.lpl-3d__ground {
+  stroke: #cfd8c3;
+  stroke-width: 0.05;
+}
+
+.lpl-3d__top {
+  stroke: rgba(15, 23, 42, 0.55);
+  stroke-width: 0.06;
+
+  &.is-disponible { fill: #6fcf97; }
+  &.is-reservado { fill: #f2c26b; }
+  &.is-vendido { fill: #a3b1c2; }
+}
+
+.lpl-3d__wall {
+  fill: rgba(226, 232, 240, 0.55);
+  stroke: rgba(100, 116, 139, 0.7);
+  stroke-width: 0.05;
+
+  &.is-front {
+    fill: rgba(241, 245, 249, 0.5);
+  }
+}
+
+.lpl-3d__label {
+  pointer-events: none;
+
+  rect {
+    fill: rgba(15, 23, 42, 0.82);
+  }
+
+  text {
+    font-weight: 600;
+    fill: #fff;
+    text-anchor: middle;
+  }
+}
+
+.lpl-3d__vertex {
+  font-weight: 600;
+  fill: $blue;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.lpl-3d__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+
+  .lpl-hint { margin: 0; }
+}
+
+.lpl-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: $muted;
+
+  input { width: 9rem; accent-color: $blue; }
+}
+
+/* ---------- Formulario ---------- */
+.lpl-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.lpl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+
+  > span {
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: $muted;
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    height: 28px;
+    padding: 0 0.5rem;
+    border: 1px solid $line;
+    border-radius: 7px;
+    background: #fff;
+    font: inherit;
+    font-size: 0.8rem;
+    color: $ink;
+
+    &:hover { border-color: #cbd5e1; }
+    &:focus { outline: none; border-color: $blue; box-shadow: 0 0 0 3px rgba($blue, 0.12); }
+
+    @media (pointer: coarse) { height: 34px; }
+  }
+
+  textarea {
+    height: auto;
+    padding: 0.4rem 0.5rem;
+    resize: vertical;
+  }
+
+  /* El estilo global de select es de 40px; aquí se iguala a los inputs. */
+  select {
+    min-height: 0 !important;
+    height: 28px !important;
+    border-radius: 7px !important;
+
+    @media (pointer: coarse) { height: 34px !important; }
+  }
+}
+
+.lpl-field--wide {
+  grid-column: 1 / -1;
+
+  @media (min-width: 768px) { grid-column: span 3; }
+}
+
+.lpl-field--block {
+  margin-bottom: 0.8rem;
+}
+
+.lpl-field--inline {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.35rem;
+
+  input { width: 4.2rem; }
+}
+
+.lpl-preset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.8rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px dashed $line;
+  border-radius: 10px;
+  background: #fafbfc;
+}
+
+.lpl-preset__title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: $ink;
+}
+
+.lpl-chip {
+  height: 28px;
+  padding: 0 0.7rem;
+  border: 1px solid $line;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.76rem;
+  color: $ink;
+  cursor: pointer;
+
+  &:hover { background: $hover; border-color: #c7d7fe; }
+  &.is-on { background: $blue; border-color: $blue; color: #fff; }
+
+  @media (pointer: coarse) { height: 34px; }
+}
+
+.lpl-table-wrap {
+  margin-bottom: 0.8rem;
+  overflow-x: auto;
+  border: 1px solid $line;
+  border-radius: 10px;
+}
+
+.lpl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+
+  caption {
+    padding: 0.5rem 0.65rem;
+    border-bottom: 1px solid $line;
+    background: #f8fafc;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: $ink;
+    text-align: left;
+  }
+
+  th {
+    padding: 0.4rem 0.55rem;
+    border-bottom: 1px solid $line;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: $muted;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 0.25rem 0.55rem;
+    border-bottom: 1px solid #f1f5f9;
+    white-space: nowrap;
+  }
+
+  tbody tr:hover { background: $hover; }
+  tbody tr:last-child td { border-bottom: 0; }
+}
+
+.lpl-table__side {
+  font-weight: 600;
+  color: $blue;
+}
+
+.lpl-table__mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.lpl-table__actions {
+  width: 1%;
+  text-align: right;
+}
+
+.lpl-cell-input {
+  width: 5.2rem;
+  height: 26px;
+  padding: 0 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: $ink;
+
+  &:hover { border-color: $line; background: #fff; }
+  &:focus { outline: none; border-color: $blue; background: #fff; }
+}
+
+.lpl-cell-input--wide {
+  width: 100%;
+  min-width: 8rem;
+}
+
+.lpl-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: $muted;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: #fee2e2; color: #b91c1c; }
+  &:disabled { opacity: 0.35; cursor: default; }
+}
+
+.lpl-editor__foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.lpl-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 28px;
+  padding: 0 0.7rem;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.76rem;
+  color: #b91c1c;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: #fef2f2; }
+  &:disabled { opacity: 0.4; cursor: default; }
+}
