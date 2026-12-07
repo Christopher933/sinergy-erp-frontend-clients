@@ -1,3 +1,4 @@
+import { printTicketWithPrinterFallback } from '../../../pos/utils/ensure-ticket-printer.util';
 import {
   Component,
   Inject,
@@ -2153,16 +2154,17 @@ export class SalesOrderDetailDialogComponent {
       return;
     }
 
-    if (!this.receiptPrintService.getPrinterName()) {
-      this.toast.warning('Configura la impresora térmica antes de imprimir', { duration: 5000 });
-      this.dialog.open(PosPrinterSettingsDialogComponent, POS_PRINTER_DIALOG_CONFIG);
-      return;
-    }
-
     this.printingTicket.set(true);
     try {
-      await this.receiptPrintService.printReceipt(receipt!);
-      this.toast.success(`Ticket de ${folio} enviado a la impresora`);
+      // Sin impresora, o si falla al imprimir: se abre el selector de impresoras.
+      const printed = await printTicketWithPrinterFallback(this.dialog, this.receiptPrintService, () =>
+        this.receiptPrintService.printReceipt(receipt!),
+      );
+      if (printed) {
+        this.toast.success(`Ticket de ${folio} enviado a la impresora`);
+      } else {
+        this.toast.warning('Configura la impresora térmica antes de imprimir', { duration: 5000 });
+      }
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'No se pudo imprimir el ticket';

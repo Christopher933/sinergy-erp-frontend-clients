@@ -32,3 +32,27 @@ export async function ensureTicketPrinter(
   await firstValueFrom(ref.afterClosed());
   return Boolean(printService.getPrinterName());
 }
+
+/**
+ * Imprime el ticket. Si falla (QZ Tray cerrado, impresora apagada o con otro nombre),
+ * abre el selector de impresoras —que dice qué revisar— y, si guardan una, reintenta una vez.
+ * Así nadie se queda atorado con una impresora vieja guardada en la PC.
+ * Devuelve false si no hay impresora elegida; lanza el error si el reintento también falla.
+ */
+export async function printTicketWithPrinterFallback(
+  dialog: MatDialog,
+  printService: PosReceiptPrintService,
+  print: () => Promise<void>,
+): Promise<boolean> {
+  if (!(await ensureTicketPrinter(dialog, printService))) return false;
+  try {
+    await print();
+    return true;
+  } catch (firstError) {
+    const ref = dialog.open(PosPrinterSettingsDialogComponent, POS_PRINTER_DIALOG_CONFIG);
+    const saved = await firstValueFrom(ref.afterClosed());
+    if (!saved || !printService.getPrinterName()) throw firstError;
+    await print();
+    return true;
+  }
+}

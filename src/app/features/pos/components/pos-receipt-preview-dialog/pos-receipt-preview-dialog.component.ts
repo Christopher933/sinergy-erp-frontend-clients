@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { ensureTicketPrinter } from '../../utils/ensure-ticket-printer.util';
+import { printTicketWithPrinterFallback } from '../../utils/ensure-ticket-printer.util';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { LucideAngularModule, Eye, Printer, X } from 'lucide-angular';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
@@ -150,17 +150,15 @@ export class PosReceiptPreviewDialogComponent implements OnInit {
       return;
     }
 
-    // Sin impresora elegida en esta PC: se toma la única de QZ o se abre el selector.
-    if (!(await ensureTicketPrinter(this.dialog, this.printService))) {
-      this.error.set('Elige la impresora térmica para imprimir el ticket.');
-      return;
-    }
-
     this.copiesOpen.set(false);
     this.printing.set(true);
     this.error.set(null);
     try {
-      await this.printService.printReceipt(receipt!, this.copies());
+      // Sin impresora, o si falla al imprimir: se abre el selector de impresoras.
+      const printed = await printTicketWithPrinterFallback(this.dialog, this.printService, () =>
+        this.printService.printReceipt(receipt!, this.copies()),
+      );
+      if (!printed) this.error.set('Elige la impresora térmica para imprimir el ticket.');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'No se pudo imprimir el ticket';
       this.error.set(message);

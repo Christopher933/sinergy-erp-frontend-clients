@@ -1,14 +1,14 @@
 {
-  "version": "0.0.306",
-  "buildId": "0.0.306-1796674300301",
-  "builtAt": "2026-12-07T20:11:40.301Z",
+  "version": "0.0.307",
+  "buildId": "0.0.307-1796674617351",
+  "builtAt": "2026-12-07T20:16:57.351Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Correo único en todo el sistema. Si alguien tiene acceso a varias organizaciones, al entrar elige a cuál.",
-      "module": "platform",
-      "moduleLabel": "Plataforma"
+      "message": "Si falla imprimir el ticket (QZ cerrado o impresora cambiada), se abre la ventana de Impresoras para elegirla y se reintenta.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     }
   ]
 }
