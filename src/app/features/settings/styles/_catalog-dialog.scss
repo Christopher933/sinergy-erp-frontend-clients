@@ -504,6 +504,19 @@ $cd-danger: #e11d48;
   }
 }
 
+// Prefijo a la izquierda (ej. «L» del número de lista).
+.cd-affix--prefix {
+  .cd-input:not(#cat-none) {
+    padding-right: 10px;
+    padding-left: 24px;
+  }
+
+  span {
+    right: auto;
+    left: 10px;
+  }
+}
+
 .cd-check {
   display: inline-flex;
   align-items: center;

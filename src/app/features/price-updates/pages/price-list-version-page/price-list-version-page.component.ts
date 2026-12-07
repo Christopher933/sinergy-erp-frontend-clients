@@ -7,6 +7,7 @@ import {
   afterNextRender,
   computed,
   signal,
+  HostListener,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -502,6 +503,19 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
       { prices: [{ price_list_id: slot.listId, product_uom_id: slot.uomId, price: parsed }] },
       previous,
     );
+  }
+
+  /** Lista cuyo nombre se ve en el encabezado (toque en iPad o clic). */
+  readonly openListTip = signal<string | null>(null);
+
+  toggleListTip(listId: string, event: Event): void {
+    event.stopPropagation();
+    this.openListTip.update((current) => (current === listId ? null : listId));
+  }
+
+  @HostListener('document:click')
+  closeListTip(): void {
+    if (this.openListTip()) this.openListTip.set(null);
   }
 
   listTip(list: VersionList): string {

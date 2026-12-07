@@ -1,12 +1,12 @@
 {
-  "version": "0.0.303",
-  "buildId": "0.0.303-1796600776292",
-  "builtAt": "2026-12-06T23:46:16.292Z",
+  "version": "0.0.304",
+  "buildId": "0.0.304-1796609816988",
+  "builtAt": "2026-12-07T02:16:56.988Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Actualización de precio: en escritorio, la hoja usa la paginación de tablas (rango, por página y páginas). En celular y iPad se queda la de tarjetas.",
+      "message": "Listas de precio con número automático (L1, L2, L3…). Si cambias el número, las demás se recorren. En Actualización de precio salen como L1, L2… y el nombre aparece al pasar el mouse o al tocar en iPad.",
       "module": "products",
       "moduleLabel": "Productos"
     }

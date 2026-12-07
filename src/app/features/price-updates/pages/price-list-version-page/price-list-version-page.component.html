@@ -138,14 +138,22 @@
                 <th class="sticky product-head" rowspan="2">Producto</th>
                 <th class="cost-group" colspan="4">Costos <small>unidad base</small></th>
                 @for (list of visibleLists(); track list.id) {
-                  <th class="pv-lh" rowspan="2" [class.is-locked]="isDraft() && !list.editable" [class.is-editable]="isDraft() && list.editable" [title]="listTip(list)">
-                    <span class="pv-lh__label">
-                      @if (isDraft()) {
-                        <i class="fi" [class.fi-rr-pencil]="list.editable" [class.fi-rr-lock]="!list.editable" aria-hidden="true"></i>
-                      }
-                      {{ list.label }}
+                  <th class="pv-lh" rowspan="2" [class.is-locked]="isDraft() && !list.editable" [class.is-editable]="isDraft() && list.editable"
+                    [class.is-tip-open]="openListTip() === list.id" [attr.aria-label]="listTip(list)">
+                    <!-- Clic o toque (iPad) abre el nombre; con mouse sale al pasar encima. -->
+                    <button type="button" class="pv-lh__btn" (click)="toggleListTip(list.id, $event)" [attr.aria-expanded]="openListTip() === list.id">
+                      <span class="pv-lh__label">
+                        @if (isDraft()) {
+                          <i class="fi" [class.fi-rr-pencil]="list.editable" [class.fi-rr-lock]="!list.editable" aria-hidden="true"></i>
+                        }
+                        {{ list.label }}
+                      </span>
+                      <small>{{ list.margin_percent == null ? 'Sin margen' : '+' + list.margin_percent + '%' }}</small>
+                    </button>
+                    <span class="pv-lh__tip" role="tooltip">
+                      <b>{{ list.name }}</b>
+                      <span>{{ marginText(list) === 'Sin margen' ? 'Sin margen' : 'Margen ' + marginText(list) }}@if (isDraft()) { · {{ list.editable ? 'Se modifica' : 'Bloqueada' }} }</span>
                     </span>
-                    <small>{{ list.margin_percent == null ? 'Sin margen' : '+' + list.margin_percent + '%' }}</small>
                   </th>
                 }
               </tr>
@@ -273,6 +281,7 @@
                     <span class="pv-card__list-label" [title]="list.name">
                       @if (isDraft()) { <i class="fi" [class.fi-rr-pencil]="list.editable" [class.fi-rr-lock]="!list.editable" aria-hidden="true"></i> }
                       {{ list.label }}
+                      @if (list.label !== list.name) { <small class="pv-card__list-name">{{ list.name }}</small> }
                     </span>
                     @for (slot of row.slots.slice(li * 2, li * 2 + 2); track slot.key) {
                       @if (slot.uomId) {

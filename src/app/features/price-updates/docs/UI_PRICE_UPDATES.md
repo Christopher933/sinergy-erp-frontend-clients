@@ -1,5 +1,9 @@
 # UI — Actualización de precios
 
+## 2026-12-06 — Encabezados L1, L2… con nombre al tocar
+
+Las listas salen como `L1`, `L2`… para no ocupar espacio. El nombre, el margen y si se modifica aparecen en un globo al pasar el mouse o al tocar el encabezado (iPad); un toque fuera lo cierra. En las tarjetas (celular/iPad) el nombre va junto a `L1`.
+
 ## 2026-12-06 — Paginación web en la hoja
 
 En escritorio la hoja usaba el paginador de tarjetas (‹ Anterior · Siguiente ›). Ahora, desde 1280px, usa la paginación de tablas de `app-datatable-wrapper`: rango (`1–40 de 377 productos`), **Por página** (20/40/80/100) y ‹ 1 / 10 › pegado a la hoja. En celular y iPad se queda el paginador de tarjetas.

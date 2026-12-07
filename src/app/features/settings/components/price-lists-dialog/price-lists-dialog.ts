@@ -53,6 +53,9 @@ export class PriceListsDialogComponent implements OnInit {
     return editor?.mode === 'edit' ? editor.id : null;
   });
 
+  /** Número que toma una lista nueva si no se escribe otro (al final). */
+  readonly nextNumber = computed(() => this.priceLists().length + 1);
+
   readonly filtered = computed(() => {
     const term = this.search().trim().toLowerCase();
     const lists = this.priceLists();
@@ -130,8 +133,9 @@ export class PriceListsDialogComponent implements OnInit {
 
     const listNumber = this.parseListNumber(list.list_number);
     const margin = this.parseMargin(list.margin_percent);
-    if (listNumber === 'invalid') {
-      this.showNotification('El número debe ser un entero del 1 al 9999', 'error');
+    const maxNumber = editor.mode === 'create' ? this.nextNumber() : this.priceLists().length;
+    if (listNumber === 'invalid' || (listNumber != null && listNumber > maxNumber)) {
+      this.showNotification(`El número debe ser del 1 al ${maxNumber}`, 'error');
       return;
     }
     if (margin === 'invalid') {

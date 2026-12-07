@@ -444,7 +444,6 @@ tbody tr:hover .cost {
   min-width: 5.8rem;
   height: calc(#{$head-1} * 2) !important;
   border-left: 1px solid #e5e7eb;
-  cursor: help;
 
   .pv-lh__label {
     display: inline-flex;
@@ -492,6 +491,100 @@ tbody tr:hover .cost {
       color: #64748b;
     }
   }
+}
+
+/* Encabezado de lista: L1, L2… El nombre sale en un globo al pasar el mouse o al tocar (iPad). */
+.pv-lh {
+  position: sticky;
+  padding: 0 !important;
+  overflow: visible;
+}
+
+.pv-lh__btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 0.4rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pv-lh__tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 6;
+  display: none;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 9rem;
+  max-width: 16rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  background: #0f172a;
+  box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.45);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  transform: translateX(-50%);
+  pointer-events: none;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    background: #0f172a;
+    transform: translateX(-50%) rotate(45deg);
+  }
+
+  b {
+    font-weight: 600;
+  }
+
+  span {
+    color: #94a3b8;
+    font-size: 0.66rem;
+  }
+}
+
+.pv-lh.is-tip-open .pv-lh__tip {
+  display: flex;
+}
+
+@media (hover: hover) {
+  .pv-lh:hover .pv-lh__tip {
+    display: flex;
+  }
+}
+
+/* La última lista abre el globo hacia la izquierda para no salirse de la hoja. */
+.pv-lh:last-child .pv-lh__tip {
+  left: auto;
+  right: 4px;
+  transform: none;
+
+  &::before {
+    left: auto;
+    right: 18px;
+  }
+}
+
+.pv-card__list-name {
+  margin-left: 0.25rem;
+  font-weight: 500;
+  color: #94a3b8;
 }
 
 .cell-btn {

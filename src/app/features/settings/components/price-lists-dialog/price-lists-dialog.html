@@ -66,7 +66,7 @@
             </div>
           } @else {
             <div class="cd-row">
-              <span class="cd-row__badge" title="Número de lista">{{ list.list_number ?? '—' }}</span>
+              <span class="cd-row__badge" title="Número de lista: así sale en Actualización de precio">{{ list.list_number != null ? 'L' + list.list_number : '—' }}</span>
               <div class="cd-row__main">
                 <p class="cd-row__name"><span>{{ list.name }}</span></p>
                 <p class="cd-row__meta">
@@ -130,16 +130,19 @@
     </div>
     <div class="cd-field">
       <label class="cd-label" for="pl-number">Número</label>
-      <input
-        id="pl-number"
-        type="text"
-        inputmode="numeric"
-        class="form-input cd-input"
-        placeholder="1"
-        [value]="draft().list_number"
-        (input)="updateDraft('list_number', $any($event.target).value)"
-        (keydown.enter)="save()" />
-      <span class="cd-field__hint">Entero del 1 al 9999</span>
+      <div class="cd-affix cd-affix--prefix">
+        <span>L</span>
+        <input
+          id="pl-number"
+          type="text"
+          inputmode="numeric"
+          class="form-input cd-input"
+          [placeholder]="nextNumber()"
+          [value]="draft().list_number"
+          (input)="updateDraft('list_number', $any($event.target).value)"
+          (keydown.enter)="save()" />
+      </div>
+      <span class="cd-field__hint">{{ isCreating() ? 'Automático: L' + nextNumber() + '.' : 'Del 1 al ' + priceLists().length + '.' }} Si lo cambias, las demás se recorren.</span>
     </div>
     <div class="cd-field">
       <label class="cd-label" for="pl-margin">Margen sobre costo</label>
