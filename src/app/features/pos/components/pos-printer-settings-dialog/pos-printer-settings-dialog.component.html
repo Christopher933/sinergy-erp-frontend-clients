@@ -73,6 +73,12 @@
               <li>Revisa que la impresora esté encendida e instalada en Windows.</li>
               <li>Toca <b>Actualizar</b>.</li>
             </ol>
+            @if (isWindows) {
+              <a class="manual-toggle" [href]="installerUrl" download="Instalar-Impresora-Polux.bat">
+                <lucide-icon [img]="Download" />
+                ¿No tienes QZ Tray? Descargar instalador
+              </a>
+            }
           </div>
         } @else if (searched() && visibleRows().length === 0) {
           <div class="list__empty">
@@ -130,11 +136,20 @@
       </div>
     </section>
 
-    <!-- Respaldo: escribir el nombre a mano -->
-    <button type="button" class="manual-toggle" (click)="toggleManual()" [attr.aria-expanded]="manualOpen()">
-      <lucide-icon [img]="PenLine" />
-      {{ manualOpen() ? 'Ocultar nombre manual' : '¿No aparece? Escribir el nombre a mano' }}
-    </button>
+    <!-- Respaldo: escribir el nombre a mano · instalar QZ Tray + certificado -->
+    <div class="help-links">
+      <button type="button" class="manual-toggle" (click)="toggleManual()" [attr.aria-expanded]="manualOpen()">
+        <lucide-icon [img]="PenLine" />
+        {{ manualOpen() ? 'Ocultar nombre manual' : '¿No aparece? Escribir el nombre a mano' }}
+      </button>
+      @if (isWindows) {
+        <a class="manual-toggle" [href]="installerUrl" download="Instalar-Impresora-Polux.bat"
+           title="Instala QZ Tray y el certificado de Pólux. Úsalo si sale el aviso de permiso o el botón Allow está gris.">
+          <lucide-icon [img]="Download" />
+          Instalar QZ Tray y certificado
+        </a>
+      }
+    </div>
     @if (manualOpen()) {
       <div class="manual">
         <label class="field">

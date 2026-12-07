@@ -2,6 +2,10 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-07 — Instalador de QZ y certificado dentro de Impresoras
+
+Con el botón fijo, si QZ ya estaba instalado se abría directo el selector y ya no había dónde descargar el certificado (para cuando sale el aviso de permiso o Allow está gris). Ahora el diálogo Impresoras trae en Windows el enlace "Instalar QZ Tray y certificado" (`/qz/Instalar-Impresora-Polux.bat`), junto a "Escribir el nombre a mano", y otro igual cuando no conecta con QZ.
+
 ## 2026-12-07 — Botón fijo "Configurar impresora" en el menú
 
 El chip del menú lateral cambiaba entre "Instalar impresora" (amarillo) y "Impresora lista" (verde). Revisaba QZ Tray solo una vez al cargar, así que muchas veces se quedaba en amarillo aunque sí estuviera instalado, y eso confundía. Ahora es un botón fijo y neutro, "Configurar impresora" (`core/components/sidebar`). Al darle clic revisa QZ en ese momento: si está, abre el selector de impresoras; si no, abre la guía para instalarlo.

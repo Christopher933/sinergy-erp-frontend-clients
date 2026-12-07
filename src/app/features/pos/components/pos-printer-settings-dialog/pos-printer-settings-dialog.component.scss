@@ -540,6 +540,14 @@ lucide-icon {
 }
 
 // ── Nombre manual ──
+.help-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
 .manual-toggle {
   align-self: flex-start;
   display: inline-flex;
@@ -551,6 +559,7 @@ lucide-icon {
   color: #4f46e5;
   font-size: 0.78rem;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 
   lucide-icon {

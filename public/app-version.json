@@ -1,12 +1,12 @@
 {
-  "version": "0.0.308",
-  "buildId": "0.0.308-1796683991689",
-  "builtAt": "2026-12-07T22:53:11.689Z",
+  "version": "0.0.309",
+  "buildId": "0.0.309-1796686906286",
+  "builtAt": "2026-12-07T23:41:46.286Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Menú: botón fijo 'Configurar impresora' que abre el selector de impresoras (o la guía para instalar QZ), sin cambiar de color",
+      "message": "Impresoras: enlace 'Instalar QZ Tray y certificado' dentro del diálogo, para el aviso de permiso o Allow gris",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

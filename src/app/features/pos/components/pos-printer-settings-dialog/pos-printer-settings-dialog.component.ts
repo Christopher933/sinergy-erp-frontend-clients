@@ -12,6 +12,7 @@ import {
   Receipt,
   FileText,
   PenLine,
+  Download,
   CircleAlert,
   CircleCheck,
 } from 'lucide-angular';
@@ -54,6 +55,10 @@ export class PosPrinterSettingsDialogComponent implements OnInit {
   readonly Receipt = Receipt;
   readonly FileText = FileText;
   readonly PenLine = PenLine;
+  readonly Download = Download;
+  /** Windows: instala QZ Tray (si falta) + certificado de Pólux; quita el aviso de permiso y el Allow gris. */
+  readonly installerUrl = '/qz/Instalar-Impresora-Polux.bat';
+  readonly isWindows = /windows/i.test(navigator.userAgent);
   readonly CircleAlert = CircleAlert;
   readonly CircleCheck = CircleCheck;
 
