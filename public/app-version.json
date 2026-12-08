@@ -1,26 +1,7 @@
 {
-  "version": "0.0.312",
-  "buildId": "0.0.312-1796770242465",
-  "builtAt": "2026-12-08T22:50:42.465Z",
+  "version": "0.0.313",
+  "buildId": "0.0.313-1796773298618",
+  "builtAt": "2026-12-08T23:41:38.618Z",
   "channel": "frontend",
-  "changes": [
-    {
-      "scope": "frontend",
-      "message": "Actualización de precio: en el engrane Listas ya se cambia nombre y margen de cada lista y se agregan listas (existentes o nuevas) al borrador.",
-      "module": "products",
-      "moduleLabel": "Productos"
-    },
-    {
-      "scope": "frontend",
-      "message": "Casilla Sobre pedido, descripción en factura y buscador/validación de clave SAT con el catálogo oficial del SAT.",
-      "module": "products",
-      "moduleLabel": "Productos"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cotizaciones y órdenes de venta: si la lista del cliente no tiene precio se toma la siguiente lista (Precio de L3); los productos Sobre pedido se marcan y avisan a Compras, con la lista en Órdenes de Compra.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
-    }
-  ]
+  "changes": []
 }

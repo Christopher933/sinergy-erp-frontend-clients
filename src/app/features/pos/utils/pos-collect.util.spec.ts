@@ -66,6 +66,57 @@ describe('pago mixto — resto automático', () => {
     expect(form.mixedCashMxn).toBe(500);
   });
 
+  it('tarjeta 350 + efectivo 20 en orden de 360.03: el efectivo aplica 10.03 y da 9.97 de cambio', () => {
+    const total = 360.03;
+    let form = defaultCollectForm(total);
+    form.paymentMethod = 'mixed';
+    form.mixedUsesCash = true;
+    form = enableMixedCard(form);
+    form.mixedCardPayments = [{ amountMxn: 0, reference: '000001', cardKind: 'debit' }];
+    form.mixedCashMxn = 20;
+    form.mixedReceivedMxn = 20;
+    form = applyMixedRemainderToLast(form, total, 'cash');
+    expect(form.mixedCardPayments[0].amountMxn).toBe(340.03);
+
+    form.mixedCardPayments = [{ ...form.mixedCardPayments[0], amountMxn: 350 }];
+    form = applyMixedRemainderToLast(form, total, 'card:0');
+
+    expect(form.mixedCashMxn).toBe(10.03);
+    expect(form.mixedReceivedMxn).toBe(20);
+    expect(mixedRemainderMxn(form, total)).toBe(0);
+    expect(collectChangeMxn(form, total)).toBe(9.97);
+  });
+
+  it('sin efectivo, si las tarjetas se pasan del total sigue marcando el exceso', () => {
+    const total = 360.03;
+    let form = defaultCollectForm(total);
+    form.paymentMethod = 'mixed';
+    form.mixedUsesTransfer = true;
+    form = enableMixedCard(form);
+    form.mixedTransferPayments = [{ amountMxn: 100, reference: 'SPEI-1' }];
+    form.mixedCardPayments = [{ amountMxn: 300, reference: '', cardKind: 'debit' }];
+
+    form = applyMixedRemainderToLast(form, total, 'card:0');
+
+    expect(mixedRemainderMxn(form, total)).toBeLessThan(0);
+  });
+
+  it('si la tarjeta sola ya pasa el total, el efectivo queda en 0 y sigue marcando el exceso', () => {
+    const total = 360.03;
+    let form = defaultCollectForm(total);
+    form.paymentMethod = 'mixed';
+    form.mixedUsesCash = true;
+    form = enableMixedCard(form);
+    form.mixedCashMxn = 20;
+    form.mixedReceivedMxn = 20;
+    form.mixedCardPayments = [{ amountMxn: 400, reference: '', cardKind: 'debit' }];
+
+    form = applyMixedRemainderToLast(form, total, 'card:0');
+
+    expect(form.mixedCashMxn).toBe(0);
+    expect(mixedRemainderMxn(form, total)).toBeLessThan(0);
+  });
+
   it('Aplicar resto manda la diferencia al método elegido', () => {
     const total = 1000;
     let form = defaultCollectForm(total);
