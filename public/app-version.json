@@ -1,12 +1,12 @@
 {
-  "version": "0.0.309",
-  "buildId": "0.0.309-1796686906286",
-  "builtAt": "2026-12-07T23:41:46.286Z",
+  "version": "0.0.310",
+  "buildId": "0.0.310-1796688356741",
+  "builtAt": "2026-12-08T00:05:56.741Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Impresoras: enlace 'Instalar QZ Tray y certificado' dentro del diálogo, para el aviso de permiso o Allow gris",
+      "message": "Impresoras: pestaña 'Cómo instalar' con la guía completa de QZ Tray, certificado y aviso Allow",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

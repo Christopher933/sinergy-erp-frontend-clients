@@ -98,6 +98,39 @@ lucide-icon {
   }
 }
 
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0 1.15rem;
+  border-bottom: 1px solid #e2e8f0;
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 38px;
+    padding: 0 0.75rem;
+    margin-bottom: -1px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: #64748b;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    lucide-icon {
+      width: 0.95rem;
+      height: 0.95rem;
+    }
+
+    &.is-active {
+      border-bottom-color: #4f46e5;
+      color: #4f46e5;
+    }
+  }
+}
+
 .modal-body {
   flex: 1 1 auto;
   min-height: 0;

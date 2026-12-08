@@ -2,6 +2,10 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-07 — Pestaña "Cómo instalar" en Impresoras
+
+El diálogo Impresoras ahora tiene dos pestañas: **Impresoras** y **Cómo instalar**. La segunda trae la guía completa: descargar el instalador (QZ Tray + certificado) o solo QZ Tray, qué marcar en el aviso de QZ (Remember + Allow) y qué hacer si Allow sale gris. La guía vive en `components/printer-install-guide` y es la misma que usa el menú lateral. Las URLs y la detección del sistema quedaron en `utils/qz-install.util.ts`. El enlace "Instalar QZ Tray y certificado" ahora lleva a esa pestaña.
+
 ## 2026-12-07 — Instalador de QZ y certificado dentro de Impresoras
 
 Con el botón fijo, si QZ ya estaba instalado se abría directo el selector y ya no había dónde descargar el certificado (para cuando sale el aviso de permiso o Allow está gris). Ahora el diálogo Impresoras trae en Windows el enlace "Instalar QZ Tray y certificado" (`/qz/Instalar-Impresora-Polux.bat`), junto a "Escribir el nombre a mano", y otro igual cuando no conecta con QZ.

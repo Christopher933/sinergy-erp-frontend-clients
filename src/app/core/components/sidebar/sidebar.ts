@@ -60,13 +60,9 @@ import {
   POS_PRINTER_DIALOG_CONFIG,
   PosPrinterSettingsDialogComponent,
 } from '../../../features/pos/components/pos-printer-settings-dialog/pos-printer-settings-dialog.component';
+import { PrinterInstallGuideComponent } from '../../../features/pos/components/printer-install-guide/printer-install-guide.component';
+import { detectDesktopOs, qzDownloadUrl, QZ_INSTALLER_URL } from '../../../features/pos/utils/qz-install.util';
 
-/** Instaladores oficiales de QZ Tray, misma versión que usa el POS (2.2.4). */
-const QZ_DOWNLOADS = {
-  windows: 'https://github.com/qzind/tray/releases/download/v2.2.4/qz-tray-2.2.4-x86_64.exe',
-  macIntel: 'https://github.com/qzind/tray/releases/download/v2.2.4/qz-tray-2.2.4%2B3-x86_64.pkg',
-  macArm: 'https://github.com/qzind/tray/releases/download/v2.2.4/qz-tray-2.2.4%2B3-arm64.pkg',
-} as const;
 import { canShowSettings } from '../../../features/settings/guards/settings-access.guard';
 import { ExchangeRateService } from '../../services/exchange-rate.service';
 import { PolluxBrandTextComponent } from '../pollux-brand-text/pollux-brand-text.component';
@@ -149,7 +145,7 @@ const MENU_SECTIONS: MenuSection[] = [
 
 @Component({
   selector: 'app-sidebar',
-  imports: [CommonModule, RouterModule, LucideAngularModule, PolluxBrandTextComponent],
+  imports: [CommonModule, RouterModule, LucideAngularModule, PolluxBrandTextComponent, PrinterInstallGuideComponent],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.scss',
 })
@@ -579,15 +575,8 @@ export class Sidebar implements OnInit, OnDestroy {
     this.printerState.set(ready ? 'ready' : 'missing');
   }
 
-  get printerDownloadUrl(): string {
-    if (this.printerOs === 'mac') {
-      return isAppleSilicon() ? QZ_DOWNLOADS.macArm : QZ_DOWNLOADS.macIntel;
-    }
-    return QZ_DOWNLOADS.windows;
-  }
-
-  /** Windows: instala QZ Tray (si falta) + certificado de Pólux (override.crt) en un paso. */
-  readonly printerInstallerUrl = '/qz/Instalar-Impresora-Polux.bat';
+  readonly printerDownloadUrl = qzDownloadUrl(this.printerOs);
+  readonly printerInstallerUrl = QZ_INSTALLER_URL;
 
   /** Abriendo la configuración (revisando QZ Tray). */
   readonly printerOpening = signal(false);
@@ -871,25 +860,4 @@ export class Sidebar implements OnInit, OnDestroy {
     return namePart.substring(0, 2).toUpperCase();
   }
 
-}
-
-/** Windows o Mac de escritorio (QZ Tray no existe para iPad ni celular). */
-function detectDesktopOs(): 'windows' | 'mac' | null {
-  const ua = navigator.userAgent || '';
-  const touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1; // iPad que se presenta como Mac
-  if (/Windows/i.test(ua)) return 'windows';
-  if (/Macintosh/.test(ua) && !touchMac) return 'mac';
-  return null;
-}
-
-/** Mac con chip Apple (M1…): el navegador no lo dice directo; se intenta con WebGL. */
-function isAppleSilicon(): boolean {
-  try {
-    const gl = document.createElement('canvas').getContext('webgl');
-    const info = gl?.getExtension('WEBGL_debug_renderer_info');
-    const renderer = info && gl ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
-    return /Apple Md|Apple GPU/i.test(renderer);
-  } catch {
-    return false;
-  }
 }

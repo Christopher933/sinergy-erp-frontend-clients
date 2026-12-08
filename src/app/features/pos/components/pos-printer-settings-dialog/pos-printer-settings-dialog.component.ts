@@ -17,6 +17,7 @@ import {
   CircleCheck,
 } from 'lucide-angular';
 import { PosReceiptPrintService } from '../../services/pos-receipt-print.service';
+import { PrinterInstallGuideComponent } from '../printer-install-guide/printer-install-guide.component';
 import { PrinterKind, printerKind, singleThermalPrinter } from '../../utils/printer-kind.util';
 
 /** Config común para abrir el diálogo (caja, punto de venta, pedidos). */
@@ -39,7 +40,7 @@ const KIND_ORDER: Record<PrinterKind, number> = { thermal: 0, other: 1, virtual:
 @Component({
   selector: 'app-pos-printer-settings-dialog',
   standalone: true,
-  imports: [NgTemplateOutlet, FormsModule, MatDialogModule, LucideAngularModule],
+  imports: [NgTemplateOutlet, FormsModule, MatDialogModule, LucideAngularModule, PrinterInstallGuideComponent],
   templateUrl: './pos-printer-settings-dialog.component.html',
   styleUrl: './pos-printer-settings-dialog.component.scss',
 })
@@ -56,9 +57,8 @@ export class PosPrinterSettingsDialogComponent implements OnInit {
   readonly FileText = FileText;
   readonly PenLine = PenLine;
   readonly Download = Download;
-  /** Windows: instala QZ Tray (si falta) + certificado de Pólux; quita el aviso de permiso y el Allow gris. */
-  readonly installerUrl = '/qz/Instalar-Impresora-Polux.bat';
-  readonly isWindows = /windows/i.test(navigator.userAgent);
+  /** Pestaña visible: elegir impresora o la guía para instalar QZ Tray + certificado. */
+  readonly tab = signal<'printers' | 'install'>('printers');
   readonly CircleAlert = CircleAlert;
   readonly CircleCheck = CircleCheck;
 

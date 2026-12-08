@@ -1,0 +1,258 @@
+:host {
+  display: block;
+}
+
+.guide-steps {
+  margin: 1rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #334155;
+
+  li + li {
+    margin-top: 0.35rem;
+  }
+}
+
+.guide-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin-top: 0.85rem;
+
+  &__alt {
+    font-size: 0.74rem;
+    color: #64748b;
+
+    a {
+      color: #4f46e5;
+      font-weight: 600;
+    }
+  }
+}
+
+.guide-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 34px;
+  padding: 0 0.85rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+
+  lucide-icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &--primary {
+    border-color: #4f46e5;
+    background: #4f46e5;
+    color: #fff;
+  }
+}
+
+// Falta el certificado de Pólux (Allow gris / "Untrusted website").
+.qz-guide__fix {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  background: #fffbeb;
+
+  p {
+    margin: 0;
+    font-size: 0.76rem;
+    line-height: 1.45;
+    color: #78350f;
+  }
+}
+
+.qz-guide {
+  margin-top: 1rem;
+  padding: 0.85rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+
+  &__title {
+    margin: 0 0 0.6rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  &__steps {
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.82rem;
+    color: #0f172a;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    li + li {
+      margin-top: 0.35rem;
+    }
+  }
+
+  &__num {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #4f46e5;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  &__note {
+    margin: 0.65rem 0 0;
+    font-size: 0.72rem;
+    line-height: 1.45;
+    color: #64748b;
+  }
+}
+
+// Ventana de QZ dibujada (estilo Windows, en chico).
+.qz-mock {
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f1f5f9;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.75rem;
+  color: #1e293b;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.55rem;
+    background: #fff;
+    border-bottom: 1px solid #e2e8f0;
+    font-weight: 600;
+  }
+
+  &__logo {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    background: #16a34a;
+  }
+
+  &__x {
+    margin-left: auto;
+    color: #64748b;
+  }
+
+  &__body {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.7rem;
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__shield {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 30px;
+    height: 34px;
+    border-radius: 6px 6px 14px 14px;
+    background: #16a34a;
+    color: #fff;
+    font-weight: 700;
+  }
+
+  &__buttons {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0 0.7rem 0.55rem;
+  }
+
+  &__btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.8rem;
+    border: 1px solid #94a3b8;
+    border-radius: 3px;
+    background: #e2e8f0;
+
+    &--allow {
+      border-color: #4f46e5;
+      background: #eef2ff;
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.35);
+    }
+  }
+
+  &__foot {
+    padding: 0.4rem 0.7rem;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+  }
+
+  &__check {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.1rem 0.3rem;
+    border-radius: 4px;
+    box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.35);
+  }
+
+  &__box {
+    display: inline-grid;
+    place-items: center;
+    width: 12px;
+    height: 12px;
+    border: 1px solid #4f46e5;
+    border-radius: 2px;
+    background: #4f46e5;
+    color: #fff;
+    font-size: 0.55rem;
+  }
+
+  // Número del paso pegado a cada elemento.
+  &__num {
+    position: absolute;
+    top: -9px;
+    left: -9px;
+    display: grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: #4f46e5;
+    color: #fff;
+    font-size: 0.62rem;
+    font-weight: 700;
+  }
+}
