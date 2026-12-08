@@ -1,12 +1,12 @@
 {
-  "version": "0.0.310",
-  "buildId": "0.0.310-1796688356741",
-  "builtAt": "2026-12-08T00:05:56.741Z",
+  "version": "0.0.311",
+  "buildId": "0.0.311-1796688778908",
+  "builtAt": "2026-12-08T00:12:58.908Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Impresoras: pestaña 'Cómo instalar' con la guía completa de QZ Tray, certificado y aviso Allow",
+      "message": "Impresoras: corrige error 'sendData is not a function' en PCs lentas; el instalador encuentra QZ Tray en cualquier carpeta",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

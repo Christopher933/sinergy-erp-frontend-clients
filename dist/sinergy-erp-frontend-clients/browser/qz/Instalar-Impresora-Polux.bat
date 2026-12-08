@@ -50,7 +50,24 @@ WL0wBVhk5Eh3
 -----END CERTIFICATE-----
 '@
 $qzUrl = 'https://github.com/qzind/tray/releases/download/v2.2.4/qz-tray-2.2.4-x86_64.exe'
-$qzDir = if ($env:POLUX_QZ_DIR) { $env:POLUX_QZ_DIR } else { Join-Path $env:ProgramFiles 'QZ Tray' }
+# Carpeta de QZ Tray: la que ya esta abierta, la del registro o las comunes (no siempre es Program Files).
+function Find-QzDir {
+  if ($env:POLUX_QZ_DIR) { return $env:POLUX_QZ_DIR }
+  foreach ($p in (Get-Process -Name qz-tray, javaw -ErrorAction SilentlyContinue)) {
+    if ($p.Path -and $p.Path -match '^(.*?\\QZ Tray)\\') { return $Matches[1] }
+  }
+  $keys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+          'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+          'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+  foreach ($k in (Get-ItemProperty $keys -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'QZ Tray*' })) {
+    if ($k.InstallLocation -and (Test-Path -LiteralPath (Join-Path $k.InstallLocation 'qz-tray.exe'))) { return $k.InstallLocation.TrimEnd('\') }
+  }
+  foreach ($d in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, (Join-Path $env:LOCALAPPDATA 'Programs'))) {
+    if ($d -and (Test-Path -LiteralPath (Join-Path $d 'QZ Tray\qz-tray.exe'))) { return (Join-Path $d 'QZ Tray') }
+  }
+  return (Join-Path $env:ProgramFiles 'QZ Tray')
+}
+$qzDir = Find-QzDir
 $qzExe = Join-Path $qzDir 'qz-tray.exe'
 function Say($n, $text) { Write-Host ''; Write-Host "[$n/3] $text" -ForegroundColor Cyan }
 try {

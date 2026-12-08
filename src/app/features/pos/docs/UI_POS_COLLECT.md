@@ -2,6 +2,12 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-07 — Error "sendData is not a function" y certificado en otra carpeta
+
+- `PosReceiptPrintService`: QZ dice `isActive()` desde que el socket se está abriendo, pero no acepta llamadas hasta terminar el saludo. En PCs lentas, buscar impresoras en ese momento daba `_qz.websocket.connection.sendData is not a function`. Ahora todas las llamadas esperan la misma conexión en curso (`qzConnectPromise`).
+- `Instalar-Impresora-Polux.bat` busca la carpeta real de QZ Tray: proceso abierto, registro, Program Files (x86) o AppData. Antes asumía `C:\Program Files\QZ Tray` y el `override.crt` no llegaba si estaba en otra parte.
+- `/qz/certificado-polux.txt`: el certificado público, para copiarlo a mano como `override.crt`.
+
 ## 2026-12-07 — Pestaña "Cómo instalar" en Impresoras
 
 El diálogo Impresoras ahora tiene dos pestañas: **Impresoras** y **Cómo instalar**. La segunda trae la guía completa: descargar el instalador (QZ Tray + certificado) o solo QZ Tray, qué marcar en el aviso de QZ (Remember + Allow) y qué hacer si Allow sale gris. La guía vive en `components/printer-install-guide` y es la misma que usa el menú lateral. Las URLs y la detección del sistema quedaron en `utils/qz-install.util.ts`. El enlace "Instalar QZ Tray y certificado" ahora lleva a esa pestaña.

@@ -43,6 +43,13 @@ type QzApi = {
 export class PosReceiptPrintService {
   private qzLoadPromise: Promise<QzApi> | null = null;
   private qzSecurityConfigured = false;
+  /**
+   * Conexión con QZ en curso (o ya hecha). QZ dice "activo" desde que el socket se está abriendo,
+   * pero aún no puede recibir llamadas hasta terminar el saludo; por eso todos esperan esta promesa.
+   * Sin esto, en PCs lentas salía "_qz.websocket.connection.sendData is not a function".
+   */
+  private qzConnectPromise: Promise<void> | null = null;
+  private qzReady = false;
 
   constructor(private http: HttpClient) {}
 
@@ -102,10 +109,9 @@ export class PosReceiptPrintService {
   async checkConnector(timeoutMs = 6000): Promise<boolean> {
     try {
       const qz = await this.ensureQz();
-      if (qz.websocket.isActive()) return true;
-      this.setupQzSecurity(qz);
+      // Si no responde a tiempo, la conexión sigue en curso y la siguiente llamada la espera.
       await Promise.race([
-        qz.websocket.connect({ retries: 0, delay: 0 }),
+        this.connectQz(qz),
         new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs)),
       ]);
       return qz.websocket.isActive();
@@ -293,11 +299,26 @@ export class PosReceiptPrintService {
     );
   }
 
-  private async connectQz(qz: QzApi): Promise<void> {
+  private connectQz(qz: QzApi): Promise<void> {
     this.setupQzSecurity(qz);
-    if (!qz.websocket.isActive()) {
-      await qz.websocket.connect();
-    }
+    if (this.qzReady && qz.websocket.isActive()) return Promise.resolve();
+    if (this.qzConnectPromise) return this.qzConnectPromise;
+
+    this.qzReady = false;
+    this.qzConnectPromise = qz.websocket
+      .connect()
+      .catch((error: unknown) => {
+        // Ya había una conexión abierta (de antes): se usa esa.
+        if (error instanceof Error && /already exists/i.test(error.message)) return;
+        throw error;
+      })
+      .then(() => {
+        this.qzReady = true;
+      })
+      .finally(() => {
+        this.qzConnectPromise = null;
+      });
+    return this.qzConnectPromise;
   }
 
   private async ensureQz(): Promise<QzApi> {
