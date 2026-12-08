@@ -351,6 +351,7 @@
                   <tr>
                     <td>
                       <div class="oc-line-name" [title]="item.product_name || ''">{{ item.product_name || '—' }}</div>
+                      @if (item.is_special_order) { <span class="special-order-chip" title="Sobre pedido: se compra cuando el cliente lo pide. Al guardar la cotización se avisa a Compras.">Sobre pedido</span> }
                       <div class="oc-line-meta">
                         <span class="sku-badge">{{ item.product_sku || 'Sin código' }}</span>
                         <span
@@ -403,12 +404,15 @@
                         (change)="onLinePricingOptionChange(i)"
                         aria-label="Lista de precio">
                         <option value="">Sugerido</option>
-                        @for (option of visiblePricingOptions(item.pricing_options); track option.price_list_id || option.id) {
+                        @for (option of lineVisiblePricingOptions(item); track option.price_list_id || option.id) {
                           <option [value]="option.price_list_id || option.id">
                             {{ option.price_list_name || 'Lista' }} ({{ option.price }})
                           </option>
                         }
                       </select>
+                      @if (item.price_fallback_label) {
+                        <span class="price-fallback-hint" [title]="priceFallbackTooltip">{{ item.price_fallback_label }}</span>
+                      }
                     </td>
                     <td>
                       <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.quantity" [ngModelOptions]="{standalone: true}" min="0.001" step="any" aria-label="Cantidad">
@@ -458,6 +462,7 @@
                   <span class="line-card__n" aria-hidden="true">{{ i + 1 }}</span>
                   <div class="line-card__info">
                     <div class="line-card__name">{{ item.product_name || '—' }}</div>
+                      @if (item.is_special_order) { <span class="special-order-chip" title="Sobre pedido: se compra cuando el cliente lo pide. Al guardar la cotización se avisa a Compras.">Sobre pedido</span> }
                     <div class="line-card__sku">
                       <span>{{ item.product_sku || 'Sin código' }}</span>
                       <span
@@ -534,12 +539,15 @@
                         [ngModelOptions]="{standalone: true}"
                         (change)="onLinePricingOptionChange(i)">
                         <option value="">Sugerido</option>
-                        @for (option of visiblePricingOptions(item.pricing_options); track option.price_list_id || option.id) {
+                        @for (option of lineVisiblePricingOptions(item); track option.price_list_id || option.id) {
                           <option [value]="option.price_list_id || option.id">
                             {{ option.price_list_name || 'Lista' }} ({{ option.price }})
                           </option>
                         }
                       </select>
+                      @if (item.price_fallback_label) {
+                        <span class="price-fallback-hint" [title]="priceFallbackTooltip">{{ item.price_fallback_label }}</span>
+                      }
                     </label>
                     <label class="line-card__field">
                       <span>Desc. %</span>

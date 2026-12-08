@@ -1,5 +1,9 @@
 # UI — Actualización de precios
 
+## 2026-12-08 — Listas, nombre y margen desde el engrane "Listas"
+
+Antes el margen solo se capturaba en Productos → Listas de precios y la hoja decía "Sin margen". Ahora, en borrador, el engrane **Listas** tiene por lista un botón de ajustes para cambiar **nombre** y **margen %** (vacío = sin margen), y abajo **Agregar lista**: agrega una lista activa que no esté en el borrador o crea una nueva con nombre y margen. La lista agregada queda visible y editable. El margen se guarda en la lista de precios; después se usa **Aplicar márgenes**.
+
 ## 2026-12-06 — Encabezados L1, L2… con nombre al tocar
 
 Las listas salen como `L1`, `L2`… para no ocupar espacio. El nombre, el margen y si se modifica aparecen en un globo al pasar el mouse o al tocar el encabezado (iPad); un toque fuera lo cierra. En las tarjetas (celular/iPad) el nombre va junto a `L1`.

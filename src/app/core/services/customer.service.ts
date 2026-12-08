@@ -219,6 +219,8 @@ export class CustomerService {
       };
       if (typeof item['id'] === 'string') assignment.id = item['id'];
       if (typeof item['name'] === 'string') assignment.name = item['name'];
+      const listNumber = Number(item['list_number']);
+      if (item['list_number'] != null && Number.isFinite(listNumber)) assignment.list_number = listNumber;
       result.push(assignment);
     }
     return result;

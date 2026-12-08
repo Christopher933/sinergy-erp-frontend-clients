@@ -18,6 +18,16 @@
 .col-amount { width: 104px; }
 .col-remove { width: 44px; }
 
+// Pista "Precio de L3": el precio salió de la siguiente lista (PRE-02).
+.price-fallback-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #b45309;
+  cursor: help;
+}
+
 .lines-wh {
   max-width: 100%;
   overflow: hidden;
@@ -243,4 +253,19 @@
 // El título "Productos N" ya va en la pestaña.
 .oc-section--products > .oc-section__head {
   display: none;
+}
+
+// Sobre pedido (VEN-01)
+.special-order-chip {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 2px;
+  padding: 0 6px;
+  height: 18px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.66rem;
+  font-weight: 600;
+  white-space: nowrap;
 }

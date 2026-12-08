@@ -1,0 +1,37 @@
+<div class="sk" [class.is-invalid]="state() === 'invalid'" [class.is-valid]="state() === 'valid'">
+  <input
+    [id]="inputId()"
+    type="text"
+    class="sk__input form-input"
+    autocomplete="off"
+    role="combobox"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="inputId() + '-list'"
+    [placeholder]="placeholder()"
+    [value]="text()"
+    (input)="onInput($any($event.target).value)"
+    (keydown)="onKeydown($event)"
+    (focus)="results().length && open.set(true)"
+    (blur)="onBlur()">
+  @if (searching()) { <i class="fi fi-rr-spinner sk__spin" aria-hidden="true"></i> }
+
+  @if (open()) {
+    <ul class="sk__list" [id]="inputId() + '-list'" role="listbox">
+      @for (item of results(); track item.code; let i = $index) {
+        <li role="option" [attr.aria-selected]="i === active()" [class.is-active]="i === active()"
+          (mousedown)="$event.preventDefault()" (click)="pick(item)">
+          <b>{{ item.code }}</b>
+          <span>{{ item.description }}@if (item.similar_words) { <small>· {{ item.similar_words }}</small> }</span>
+        </li>
+      } @empty {
+        <li class="sk__none">Sin coincidencias en el catálogo del SAT</li>
+      }
+    </ul>
+  }
+</div>
+@if (hint()) {
+  <small class="sk__hint" [class.is-error]="state() === 'invalid'" [class.is-warn]="state() === 'generic'">
+    @if (state() === 'valid') { <i class="fi fi-rr-check" aria-hidden="true"></i> }
+    {{ hint() }}
+  </small>
+}

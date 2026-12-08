@@ -1,6 +1,11 @@
 <!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
 <div class="list-page">
   <app-page-header title="Órdenes de compra" subtitle="Compras a proveedores, recepción y pagos">
+    <button pageActions type="button" class="lp-btn po-special-btn" (click)="openSpecialOrders()" aria-label="Productos sobre pedido por conseguir"
+      title="Productos Sobre pedido en cotizaciones vigentes">
+      <i class="fi fi-rr-time-fast" aria-hidden="true"></i>
+      <span class="po-btn-label">Sobre pedido</span>
+    </button>
     <button pageActions type="button" class="lp-btn" (click)="openExportModal()" aria-label="Descargar Excel">
       <lucide-icon [img]="Download" [size]="13"></lucide-icon>
       <span class="po-btn-label">Descargar Excel</span>

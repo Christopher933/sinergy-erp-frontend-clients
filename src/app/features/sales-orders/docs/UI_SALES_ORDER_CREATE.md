@@ -1,5 +1,12 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-08 — Precio de la siguiente lista si no hay precio
+
+PRE-02 (Verdulería): un cliente en Lista 2 con un producto sin precio en L2 (o precio 0) se quedaba sin la lista elegida.
+- Al agregar el renglón o cambiar cliente/unidad se busca la siguiente lista con precio: números mayores en orden (L2 → L3 → L4…); si ninguna tiene, se da la vuelta desde L1. Solo listas activas.
+- El renglón muestra "Precio de L3" (tooltip "Sin precio en su lista; se tomó de la siguiente disponible") y la lista de respaldo aparece en el selector. Elegir otra lista a mano quita la pista.
+- Util compartido: `src/app/core/utils/price-list-fallback.util.ts` (+ spec). Aplica a orden de venta y cotización (mismo modal); el punto de venta no asigna listas por cliente.
+
 ## 2026-12-05 — Búsqueda de clientes en el servidor
 
 El modal (orden y cotización) solo cargaba los primeros 100 clientes y filtraba en pantalla; los demás no aparecían.

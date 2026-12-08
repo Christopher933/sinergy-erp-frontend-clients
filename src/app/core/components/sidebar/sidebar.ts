@@ -1,4 +1,6 @@
 import { CommonModule } from '@angular/common';
+import { RealtimeService } from '../../services/realtime.service';
+import { ToastService } from '../../services/toast.service';
 import { Component, ElementRef, HostBinding, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { PwaInstallService } from '../../services/pwa-install.service';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
@@ -414,6 +416,9 @@ export class Sidebar implements OnInit, OnDestroy {
   /** "Instalar app": diálogo nativo en Android/Chrome/Edge, instrucciones en iPhone. */
   readonly pwa = inject(PwaInstallService);
   private readonly dialog = inject(MatDialog);
+  private readonly realtime = inject(RealtimeService);
+  private readonly toast = inject(ToastService);
+  private specialOrderSub: Subscription | null = null;
 
   async installApp(): Promise<void> {
     if (this.pwa.platform() === 'native') {
@@ -436,6 +441,7 @@ export class Sidebar implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.listenSpecialOrders();
     this.permissionsSubscription = this.auth_service.permissions$.subscribe(() => {
       this.updateVisibleMenuSections();
       this.syncPrinterConnector();
@@ -585,6 +591,25 @@ export class Sidebar implements OnInit, OnDestroy {
    * Botón fijo "Configurar impresora": revisa QZ Tray al momento.
    * Si está instalado abre el selector de impresoras; si no, la guía para instalarlo.
    */
+  /**
+   * VEN-01: una cotización trae productos Sobre pedido → aviso a quien ve Órdenes de Compra.
+   * La lista completa queda en Órdenes de Compra → Sobre pedido.
+   */
+  private listenSpecialOrders(): void {
+    this.specialOrderSub = this.realtime
+      .on<{ folio: string; products: string[] }>('special-order:quoted')
+      .subscribe((event) => {
+        if (!this.auth_service.hasPermission('purchase_orders:Read')) return;
+        const names = (event.products ?? []).slice(0, 3).join(', ');
+        const more = (event.products?.length ?? 0) > 3 ? ` y ${event.products.length - 3} más` : '';
+        this.toast.show(`${event.folio} trae ${names}${more}. Hay que conseguirlo.`, 'warning', {
+          title: 'Producto sobre pedido',
+          duration: 0,
+          action: { label: 'Ver', handler: () => this.router.navigate(['/purchase-orders'], { queryParams: { tab: 'special-orders' } }) },
+        });
+      });
+  }
+
   async onPrinterChipClick(): Promise<void> {
     if (this.printerOpening()) return;
     this.printerOpening.set(true);
@@ -601,6 +626,7 @@ export class Sidebar implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.specialOrderSub?.unsubscribe();
     window.removeEventListener('focus', this.onWindowFocus);
     window.clearTimeout(this.peekOpenTimer);
     window.clearTimeout(this.peekCloseTimer);

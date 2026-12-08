@@ -77,6 +77,19 @@ export class PriceListVersionService {
     return this.http.patch<VersionRow>(`${this.api}/${id}/products/${productId}`, body);
   }
 
+  /** Agrega al borrador una lista existente o crea una nueva. */
+  addList(
+    id: string,
+    body: { price_list_id?: string; name?: string; margin_percent?: number | null },
+  ): Observable<VersionDetail> {
+    return this.http.post<VersionDetail>(`${this.api}/${id}/lists`, body);
+  }
+
+  /** Nombre y margen de una lista (se guardan en la lista de precios). */
+  updateList(id: string, listId: string, body: { name?: string; margin_percent?: number | null }): Observable<VersionDetail> {
+    return this.http.patch<VersionDetail>(`${this.api}/${id}/lists/${listId}`, body);
+  }
+
   applyMargins(id: string, listIds: string[]): Observable<{ detail: VersionDetail; updated: number }> {
     return this.http.post<{ detail: VersionDetail; updated: number }>(`${this.api}/${id}/apply-margins`, {
       list_ids: listIds,

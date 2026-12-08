@@ -61,6 +61,8 @@ export interface CustomerPriceListAssignment {
   id?: string;
   price_list_id: string;
   name?: string;
+  /** Orden de la lista (L1, L2…); sirve para tomar el precio de la siguiente si falta. */
+  list_number?: number | null;
   is_default: boolean;
   is_active?: boolean;
 }

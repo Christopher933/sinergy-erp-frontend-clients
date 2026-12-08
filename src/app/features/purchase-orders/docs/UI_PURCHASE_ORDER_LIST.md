@@ -1,5 +1,9 @@
 # UI — Listado de órdenes de compra
 
+## 2026-12-08 — Botón "Sobre pedido"
+
+Nuevo botón en el encabezado que abre la lista de productos Sobre pedido en cotizaciones vigentes, agrupada por producto con total, folio, cliente y fecha. El aviso en vivo (sidebar, `special-order:quoted`) abre esta lista con `?tab=special-orders` (VEN-01).
+
 ## 2026-12-02 — Modales con el formato nuevo
 
 - **Exportar Excel** (`purchase-order-export-dialog`) y **Corregir recibo** (`receipt-correction-dialog`) con el formato de "Crear cliente": parcial `styles/_po-modal.scss` (clase de panel `pom-modal-panel` vía `addPanelClass`), header de 56px, campos de 34px con etiqueta arriba en 2 columnas (1 en celular, 40px/16px), footer fijo con spinner y pantalla completa en celular.

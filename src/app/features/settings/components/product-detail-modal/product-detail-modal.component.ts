@@ -33,12 +33,13 @@ import { InventoryMarginPanelComponent } from '../../../inventory/components/inv
 import { ProductMarginResponse } from '../../../inventory/models/inventory-margin.model';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { AuthService } from '../../../../core/services/auth.service';
+import { SatKeyInputComponent } from '../../../../core/components/sat-key-input/sat-key-input.component';
 import { canViewInventoryMargin } from '../../../inventory/utils/inventory-margin-access.util';
 
 @Component({
   selector: 'app-product-detail-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, SpinnerComponent, InventoryMarginPanelComponent],
+  imports: [CommonModule, FormsModule, SpinnerComponent, InventoryMarginPanelComponent, SatKeyInputComponent],
   templateUrl: './product-detail-modal.component.html',
   styleUrls: ['./product-detail-modal.component.scss']
 })
@@ -441,6 +442,8 @@ export class ProductDetailModalComponent implements OnInit {
         name: '',
         description: '',
         sat_code: '',
+        invoice_description: '',
+        is_special_order: false,
         item_kind: 'goods',
         category_id: '',
         subcategory_id: '',
@@ -1117,6 +1120,8 @@ export class ProductDetailModalComponent implements OnInit {
       description: this.product!.description?.trim() || '',
       sat_clave: this.product!.sat_code?.trim() || undefined,
       sat_code: this.product!.sat_code?.trim() || undefined,
+      invoice_description: this.product!.invoice_description?.trim() || null,
+      is_special_order: !!this.product!.is_special_order,
       item_kind: this.isServiceProduct() ? 'service' : 'goods',
       category_id: this.product!.category_id || undefined,
       subcategory_id: this.product!.subcategory_id || undefined,

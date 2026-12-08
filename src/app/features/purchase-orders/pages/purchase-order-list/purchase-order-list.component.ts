@@ -26,6 +26,7 @@ import { IDatatableConfig, IPaginationEvent, ISortEvent } from '../../../../core
 import { OrderDetailDialogComponent } from '../../components/order-detail-dialog/order-detail-dialog.component';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { CreatePurchaseOrderModalComponent } from '../../components/create-purchase-order-modal/create-purchase-order-modal.component';
+import { SpecialOrdersDialogComponent } from '../../components/special-orders-dialog/special-orders-dialog.component';
 import { PurchaseOrderExportDialogComponent } from '../../components/purchase-order-export-dialog/purchase-order-export-dialog.component';
 import { TaxCalculatorService } from '../../services/tax-calculator.service';
 import { formatApiDate } from '../../../../core/utils/api-datetime.util';
@@ -237,6 +238,12 @@ export class PurchaseOrderListComponent implements OnInit, AfterViewInit, OnDest
     });
   }
 
+  /** VEN-01: productos Sobre pedido en cotizaciones vigentes. */
+  openSpecialOrders(): void {
+    if (this.dialog.openDialogs.some((ref) => ref.componentInstance instanceof SpecialOrdersDialogComponent)) return;
+    this.dialog.open(SpecialOrdersDialogComponent, { width: '720px', maxWidth: '96vw', autoFocus: false });
+  }
+
   ngOnInit(): void {
     let known = false;
     this.authService.permissions$
@@ -255,6 +262,12 @@ export class PurchaseOrderListComponent implements OnInit, AfterViewInit, OnDest
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
+        // Aviso "Producto sobre pedido" → Ver: abre la lista.
+        if (params.get('tab') === 'special-orders') {
+          this.openSpecialOrders();
+          this.router.navigate([], { relativeTo: this.route, queryParams: { tab: null }, queryParamsHandling: 'merge', replaceUrl: true });
+          return;
+        }
         this.filtersState.update((prev) => this.mergeQueryParamsIntoFilters(prev, params));
         this.setPage(1);
         this.loadOrders();

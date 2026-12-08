@@ -14,7 +14,7 @@
         <b>Listas en la hoja</b>
         <small>
           @if (canEditLists) {
-            Ojo = ver en la hoja · Lápiz = modificar en este borrador
+            Ojo = ver en la hoja · Lápiz = modificar en este borrador · Engrane = nombre y margen
           } @else {
             Elige qué listas ver. La versión publicada ya no se modifica.
           }
@@ -26,13 +26,13 @@
       <input class="lpk-search" type="search" placeholder="Buscar lista" [value]="query()" (input)="query.set($any($event.target).value)" aria-label="Buscar lista">
     }
 
-    <div class="lpk-cols" aria-hidden="true">
+    <div class="lpk-cols" [class.has-config]="canEditLists" aria-hidden="true">
       <span>Lista</span>
       <span>Ver</span>
-      @if (canEditLists) { <span>Modificar</span> }
+      @if (canEditLists) { <span>Modificar</span><span></span> }
     </div>
 
-    <ul class="lpk-list">
+    <ul class="lpk-list" [class.has-config]="canEditLists">
       @for (list of filtered(); track list.id) {
         <li [class.is-hidden]="!isVisible(list.id)">
           <span class="lpk-badge" [class.is-editable]="list.editable">{{ list.label }}</span>
@@ -51,17 +51,75 @@
               [title]="list.editable ? 'Se modifica en este borrador' : 'Bloqueada: pasa igual a la versión'">
               <i class="fi" [class.fi-rr-pencil]="list.editable" [class.fi-rr-lock]="!list.editable" aria-hidden="true"></i>
             </button>
+            <button type="button" class="lpk-config" [class.is-on]="editingId() === list.id" (click)="editingId() === list.id ? cancelForms() : startEdit(list)"
+              [attr.aria-expanded]="editingId() === list.id" [attr.aria-label]="'Nombre y margen de ' + list.name" title="Nombre y margen">
+              <i class="fi fi-rr-settings-sliders" aria-hidden="true"></i>
+            </button>
           }
         </li>
+        @if (editingId() === list.id) {
+          <li class="lpk-form">
+            <label class="lpk-field lpk-field--grow">
+              <span>Nombre</span>
+              <input type="text" maxlength="255" [value]="editName()" (input)="editName.set($any($event.target).value)" (keydown.enter)="saveEdit(list)">
+            </label>
+            <label class="lpk-field lpk-field--margin">
+              <span>Margen %</span>
+              <input type="text" inputmode="decimal" placeholder="Sin margen" [value]="editMargin()" (input)="editMargin.set($any($event.target).value)" (keydown.enter)="saveEdit(list)">
+            </label>
+            <small class="lpk-hint">Margen sobre el costo promedio (PC). Vacío = sin margen. Se guarda en la lista y aplica a las siguientes semanas.</small>
+            @if (formError()) { <small class="lpk-error">{{ formError() }}</small> }
+            <div class="lpk-form__actions">
+              <button type="button" class="lpk-btn" (click)="cancelForms()" [disabled]="formBusy()">Cancelar</button>
+              <button type="button" class="lpk-btn lpk-btn--primary" (click)="saveEdit(list)" [disabled]="formBusy()">{{ formBusy() ? 'Guardando…' : 'Guardar' }}</button>
+            </div>
+          </li>
+        }
       } @empty {
         <li class="lpk-none">Sin coincidencias</li>
       }
     </ul>
 
+    @if (canEditLists && adding()) {
+      <div class="lpk-add">
+        @if (availableSig().length) {
+          <span class="lpk-add__label">Agregar una lista que ya existe</span>
+          <div class="lpk-add__chips">
+            @for (option of availableSig(); track option.id) {
+              <button type="button" class="lpk-chip" (click)="addExisting(option)" [disabled]="formBusy()" [title]="'Agregar ' + option.name + ' a este borrador'">
+                <b>{{ option.label }}</b> {{ option.name }}
+              </button>
+            }
+          </div>
+          <span class="lpk-add__label">O crear una nueva</span>
+        } @else {
+          <span class="lpk-add__label">Nueva lista</span>
+        }
+        <div class="lpk-form lpk-form--add">
+          <label class="lpk-field lpk-field--grow">
+            <span>Nombre</span>
+            <input type="text" maxlength="255" placeholder="Ej. Restaurantes" [value]="newName()" (input)="newName.set($any($event.target).value)" (keydown.enter)="addNew()">
+          </label>
+          <label class="lpk-field lpk-field--margin">
+            <span>Margen %</span>
+            <input type="text" inputmode="decimal" placeholder="Sin margen" [value]="newMargin()" (input)="newMargin.set($any($event.target).value)" (keydown.enter)="addNew()">
+          </label>
+          @if (formError()) { <small class="lpk-error">{{ formError() }}</small> }
+          <div class="lpk-form__actions">
+            <button type="button" class="lpk-btn" (click)="cancelForms()" [disabled]="formBusy()">Cancelar</button>
+            <button type="button" class="lpk-btn lpk-btn--primary" (click)="addNew()" [disabled]="formBusy()">{{ formBusy() ? 'Agregando…' : 'Crear lista' }}</button>
+          </div>
+        </div>
+      </div>
+    }
+
     <div class="lpk-foot">
       <button type="button" (click)="showAll()">Ver todas</button>
       @if (canEditLists) {
         <button type="button" (click)="showEditableOnly()" [disabled]="!editableCount()">Solo las que modifico</button>
+        @if (!adding()) {
+          <button type="button" class="lpk-foot__add" (click)="startAdd()"><i class="fi fi-rr-plus-small" aria-hidden="true"></i> Agregar lista</button>
+        }
       }
     </div>
   </div>

@@ -182,6 +182,10 @@ export interface Product {
   sat_clave?: string | null;
   sat_code?: string | null;
   codigo_sat?: string | null;
+  /** Descripción en la factura (CFDI). Vacía = nombre del producto. */
+  invoice_description?: string | null;
+  /** Sobre pedido: se maneja rara vez y se compra cuando lo piden (avisa a Compras). */
+  is_special_order?: boolean;
   category_id?: string | null;
   subcategory_id?: string | null;
   base_uom_id?: string | null;
@@ -214,6 +218,8 @@ export interface CreateProductDto {
   description?: string;
   sat_clave?: string;
   sat_code?: string;
+  invoice_description?: string | null;
+  is_special_order?: boolean;
   category_id?: string;
   subcategory_id?: string;
   item_kind?: ProductItemKind;

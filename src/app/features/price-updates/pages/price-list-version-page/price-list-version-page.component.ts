@@ -18,6 +18,7 @@ import {
   StatStripItem,
 } from '../../../../core/components/list-page';
 import { AuthService } from '../../../../core/services/auth.service';
+import { ListAddEvent, ListSaveEvent } from '../../components/list-picker/list-picker.component';
 import { ToastService } from '../../../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../components/confirm-dialog/confirm-dialog.component';
 import { ListPickerComponent } from '../../components/list-picker/list-picker.component';
@@ -287,6 +288,56 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Nombre o margen de una lista desde el engrane "Listas". */
+  onListSave(event: ListSaveEvent): void {
+    const current = this.detail();
+    if (!current || !this.isDraft()) return event.done(false);
+    this.savingLists.set(true);
+    this.api.updateList(current.version.id, event.id, event.changes).subscribe({
+      next: (detail) => {
+        if (!this.alive) return;
+        this.savingLists.set(false);
+        this.detail.set(detail);
+        this.rebuildRows();
+        event.done(true);
+        const marginChanged = event.changes.margin_percent !== undefined;
+        this.toast.show(marginChanged ? 'Margen guardado. Usa Aplicar márgenes para recalcular precios.' : 'Lista guardada', 'success');
+      },
+      error: (err) => {
+        if (!this.alive) return;
+        this.savingLists.set(false);
+        event.done(false);
+        this.toast.show(err?.error?.message || 'No se pudo guardar la lista', 'error');
+      },
+    });
+  }
+
+  /** Agrega al borrador una lista existente o una nueva; queda visible y editable. */
+  onListAdd(event: ListAddEvent): void {
+    const current = this.detail();
+    if (!current || !this.isDraft()) return event.done(false);
+    const before = new Set(current.lists.map((list) => list.id));
+    this.savingLists.set(true);
+    this.api.addList(current.version.id, event.body).subscribe({
+      next: (detail) => {
+        if (!this.alive) return;
+        this.savingLists.set(false);
+        this.detail.set(detail);
+        const added = detail.lists.filter((list) => !before.has(list.id)).map((list) => list.id);
+        this.onVisibleChange(new Set([...this.visibleIds(), ...added]));
+        this.loadSheet();
+        event.done(true);
+        this.toast.show('Lista agregada al borrador', 'success');
+      },
+      error: (err) => {
+        if (!this.alive) return;
+        this.savingLists.set(false);
+        event.done(false);
+        this.toast.show(err?.error?.message || 'No se pudo agregar la lista', 'error');
+      },
+    });
+  }
+
   // ---------------------------------------------------------------------------
   // Acciones del borrador
   // ---------------------------------------------------------------------------
@@ -327,7 +378,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
 
   askMargins(): void {
     if (!this.marginTargets().length) {
-      this.toast.show('Las listas que modificas no tienen margen. Asígnalo en Gestionar listas de precios.', 'info');
+      this.toast.show('Las listas que modificas no tienen margen. Asígnalo en el engrane Listas.', 'info');
       return;
     }
     this.confirm.set('margins');

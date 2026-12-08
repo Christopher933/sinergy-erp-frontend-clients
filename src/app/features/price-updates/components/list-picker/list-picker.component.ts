@@ -9,11 +9,24 @@ import {
   computed,
   signal,
 } from '@angular/core';
-import { VersionList } from '../../models/price-list-version.model';
+import { ListChange, PriceListOption, VersionList } from '../../models/price-list-version.model';
+
+/** done(true) cierra el formulario; done(false) lo deja abierto para corregir. */
+export interface ListSaveEvent {
+  id: string;
+  changes: ListChange;
+  done: (ok: boolean) => void;
+}
+
+export interface ListAddEvent {
+  body: { price_list_id?: string; name?: string; margin_percent?: number | null };
+  done: (ok: boolean) => void;
+}
 
 /**
  * Engrane "Listas": por lista, el ojo la muestra u oculta en la hoja (preferencia local)
  * y el lápiz la deja modificar en el borrador (se guarda en la versión).
+ * En borrador también se cambia nombre y margen de cada lista y se agregan listas.
  */
 @Component({
   selector: 'app-list-picker',
@@ -34,6 +47,23 @@ export class ListPickerComponent {
   @Input() saving = false;
   @Output() visibleChange = new EventEmitter<ReadonlySet<string>>();
   @Output() editableChange = new EventEmitter<string[]>();
+  @Input() set available(value: PriceListOption[]) {
+    this.availableSig.set(value ?? []);
+  }
+  @Output() listSave = new EventEmitter<ListSaveEvent>();
+  @Output() listAdd = new EventEmitter<ListAddEvent>();
+
+  readonly availableSig = signal<PriceListOption[]>([]);
+  /** Lista abierta en edición (nombre y margen). */
+  readonly editingId = signal<string | null>(null);
+  readonly editName = signal('');
+  readonly editMargin = signal('');
+  /** Formulario "Agregar lista". */
+  readonly adding = signal(false);
+  readonly newName = signal('');
+  readonly newMargin = signal('');
+  readonly formBusy = signal(false);
+  readonly formError = signal<string | null>(null);
 
   readonly open = signal(false);
   readonly query = signal('');
@@ -57,6 +87,10 @@ export class ListPickerComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    if (this.editingId() || this.adding()) {
+      this.cancelForms();
+      return;
+    }
     this.open.set(false);
   }
 
@@ -100,9 +134,97 @@ export class ListPickerComponent {
     if (ids.length) this.visibleChange.emit(new Set(ids));
   }
 
+  // ---- Nombre y margen ----
+
+  startEdit(list: VersionList): void {
+    if (!this.canEditLists) return;
+    this.adding.set(false);
+    this.formError.set(null);
+    this.editingId.set(list.id);
+    this.editName.set(list.name);
+    this.editMargin.set(list.margin_percent == null ? '' : String(Number(list.margin_percent)));
+  }
+
+  saveEdit(list: VersionList): void {
+    if (this.formBusy()) return;
+    const name = this.editName().trim();
+    if (!name) return this.formError.set('Escribe el nombre de la lista.');
+    const margin = parseMargin(this.editMargin());
+    if (margin === undefined) return this.formError.set('El margen debe ser un número entre -100 y 999.99.');
+
+    const changes: ListChange = {};
+    if (name !== list.name) changes.name = name;
+    const currentMargin = list.margin_percent == null ? null : Number(list.margin_percent);
+    if (margin !== currentMargin) changes.margin_percent = margin;
+    if (!Object.keys(changes).length) return this.cancelForms();
+
+    this.formBusy.set(true);
+    this.formError.set(null);
+    this.listSave.emit({
+      id: list.id,
+      changes,
+      done: (ok) => {
+        this.formBusy.set(false);
+        if (ok) this.cancelForms();
+      },
+    });
+  }
+
+  // ---- Agregar lista ----
+
+  startAdd(): void {
+    if (!this.canEditLists) return;
+    this.editingId.set(null);
+    this.formError.set(null);
+    this.newName.set('');
+    this.newMargin.set('');
+    this.adding.set(true);
+  }
+
+  addExisting(option: PriceListOption): void {
+    if (this.formBusy()) return;
+    this.emitAdd({ price_list_id: option.id });
+  }
+
+  addNew(): void {
+    if (this.formBusy()) return;
+    const name = this.newName().trim();
+    if (!name) return this.formError.set('Escribe el nombre de la lista.');
+    const margin = parseMargin(this.newMargin());
+    if (margin === undefined) return this.formError.set('El margen debe ser un número entre -100 y 999.99.');
+    this.emitAdd({ name, margin_percent: margin });
+  }
+
+  cancelForms(): void {
+    this.editingId.set(null);
+    this.adding.set(false);
+    this.formError.set(null);
+  }
+
+  private emitAdd(body: ListAddEvent['body']): void {
+    this.formBusy.set(true);
+    this.formError.set(null);
+    this.listAdd.emit({
+      body,
+      done: (ok) => {
+        this.formBusy.set(false);
+        if (ok) this.cancelForms();
+      },
+    });
+  }
+
   marginText(list: VersionList): string {
     return list.margin_percent == null ? 'Sin margen' : `Margen ${Number(list.margin_percent)}%`;
   }
+}
+
+/** '' = sin margen (null); undefined = valor inválido. */
+function parseMargin(raw: string): number | null | undefined {
+  const text = raw.trim().replace('%', '').replace(',', '.');
+  if (!text) return null;
+  const value = Number(text);
+  if (!Number.isFinite(value) || value < -100 || value > 999.99) return undefined;
+  return Math.round(value * 100) / 100;
 }
 
 function normalize(value: string): string {

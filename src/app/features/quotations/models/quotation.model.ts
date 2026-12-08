@@ -31,7 +31,7 @@ export interface QuotationLineItem {
   iva_percentage?: number | string;
   ieps_percentage?: number | string;
   uom_name?: string;
-  product?: { id: string; name: string; sku?: string; item_kind?: string };
+  product?: { id: string; name: string; sku?: string; item_kind?: string; is_special_order?: boolean };
   applied_product_discount?: { id: string; name?: string } | null;
 }
 

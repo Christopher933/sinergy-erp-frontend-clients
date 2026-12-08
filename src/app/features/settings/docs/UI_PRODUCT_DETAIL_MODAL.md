@@ -2,6 +2,12 @@
 
 Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
 
+## 2026-12-08 — Sobre pedido, descripción en factura y buscador de clave SAT
+
+- **Sobre pedido** (PRD-01): casilla en Identificación con explicación al pasar el mouse. Productos raros que se compran al pedirlos; al cotizarlos avisa a Compras. En la lista de productos sale la etiqueta "Sobre pedido".
+- **Descripción en factura** (PRD-02): opcional; vacía = se factura con el nombre del producto.
+- **Clave SAT** (PRD-04): `app-sat-key-input` busca en el catálogo oficial del SAT por clave o palabra ("aguacate" → 50401700) y valida al salir del campo. Avisa si es la genérica 01010101.
+
 ## 2026-12-03 — "Medidas" pasa a "Tamaños"
 
 A petición: "Medidas" se confundía con unidades y medidas de lotes. La pestaña, el interruptor ("Se vende por tamaño") y los avisos dicen tamaño. Solo cambia el texto; los campos siguen siendo `sells_by_measure` y `measure_options`.

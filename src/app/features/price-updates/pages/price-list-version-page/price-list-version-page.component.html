@@ -87,8 +87,11 @@
             [visible]="visibleIds()"
             [canEditLists]="isDraft() && canEdit"
             [saving]="savingLists()"
+            [available]="detail()?.available_lists ?? []"
             (visibleChange)="onVisibleChange($event)"
-            (editableChange)="onEditableChange($event)"></app-list-picker>
+            (editableChange)="onEditableChange($event)"
+            (listSave)="onListSave($event)"
+            (listAdd)="onListAdd($event)"></app-list-picker>
           @if (chips().length) {
             <button type="button" class="list-filters__clear" (click)="clearAll()" aria-label="Limpiar filtros" data-tip="Limpiar filtros">
               <i class="fi fi-rr-filter-slash" aria-hidden="true"></i>

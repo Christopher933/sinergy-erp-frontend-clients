@@ -1,0 +1,46 @@
+<div class="sod">
+  <header class="sod__head">
+    <div>
+      <h2>Sobre pedido por conseguir</h2>
+      <p>Productos marcados como Sobre pedido en cotizaciones vigentes.</p>
+    </div>
+    <button type="button" class="sod__close" (click)="close()" aria-label="Cerrar"><i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>
+  </header>
+
+  <div class="sod__body">
+    @if (loading()) {
+      <p class="sod__empty">Cargando…</p>
+    } @else if (error()) {
+      <p class="sod__empty">No se pudo cargar. <button type="button" class="sod__link" (click)="load()">Reintentar</button></p>
+    } @else if (!groups().length) {
+      <p class="sod__empty">No hay productos sobre pedido en cotizaciones vigentes.</p>
+    } @else {
+      @for (group of groups(); track group.key) {
+        <section class="sod__group">
+          <div class="sod__product">
+            <div>
+              <b>{{ group.name }}</b>
+              <small>{{ group.sku }}</small>
+            </div>
+            <span class="sod__total">{{ group.total | number: '1.0-3' }} {{ group.uom || '' }}</span>
+          </div>
+          <ul>
+            @for (line of group.lines; track line.quotation_id) {
+              <li>
+                <button type="button" class="sod__link" (click)="openQuotation(line)">{{ line.folio }}</button>
+                <span class="sod__customer">{{ line.customer_name || 'Público en general' }}</span>
+                <span class="sod__date">{{ line.quotation_date | date: 'MMM d yy' }}</span>
+                <span class="sod__qty">{{ line.quantity | number: '1.0-3' }} {{ line.uom_name || '' }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  </div>
+
+  <footer class="sod__foot">
+    <button type="button" class="lp-btn" (click)="close()">Cerrar</button>
+    <button type="button" class="lp-btn lp-btn--primary" (click)="createPurchaseOrder()">Crear orden de compra</button>
+  </footer>
+</div>

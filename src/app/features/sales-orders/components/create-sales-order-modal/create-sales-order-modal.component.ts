@@ -34,6 +34,12 @@ import { isFiscalFlagOn } from '../../../settings/utils/fiscal-tax-flags.util';
 import { ExchangeRateService } from '../../../../core/services/exchange-rate.service';
 import { PRODUCT_DETAIL_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 import { ProductDetailModalComponent } from '../../../settings/components/product-detail-modal/product-detail-modal.component';
+import {
+  PRICE_LIST_FALLBACK_TOOLTIP,
+  priceListFallbackLabel,
+  priceListOptionId,
+  resolvePriceListOption,
+} from '../../../../core/utils/price-list-fallback.util';
 
 interface LineItem {
   product_id: string;
@@ -48,6 +54,12 @@ interface LineItem {
   uoms?: any[];
   pricing_options?: any[];
   selected_pricing_option_id?: string;
+  /** Lista de donde salió el precio cuando la del cliente no tenía (PRE-02). */
+  price_fallback_list_id?: string;
+  /** Pista "Precio de L3" junto al selector de lista. */
+  price_fallback_label?: string;
+  /** Producto Sobre pedido (VEN-01): se marca en la línea y avisa a Compras al guardar. */
+  is_special_order?: boolean;
   product_discount_id?: string;
   quantity: number;
   unit_price: number;
@@ -88,10 +100,10 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
   lineDetailSummary(item: LineItem, index: number): string {
     const uom = this.getProductUoms(index).find((row) => (row.id || row.product_uom_id || row.uom_id) === item.product_uom_id);
     const parts: string[] = [uom?.uom_name || uom?.name || item.uom_name || 'Sin UOM'];
-    const option = this.visiblePricingOptions(item.pricing_options).find(
+    const option = this.lineVisiblePricingOptions(item).find(
       (row) => String(row.price_list_id || row.id || '') === String(item.selected_pricing_option_id || ''),
     );
-    parts.push(option?.price_list_name || 'Sugerido');
+    parts.push(item.price_fallback_label || option?.price_list_name || 'Sugerido');
     if (Number(item.discount_percentage) > 0) parts.push(`Desc ${Number(item.discount_percentage)}%`);
     if (this.showIva) parts.push(`IVA ${Number(item.iva_percentage) || 0}%`);
     if (this.showIeps && Number(item.ieps_percentage) > 0) parts.push(`IEPS ${Number(item.ieps_percentage)}%`);
@@ -124,6 +136,9 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
   selectedProduct: any = null;
   customerPriceListIds: string[] = [];
   customerDefaultPriceListId = '';
+  /** Número (L1, L2…) de la lista predeterminada del cliente; base para tomar la siguiente. */
+  customerDefaultPriceListNumber: number | null = null;
+  readonly priceFallbackTooltip = PRICE_LIST_FALLBACK_TOOLTIP;
   readonly ivaPresets = [0, 8, 16];
 
   @ViewChild('productSearchInput') productSearchInput?: ElementRef<HTMLInputElement>;
@@ -534,6 +549,7 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
             product_id: item.product_id,
             product_uom_id: item.product_uom_id,
             product_name: item.product?.name || 'Producto',
+            is_special_order: !!item.product?.is_special_order,
             product_sku: item.product?.sku || '',
             item_kind: item.product?.item_kind === 'service' ? 'service' : 'goods',
             uom_name: item.uom_name || '',
@@ -1086,6 +1102,7 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
       product_id: product.product_id || product.id,
       product_uom_id: uom.id || uom.product_uom_id || uom.uom_id || '',
       product_name: product.product_name || product.name || '',
+      is_special_order: !!product.is_special_order,
       product_sku: product.product_sku || product.sku || '',
       description: product.description || product.product_description || '',
       item_kind: isService ? 'service' : 'goods',
@@ -1116,6 +1133,15 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** Opciones del renglón: las del cliente más la lista de respaldo si el precio salió de otra. */
+  lineVisiblePricingOptions(item: LineItem): any[] {
+    const rows = this.visiblePricingOptions(item.pricing_options);
+    const fallbackId = item.price_fallback_list_id;
+    if (!fallbackId || rows.some((row) => priceListOptionId(row) === fallbackId)) return rows;
+    const fallback = (item.pricing_options || []).find((row) => priceListOptionId(row) === fallbackId);
+    return fallback ? [...rows, fallback] : rows;
+  }
+
   private loadCustomerPriceLists(customerId: string | number, applyToLines: boolean): void {
     const requestId = ++this.customerPriceListRequest;
     this.customerPriceListSub?.unsubscribe();
@@ -1125,6 +1151,8 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
         this.customerPriceListIds = rows.map((row) => row.price_list_id);
         this.customerDefaultPriceListId =
           rows.find((row) => row.is_default)?.price_list_id || this.customerPriceListIds[0] || '';
+        this.customerDefaultPriceListNumber =
+          rows.find((row) => row.price_list_id === this.customerDefaultPriceListId)?.list_number ?? null;
         if (applyToLines) {
           this.lineItems.forEach((_, index) => this.reconcileLinePriceList(index));
         }
@@ -1134,6 +1162,7 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
         if (requestId !== this.customerPriceListRequest) return;
         this.customerPriceListIds = [];
         this.customerDefaultPriceListId = '';
+        this.customerDefaultPriceListNumber = null;
         this.cdr.detectChanges();
       },
     });
@@ -1144,39 +1173,65 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
     this.customerPriceListSub?.unsubscribe();
     this.customerPriceListIds = [];
     this.customerDefaultPriceListId = '';
+    this.customerDefaultPriceListNumber = null;
   }
 
   private reconcileLinePriceList(index: number): void {
     const item = this.lineItems[index];
     if (!item) return;
     const current = String(item.selected_pricing_option_id || '');
+    const isFallback = !!item.price_fallback_list_id && item.price_fallback_list_id === current;
     const currentAllowed =
       !this.customerPriceListIds.length || !current || this.customerPriceListIds.includes(current);
-    if (current && currentAllowed) return;
+    // Un precio de respaldo se recalcula siempre: depende de la lista del cliente.
+    if (current && currentAllowed && !isFallback) return;
 
-    const match = this.visiblePricingOptions(item.pricing_options).find(
-      (row) => String(row.price_list_id || row.id || '') === this.customerDefaultPriceListId,
-    );
-    if (!match) {
+    if (!this.selectCustomerPriceOption(item)) {
       if (current) {
         item.selected_pricing_option_id = '';
         this.onLinePricingOptionChange(index);
       }
       return;
     }
-    item.selected_pricing_option_id = String(match.price_list_id || match.id);
     this.onLinePricingOptionChange(index);
   }
 
   private applyDefaultPriceListToLine(index: number): void {
     const item = this.lineItems[index];
-    if (!item || !this.customerDefaultPriceListId) return;
-    const match = this.visiblePricingOptions(item.pricing_options).find(
-      (row) => String(row.price_list_id || row.id || '') === this.customerDefaultPriceListId,
-    );
-    if (!match) return;
-    item.selected_pricing_option_id = String(match.price_list_id || match.id);
+    if (!item) return;
+    this.clearPriceFallback(item);
+    if (!this.customerDefaultPriceListId) return;
+    if (!this.selectCustomerPriceOption(item)) return;
     this.onLinePricingOptionChange(index);
+  }
+
+  /**
+   * Elige la lista predeterminada del cliente o, si no tiene precio para esta unidad, la
+   * siguiente lista con precio (ver `resolvePriceListOption`). Devuelve false si no hay ninguna.
+   */
+  private selectCustomerPriceOption(item: LineItem): boolean {
+    this.clearPriceFallback(item);
+    const resolved = resolvePriceListOption(
+      item.pricing_options,
+      this.customerDefaultPriceListId,
+      this.customerDefaultPriceListNumber,
+    );
+    if (!resolved) return false;
+    const optionId = priceListOptionId(resolved.option);
+    item.selected_pricing_option_id = optionId;
+    if (resolved.isFallback) {
+      item.price_fallback_list_id = optionId;
+      item.price_fallback_label = priceListFallbackLabel(
+        resolved.listNumber,
+        resolved.option.price_list_name,
+      );
+    }
+    return true;
+  }
+
+  private clearPriceFallback(item: LineItem): void {
+    item.price_fallback_list_id = undefined;
+    item.price_fallback_label = undefined;
   }
 
   private resetAddProductForm(): void {
@@ -1321,6 +1376,7 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
       const uom = product.uoms[0];
       item.product_uom_id = uom.id || uom.product_uom_id || uom.uom_id;
       item.product_name = product.product_name || product.name || '';
+      item.is_special_order = !!product.is_special_order;
       item.product_sku = product.product_sku || product.sku || '';
       item.available_quantity = this.getAvailableQty(product);
       item.warehouse_names = Array.isArray(product.warehouse_names) ? product.warehouse_names : [];
@@ -1352,6 +1408,10 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
 
   onLinePricingOptionChange(index: number): void {
     const item = this.lineItems[index];
+    // Si el usuario elige otra lista a mano, ya no es precio de respaldo.
+    if (item.price_fallback_list_id && item.price_fallback_list_id !== item.selected_pricing_option_id) {
+      this.clearPriceFallback(item);
+    }
     if (!item.selected_pricing_option_id) {
       const uom = this.getProductUoms(index).find((row) => (row.id || row.product_uom_id || row.uom_id) === item.product_uom_id);
       if (!uom) return;

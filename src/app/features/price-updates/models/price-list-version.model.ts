@@ -67,7 +67,15 @@ export interface VersionStats {
 export interface VersionDetail {
   version: VersionSummary;
   lists: VersionList[];
+  /** Listas activas que no están en el borrador. */
+  available_lists?: PriceListOption[];
   stats: VersionStats;
+}
+
+/** Cambios de una lista desde el engrane (nombre y margen). */
+export interface ListChange {
+  name?: string;
+  margin_percent?: number | null;
 }
 
 export interface VersionUom {
