@@ -448,7 +448,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   canAddToShipping(job: WarehouseControlJob): boolean {
     // Solo órdenes corroboradas (Armada); "armada" sin corroborar no puede subir.
     const orderStatus = job.sales_order?.general_status;
-    return orderStatus === 'Lista para entrega' || orderStatus === 'Armada';
+    return orderStatus === 'Lista para entrega' || orderStatus === 'Lista para envío';
   }
 
   /** Con resguardo o envíos activos, el botón abre la decisión subir / guardar. */

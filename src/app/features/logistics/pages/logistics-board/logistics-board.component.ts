@@ -91,7 +91,7 @@ export class LogisticsBoardComponent {
   private readonly calendar = viewChild(TripsCalendarComponent);
 
   // ---- Estado desde la URL ----
-  readonly view = signal<BoardView>('list');
+  readonly view = signal<BoardView>('calendar');
   readonly status = signal('');
   readonly dateFrom = signal('');
   readonly dateTo = signal('');
@@ -248,7 +248,7 @@ export class LogisticsBoardComponent {
 
   // ---------- URL ----------
   private applyParams(params: Params): void {
-    const view: BoardView = params['view'] === 'calendar' ? 'calendar' : 'list';
+    const view: BoardView = params['view'] === 'list' ? 'list' : 'calendar';
     this.view.set(view);
     this.status.set(params['status'] || '');
     this.dateFrom.set(parseIsoDate(params['from']) ? params['from'] : '');
@@ -274,7 +274,7 @@ export class LogisticsBoardComponent {
 
   setView(view: BoardView): void {
     if (view === this.view()) return;
-    this.patchQuery({ view: view === 'calendar' ? 'calendar' : null, page: null });
+    this.patchQuery({ view: view === 'list' ? 'list' : null, page: null });
   }
 
   // ---------- Filtros ----------

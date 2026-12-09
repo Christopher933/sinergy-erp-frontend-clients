@@ -5,9 +5,13 @@ Componentes: `components/fiscal-configuration-list`, `fiscal-configuration-modal
 `warehouse-detail-modal`, `finkok-integration-panel`. Estilos compartidos de los tres modales:
 `styles/_fiscal-dialog.scss`.
 
+## 2026-12-08 — Pestaña Impuestos ahora se llama Configuraciones
+
+- Ya no solo tiene impuestos: también transferencias entre razones sociales y la razón social predeterminada.
+
 ## 2026-12-08 — Razón social predeterminada
 
-- Casilla "Razón social predeterminada" en Impuestos y transferencias (`fiscal_configurations.is_default`, solo una por organización). Inventario la preselecciona si el empleado no tiene sucursales asignadas de otra razón social.
+- Casilla "Razón social predeterminada" en la pestaña Configuraciones (`fiscal_configurations.is_default`, solo una por organización). Inventario la preselecciona si el empleado no tiene sucursales asignadas de otra razón social.
 
 ## 2026-12-02 — Rediseño y responsive
 

@@ -2,6 +2,20 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-09 — Ajustes de Pagos y Notas
+
+- Monto en Registrar pago sin la caja doble; botones de Pagos con su propio estilo; botón "Editar" de Notas chico con texto.
+
+## 2026-12-09 — Pestaña Pagos y Registrar pago rediseñados
+
+- Pagos: resumen en mosaicos (Total, Pagado, Pendiente, notas de crédito, saldo a favor), barra de avance con % cobrado y el botón en el encabezado. Los pagos se muestran como tarjetas con el ícono del método, la fecha, la referencia, las notas, el origen y el monto. La lista vacía invita a registrar el pago.
+- Registrar pago: monto grande con botón "Saldo completo", método en tarjetas con ícono (ya no un select), fecha y referencia lado a lado, y zona para subir el comprobante.
+
+## 2026-12-08 — "Armada" ahora es "Lista para envío" y filtro de estados
+
+- El estado Armada se llama **Lista para envío**. Las órdenes en "Lista para entrega" (nombre viejo de la misma etapa) también pasaron a Lista para envío (migración 1798980000000).
+- Filtro de estado: Creada, Reservada, En selección (Mesa de Control), Lista para envío, En camino (incluye En camión), Surtida, Entregada (incluye parcial) y Cancelada.
+
 ## 2026-12-08 — Lotes como segunda pestaña
 
 - La pestaña Lotes va después de Productos. El código del lote va en su propia columna, separado del producto.

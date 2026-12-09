@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { RealtimeService } from '../../services/realtime.service';
 import { ToastService } from '../../services/toast.service';
-import { Component, ElementRef, HostBinding, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostBinding, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { PwaInstallService } from '../../services/pwa-install.service';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import {
@@ -44,6 +44,11 @@ import {
   Boxes,
   Tags,
   PackageCheck,
+  ChevronDown,
+  Search,
+  Receipt,
+  Warehouse,
+  ChartColumn,
 } from 'lucide-angular';
 import {
   DIVINO_SUITE_ORGANIZATION_IDS,
@@ -88,66 +93,109 @@ interface MenuItem {
   hiddenForOrganizationIds?: readonly string[];
   /** false = activo en rutas hijas (p. ej. /inventory/lotes). Default true. */
   exact?: boolean;
+  /** Nombre corto dentro de su grupo (p. ej. Inventario → "Existencias"). */
+  subLabel?: string;
+}
+
+/** Grupo que se expande dentro de una sección (p. ej. Ventas → Cotizaciones, Órdenes de venta). */
+interface MenuGroupDef {
+  group: string;
+  label: string;
+  icon: any;
+  itemIds: string[];
 }
 
 interface MenuSection {
   id: string;
   title: string;
-  itemIds: string[];
+  /** Id de ítem suelto o grupo. */
+  entries: (string | MenuGroupDef)[];
 }
+
+type VisibleMenuEntry =
+  | { kind: 'item'; id: string; item: MenuItem }
+  | { kind: 'group'; id: string; label: string; icon: any; items: MenuItem[] };
 
 interface VisibleMenuSection {
   id: string;
   title: string;
-  items: MenuItem[];
+  entries: VisibleMenuEntry[];
 }
 
 const MENU_SECTIONS: MenuSection[] = [
   {
     id: 'commercial',
     title: 'Comercial',
-    itemIds: ['menu-leads', 'menu-customers', 'menu-crm', 'menu-properties', 'menu-contracts', 'menu-service-subscriptions'],
+    entries: [
+      'menu-leads',
+      'menu-customers',
+      'menu-crm',
+      'menu-properties',
+      'menu-contracts',
+      'menu-service-subscriptions',
+      { group: 'sales', label: 'Ventas', icon: Receipt, itemIds: ['menu-quotations', 'menu-sales-orders'] },
+      { group: 'purchases', label: 'Compras', icon: ShoppingCart, itemIds: ['menu-purchase-orders', 'menu-vendors'] },
+      { group: 'pos', label: 'Punto de venta', icon: Monitor, itemIds: ['menu-pos', 'menu-pos-cobranza'] },
+    ],
   },
   {
     id: 'operation',
     title: 'Operación',
-    itemIds: [
-      'menu-purchase-orders',
-      'menu-vendors',
-      'menu-sales-orders',
-      'menu-quotations',
-      'menu-planner',
-      'menu-warehouse-control',
-      'menu-shippings',
-      'menu-products',
-      'menu-price-update',
-      'menu-inventory',
-      'menu-waste',
-      'menu-pos',
-      'menu-pos-cobranza',
+    entries: [
+      { group: 'inventory', label: 'Inventario', icon: Package, itemIds: ['menu-inventory', 'menu-waste'] },
+      { group: 'warehouse', label: 'Almacén', icon: Warehouse, itemIds: ['menu-planner', 'menu-warehouse-control'] },
+      {
+        group: 'logistics',
+        label: 'Logística',
+        icon: Truck,
+        itemIds: [
+          'menu-logistics-trips',
+          'menu-logistics-tracking',
+          'menu-logistics-trucks',
+          'menu-logistics-drivers',
+          'menu-logistics-routes',
+          'menu-logistics-returns',
+          'menu-logistics-instructions',
+        ],
+      },
+      { group: 'catalog', label: 'Catálogo', icon: Tags, itemIds: ['menu-products', 'menu-price-update'] },
     ],
   },
   {
     id: 'accounting',
     title: 'Contabilidad',
-    itemIds: ['menu-accounting'],
+    entries: ['menu-accounting'],
   },
   {
-    id: 'marketing-reports',
+    id: 'reports',
     title: 'Análisis',
-    itemIds: ['menu-reporte-requerimiento', 'menu-marketing', 'menu-zona-norte', 'menu-customer-sales-report', 'menu-divino-dashboard', 'menu-divino-reservation-formats'],
+    entries: [
+      {
+        group: 'reports',
+        label: 'Reportes',
+        icon: ChartColumn,
+        itemIds: [
+          'menu-reporte-requerimiento',
+          'menu-marketing',
+          'menu-zona-norte',
+          'menu-customer-sales-report',
+          'menu-divino-dashboard',
+          'menu-divino-reservation-formats',
+        ],
+      },
+    ],
   },
   {
-    id: 'hr',
-    title: 'Recursos Humanos',
-    itemIds: ['menu-employees'],
-  },
-  {
-    id: 'system',
-    title: 'Sistema',
-    itemIds: ['menu-settings'],
+    id: 'admin',
+    title: 'Administración',
+    entries: ['menu-employees', 'menu-settings'],
   },
 ];
+
+/** Para buscar sin acentos ni mayúsculas. */
+function normalizeMenuText(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
 
 @Component({
   selector: 'app-sidebar',
@@ -167,6 +215,28 @@ export class Sidebar implements OnInit, OnDestroy {
   readonly printerHelpOpen = signal(false);
   readonly printerOs = detectDesktopOs();
   visibleMenuSections = signal<VisibleMenuSection[]>([]);
+  /** Grupos abiertos; el de la página actual se abre solo. */
+  readonly openGroups = signal<ReadonlySet<string>>(new Set());
+  /** Ruta actual (signal) para marcar el grupo activo. */
+  private readonly currentUrl = signal('');
+  readonly menuQuery = signal('');
+  /** Con texto en el buscador: lista plana de opciones que coinciden. */
+  readonly menuResults = computed(() => {
+    const query = normalizeMenuText(this.menuQuery().trim());
+    if (!query) return [];
+    const results: { item: MenuItem; group: string | null }[] = [];
+    for (const section of this.visibleMenuSections()) {
+      for (const entry of section.entries) {
+        const items = entry.kind === 'item' ? [entry.item] : entry.items;
+        const group = entry.kind === 'group' ? entry.label : null;
+        for (const item of items) {
+          const text = normalizeMenuText(`${item.label} ${item.subLabel ?? ''} ${group ?? ''} ${section.title}`);
+          if (text.includes(query)) results.push({ item, group });
+        }
+      }
+    }
+    return results;
+  });
 
   private permissionsSubscription?: Subscription;
   private routerSubscription?: Subscription;
@@ -277,22 +347,65 @@ export class Sidebar implements OnInit, OnDestroy {
       permission: PERMISSIONS.warehouseControl.viewMenu
     },
     {
-      label: 'Logística',
-      route: '/logistics',
+      label: 'Viajes',
+      route: '/logistics/trips',
       icon: Truck,
-      id: 'menu-shippings',
+      id: 'menu-logistics-trips',
+      exact: false,
+      permissions: [PERMISSIONS.shippings.viewMenu, PERMISSIONS.shippings.viewList],
+    },
+    {
+      label: 'Rastreo GPS',
+      route: '/logistics/tracking',
+      icon: MapPin,
+      id: 'menu-logistics-tracking',
+      exact: false,
+      permissions: [PERMISSIONS.gpsTracking.viewMenu, PERMISSIONS.gpsTracking.read],
+    },
+    {
+      label: 'Flota y remolques',
+      route: '/logistics/trucks',
+      icon: Truck,
+      id: 'menu-logistics-trucks',
+      exact: false,
+      permissions: [PERMISSIONS.trucks.viewMenu, PERMISSIONS.trucks.viewList],
+    },
+    {
+      label: 'Choferes',
+      route: '/logistics/drivers',
+      icon: Users,
+      id: 'menu-logistics-drivers',
+      exact: false,
+      permissions: [PERMISSIONS.shippings.viewMenu, PERMISSIONS.shippings.viewList],
+    },
+    {
+      label: 'Rutas',
+      route: '/logistics/routes',
+      icon: MapPin,
+      id: 'menu-logistics-routes',
+      exact: false,
+      permissions: ['route:ViewMenu', 'route:Read', 'sales_orders:Update'],
+    },
+    {
+      label: 'Retorno de unidad',
+      route: '/logistics/returns',
+      icon: PackageCheck,
+      id: 'menu-logistics-returns',
+      exact: false,
+      permissions: ['UnitReturn:ViewMenu', 'UnitReturn:Read'],
+    },
+    {
+      label: 'Instrucciones',
+      route: '/logistics/transfer-process',
+      icon: FileText,
+      id: 'menu-logistics-instructions',
       exact: false,
       permissions: [
         PERMISSIONS.shippings.viewMenu,
         PERMISSIONS.shippings.viewList,
-        PERMISSIONS.trucks.viewMenu,
-        PERMISSIONS.trucks.viewList,
-        'route:ViewMenu',
-        'route:Read',
-        PERMISSIONS.gpsTracking.viewMenu,
-        PERMISSIONS.gpsTracking.viewList,
-        'UnitReturn:ViewMenu',
-        'UnitReturn:Read',
+        PERMISSIONS.transfers.viewMenu,
+        PERMISSIONS.transfers.viewList,
+        PERMISSIONS.inventory.transfer,
       ],
     },
     {
@@ -326,6 +439,7 @@ export class Sidebar implements OnInit, OnDestroy {
       route: '/inventory',
       icon: Package,
       id: 'menu-inventory',
+      subLabel: 'Existencias',
       permission: PERMISSIONS.inventory.viewMenu,
       exact: false,
       hiddenForOrganizationIds: DIVINO_SUITE_ORGANIZATION_IDS,
@@ -434,7 +548,7 @@ export class Sidebar implements OnInit, OnDestroy {
     },
   ];
 
-  icons = { Home, Users, CreditCard, Bell, Settings, LogOut, FileText, MapPin, FileCheck, DollarSign, Megaphone, LandPlot, ShoppingCart, Package, ShoppingBag, Monitor, ChevronLeft, ChevronRight, Pin, PinOff, X, Landmark, Banknote, UserCog, ClipboardCheck, Phone, Download, Printer };
+  icons = { ChevronDown, Search, Home, Users, CreditCard, Bell, Settings, LogOut, FileText, MapPin, FileCheck, DollarSign, Megaphone, LandPlot, ShoppingCart, Package, ShoppingBag, Monitor, ChevronLeft, ChevronRight, Pin, PinOff, X, Landmark, Banknote, UserCog, ClipboardCheck, Phone, Download, Printer };
 
   /** "Instalar app": diálogo nativo en Android/Chrome/Edge, instrucciones en iPhone. */
   readonly pwa = inject(PwaInstallService);
@@ -478,6 +592,9 @@ export class Sidebar implements OnInit, OnDestroy {
 
     this.routerSubscription = this.router.events.subscribe(event => {
       if (event instanceof NavigationEnd) {
+        this.currentUrl.set(event.urlAfterRedirects);
+        this.openActiveGroup();
+        this.menuQuery.set('');
         this.hideRailTip();
         this.closePeekNow();
         this.sidebarService.closeMobile();
@@ -865,15 +982,90 @@ export class Sidebar implements OnInit, OnDestroy {
       item.id === 'menu-divino-dashboard' ? { ...item, label: `${brand} Dashboard` } : item,
     ]));
 
+    const pick = (ids: string[]) =>
+      ids.map(id => itemById.get(id)).filter((item): item is MenuItem => item != null);
     this.visibleMenuSections.set(
       MENU_SECTIONS.map(section => ({
         id: section.id,
         title: section.title,
-        items: section.itemIds
-          .map(id => itemById.get(id))
-          .filter((item): item is MenuItem => item != null),
-      })).filter(section => section.items.length > 0)
+        entries: section.entries
+          .map((entry): VisibleMenuEntry | null => {
+            if (typeof entry === 'string') {
+              const item = itemById.get(entry);
+              return item ? { kind: 'item', id: item.id, item } : null;
+            }
+            const items = pick(entry.itemIds);
+            if (!items.length) return null;
+            // Una sola opción permitida: enlace directo, sin grupo.
+            if (items.length === 1) return { kind: 'item', id: items[0].id, item: items[0] };
+            return { kind: 'group', id: entry.group, label: entry.label, icon: entry.icon, items };
+          })
+          .filter((entry): entry is VisibleMenuEntry => entry != null),
+      })).filter(section => section.entries.length > 0)
     );
+    this.currentUrl.set(this.router.url);
+    this.openActiveGroup();
+  }
+
+  isItemActive(item: MenuItem): boolean {
+    this.currentUrl();
+    return this.router.isActive(item.route, {
+      paths: item.exact === false ? 'subset' : 'exact',
+      queryParams: 'ignored',
+      fragment: 'ignored',
+      matrixParams: 'ignored',
+    });
+  }
+
+  isGroupActive(items: MenuItem[]): boolean {
+    return items.some(item => this.isItemActive(item));
+  }
+
+  isGroupOpen(id: string): boolean {
+    return this.openGroups().has(id);
+  }
+
+  toggleGroup(id: string): void {
+    this.openGroups.update(open => {
+      const next = new Set(open);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  /** Abre el grupo de la página actual sin cerrar los que el usuario abrió. */
+  private openActiveGroup(): void {
+    for (const section of this.visibleMenuSections()) {
+      for (const entry of section.entries) {
+        if (entry.kind === 'group' && this.isGroupActive(entry.items) && !this.openGroups().has(entry.id)) {
+          this.openGroups.update(open => new Set(open).add(entry.id));
+        }
+      }
+    }
+  }
+
+  onMenuSearchKey(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      this.menuQuery.set('');
+      return;
+    }
+    if (event.key === 'Enter') {
+      const first = this.menuResults()[0];
+      if (first) {
+        void this.router.navigateByUrl(first.item.route);
+        this.closeMobileMenu();
+      }
+    }
+  }
+
+  /** Ctrl/Cmd + K enfoca el buscador del menú. */
+  @HostListener('document:keydown', ['$event'])
+  onMenuSearchShortcut(event: KeyboardEvent): void {
+    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
+    event.preventDefault();
+    if (this.isRailCompact()) this.isPeeking.set(true);
+    setTimeout(() => (this.hostRef.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.menu-search input')?.focus(), 30);
   }
 
   getUserName(): string {

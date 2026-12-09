@@ -2,6 +2,10 @@
 
 Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
 
+## 2026-12-09 — SKU bloqueado: ícono de aviso
+
+- El texto de "El SKU ya no se puede cambiar" ya no se ve siempre: junto a la etiqueta SKU hay un ícono de aviso con el motivo en tooltip. Al dar clic se abre la explicación con "Duplicar con otro SKU".
+
 ## 2026-12-08 — General en tarjetas y pestaña Atributos
 
 - General: cada sección es una tarjeta con borde suave en vez de líneas. "Sobre pedido" tiene su propia tarjeta (Venta) con ícono, explicación e interruptor a la derecha.

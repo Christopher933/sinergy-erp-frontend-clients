@@ -631,6 +631,7 @@
             @if (canEditNotes()) {
               <button type="button" class="notes-edit-btn" title="Editar notas" aria-label="Editar notas" (click)="openNotesEditor()">
                 <i class="fi fi-rr-pencil"></i>
+                <span>Editar</span>
               </button>
             }
           </div>
@@ -1038,65 +1039,58 @@
           }
 
           @if (activeTabIndex() === 1) {
-            <div class="tab-content-wrapper">
-              <div class="tab-header">
-                @if (canAddPayment()) {
-                  <button
-                    type="button"
-                    class="btn-primary"
-                    (click)="registerPayment()"
-                    [disabled]="registeringPayment()"
-                  >
-                    @if (registeringPayment()) {
-                      <i class="fi fi-rr-spinner animate-spin"></i>
-                    } @else {
-                      <i class="fi fi-rr-plus"></i>
+            <div class="tab-content-wrapper pay-tab">
+              <!-- Resumen: cifras en mosaicos, avance y acción principal. -->
+              <section class="pay-summary">
+                <div class="pay-summary__head">
+                  <div class="pay-summary__status">
+                    <span class="payments-status-badge" [ngClass]="getPaymentStatusClass()">{{ getPaymentStatus() || 'Sin pago' }}</span>
+                    @if (creditChipLabel()) {
+                      <span class="so-credit-chip">{{ creditChipLabel() }}</span>
                     }
-                    Registrar pago
-                  </button>
-                }
-              </div>
-
-              <div class="payments-summary-card">
-                <div class="payments-summary-grid">
-                  <div class="payments-summary-row">
-                    <span>Total:</span>
-                    <strong class="payments-summary-value">{{ formatPaymentCurrency(getOrderTotalForPayments()) }}</strong>
+                    <span class="pay-summary__pct">{{ getPaidPercent() | number: '1.0-0' }}% cobrado</span>
                   </div>
-                  <div class="payments-summary-row">
-                    <span>Pagado:</span>
-                    <strong class="payments-summary-value text-green-600">{{ formatPaymentCurrency(getPaidAmount()) }}</strong>
+                  @if (canAddPayment()) {
+                    <button type="button" class="pay-btn pay-btn--primary" (click)="registerPayment()" [disabled]="registeringPayment()">
+                      @if (registeringPayment()) {
+                        <i class="fi fi-rr-spinner animate-spin"></i>
+                      } @else {
+                        <lucide-icon [img]="payIcons.Plus" [size]="14"></lucide-icon>
+                      }
+                      Registrar pago
+                    </button>
+                  }
+                </div>
+                <div class="pay-tiles">
+                  <div class="pay-tile">
+                    <span class="pay-tile__label">Total</span>
+                    <strong class="pay-tile__value">{{ formatPaymentCurrency(getOrderTotalForPayments()) }}</strong>
+                  </div>
+                  <div class="pay-tile pay-tile--paid">
+                    <span class="pay-tile__label">Pagado</span>
+                    <strong class="pay-tile__value">{{ formatPaymentCurrency(getPaidAmount()) }}</strong>
+                  </div>
+                  <div class="pay-tile pay-tile--due">
+                    <span class="pay-tile__label">Pendiente</span>
+                    <strong class="pay-tile__value">{{ formatPaymentCurrency(getRemainingAmount()) }}</strong>
                   </div>
                   @if (creditNotesAmount() > 0) {
-                    <div class="payments-summary-row">
-                      <span>Notas de crédito:</span>
-                      <strong class="payments-summary-value">{{ formatPaymentCurrency(creditNotesAmount()) }}</strong>
+                    <div class="pay-tile">
+                      <span class="pay-tile__label">Notas de crédito</span>
+                      <strong class="pay-tile__value">{{ formatPaymentCurrency(creditNotesAmount()) }}</strong>
                     </div>
                   }
-                  <div class="payments-summary-row">
-                    <span>Pendiente:</span>
-                    <strong class="payments-summary-value text-amber-600">{{ formatPaymentCurrency(getRemainingAmount()) }}</strong>
-                  </div>
                   @if (customerCreditAmount() > 0) {
-                    <div class="payments-summary-row">
-                      <span>Saldo a favor:</span>
-                      <strong class="payments-summary-value text-green-700">{{ formatPaymentCurrency(customerCreditAmount()) }}</strong>
+                    <div class="pay-tile pay-tile--paid">
+                      <span class="pay-tile__label">Saldo a favor</span>
+                      <strong class="pay-tile__value">{{ formatPaymentCurrency(customerCreditAmount()) }}</strong>
                     </div>
                   }
-                  <div class="payments-summary-row">
-                    <span>Estatus:</span>
-                    <span class="payments-status-row">
-                      <span class="payments-status-badge" [ngClass]="getPaymentStatusClass()">{{ getPaymentStatus() }}</span>
-                      @if (creditChipLabel()) {
-                        <span class="so-credit-chip">{{ creditChipLabel() }}</span>
-                      }
-                    </span>
-                  </div>
                 </div>
-                <div class="payments-progress-track">
-                  <div class="payments-progress-fill" [style.width.%]="getPaidPercent()"></div>
+                <div class="pay-progress" role="progressbar" [attr.aria-valuenow]="getPaidPercent()" aria-valuemin="0" aria-valuemax="100">
+                  <div class="pay-progress__fill" [style.width.%]="getPaidPercent()"></div>
                 </div>
-              </div>
+              </section>
 
               @if (showPaymentComplementCard()) {
                 <div class="cep-card">
@@ -1171,107 +1165,83 @@
               }
 
               @if (payments().length > 0) {
-                <table class="payments-table">
-                  <thead>
-                    <tr>
-                      <th>FECHA</th>
-                      <th>MÉTODO</th>
-                      <th>MONTO</th>
-                      <th>REFERENCIA</th>
-                      <th>ORIGEN</th>
-                      <th>ACCIONES</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (payment of payments(); track payment.id) {
-                      <tr>
-                        <td data-label="Fecha">{{ payment.payment_date | apiDate: 'date' }}</td>
-                        <td data-label="Método">{{ paymentMethodLabel(payment.payment_method) }}</td>
-                        <td data-label="Monto" class="font-semibold">{{ formatPaymentCurrency(payment.amount) }}</td>
-                        <td data-label="Referencia">
-                          <div class="payment-ref">
-                            @if (payment.reference_number) {
-                              <span>{{ payment.reference_number }}</span>
-                            } @else if (!payment.notes) {
-                              <span>—</span>
-                            }
-                            @if (payment.notes) {
-                              <span class="payment-ref__note">{{ payment.notes }}</span>
-                            }
-                          </div>
-                        </td>
-                        <td data-label="Origen">
+                <h4 class="pay-list__title">Pagos registrados <span>{{ payments().length }}</span></h4>
+                <ul class="pay-list">
+                  @for (payment of payments(); track payment.id) {
+                    <li class="pay-row">
+                      <span class="pay-row__icon" [attr.data-method]="payment.payment_method">
+                        <lucide-icon [img]="paymentMethodIcon(payment.payment_method)" [size]="16"></lucide-icon>
+                      </span>
+                      <div class="pay-row__main">
+                        <div class="pay-row__line">
+                          <strong>{{ paymentMethodLabel(payment.payment_method) }}</strong>
                           <span
                             class="so-collection-chip"
                             [class.so-collection-chip--pos]="payment.source === 'pos_cobranza'"
-                            [class.so-collection-chip--manual]="payment.source !== 'pos_cobranza'"
-                          >
+                            [class.so-collection-chip--manual]="payment.source !== 'pos_cobranza'">
                             {{ paymentSourceLabel(payment) }}
                           </span>
-                        </td>
-                        <td class="cell-actions">
-                          <div class="payment-actions">
-                            @for (doc of paymentDocuments(payment); track doc.id) {
-                              <button
-                                type="button"
-                                class="action-btn preview-btn"
-                                (click)="openPaymentDocument(doc)"
-                                [title]="doc.file_name || 'Ver comprobante'"
-                              >
-                                <i class="fi fi-rr-clip"></i>
-                              </button>
+                        </div>
+                        <div class="pay-row__meta">
+                          <span>{{ payment.payment_date | date: 'MMM d yy' }}</span>
+                          @if (payment.reference_number) {
+                            <span>· Ref. {{ payment.reference_number }}</span>
+                          }
+                        </div>
+                        @if (payment.notes) {
+                          <p class="pay-row__note">{{ payment.notes }}</p>
+                        }
+                      </div>
+                      <strong class="pay-row__amount">{{ formatPaymentCurrency(payment.amount) }}</strong>
+                      <div class="pay-row__actions">
+                        @for (doc of paymentDocuments(payment); track doc.id) {
+                          <button type="button" class="pay-act" (click)="openPaymentDocument(doc)" [title]="doc.file_name || 'Ver comprobante'" aria-label="Ver comprobante">
+                            <lucide-icon [img]="payIcons.Paperclip" [size]="14"></lucide-icon>
+                          </button>
+                        }
+                        <label class="pay-act" [class.is-disabled]="uploadingPaymentDocId() === payment.id"
+                               [title]="uploadingPaymentDocId() === payment.id ? 'Subiendo…' : 'Subir comprobante'">
+                          @if (uploadingPaymentDocId() === payment.id) {
+                            <i class="fi fi-rr-spinner animate-spin"></i>
+                          } @else {
+                            <lucide-icon [img]="payIcons.Upload" [size]="14"></lucide-icon>
+                          }
+                          <input type="file" class="sr-only"
+                                 accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif"
+                                 [disabled]="uploadingPaymentDocId() === payment.id"
+                                 (change)="onPaymentDocumentSelected(payment, $event)" />
+                        </label>
+                        @if (canDeletePayment(payment)) {
+                          <button type="button" class="pay-act pay-act--danger" (click)="deletePayment(payment)"
+                                  [disabled]="deletingPaymentId() === payment.id" title="Eliminar pago" aria-label="Eliminar pago">
+                            @if (deletingPaymentId() === payment.id) {
+                              <i class="fi fi-rr-spinner animate-spin"></i>
+                            } @else {
+                              <lucide-icon [img]="payIcons.Trash2" [size]="14"></lucide-icon>
                             }
-                            <label
-                              class="action-btn upload-btn"
-                              [class.is-disabled]="uploadingPaymentDocId() === payment.id"
-                              [title]="uploadingPaymentDocId() === payment.id ? 'Subiendo…' : 'Subir comprobante'"
-                            >
-                              @if (uploadingPaymentDocId() === payment.id) {
-                                <i class="fi fi-rr-spinner animate-spin"></i>
-                              } @else {
-                                <i class="fi fi-rr-upload"></i>
-                              }
-                              <input
-                                type="file"
-                                class="sr-only"
-                                accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif"
-                                [disabled]="uploadingPaymentDocId() === payment.id"
-                                (change)="onPaymentDocumentSelected(payment, $event)"
-                              />
-                            </label>
-                            @if (canDeletePayment(payment)) {
-                              <button
-                                type="button"
-                                class="action-btn delete-btn"
-                                (click)="deletePayment(payment)"
-                                [disabled]="deletingPaymentId() === payment.id"
-                                title="Eliminar pago"
-                              >
-                                @if (deletingPaymentId() === payment.id) {
-                                  <i class="fi fi-rr-spinner animate-spin"></i>
-                                } @else {
-                                  <i class="fi fi-rr-trash"></i>
-                                }
-                              </button>
-                            }
-                          </div>
-                        </td>
-                      </tr>
-                      @if (payment.notes) {
-                        <tr class="payment-notes-row">
-                          <td colspan="6">
-                            <span class="payment-notes-label">Notas:</span>
-                            {{ payment.notes }}
-                          </td>
-                        </tr>
-                      }
-                    }
-                  </tbody>
-                </table>
+                          </button>
+                        }
+                      </div>
+                    </li>
+                  }
+                </ul>
               } @else {
-                <div class="empty-state">
-                  <i class="fi fi-rr-credit-card"></i>
-                  <p>No hay pagos registrados</p>
+                <div class="pay-empty">
+                  <span class="pay-empty__icon"><lucide-icon [img]="payIcons.Wallet" [size]="22"></lucide-icon></span>
+                  <p class="pay-empty__title">Sin pagos registrados</p>
+                  <p class="pay-empty__text">
+                    @if (getRemainingAmount() > 0) {
+                      Registra un pago para abonar a los {{ formatPaymentCurrency(getRemainingAmount()) }} pendientes.
+                    } @else {
+                      Esta orden no tiene saldo pendiente.
+                    }
+                  </p>
+                  @if (canAddPayment() && getRemainingAmount() > 0) {
+                    <button type="button" class="pay-btn pay-btn--secondary" (click)="registerPayment()" [disabled]="registeringPayment()">
+                      <lucide-icon [img]="payIcons.Plus" [size]="14"></lucide-icon>
+                      Registrar pago
+                    </button>
+                  }
                 </div>
               }
             </div>

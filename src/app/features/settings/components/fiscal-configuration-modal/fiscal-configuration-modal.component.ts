@@ -119,7 +119,7 @@ export class FiscalConfigurationModalComponent implements OnInit {
   readonly tabs: Array<{ id: FiscalModalTab; title: string }> = [
     { id: 'configuracion', title: 'Datos fiscales' },
     { id: 'csd', title: 'Sello y timbrado' },
-    { id: 'impuestos', title: 'Impuestos' },
+    { id: 'impuestos', title: 'Configuraciones' },
     { id: 'cotizaciones', title: 'Cotizaciones' },
     { id: 'publico', title: 'Público en general' },
     { id: 'sucursales', title: 'Sucursales' },

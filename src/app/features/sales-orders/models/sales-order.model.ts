@@ -11,7 +11,7 @@ export type SalesOrderStatus =
   | 'Reservada'
   | 'En Selección'
   | 'Lista para entrega'
-  | 'Armada'
+  | 'Lista para envío'
   | 'Surtida'
   | 'En Camino'
   | 'En camión'

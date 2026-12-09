@@ -57,31 +57,110 @@
     <div class="sidebar__nav-scroll flex flex-col flex-1 min-h-0 overflow-y-auto" (scroll)="hideRailTip()">
         <div [class]="'flex flex-col pt-4 pb-3 transition-all duration-300 ' + (isRailCompact() ? 'px-2' : 'px-4')">
         <nav class="flex flex-col">
+          @if (!isRailCompact()) {
+            <!-- Buscador del menú (Ctrl/Cmd + K). -->
+            <label class="menu-search">
+              <lucide-icon [img]="icons.Search" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
+              <input
+                type="text"
+                placeholder="Buscar"
+                aria-label="Buscar en el menú"
+                [value]="menuQuery()"
+                (input)="menuQuery.set($any($event.target).value)"
+                (keydown)="onMenuSearchKey($event)" />
+              @if (menuQuery()) {
+                <button type="button" class="menu-search__clear" aria-label="Limpiar búsqueda" (click)="menuQuery.set('')">
+                  <lucide-icon [img]="icons.X" class="w-3 h-3"></lucide-icon>
+                </button>
+              } @else {
+                <kbd class="menu-search__kbd">Ctrl K</kbd>
+              }
+            </label>
+          }
+
+          @if (!isRailCompact() && menuQuery().trim()) {
+            <div class="nav-section nav-section--first">
+              <div class="nav-section-items flex flex-col gap-0.5">
+                @for (result of menuResults(); track result.item.id) {
+                  <a [routerLink]="result.item.route"
+                     (click)="closeMobileMenu()"
+                     class="nav-item flex items-center rounded-lg gap-2.5 px-3 py-1.5">
+                    <lucide-icon [img]="result.item.icon" class="w-4 h-4 shrink-0"></lucide-icon>
+                    <span class="font-medium whitespace-nowrap truncate">{{ result.item.label }}</span>
+                    @if (result.group) {
+                      <span class="nav-result-group">{{ result.group }}</span>
+                    }
+                  </a>
+                } @empty {
+                  <p class="nav-empty">Sin coincidencias</p>
+                }
+              </div>
+            </div>
+          } @else {
           @for (section of visibleMenuSections(); track section.id; let first = $first) {
             <div class="nav-section" [class.nav-section--first]="first">
               @if (!isRailCompact()) {
                 <h3 class="nav-section-title">{{ section.title }}</h3>
               }
-              <div class="nav-section-items flex flex-col gap-1">
-                @for (item of section.items; track item.id) {
-                  <a [routerLink]="item.route"
+              <div class="nav-section-items flex flex-col gap-0.5">
+                @for (entry of section.entries; track entry.id) {
+                  @if (entry.kind === 'item') {
+                  <a [routerLink]="entry.item.route"
                      routerLinkActive="router-link-active"
-                     [routerLinkActiveOptions]="{ exact: item.exact !== false }"
+                     [routerLinkActiveOptions]="{ exact: entry.item.exact !== false }"
                      (click)="closeMobileMenu()"
-                     (mouseenter)="showRailTip($event, item.label)"
+                     (mouseenter)="showRailTip($event, entry.item.label)"
                      (mouseleave)="scheduleHideRailTip()"
-                     (focus)="showRailTip($event, item.label)"
+                     (focus)="showRailTip($event, entry.item.label)"
                      (blur)="scheduleHideRailTip()"
-                     [attr.aria-label]="isRailCompact() ? item.label : null"
-                     [class]="'nav-item flex items-center rounded-lg transition-all duration-200 ' + (isRailCompact() ? 'gap-0 px-2 py-2 justify-center' : 'gap-2.5 px-3 py-1.5')">
-                    <lucide-icon [img]="item.icon" class="w-4 h-4 shrink-0"></lucide-icon>
+                     [attr.aria-label]="isRailCompact() ? entry.item.label : null"
+                     [class]="'nav-item flex items-center rounded-lg ' + (isRailCompact() ? 'gap-0 px-2 py-2 justify-center' : 'gap-2.5 px-3 py-1.5')">
+                    <lucide-icon [img]="entry.item.icon" class="w-4 h-4 shrink-0"></lucide-icon>
                     @if (!isRailCompact()) {
-                      <span class="font-medium whitespace-nowrap">{{ item.label }}</span>
+                      <span class="font-medium whitespace-nowrap">{{ entry.item.label }}</span>
                     }
                   </a>
+                  } @else if (isRailCompact()) {
+                    <!-- Riel: el grupo es un ícono que lleva a su primera opción. -->
+                    <a [routerLink]="entry.items[0].route"
+                       (click)="closeMobileMenu()"
+                       (mouseenter)="showRailTip($event, entry.label)"
+                       (mouseleave)="scheduleHideRailTip()"
+                       (focus)="showRailTip($event, entry.label)"
+                       (blur)="scheduleHideRailTip()"
+                       [attr.aria-label]="entry.label"
+                       [class.router-link-active]="isGroupActive(entry.items)"
+                       class="nav-item flex items-center rounded-lg gap-0 px-2 py-2 justify-center">
+                      <lucide-icon [img]="entry.icon" class="w-4 h-4 shrink-0"></lucide-icon>
+                    </a>
+                  } @else {
+                    <div class="nav-group" [class.nav-group--open]="isGroupOpen(entry.id)">
+                      <button type="button"
+                              class="nav-item nav-group__head flex items-center rounded-lg gap-2.5 px-3 py-1.5"
+                              [class.nav-group__head--active]="isGroupActive(entry.items)"
+                              [attr.aria-expanded]="isGroupOpen(entry.id)"
+                              (click)="toggleGroup(entry.id)">
+                        <lucide-icon [img]="entry.icon" class="w-4 h-4 shrink-0"></lucide-icon>
+                        <span class="font-medium whitespace-nowrap">{{ entry.label }}</span>
+                        <lucide-icon [img]="icons.ChevronDown" class="nav-group__chevron w-3.5 h-3.5 shrink-0"></lucide-icon>
+                      </button>
+                      @if (isGroupOpen(entry.id)) {
+                        <div class="nav-group__items">
+                          @for (item of entry.items; track item.id) {
+                            <a [routerLink]="item.route"
+                               routerLinkActive="nav-subitem--active"
+                               [routerLinkActiveOptions]="{ exact: item.exact !== false }"
+                               (click)="closeMobileMenu()"
+                               class="nav-subitem">{{ item.subLabel ?? item.label }}</a>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
                 }
               </div>
             </div>
+          }
           }
         </nav>
         </div>

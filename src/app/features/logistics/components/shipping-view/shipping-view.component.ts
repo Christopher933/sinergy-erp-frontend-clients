@@ -572,7 +572,10 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
       width: '420px',
       data: {
         title: 'Cambiar estado',
-        message: `¿Cambiar el envío a «${status}»?`,
+        message:
+          status === 'Cancelado'
+            ? '¿Cancelar el viaje? Se sueltan sus órdenes (quedan libres para otro viaje) y el camión y el chofer quedan disponibles. En la nota queda qué órdenes llevaba.'
+            : `¿Cambiar el envío a «${status}»?`,
         confirmText: 'Confirmar',
         cancelText: 'Cancelar',
         isDangerous: status === 'Cancelado',

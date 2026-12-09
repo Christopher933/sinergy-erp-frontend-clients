@@ -141,6 +141,118 @@
     line-height: 1.2;
   }
 
+  // Buscador del menú.
+  .menu-search {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 32px;
+    margin: 0 0 0.75rem;
+    padding: 0 0.6rem;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.5);
+    cursor: text;
+
+    &:focus-within {
+      border-color: rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: 0;
+      outline: none;
+      color: white;
+      font-size: 0.8125rem;
+
+      &::placeholder { color: rgba(255, 255, 255, 0.45); }
+    }
+  }
+
+  .menu-search__kbd {
+    font-family: inherit;
+    font-size: 0.625rem;
+    padding: 0 0.3rem;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: rgba(255, 255, 255, 0.45);
+    white-space: nowrap;
+  }
+
+  .menu-search__clear {
+    display: inline-flex;
+    color: rgba(255, 255, 255, 0.6);
+    &:hover { color: white; }
+  }
+
+  .nav-result-group {
+    margin-left: auto;
+    font-size: 0.6875rem;
+    color: rgba(255, 255, 255, 0.4);
+    white-space: nowrap;
+  }
+
+  .nav-empty {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.45);
+  }
+
+  // Grupo que se expande (Ventas, Compras, Logística…).
+  .nav-group__head {
+    width: 100%;
+    text-align: left;
+
+    &--active { color: white; }
+    &--active lucide-icon { color: white; }
+  }
+
+  .nav-group__chevron {
+    margin-left: auto;
+    opacity: 0.55;
+    transform: rotate(-90deg);
+    transition: transform 0.18s ease;
+  }
+
+  .nav-group--open .nav-group__chevron { transform: rotate(0deg); }
+
+  .nav-group__items {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin: 2px 0 4px 1.15rem;
+    padding-left: 0.7rem;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    animation: sidebar-label-in 0.18s ease both;
+  }
+
+  .nav-subitem {
+    display: block;
+    padding: 0.32rem 0.6rem;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.62);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background 0.15s ease, color 0.15s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: white;
+    }
+
+    &.nav-subitem--active {
+      background: rgba(255, 255, 255, 0.14);
+      color: white;
+      font-weight: 600;
+    }
+  }
+
   .nav-item {
     position: relative;
     font-weight: 500;

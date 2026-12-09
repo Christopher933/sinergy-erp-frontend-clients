@@ -1,7 +1,7 @@
 import { LogisticsTabsComponent } from '../../components/logistics-tabs/logistics-tabs.component';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ArrowLeftRight, ClipboardCheck, Info, LucideAngularModule, Package, Truck } from 'lucide-angular';
+import { ArrowLeftRight, CalendarDays, ClipboardCheck, Info, LucideAngularModule, MapPin, Package, RotateCcw, Route, Truck, Users } from 'lucide-angular';
 import { PageHeaderComponent } from '../../../../core/components/list-page';
 
 /**
@@ -23,4 +23,9 @@ export class TransferProcessComponent {
   readonly Truck = Truck;
   readonly Info = Info;
   readonly ClipboardCheck = ClipboardCheck;
+  readonly CalendarDays = CalendarDays;
+  readonly RotateCcw = RotateCcw;
+  readonly MapPin = MapPin;
+  readonly Route = Route;
+  readonly Users = Users;
 }

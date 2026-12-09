@@ -1,3 +1,4 @@
+import { LucideAngularModule, Banknote, CreditCard, Landmark, ScrollText, Shuffle, Upload, Paperclip, Trash2, Plus, Wallet } from 'lucide-angular';
 import { printTicketWithPrinterFallback } from '../../../pos/utils/ensure-ticket-printer.util';
 import {
   Component,
@@ -192,6 +193,7 @@ const INSTRUCTION_SECTIONS: InstructionSection[] = [
   standalone: true,
   imports: [
     CommonModule,
+    LucideAngularModule,
     MatDialogModule,
     RemoveTrailingZerosPipe,
     ApiDatePipe,
@@ -1272,7 +1274,7 @@ export class SalesOrderDetailDialogComponent {
     if (status === 'Surtida' || status === 'Entregada') return 'status-badge--success';
     if (status === 'Entregada parcial') return 'status-badge--warning';
     if (status === 'No entregada') return 'status-badge--danger';
-    if (status === 'Lista para entrega' || status === 'Armada' || status === 'En Camino' || status === 'En camión') return 'status-badge--sky';
+    if (status === 'Lista para entrega' || status === 'Lista para envío' || status === 'En Camino' || status === 'En camión') return 'status-badge--sky';
     if (status === 'Creada' || status === 'Reservada') return 'status-badge--info';
     if (status === 'En Selección') return 'status-badge--warning';
     if (status === 'Cancelada') return 'status-badge--danger';
@@ -1608,6 +1610,20 @@ export class SalesOrderDetailDialogComponent {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount);
+  }
+
+  readonly payIcons = { Plus, Paperclip, Upload, Trash2, Wallet };
+
+  /** Ícono por método de pago (pestaña Pagos). */
+  paymentMethodIcon(method?: string | null): any {
+    switch ((method || '').toLowerCase()) {
+      case 'cash': return Banknote;
+      case 'card': return CreditCard;
+      case 'transfer': return Landmark;
+      case 'check': return ScrollText;
+      case 'mixed': return Shuffle;
+      default: return Wallet;
+    }
   }
 
   paymentMethodLabel(method?: string | null): string {

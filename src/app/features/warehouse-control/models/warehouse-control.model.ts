@@ -275,7 +275,7 @@ export const WAREHOUSE_CONTROL_JOB_STATUS_LABEL: Record<string, string> = {
   picking: 'Picking',
   waiting_assembly: 'Armando',
   assembling: 'Armando',
-  assembled: 'Armada',
+  assembled: 'Lista para envío',
 };
 
 export const WAREHOUSE_CONTROL_JOB_STATUS_TOOLTIP: Record<string, string> = {
@@ -294,7 +294,7 @@ export const DESK_ORDER_STATUS_LABEL: Record<DeskOrderStatus, string> = {
   created: 'Creada',
   peps: 'Reservada',
   selecting: 'En selección',
-  ready: 'Armada',
+  ready: 'Lista para envío',
   truck: 'En camión',
 };
 
@@ -337,7 +337,7 @@ export function deskOrderStatus(job: {
   const status = job.sales_order?.general_status || '';
   const hasPosition = !!(job.position?.id || job.position_id);
   if (status === 'En camión' || status === 'En Camino') return 'truck';
-  if (status === 'Armada' || status === 'Lista para entrega' || job.status === 'assembled') {
+  if (status === 'Lista para envío' || status === 'Lista para entrega' || job.status === 'assembled') {
     return 'ready';
   }
   if (status === 'Reservada' || status === 'En Selección') return hasPosition ? 'selecting' : 'peps';
@@ -756,7 +756,7 @@ export function buildAssemblySteps(job: {
     },
     {
       key: 'ship',
-      label: 'Armada',
+      label: 'Lista para envío',
       detail: onTruck ? 'En camión' : ready ? 'Lista' : 'Pendiente',
       state: onTruck ? 'done' : ready ? 'current' : 'todo',
       tip: 'Ya se puede subir a una unidad.',

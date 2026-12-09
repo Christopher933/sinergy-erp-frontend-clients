@@ -63,9 +63,20 @@
               </div>
 
               <div class="pdm-field">
-                <label class="pdm-label" for="pdm-sku">SKU @if (product.item_kind !== 'service') {<span class="pdm-req">*</span>}</label>
+                <div class="pdm-label-row">
+                  <label class="pdm-label" for="pdm-sku">SKU @if (product.item_kind !== 'service') {<span class="pdm-req">*</span>}</label>
+                  @if (skuLocked) {
+                    <!-- SKU bloqueado: aviso discreto; al dar clic se ve la explicación y Duplicar. -->
+                    <button type="button" class="pdm-sku-warn" [class.pdm-sku-warn--on]="skuInfoOpen()"
+                      [matTooltip]="'El SKU ya no se puede cambiar (' + skuUsageText + ')'"
+                      aria-label="Por qué no se puede cambiar el SKU" [attr.aria-expanded]="skuInfoOpen()"
+                      (click)="skuInfoOpen.set(!skuInfoOpen())">
+                      <i class="fi fi-rr-triangle-warning" aria-hidden="true"></i>
+                    </button>
+                  }
+                </div>
                 <input id="pdm-sku" type="text" class="pdm-input form-input" [(ngModel)]="product.sku" [readonly]="skuLocked" [class.pdm-input--locked]="skuLocked" [placeholder]="product.item_kind === 'service' ? 'Opcional (se genera SRV-…)' : 'SKU'">
-                @if (skuLocked) {
+                @if (skuLocked && (skuInfoOpen() || duplicateOpen())) {
                   <p class="pdm-hint pdm-sku-lock">
                     El SKU ya no se puede cambiar: este producto tiene registros ({{ skuUsageText }}).
                     Desactiva este producto y crea uno nuevo con los mismos datos y otro SKU.

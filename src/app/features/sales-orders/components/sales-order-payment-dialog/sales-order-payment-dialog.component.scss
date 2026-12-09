@@ -38,3 +38,61 @@
     cursor: pointer;
   }
 }
+
+// ---------- Diseño 2026-12-08 ----------
+.pd-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pd-tile {
+  display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px;
+  background: #f8fafc; border: 1px solid #eef2f7;
+  span { font-size: 11px; font-weight: 500; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; }
+  strong { font-size: 16px; font-weight: 600; color: #0f172a; font-variant-numeric: tabular-nums; }
+  &--paid strong { color: #059669; }
+  &--due strong { color: #d97706; }
+}
+
+.pd-form { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+.pd-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.pd-amount {
+  display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 6px 0 12px;
+  border: 1px solid #cbd5e1; border-radius: 10px; background: #fff;
+  &:focus-within { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15); }
+  input { flex: 1; min-width: 0; height: 100% !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
+          font-size: 20px !important; font-weight: 600; font-variant-numeric: tabular-nums; background: transparent; outline: none; }
+  &__sign { font-size: 18px; color: #94a3b8; font-weight: 600; }
+  &__cur { font-size: 12px; color: #64748b; font-weight: 600; }
+  &__fill {
+    height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid #c7d2fe; background: #eef2ff;
+    color: #4338ca; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;
+    &:hover { background: #e0e7ff; }
+  }
+}
+
+.pd-methods { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.pd-method {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  height: 64px; border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; color: #475569;
+  font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s ease;
+  &:hover { border-color: #cbd5e1; background: #f8fafc; }
+  &--on { border-color: #6366f1; background: #eef2ff; color: #3730a3; box-shadow: 0 0 0 1px #6366f1 inset; }
+}
+
+.pd-drop {
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px;
+  border: 1px dashed #cbd5e1; background: #fcfdfe; color: #64748b; font-size: 12.5px; cursor: pointer;
+  strong { color: #4338ca; font-weight: 600; }
+  &:hover { border-color: #a5b4fc; background: #f5f7ff; }
+  &--hidden { display: none; }
+}
+
+.pd-file {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid #c7d2fe; background: #eef2ff; color: #3730a3; font-size: 12.5px; font-weight: 500;
+  &__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &__clear { display: inline-flex; border: 0; background: transparent; color: inherit; cursor: pointer; }
+}
+
+@media (max-width: 560px) {
+  .pd-methods { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pd-row { grid-template-columns: 1fr; }
+}

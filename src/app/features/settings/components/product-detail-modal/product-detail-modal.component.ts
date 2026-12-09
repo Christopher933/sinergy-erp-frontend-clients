@@ -1,3 +1,4 @@
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Component, EventEmitter, Output, Inject, OnInit, ChangeDetectorRef, NgZone, signal, computed } from '@angular/core';
 import { forkJoin, of } from 'rxjs';
 import { finalize, catchError } from 'rxjs/operators';
@@ -41,7 +42,7 @@ import { canViewInventoryMargin } from '../../../inventory/utils/inventory-margi
 @Component({
   selector: 'app-product-detail-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, SpinnerComponent, InventoryMarginPanelComponent, SatKeyInputComponent],
+  imports: [CommonModule, FormsModule, MatTooltipModule, SpinnerComponent, InventoryMarginPanelComponent, SatKeyInputComponent],
   templateUrl: './product-detail-modal.component.html',
   styleUrls: ['./product-detail-modal.component.scss']
 })
@@ -238,6 +239,9 @@ export class ProductDetailModalComponent implements OnInit {
   readonly duplicating = signal(false);
 
   /** Con registros (órdenes, inventario, POS…) el SKU ya no se cambia. */
+  /** Explicación del SKU bloqueado (se abre con el ícono de aviso). */
+  readonly skuInfoOpen = signal(false);
+
   get skuLocked(): boolean {
     return this.isPersistedProduct && !!this.product?.sku_locked;
   }

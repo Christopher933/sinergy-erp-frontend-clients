@@ -2,6 +2,11 @@
 
 Rutas: `pages/logistics-routes-page/` (`/logistics/routes`) + `components/logistics-routes-panel/` (también embebido en Configuración › Creación de órdenes). Modal: `components/logistics-routes-panel/route-create-dialog/`. Instrucciones: `pages/transfer-process/` (`/logistics/transfer-process`). Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. Referencia visual: Viajes (`pages/logistics-board/`).
 
+## 2026-12-09 — Instrucciones con todo Logística y Viajes en calendario
+
+- Instrucciones suma los estados de la orden (Creada → Reservada → En selección → Lista para envío → En camino → Entregada) y una tarjeta por pestaña (Viajes, Retorno de unidad, Rastreo GPS, Rutas, Flota y remolques, Choferes) con lo que se hace en cada una.
+- Viajes abre en Calendario por defecto; `?view=list` abre la lista.
+
 ## 2026-12-02 — Rediseño de Rutas e Instrucciones
 
 - **Rutas** con la estructura de Viajes: `.list-page` + header ("Nueva ruta" primario), tira de 5 números (Rutas, Activas, Inactivas, Sin clientes, Clientes; filtran el catálogo, salen de la misma lista del API), filtros de 28/34px (buscar ruta o código, estado), chips y botón de ícono para limpiar.

@@ -41,7 +41,7 @@ export class SalesOrderControlDeskTabComponent {
   canAddToShipping(): boolean {
     return (
       this.order.general_status === 'Lista para entrega' ||
-      this.order.general_status === 'Armada' ||
+      this.order.general_status === 'Lista para envío' ||
       this.order.control_desk?.status === 'assembled'
     );
   }

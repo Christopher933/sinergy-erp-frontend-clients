@@ -2,6 +2,12 @@
 
 Tarjeta de cada viaje en la vista Logística (`pages/logistics-board/`, abajo de 1280px).
 
+## 2026-12-08 — Cancelar viaje suelta sus órdenes
+
+- Al cancelar, las órdenes salen del viaje (se borran sus paradas) y quedan libres para otro viaje; en la nota del viaje queda qué órdenes llevaba. Camión y chofer ya no cuentan como ocupados.
+- Si el chofer ya reportó entregas, no se puede cancelar: se cierra desde Retorno de unidad.
+- La migración 1798970000000 soltó las órdenes de los 8 viajes que ya estaban cancelados.
+
 ## 2026-12-08 — Folio de la venta abre la orden encima
 
 - En el itinerario del viaje, el folio de la orden (OSV-…) abre su detalle en ventana encima del viaje. Antes navegaba a Órdenes de venta con `openOrderId`.

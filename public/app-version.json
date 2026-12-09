@@ -1,20 +1,44 @@
 {
-  "version": "0.0.325",
-  "buildId": "0.0.325-1796801790362",
-  "builtAt": "2026-12-09T07:36:30.362Z",
+  "version": "0.0.326",
+  "buildId": "0.0.326-1796803865438",
+  "builtAt": "2026-12-09T08:11:05.438Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Producto: General en tarjetas, Sobre pedido con su propia sección y atributos en su propia pestaña con explicación.",
-      "module": "products",
-      "moduleLabel": "Productos"
+      "message": "Razón social: la pestaña Impuestos ahora se llama Configuraciones (impuestos, transferencias y predeterminada).",
+      "module": "settings",
+      "moduleLabel": "Configuración"
     },
     {
       "scope": "frontend",
-      "message": "Logística: el folio de la venta en un viaje abre la orden encima, sin salir del viaje.",
+      "message": "El estado Armada ahora es Lista para envío y el filtro sigue el flujo (Creada, Reservada, En selección, Lista para envío, En camino, Cancelada). Cancelar un viaje suelta sus órdenes.",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "Menú lateral reorganizado en grupos que se expanden (Ventas, Compras, Punto de venta, Inventario, Almacén, Logística, Catálogo, Contabilidad, Reportes) con buscador Ctrl K.",
+      "module": "platform",
+      "moduleLabel": "Plataforma"
+    },
+    {
+      "scope": "frontend",
+      "message": "Pestaña Pagos y diálogo Registrar pago rediseñados: mosaicos de saldo, pagos en tarjetas, método con íconos y botón Saldo completo.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "Logística: Viajes abre en calendario e Instrucciones explica cada pestaña y los estados de la orden.",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
+    },
+    {
+      "scope": "frontend",
+      "message": "Producto: el aviso de SKU bloqueado ahora es un ícono con tooltip; clic para ver la explicación y duplicar.",
+      "module": "products",
+      "moduleLabel": "Productos"
     }
   ]
 }

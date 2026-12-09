@@ -178,15 +178,12 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
   readonly statusOptions: { label: string; value: string }[] = [
     { label: 'Creada', value: 'Creada' },
     { label: 'Reservada', value: 'Reservada' },
+    // En selección = en Mesa de Control.
     { label: 'En selección', value: 'En Selección' },
-    { label: 'Armada', value: 'Armada' },
-    { label: 'Lista para entrega', value: 'Lista para entrega' },
+    { label: 'Lista para envío', value: 'Lista para envío' },
+    { label: 'En camino', value: 'En Camino,En camión' },
     { label: 'Surtida', value: 'Surtida' },
-    { label: 'En camión', value: 'En camión' },
-    { label: 'En Camino', value: 'En Camino' },
-    { label: 'Entregada', value: 'Entregada' },
-    { label: 'Entregada parcial', value: 'Entregada parcial' },
-    { label: 'No entregada', value: 'No entregada' },
+    { label: 'Entregada', value: 'Entregada,Entregada parcial' },
     { label: 'Cancelada', value: 'Cancelada' },
   ];
 
@@ -891,7 +888,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
       case 'Creada':
       case 'Reservada':
       case 'Lista para entrega':
-      case 'Armada':
+      case 'Lista para envío':
       case 'En Camino':
       case 'En camión':
         return 'info';

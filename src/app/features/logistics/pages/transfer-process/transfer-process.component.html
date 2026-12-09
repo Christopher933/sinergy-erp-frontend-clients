@@ -100,6 +100,70 @@
       </article>
     </div>
 
+    <!-- Estados de la orden de venta en el flujo logístico -->
+    <p class="tp-section-label">Estados de la orden de venta</p>
+    <ol class="tp-states">
+      <li><strong>Creada</strong><small>Se capturó la orden</small></li>
+      <li><strong>Reservada</strong><small>Ya tiene inventario apartado</small></li>
+      <li><strong>En selección</strong><small>En Mesa de Control</small></li>
+      <li><strong>Lista para envío</strong><small>Se puede subir a un viaje</small></li>
+      <li><strong>En camino</strong><small>Va en un viaje</small></li>
+      <li><strong>Entregada</strong><small>Aprobada en Retorno de unidad</small></li>
+    </ol>
+
+    <!-- Cada pestaña de Logística -->
+    <p class="tp-section-label">Qué se hace en cada pestaña</p>
+    <div class="tp-tabs">
+      <article class="tp-tab">
+        <h3><lucide-icon [img]="CalendarDays" [size]="15" aria-hidden="true"></lucide-icon><a routerLink="/logistics/trips">Viajes</a></h3>
+        <ul>
+          <li>Abre en <strong>Calendario</strong>; "Lista" para verlos en tabla.</li>
+          <li>Folio por día: <strong>DIC926-MIE-1</strong> (mes, día, año, día de la semana y número).</li>
+          <li>En el detalle: mapa con paradas, orden de venta con clic y carta porte.</li>
+          <li><strong>Cancelar</strong> suelta las órdenes (regresan a Lista para envío) y libera camión y chofer. No se puede si el chofer ya reportó entregas.</li>
+        </ul>
+      </article>
+      <article class="tp-tab">
+        <h3><lucide-icon [img]="RotateCcw" [size]="15" aria-hidden="true"></lucide-icon><a routerLink="/logistics/returns">Retorno de unidad</a></h3>
+        <ul>
+          <li>Cuando regresa el camión se revisa cada orden con lo que reportó el chofer.</li>
+          <li>Se aprueba qué se entregó, qué regresa bueno y qué va a merma.</li>
+          <li>Con todo aprobado: <strong>Cerrar envío y liberar unidad</strong>.</li>
+        </ul>
+      </article>
+      <article class="tp-tab">
+        <h3><lucide-icon [img]="MapPin" [size]="15" aria-hidden="true"></lucide-icon><a routerLink="/logistics/tracking">Rastreo GPS</a></h3>
+        <ul>
+          <li>Ubicación en vivo de las unidades (se actualiza cada 45 s).</li>
+          <li>Requiere la cuenta de 3D Tracking en Configuración › Rastreo GPS.</li>
+          <li>La unidad debe estar vinculada en Flota para verse en el mapa del viaje.</li>
+        </ul>
+      </article>
+      <article class="tp-tab">
+        <h3><lucide-icon [img]="Route" [size]="15" aria-hidden="true"></lucide-icon><a routerLink="/logistics/routes">Rutas</a></h3>
+        <ul>
+          <li>Catálogo de rutas y los clientes de cada una.</li>
+          <li>La ruta del cliente se usa para armar los viajes por zona.</li>
+        </ul>
+      </article>
+      <article class="tp-tab">
+        <h3><lucide-icon [img]="Truck" [size]="15" aria-hidden="true"></lucide-icon><a routerLink="/logistics/trucks">Flota y remolques</a></h3>
+        <ul>
+          <li><strong>Importar de 3D Tracking</strong> crea las unidades y puede vincular las que ya existen por nombre o placa.</li>
+          <li>Se ve si la unidad está libre o en qué viaje va.</li>
+          <li>Completo / No completo indica si tiene los datos de carta porte.</li>
+        </ul>
+      </article>
+      <article class="tp-tab">
+        <h3><lucide-icon [img]="Users" [size]="15" aria-hidden="true"></lucide-icon><a routerLink="/logistics/drivers">Choferes</a></h3>
+        <ul>
+          <li>Licencia y datos para la carta porte.</li>
+          <li>Se ve si el chofer está libre o en qué viaje va.</li>
+          <li>El chofer reporta sus entregas desde <strong>Mis entregas</strong> en el celular.</li>
+        </ul>
+      </article>
+    </div>
+
     <!-- Antes de timbrar -->
     <section class="tp-check" aria-labelledby="tp-check-title">
       <span class="tp-check__mark" aria-hidden="true"><lucide-icon [img]="ClipboardCheck" [size]="16"></lucide-icon></span>

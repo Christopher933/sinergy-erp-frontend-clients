@@ -1757,3 +1757,13 @@ textarea.pdm-input:not(#pm-none),
     color: #334155;
   }
 }
+
+// SKU bloqueado: ícono de aviso junto a la etiqueta.
+.pdm-label-row { display: flex; align-items: center; gap: 6px; }
+.pdm-sku-warn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; padding: 0; border: 0; border-radius: 6px;
+  background: #fef3c7; color: #b45309; font-size: 11px; line-height: 1; cursor: pointer;
+  i { display: inline-flex; }
+  &:hover, &--on { background: #fde68a; color: #92400e; }
+}

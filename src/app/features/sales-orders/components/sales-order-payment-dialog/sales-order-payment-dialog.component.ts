@@ -1,3 +1,4 @@
+import { LucideAngularModule, Banknote, CreditCard, Landmark, ScrollText, Shuffle, Upload, Paperclip, Trash2, Plus, Wallet } from 'lucide-angular';
 import { Component, Inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -31,7 +32,7 @@ export interface SalesOrderPaymentDialogResult {
 @Component({
   selector: 'app-sales-order-payment-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, LucideAngularModule],
   templateUrl: './sales-order-payment-dialog.component.html',
   styleUrls: ['./sales-order-payment-dialog.component.scss'],
 })
@@ -46,13 +47,28 @@ export class SalesOrderPaymentDialogComponent {
   amountPaid: number;
   selectedCurrency: SalesOrderPaymentCurrency;
 
-  readonly paymentMethods: Array<{ value: SalesOrderPaymentMethod; label: string }> = [
-    { value: 'cash', label: 'Efectivo' },
-    { value: 'card', label: 'Tarjeta' },
-    { value: 'transfer', label: 'Transferencia' },
-    { value: 'check', label: 'Cheque' },
-    { value: 'mixed', label: 'Mixto' },
+  readonly paymentMethods: Array<{ value: SalesOrderPaymentMethod; label: string; icon: any }> = [
+    { value: 'cash', label: 'Efectivo', icon: Banknote },
+    { value: 'card', label: 'Tarjeta', icon: CreditCard },
+    { value: 'transfer', label: 'Transferencia', icon: Landmark },
+    { value: 'check', label: 'Cheque', icon: ScrollText },
+    { value: 'mixed', label: 'Mixto', icon: Shuffle },
   ];
+  readonly icons = { Upload, Paperclip };
+
+  /** Elige el método con las tarjetas (en vez del select). */
+  selectMethod(value: SalesOrderPaymentMethod): void {
+    const control = this.form.get('payment_method');
+    control?.setValue(value);
+    control?.markAsDirty();
+  }
+
+  /** Llena el monto con todo el saldo pendiente. */
+  fillRemaining(): void {
+    const control = this.form.get('amount');
+    control?.setValue(this.remainingAmount.toFixed(2));
+    control?.markAsTouched();
+  }
 
   private readonly maxFileBytes = 10 * 1024 * 1024;
   private readonly allowedMimeTypes = new Set([
