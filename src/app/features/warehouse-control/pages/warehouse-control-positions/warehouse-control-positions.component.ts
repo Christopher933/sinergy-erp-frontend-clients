@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
+import { PageHeaderComponent } from '../../../../core/components/list-page/page-header.component';
 import { ToastService } from '../../../../core/services/toast.service';
 import { Branch } from '../../../settings/models/branch.model';
 import { BranchService } from '../../../settings/services/branch.service';
@@ -23,7 +24,7 @@ import {
 @Component({
   selector: 'app-warehouse-control-positions',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, EmptyStageComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, EmptyStageComponent, PageHeaderComponent],
   templateUrl: './warehouse-control-positions.component.html',
   styleUrl: './warehouse-control-positions.component.scss',
 })
@@ -38,6 +39,8 @@ export class WarehouseControlPositionsComponent implements OnInit {
   loading = signal(false);
   saving = signal(false);
   editingId = signal<string | null>(null);
+  /** Modal de nueva / editar posición (solo se abre a petición). */
+  formOpen = signal(false);
   selectedBranchId = signal('');
   /** Almacenes de la sucursal con su tipo frío/seco. */
   warehouses = signal<ControlDeskWarehouse[]>([]);
@@ -132,8 +135,20 @@ export class WarehouseControlPositionsComponent implements OnInit {
     });
   }
 
+  openCreate(): void {
+    this.resetForm();
+    this.formOpen.set(true);
+  }
+
+  closeForm(): void {
+    if (this.saving()) return;
+    this.formOpen.set(false);
+    this.resetForm();
+  }
+
   startEdit(position: WarehouseControlPosition): void {
     this.editingId.set(position.id);
+    this.formOpen.set(true);
     this.form.setValue({
       code: position.code || '',
       name: position.name || '',
@@ -172,6 +187,7 @@ export class WarehouseControlPositionsComponent implements OnInit {
       next: () => {
         this.saving.set(false);
         this.toast.success(editingId ? 'Posición actualizada' : 'Posición creada');
+        this.formOpen.set(false);
         this.resetForm();
         this.loadPositions();
       },
