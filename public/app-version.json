@@ -1,12 +1,12 @@
 {
-  "version": "0.0.332",
-  "buildId": "0.0.332-1796843379669",
-  "builtAt": "2026-12-09T19:09:39.669Z",
+  "version": "0.0.333",
+  "buildId": "0.0.333-1796844537117",
+  "builtAt": "2026-12-09T19:28:57.117Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Mesa de Control: vista del almacén Frío/Seco rediseñada (tarima destino en grande, checklist y un botón) y Almacenes muestra el prefijo (FRIO/SECO).",
+      "message": "Mesa de Control: el almacén Frío/Seco ve solo tarjetas por tarima con lo que va (checklist y Listo); sin filtros ni mapa.",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
     }

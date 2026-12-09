@@ -223,6 +223,23 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     }
     return rows;
   });
+  /**
+   * Almacén: solo lo que va a una tarima del día (Mesa ya inició el armado), ordenado por tarima.
+   * Sin tarima todavía no le toca al almacén.
+   */
+  whPending = computed(() =>
+    this.pickRows()
+      .filter((row) => jobIso(row.job) === this.selectedDay())
+      .filter((row) => !!row.job.position?.code || !this.settings().confirm_assembly_start)
+      .filter((row) => row.task.status === 'pending' || row.task.status === 'in_progress')
+      .sort((a, b) => (a.job.position?.code || 'ZZ').localeCompare(b.job.position?.code || 'ZZ', 'es', { numeric: true })),
+  );
+  whDone = computed(() =>
+    this.pickRows()
+      .filter((row) => jobIso(row.job) === this.selectedDay())
+      .filter((row) => row.task.status === 'picked' || row.task.status === 'short')
+      .sort((a, b) => (a.job.position?.code || '').localeCompare(b.job.position?.code || '', 'es', { numeric: true })),
+  );
   filteredPickRows = computed(() =>
     this.pickRows().filter(
       (row) =>
@@ -683,8 +700,14 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     return this.checkedLines()[line.id] === true;
   }
 
-  toggleLine(task: WarehouseControlTask, line: WarehouseControlTaskLine, event?: Event): void {
+  toggleLine(task: WarehouseControlTask, line: WarehouseControlTaskLine, event?: Event, job?: WarehouseControlJob): void {
     event?.stopPropagation();
+    // Tocar el primer producto arranca el surtido: no hay botón "Iniciar" aparte.
+    if (task.status === 'pending' && job) {
+      this.startTask(job, task);
+      this.checkedLines.update((current) => ({ ...current, [line.id]: true }));
+      return;
+    }
     if (task.status !== 'in_progress') return;
     this.checkedLines.update((current) => {
       const next = { ...current };

@@ -8,6 +8,14 @@ Menú: **Mesa de Control** (`WarehouseControl` + `ViewMenu`).
 
 POS no entra. OV sin checkbox siguen `Creada` → fulfill.
 
+## 2026-12-09 — Almacén (Frío / Seco): solo tarima → productos
+
+- El almacén ve una tarjeta por tarima del día: la tarima en grande arriba, los productos con cantidad como checklist y un botón **Listo**. Folio y envío quedan chiquitos abajo.
+- Solo aparece lo que Mesa ya mandó a una tarima (inicio de armado). Sin tarima no le toca al almacén.
+- Tocar el primer producto inicia el surtido (ya no hay botón "Iniciar").
+- Quitados los filtros Estado/Posición y el mapa de piso; se agregó el selector de día. Lo surtido queda abajo como chips verdes por tarima.
+- Datos de prueba de Verdulería: las 54 órdenes de Mesa regresaron a "para armarse" (sin tarima, sin surtir, OV Reservada).
+
 ## 2026-12-09 — Vista del almacén (Frío / Seco) rediseñada
 
 - Tarjeta de surtido: a la izquierda la **tarima destino** en grande (verde al terminar), luego cliente, folio, envío · camión y estado; productos como checklist de 38px; un botón principal (**Iniciar surtido** → **Listo · x/y**) y "Ver productos". Quitado el chip Frío/Seco (la vista ya es de un almacén).

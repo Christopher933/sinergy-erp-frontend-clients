@@ -471,8 +471,8 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
-    grid-template-columns: minmax(26rem, 1.25fr) minmax(0, 1fr);
-    grid-template-areas: 'side floor';
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'side';
     gap: 1.25rem 1.5rem;
     align-items: stretch;
 
@@ -2160,5 +2160,269 @@
       'side'
       'floor';
     overflow: auto;
+  }
+}
+
+
+// ---------- Almacén (Frío / Seco): tarima → productos ----------
+.wh {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+}
+
+.wh__bar {
+  margin-bottom: 12px;
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #0f172a;
+
+    span {
+      padding: 0 8px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #fff;
+      font-size: 0.75rem;
+      line-height: 22px;
+    }
+  }
+
+  p {
+    margin: 2px 0 0;
+    font-size: 0.78rem;
+    color: #64748b;
+  }
+}
+
+.wh__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.wh-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+
+  &--active {
+    border-color: #818cf8;
+    box-shadow: 0 0 0 3px #e0e7ff;
+  }
+}
+
+.wh-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #0f172a;
+  color: #fff;
+
+  .wh-card--active & {
+    background: #4f46e5;
+  }
+}
+
+.wh-card__pos {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.wh-card__count {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.wh-card__lines {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+
+.wh-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #f8fafc;
+  }
+
+  &.is-done {
+    .wh-line__box {
+      border-color: #16a34a;
+      background: #16a34a;
+      color: #fff;
+    }
+
+    .wh-line__qty,
+    .wh-line__name {
+      color: #94a3b8;
+    }
+  }
+}
+
+.wh-line__box {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.wh-line__qty {
+  flex: 0 0 auto;
+  min-width: 4.75rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.wh-line__name {
+  min-width: 0;
+  padding: 6px 0;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  color: #1e293b;
+}
+
+.wh-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 10px 14px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.wh-card__ref {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.7rem;
+  color: #94a3b8;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wh-card__done {
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 9px;
+  background: #16a34a;
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    background: #e2e8f0;
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+}
+
+.wh__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  grid-column: 1 / -1;
+  padding: 48px 16px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 14px;
+  color: #64748b;
+  text-align: center;
+
+  i {
+    font-size: 28px;
+    color: #94a3b8;
+  }
+
+  strong {
+    font-size: 0.95rem;
+    color: #0f172a;
+  }
+
+  span {
+    max-width: 26rem;
+    font-size: 0.8rem;
+  }
+}
+
+.wh__done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.wh__done-label {
+  margin-right: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.wh__done-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 0.78rem;
+  font-weight: 700;
+
+  i {
+    font-size: 10px;
+  }
+
+  &.is-short {
+    background: #ffe4e6;
+    color: #be123c;
   }
 }
