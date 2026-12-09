@@ -1627,3 +1627,265 @@
   font-size: 12px;
   color: #6b7280;
 }
+
+
+// ---------- Filtro por unidad (barra) ----------
+.wc-truck-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+// ---------- Órdenes en cola: panel ancho, compacto y anidado por envío ----------
+.wc-drawer--queue {
+  width: min(680px, 100vw);
+  background: #fff;
+
+  .wc-qhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px 10px;
+    border-bottom: 1px solid #eef2f6;
+  }
+
+  .wc-qhead__title {
+    min-width: 0;
+
+    h3 {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #0f172a;
+
+      span {
+        padding: 0 6px;
+        border-radius: 999px;
+        background: #eef2ff;
+        color: #4338ca;
+        font-size: 0.7rem;
+        line-height: 18px;
+      }
+    }
+
+    p {
+      margin: 1px 0 0;
+      font-size: 0.72rem;
+      color: #64748b;
+    }
+  }
+
+  .wc-qfilter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 16px;
+    border-bottom: 1px solid #eef2f6;
+  }
+
+  .wc-qlist {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding: 10px 12px 20px;
+    background: #f8fafc;
+  }
+}
+
+.wc-qgroup {
+  margin-bottom: 10px;
+  border: 1px solid #e5e9f0;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+
+  &--loose .wc-qgroup__head {
+    background: #f8fafc;
+  }
+}
+
+.wc-qgroup__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-bottom: 1px solid #eef2f6;
+  background: #f5f7ff;
+  font-size: 0.74rem;
+
+  strong {
+    font-weight: 600;
+    color: #312e81;
+  }
+}
+
+.wc-qgroup__truck {
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.wc-qgroup__meta {
+  color: #64748b;
+}
+
+.wc-qgroup__count {
+  margin-left: auto;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.wc-qrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  cursor: pointer;
+
+  & + & {
+    border-top: 1px solid #f1f5f9;
+  }
+
+  &:hover {
+    background: #fafbff;
+  }
+}
+
+.wc-qrow__seq {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 0.62rem;
+  font-weight: 600;
+}
+
+.wc-qrow__main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wc-qrow__line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wc-qrow__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #0f172a;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wc-qrow__total {
+  flex: 0 0 auto;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #334155;
+  font-variant-numeric: tabular-nums;
+}
+
+.wc-qrow__sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+
+  .wc-wh {
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 0.64rem;
+    font-weight: 600;
+  }
+}
+
+.wc-qrow__folio {
+  margin-right: 2px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.wc-qrow__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+
+  .wc-qcard__next,
+  .wc-qcard__assign {
+    box-sizing: border-box;
+    height: 26px;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+
+  .wc-qcard__next {
+    padding: 0 10px;
+    border: 0;
+    background: #4f46e5;
+    color: #fff;
+    cursor: pointer;
+
+    &:disabled { opacity: 0.45; cursor: not-allowed; }
+  }
+
+  .wc-qcard__assign {
+    width: 5.5rem;
+    padding: 0 0.5rem;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    color: #334155;
+    cursor: pointer;
+  }
+}
+
+@media (max-width: 640px) {
+  .wc-qrow {
+    flex-wrap: wrap;
+  }
+
+  .wc-qrow__actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+// Tarima ocupada: envío y camión al que va.
+.wc-bay__ship {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  margin-top: 2px;
+  color: #4338ca;
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -65,6 +65,25 @@
         </div>
       </div>
 
+      @if (view() === 'admin' && settings().planner_shipments && truckOptions().trucks.length) {
+        <div class="wc-truck-filter" role="group" aria-label="Filtrar por unidad">
+          <span class="wc-filter-label">Unidad</span>
+          <button type="button" class="wc-badge" [class.wc-badge--on]="truckFilter() === 'all'" (click)="truckFilter.set('all')">
+            Todas <strong>{{ truckOptions().all }}</strong>
+          </button>
+          @for (truck of truckOptions().trucks; track truck.id) {
+            <button type="button" class="wc-badge" [class.wc-badge--on]="truckFilter() === truck.id" (click)="setTruckFilter(truck.id)">
+              {{ truck.name }} <strong>{{ truck.count }}</strong>
+            </button>
+          }
+          @if (truckOptions().none) {
+            <button type="button" class="wc-badge" [class.wc-badge--on]="truckFilter() === 'none'" (click)="setTruckFilter('none')">
+              Sin unidad <strong>{{ truckOptions().none }}</strong>
+            </button>
+          }
+        </div>
+      }
+
       @if (view() === 'warehouse') {
         <div class="wc-filters">
           <div class="wc-filter-row">
@@ -183,6 +202,9 @@
                       @if (dayCellJob(cell); as job) {
                         <span class="wc-bay__folio">{{ job.folio || job.id.slice(0, 8) }}</span>
                         <span class="wc-bay__customer" [title]="customerName(job)">{{ customerName(job) }}</span>
+                        @if (shipmentShort(job); as ship) {
+                          <span class="wc-bay__ship" [title]="ship">{{ ship }}</span>
+                        }
                       } @else {
                         <span class="wc-bay__free">Libre</span>
                         @if (pos.name) {
@@ -396,74 +418,88 @@
 
       @if (queueOpen() && view() === 'admin') {
         <button type="button" class="wc-drawer-backdrop" aria-label="Cerrar órdenes en cola" (click)="closeQueue()"></button>
-        <aside class="wc-drawer" role="dialog" aria-label="Órdenes en cola">
-          <div class="wc-section-head">
-            <div>
-              <h3>Órdenes en cola</h3>
-              <p>
-                {{ selectedQueue().length }} del {{ dayLabel() }},
-                {{ settings().confirm_assembly_start ? 'por iniciar armado' : 'todavía sin tarima' }}
-              </p>
+        <aside class="wc-drawer wc-drawer--queue" role="dialog" aria-label="Órdenes en cola">
+          <header class="wc-qhead">
+            <div class="wc-qhead__title">
+              <h3>Órdenes en cola <span>{{ selectedQueue().length }}</span></h3>
+              <p>{{ dayLabel() }} · {{ settings().confirm_assembly_start ? 'por iniciar armado' : 'sin tarima' }}</p>
             </div>
             <button type="button" class="wc-drawer__close" (click)="closeQueue()" aria-label="Cerrar">×</button>
-          </div>
-          <div class="wc-stack">
-            @for (job of selectedQueue(); track job.id; let i = $index) {
-              <article class="wc-qcard" (click)="openJob(job.id)">
-                <div class="wc-qcard__top">
-                  <span class="wc-qcard__folio">{{ job.folio || job.id.slice(0, 8) }}</span>
-                  <span
-                    class="dt-status-pill"
-                    [ngClass]="statusPillClass(job)"
-                    [matTooltip]="deskTip(job)"
-                    matTooltipClass="wc-status-tooltip"
-                    matTooltipPosition="above">{{ deskLabel(job) }}</span>
-                </div>
-                <div class="wc-qcard__identity">
-                  <div class="wc-qcard__who">
-                    <span class="wc-qcard__seq">{{ plannerSeq(job, i) }}</span>
-                    <h4 class="wc-qcard__name">{{ customerName(job) }}</h4>
-                  </div>
-                  @if (orderTotal(job)) {
-                    <span class="wc-qcard__total">{{ orderTotal(job) }}</span>
-                  }
-                </div>
+          </header>
+
+          @if (settings().planner_shipments && truckOptions().trucks.length) {
+            <div class="wc-qfilter" role="group" aria-label="Filtrar por unidad">
+              <button type="button" class="wc-badge" [class.wc-badge--on]="truckFilter() === 'all'" (click)="truckFilter.set('all')">Todas</button>
+              @for (truck of truckOptions().trucks; track truck.id) {
+                <button type="button" class="wc-badge" [class.wc-badge--on]="truckFilter() === truck.id" (click)="setTruckFilter(truck.id)">{{ truck.name }}</button>
+              }
+              @if (truckOptions().none) {
+                <button type="button" class="wc-badge" [class.wc-badge--on]="truckFilter() === 'none'" (click)="setTruckFilter('none')">Sin unidad</button>
+              }
+            </div>
+          }
+
+          <div class="wc-qlist">
+            @for (group of queueGroups(); track group.key) {
+              <section class="wc-qgroup" [class.wc-qgroup--loose]="group.key === 'none'">
                 @if (settings().planner_shipments) {
-                  <span class="wc-shipment" [class.wc-shipment--none]="!shipmentLabel(job)">
-                    {{ shipmentLabel(job) || 'Sin envío' }}
-                  </span>
-                }
-                <div class="wc-qcard__meta">
-                  @for (task of jobTasks(job); track task.id) {
-                    <span [class]="warehouseKindClass(task)">{{ taskChip(task) }}</span>
-                  }
-                  @if (job.has_shortage) {
-                    <span class="wc-short">Faltante</span>
-                  }
-                </div>
-                <div class="wc-qcard__actions" (click)="$event.stopPropagation()">
-                  <button
-                    type="button"
-                    class="wc-qcard__next"
-                    [disabled]="acting() || !freePositions().length"
-                    (click)="assignNextFree(job.id, $event)">
-                    {{ settings().confirm_assembly_start ? 'Iniciar armado' : 'Siguiente libre' }}
-                  </button>
-                  <select
-                    class="wc-qcard__assign"
-                    [disabled]="acting() || !freePositions().length"
-                    (change)="assignPosition(job.id, $any($event.target).value, $event); $any($event.target).value = ''">
-                    <option value="">{{ settings().confirm_assembly_start ? 'En tarima…' : 'Asignar' }}</option>
-                    @for (pos of freePositions(); track pos.id) {
-                      <option [value]="pos.id">{{ pos.code }}</option>
+                  <header class="wc-qgroup__head">
+                    <strong>{{ group.title }}</strong>
+                    @if (group.key !== 'none') {
+                      <span class="wc-qgroup__truck">{{ group.truck || 'Sin unidad' }}</span>
+                      @if (group.driver) {
+                        <span class="wc-qgroup__meta">{{ group.driver }}</span>
+                      }
                     }
-                  </select>
-                </div>
-              </article>
+                    <span class="wc-qgroup__count">{{ group.jobs.length }}</span>
+                  </header>
+                }
+                @for (job of group.jobs; track job.id; let i = $index) {
+                  <article class="wc-qrow" (click)="openJob(job.id)">
+                    <span class="wc-qrow__seq">{{ plannerSeq(job, i) }}</span>
+                    <div class="wc-qrow__main">
+                      <div class="wc-qrow__line">
+                        <span class="wc-qrow__name" [title]="customerName(job)">{{ customerName(job) }}</span>
+                        @if (orderTotal(job)) {
+                          <span class="wc-qrow__total">{{ orderTotal(job) }}</span>
+                        }
+                      </div>
+                      <div class="wc-qrow__sub">
+                        <span class="wc-qrow__folio">{{ job.folio || job.id.slice(0, 8) }}</span>
+                        @for (task of jobTasks(job); track task.id) {
+                          <span [class]="warehouseKindClass(task)">{{ taskChip(task) }}</span>
+                        }
+                        @if (job.has_shortage) {
+                          <span class="wc-short">Faltante</span>
+                        }
+                      </div>
+                    </div>
+                    <div class="wc-qrow__actions" (click)="$event.stopPropagation()">
+                      <button
+                        type="button"
+                        class="wc-qcard__next"
+                        [disabled]="acting() || !freePositions().length"
+                        (click)="assignNextFree(job.id, $event)">
+                        {{ settings().confirm_assembly_start ? 'Iniciar' : 'Siguiente' }}
+                      </button>
+                      <select
+                        class="wc-qcard__assign"
+                        [disabled]="acting() || !freePositions().length"
+                        [attr.aria-label]="'Tarima para ' + (job.folio || '')"
+                        (change)="assignPosition(job.id, $any($event.target).value, $event); $any($event.target).value = ''">
+                        <option value="">Tarima…</option>
+                        @for (pos of freePositions(); track pos.id) {
+                          <option [value]="pos.id">{{ pos.code }}</option>
+                        }
+                      </select>
+                    </div>
+                  </article>
+                }
+              </section>
             } @empty {
               <app-empty-stage
                 icon="fi fi-rr-check"
-                message="Nada seleccionado"
+                message="Nada en cola"
                 sub_message="Las órdenes con inventario seleccionado y sin tarima aparecen aquí."
                 [compact]="true"
                 [params]="emptyParams">

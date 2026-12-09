@@ -8,6 +8,13 @@ Menú: **Mesa de Control** (`WarehouseControl` + `ViewMenu`).
 
 POS no entra. OV sin checkbox siguen `Creada` → fulfill.
 
+## 2026-12-09 — Cola compacta por envío y filtro por unidad
+
+- **Órdenes en cola:** panel más ancho (680px) con header chico; filas compactas (lugar, cliente, total, folio, Frío/Seco, Iniciar + Tarima…) anidadas por envío: encabezado con envío · unidad · chofer y conteo; las sueltas van en "Sin envío".
+- **Filtro Unidad** (barra y panel): Todas / cada camión de los envíos del día / Sin unidad. Filtra cola y armadas; en el mapa atenúa las tarimas de otras unidades.
+- **Mapa:** la tarima ocupada dice a qué envío y camión va (`Envío Otay · BAJA/ CVT 178`).
+- **Configurar › Almacenes:** aclara que son los almacenes de la sucursal (Configuración › Razón social) con liga para editarlos; el código se muestra como "Código F".
+
 ## 2026-12-04 — Proceso por envío (Verdulería)
 
 Con los interruptores de **Configuración → Proceso de Mesa de Control**:

@@ -102,6 +102,8 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   deskFilter = signal<DeskOrderStatus | ''>('');
   selectedDay = signal(boardTodayIso());
   queueOpen = signal(false);
+  /** Filtro por unidad (camión del envío): 'all', 'none' (sin unidad) o el id del camión. */
+  truckFilter = signal<string>('all');
   /** Interruptores del proceso (Configuración → Proceso de Mesa de Control). */
   settings = signal<ControlDeskSettings>({ ...DEFAULT_CONTROL_DESK_SETTINGS });
   plannedShipments = signal<PlannedShipment[]>([]);
@@ -129,8 +131,33 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     if (!filter) return rows;
     return rows.filter((job) => deskOrderStatus(job) === filter);
   });
+  /** Unidades de los envíos del día con cuántas órdenes lleva cada una (para el filtro). */
+  truckOptions = computed(() => {
+    const byTruck = new Map<string, { id: string; name: string; count: number }>();
+    let none = 0;
+    for (const job of this.dayJobs()) {
+      const shipment = this.plannedShipment(job);
+      if (!shipment?.truck_id) {
+        none += 1;
+        continue;
+      }
+      const entry = byTruck.get(shipment.truck_id) ?? {
+        id: shipment.truck_id,
+        name: shipment.truck_name || 'Unidad',
+        count: 0,
+      };
+      entry.count += 1;
+      byTruck.set(shipment.truck_id, entry);
+    }
+    return {
+      trucks: [...byTruck.values()].sort((a, b) => a.name.localeCompare(b.name, 'es')),
+      none,
+      all: this.dayJobs().length,
+    };
+  });
   selectedQueue = computed(() =>
     this.dayJobs()
+      .filter((job) => this.matchesTruck(job))
       .filter((job) => !job.position?.id && !job.position?.code && bayPhase(job) !== 'ready')
       .slice()
       .sort(
@@ -140,7 +167,33 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
           (a.folio || '').localeCompare(b.folio || '', 'es'),
       ),
   );
-  assembledJobs = computed(() => this.dayJobs().filter((job) => bayPhase(job) === 'ready'));
+  /** Cola agrupada por envío (en el orden del Planificador); las sueltas van al final. */
+  queueGroups = computed(() => {
+    const groups: { key: string; title: string; truck: string; driver: string; trip: string; jobs: WarehouseControlJob[] }[] = [];
+    const byKey = new Map<string, (typeof groups)[number]>();
+    for (const job of this.selectedQueue()) {
+      const shipment = this.plannedShipment(job);
+      const key = shipment?.id ?? 'none';
+      let group = byKey.get(key);
+      if (!group) {
+        group = {
+          key,
+          title: shipment ? shipment.name || 'Envío' : 'Sin envío',
+          truck: shipment?.truck_name || '',
+          driver: shipment?.driver_name || '',
+          trip: shipment?.shipping_status || '',
+          jobs: [],
+        };
+        byKey.set(key, group);
+        groups.push(group);
+      }
+      group.jobs.push(job);
+    }
+    return groups;
+  });
+  assembledJobs = computed(() =>
+    this.dayJobs().filter((job) => bayPhase(job) === 'ready' && this.matchesTruck(job)),
+  );
   floorCounts = computed(() => {
     const counts = { idle: 0, working: 0, ready: 0 };
     for (const cell of this.floorGrid().cells) {
@@ -465,6 +518,24 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     const shipment = this.plannedShipment(job);
     if (!shipment) return '';
     return [shipment.name || 'Envío', shipment.truck_name].filter(Boolean).join(' · ');
+  }
+
+  /** Envío y camión en una línea corta (tarjeta del mapa). */
+  shipmentShort(job: WarehouseControlJob): string {
+    const shipment = this.plannedShipment(job);
+    if (!shipment) return '';
+    return [shipment.name || 'Envío', shipment.truck_name || 'sin unidad'].join(' · ');
+  }
+
+  matchesTruck(job: WarehouseControlJob): boolean {
+    const filter = this.truckFilter();
+    if (filter === 'all') return true;
+    const truckId = this.plannedShipment(job)?.truck_id ?? null;
+    return filter === 'none' ? !truckId : truckId === filter;
+  }
+
+  setTruckFilter(value: string): void {
+    this.truckFilter.set(this.truckFilter() === value ? 'all' : value);
   }
 
   private shipmentOrder(job: WarehouseControlJob): number {
@@ -848,7 +919,12 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   }
 
   bayDimmed(cell: FloorCell): boolean {
-    if (this.view() !== 'warehouse') return false;
+    if (this.view() !== 'warehouse') {
+      // Admin: con filtro de unidad se atenúan las tarimas de otras unidades.
+      if (this.truckFilter() === 'all') return false;
+      const job = this.dayCellJob(cell);
+      return !job || !this.matchesTruck(job);
+    }
     const filter = this.pickPositionFilter();
     if (!filter || filter === 'all') return false;
     if (filter === 'none') return Boolean(cell.position?.occupied);

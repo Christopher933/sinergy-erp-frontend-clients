@@ -166,7 +166,10 @@
       <section class="set-panel wcp-panel wc-warehouses" aria-labelledby="wc-warehouses-title">
         <div class="wc-warehouses__head">
           <h3 id="wc-warehouses-title" class="set-panel__title">Almacenes</h3>
-          <span class="wc-warehouses__hint">Define a qué almacén va cada surtido.</span>
+          <span class="wc-warehouses__hint">
+            Son los almacenes de la sucursal (Configuración › Razón social › sucursal › almacenes). Aquí solo se marca si cada uno es Frío o Seco.
+            <a routerLink="/settings/fiscal-configurations">Editar almacenes</a>
+          </span>
         </div>
         @if (warehousesLoading()) {
           <p class="wc-hint">Cargando almacenes…</p>
@@ -177,7 +180,7 @@
                 <span class="wc-warehouses__name">
                   <strong>{{ warehouse.name }}</strong>
                   @if (warehouse.code) {
-                    <small>{{ warehouse.code }}</small>
+                    <small>Código {{ warehouse.code }}</small>
                   }
                   @if (!warehouse.storage_kind) {
                     <small class="wc-warehouses__auto">Sin definir · se deduce del nombre</small>
