@@ -2,6 +2,10 @@
 
 Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
 
+## 2026-12-08 — Sobre pedido compacto
+
+- Pasa de la caja amarilla a una fila con interruptor chico, "Sobre pedido" y la (i) con la explicación; va debajo de Categoría y Subcategoría.
+
 ## 2026-12-08 — Tamaños como submódulo
 
 - Nuevo submódulo `product_sizes` (hijo de Productos), prendido solo en Maderia Zona Norte. Sin él no aparece la pestaña Tamaños y el backend no deja activar la venta por tamaño.

@@ -1,12 +1,12 @@
 {
-  "version": "0.0.317",
-  "buildId": "0.0.317-1796795569013",
-  "builtAt": "2026-12-09T05:52:49.013Z",
+  "version": "0.0.318",
+  "buildId": "0.0.318-1796796079767",
+  "builtAt": "2026-12-09T06:01:19.767Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "La pestaña Tamaños ahora es un submódulo; solo aparece en organizaciones que venden por tamaño (Madereria).",
+      "message": "Sobre pedido ahora es un interruptor compacto debajo de Categoría y Subcategoría.",
       "module": "products",
       "moduleLabel": "Productos"
     }

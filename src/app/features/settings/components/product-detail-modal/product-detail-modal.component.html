@@ -105,21 +105,6 @@
                   [placeholder]="product.item_kind === 'service' ? 'Clave o palabra, ej. 81111810' : 'Clave o palabra, ej. aguacate'" />
               </div>
 
-              @if (canSeeSpecialOrder) {
-              <div class="pdm-field pdm-field--full">
-                <label class="pdm-special" for="pdm-special-order">
-                  <input id="pdm-special-order" type="checkbox" [(ngModel)]="product.is_special_order" [disabled]="!canEditSpecialOrder">
-                  <span class="pdm-special__text">
-                    <b>Sobre pedido</b>
-                    <span class="pdm-special__info" tabindex="0" aria-label="Qué es sobre pedido"
-                      data-tip="Producto que se maneja rara vez: no se tiene en existencia y se compra cuando el cliente lo pide. Si una cotización lo trae, Compras recibe un aviso y lo ve en Órdenes de Compra → Sobre pedido.">
-                      <i class="fi fi-rr-info" aria-hidden="true"></i>
-                    </span>
-                  </span>
-                  <small>Productos raros que se compran al pedirlos; avisa a Compras al cotizarlos.</small>
-                </label>
-              </div>
-              }
             </div>
           </section>
 
@@ -159,6 +144,20 @@
                   }
                 </select>
               </div>
+
+              @if (canSeeSpecialOrder) {
+                <div class="pdm-field pdm-field--full">
+                  <label class="pdm-flag" [class.is-on]="product.is_special_order" for="pdm-special-order">
+                    <input id="pdm-special-order" type="checkbox" [(ngModel)]="product.is_special_order" [disabled]="!canEditSpecialOrder">
+                    <span class="pdm-flag__switch" aria-hidden="true"></span>
+                    <span class="pdm-flag__label">Sobre pedido</span>
+                    <span class="pdm-special__info" tabindex="0" aria-label="Qué es sobre pedido"
+                      data-tip="Producto raro que no se tiene en existencia: se compra cuando el cliente lo pide. Si una cotización lo trae, Compras recibe un aviso y lo ve en Órdenes de Compra → Sobre pedido.">
+                      <i class="fi fi-rr-info" aria-hidden="true"></i>
+                    </span>
+                  </label>
+                </div>
+              }
             </div>
           </section>
 
