@@ -27,6 +27,19 @@ export const CONTRACTS_ROUTES: Routes = [
     }
   },
   {
+    // Misma página de métricas, con las cuotas de mantenimiento (HOA).
+    path: 'hoa',
+    loadComponent: () =>
+      import('./pages/contract-metrics-page/contract-metrics-page.component').then(
+        (m) => m.ContractMetricsPageComponent
+      ),
+    canActivate: [madereriaRealEstateGuard, permissionGuard],
+    data: {
+      permissions: [CONTRACT_PERMISSIONS.viewList],
+      metricsKind: 'hoa',
+    }
+  },
+  {
     path: '',
     loadComponent: () =>
       import('./pages/contracts-list/contracts-list.component').then(

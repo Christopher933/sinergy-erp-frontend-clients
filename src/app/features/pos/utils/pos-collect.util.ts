@@ -1154,10 +1154,31 @@ export function applyMixedRemainderToLast(
   editedPart: MixedPartId | null,
 ): PosCollectForm {
   const target = mixedRemainderTarget(form);
-  if (!target || editedPart === target) {
+  const filled =
+    !target || editedPart === target ? form : fillMixedMethodWithRemainder(form, orderTotal, target);
+  return absorbMixedExcessInCash(filled, orderTotal, editedPart);
+}
+
+/**
+ * Si al capturar tarjeta, transferencia o cheque la suma se pasa del total, el exceso
+ * se descuenta de lo que aplica el efectivo. Lo recibido no cambia, así que la
+ * diferencia sale como cambio (ej. tarjeta 350 + efectivo 20 en una orden de 360.03:
+ * el efectivo aplica 10.03 y se entregan 9.97 de cambio).
+ */
+export function absorbMixedExcessInCash(
+  form: PosCollectForm,
+  orderTotal: number,
+  editedPart: MixedPartId | null,
+): PosCollectForm {
+  if (!form.mixedUsesCash || !editedPart || editedPart === 'cash') {
     return form;
   }
-  return fillMixedMethodWithRemainder(form, orderTotal, target);
+  const excess = roundMoney(mixedAppliedTotal(form) - orderTotal);
+  const cashMxn = form.mixedCashMxn;
+  if (excess <= 0.009 || cashMxn <= 0) {
+    return form;
+  }
+  return { ...form, mixedCashMxn: roundMoney(Math.max(0, cashMxn - excess)) };
 }
 
 export function collectAppliedTotal(form: PosCollectForm): number {

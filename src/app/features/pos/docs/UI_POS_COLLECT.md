@@ -2,6 +2,10 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-08 — Mixto: el efectivo absorbe lo que se pasa y sale como cambio
+
+Caso real (Ensenada): orden de $360.03, el cliente paga $350 con tarjeta y da $20 en efectivo. Al capturar la tarjeta en 350, la suma daba 370 y marcaba "Te pasaste". Ahora, si se captura tarjeta, transferencia o cheque y la suma se pasa del total, el exceso se descuenta de lo que **aplica** el efectivo. Lo **recibido** no cambia, así que la diferencia sale en "Cambio a entregar" (aplica 10.03, recibió 20, cambio 9.97). Si el exceso no cabe en el efectivo (ej. tarjeta 400), sigue bloqueando. Función: `absorbMixedExcessInCash` en `utils/pos-collect.util.ts`, llamada desde `applyMixedRemainderToLast`.
+
 ## 2026-12-07 — Error "sendData is not a function" y certificado en otra carpeta
 
 - `PosReceiptPrintService`: QZ dice `isActive()` desde que el socket se está abriendo, pero no acepta llamadas hasta terminar el saludo. En PCs lentas, buscar impresoras en ese momento daba `_qz.websocket.connection.sendData is not a function`. Ahora todas las llamadas esperan la misma conexión en curso (`qzConnectPromise`).

@@ -3,7 +3,13 @@
     <h2>Contratos</h2>
     <nav class="metrics-tabs" aria-label="Secciones de contratos">
       <a routerLink="/contracts">Lista</a>
-      <span class="is-on">Métricas</span>
+      @if (kind === 'hoa') {
+        <a routerLink="/contracts/metrics">Métricas</a>
+        <span class="is-on">Cuotas HOA</span>
+      } @else {
+        <span class="is-on">Métricas</span>
+        <a routerLink="/contracts/hoa">Cuotas HOA</a>
+      }
     </nav>
   </header>
 
@@ -31,7 +37,7 @@
         (groupSelect)="onGroupSelect($event)">
       </app-customer-group-dropdown>
     </div>
-    <p>Lo que el mes debería dejar por mensualidad, y lo que sigue debiendo de antes.</p>
+    <p>{{ copy.intro }}</p>
   </div>
 
   @if (error(); as message) {
@@ -53,7 +59,7 @@
             <p class="hero__amount">{{ money(summary().expected) }}</p>
             <p class="hero__meta">
               <button type="button" class="metrics-link" [class.is-on]="listFilter() === 'all'" (click)="focusList('all')">
-                {{ summary().contracts }} contratos con mensualidad
+                {{ summary().contracts }} {{ copy.withQuota }}
               </button>
               @if (summary().contracts > 0) {
                 <span>· promedio {{ money(summary().average_installment) }}</span>
@@ -111,6 +117,28 @@
         </aside>
       </section>
 
+      @if (kind === 'hoa') {
+        <section class="portfolio received" aria-label="Lo que entró en el mes">
+          <div class="received__total">
+            <p class="hero__eyebrow">Entró en {{ analysis()?.month_label }}</p>
+            <strong>{{ money(received().total) }}</strong>
+            <em>{{ received().quotas }} {{ received().quotas === 1 ? 'cuota cobrada' : 'cuotas cobradas' }} por fecha de pago</em>
+          </div>
+          <div>
+            <span>De cuotas de este mes</span>
+            <strong>{{ money(received().for_month) }}</strong>
+          </div>
+          <div>
+            <span>De atrasos</span>
+            <strong>{{ money(received().for_prior) }}</strong>
+          </div>
+          <div>
+            <span>Adelantos de meses que vienen</span>
+            <strong>{{ money(received().for_future) }}</strong>
+          </div>
+        </section>
+      }
+
       @if (unscheduled().length > 0) {
         <section class="notice">
           <button type="button" (click)="showUnscheduled.set(!showUnscheduled())">
@@ -142,13 +170,13 @@
           </div>
           <input
             type="search"
-            placeholder="Contrato o cliente"
+            [placeholder]="kind === 'hoa' ? 'Contrato, cliente o lote' : 'Contrato o cliente'"
             [ngModel]="search()"
             (ngModelChange)="onSearch($event)" />
         </div>
 
         @if (rows().length === 0) {
-          <p class="list__empty">No hay mensualidades con este filtro.</p>
+          <p class="list__empty">{{ copy.emptyList }}</p>
         } @else {
           <div class="list__table">
             <table>
@@ -157,6 +185,9 @@
                   <th class="list__index">#</th>
                   <th>Contrato</th>
                   <th>Cliente</th>
+                  @if (kind === 'hoa') {
+                    <th>Lote</th>
+                  }
                   <th>Estado</th>
                   <th>Del mes</th>
                   <th>Pagado</th>
@@ -170,6 +201,9 @@
                     <td class="list__index">{{ index + 1 }}</td>
                     <td><strong>{{ row.contract_number }}</strong></td>
                     <td>{{ row.customer_name }}</td>
+                    @if (kind === 'hoa') {
+                      <td>{{ row.property_name || '—' }}</td>
+                    }
                     <td>
                       <span [class]="'status status--' + row.month_status">{{ statusLabel(row.month_status) }}</span>
                     </td>
@@ -182,7 +216,7 @@
                       @if (row.prior_installments > 0) {
                         <span
                           class="late"
-                          matTooltip="Mensualidades de meses anteriores que este contrato aún no cubre."
+                          [matTooltip]="copy.priorTooltip"
                           matTooltipClass="metrics-hint-tooltip"
                           matTooltipPosition="above">
                           {{ row.prior_installments }} {{ row.prior_installments === 1 ? 'cuota' : 'cuotas' }}
@@ -198,7 +232,7 @@
               </tbody>
               <tfoot>
                 <tr>
-                  <td colspan="4">Totales · {{ rows().length }} contratos</td>
+                  <td [attr.colspan]="kind === 'hoa' ? 5 : 4">Totales · {{ rows().length }} contratos</td>
                   <td>{{ amount(tableTotals().expected) }}</td>
                   <td class="is-paid">{{ amount(tableTotals().paid) }}</td>
                   <td class="is-due">{{ amount(tableTotals().pending) }}</td>
@@ -216,7 +250,7 @@
         }
       </section>
 
-      <p class="metrics__foot">Solo mensualidades del contrato. El enganche y el mantenimiento no entran en estos números.</p>
+      <p class="metrics__foot">{{ copy.foot }}</p>
     </div>
   }
 </div>
