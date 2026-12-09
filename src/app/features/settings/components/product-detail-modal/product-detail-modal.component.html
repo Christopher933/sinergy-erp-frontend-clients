@@ -452,7 +452,7 @@
                 <i class="fi fi-rr-plus" aria-hidden="true"></i> Agregar precio
               </button>
             </div>
-            <p class="pdm-hint">La marca es de la lista, para todo el catálogo. Si este producto no tiene precio en esa lista, el margen usa la lista activa más antigua. No cambia ventas.</p>
+            <p class="pdm-hint"><strong>Los precios de venta van en pesos (MXN).</strong> La marca es de la lista, para todo el catálogo. Si este producto no tiene precio en esa lista, el margen usa la lista activa más antigua. No cambia ventas.</p>
 
             @if (loadingPrices && (!product.prices || product.prices.length === 0)) {
               <div class="pdm-loader"><app-spinner></app-spinner></div>
@@ -468,12 +468,12 @@
                   <tr>
                     <th>UOM</th>
                     <th>Lista de precios</th>
-                    <th class="pdm-col-num">Precio</th>
+                    <th class="pdm-col-num">Precio (MXN)</th>
                     <th class="pdm-col-num">IVA</th>
                     @if (showIeps) {
                       <th class="pdm-col-num">IEPS</th>
                     }
-                    <th class="pdm-col-num">Total</th>
+                    <th class="pdm-col-num">Total (MXN)</th>
                     <th class="pdm-col-actions"><span class="pdm-sr">Acciones</span></th>
                   </tr>
                 </thead>
@@ -1123,8 +1123,9 @@
           </div>
 
           <div class="pdm-field">
-            <label class="pdm-label" for="pdm-price-amount">Precio sin IVA <span class="pdm-req">*</span></label>
-            <input id="pdm-price-amount" type="number" class="pdm-input form-input" [(ngModel)]="priceForm.price" step="any" min="0">
+            <label class="pdm-label" for="pdm-price-amount">Precio sin IVA, en pesos (MXN) <span class="pdm-req">*</span></label>
+            <input id="pdm-price-amount" type="number" class="pdm-input form-input" [(ngModel)]="priceForm.price" step="any" min="0" aria-describedby="pdm-price-amount-hint">
+            <small class="pdm-hint" id="pdm-price-amount-hint">Si lo compras en dólares, captura el precio ya convertido a pesos.</small>
           </div>
 
           <div class="pdm-field">

@@ -3,6 +3,11 @@
 Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
 
 
+## 2026-12-09 — Precios en pesos (MXN), dicho en pantalla
+
+- La Maderería capturó un precio en dólares (RSINC20, 11.57) y el margen salió en -770%: las listas de precios son solo MXN y el costo real del lote se convierte a pesos.
+- En Precios: el texto de la sección dice que los precios de venta van en pesos; las columnas son "Precio (MXN)" y "Total (MXN)"; el formulario dice "Precio sin IVA, en pesos (MXN)" con la nota de capturarlo ya convertido si se compra en dólares. Sin cambios de datos ni de cálculo.
+
 ## 2026-12-09 — "Usar en márgenes" va en acciones
 
 - En Precios, la marca de la lista para márgenes sale de junto al nombre y pasa a la columna de acciones, antes de editar/eliminar: "Usar en márgenes" (punteado) o "Márgenes ✓" (activa). Misma lógica (`toggleMarginPriceList`).

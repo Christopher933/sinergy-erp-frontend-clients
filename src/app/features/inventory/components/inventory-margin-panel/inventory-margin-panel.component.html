@@ -6,12 +6,12 @@
 
     <div class="margin-panel__metrics">
       <div class="metric">
-        <span class="metric__kicker">Precio</span>
+        <span class="metric__kicker">Precio (MXN)</span>
         <strong class="metric__value">{{ money(explanation.margin.unit_price) }}</strong>
         <span class="metric__meta">{{ explanation.margin.price_list_name || 'Sin lista activa' }}</span>
       </div>
       <div class="metric">
-        <span class="metric__kicker">{{ costLabel }}</span>
+        <span class="metric__kicker">{{ costLabel }} (MXN)</span>
         <strong class="metric__value">{{ money(explanation.margin.unit_cost) }}</strong>
         <span class="source-pill" [attr.data-source]="explanation.margin.source">
           {{ explanation.margin.source_label }}
@@ -20,7 +20,7 @@
       <div class="metric metric--result" [attr.data-tone]="tone">
         <span class="metric__kicker">Margen</span>
         <strong class="metric__value">{{ percentLabel }}</strong>
-        <span class="metric__meta">{{ money(explanation.margin.margin_amount) }}</span>
+        <span class="metric__meta">{{ money(explanation.margin.margin_amount) }} MXN</span>
       </div>
     </div>
 
