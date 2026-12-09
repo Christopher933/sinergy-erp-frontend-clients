@@ -1,18 +1,12 @@
 {
-  "version": "0.0.330",
-  "buildId": "0.0.330-1796842349737",
-  "builtAt": "2026-12-09T18:52:29.737Z",
+  "version": "0.0.331",
+  "buildId": "0.0.331-1796842564895",
+  "builtAt": "2026-12-09T18:56:04.895Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Mesa de Control: órdenes en cola compactas y agrupadas por envío (unidad y chofer), filtro por unidad y envío/camión en la tarima del mapa.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
-    },
-    {
-      "scope": "backend",
-      "message": "Viajes planeados: al cambiar de día el viaje toma el folio del día nuevo.",
+      "message": "Planificador: cada envío con su color para separar sus órdenes.",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
     }

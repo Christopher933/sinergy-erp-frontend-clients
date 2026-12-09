@@ -105,7 +105,7 @@
             <!-- Envíos planeados arriba, sueltas abajo; un solo scroll por columna. -->
             <div class="column__body" cdkScrollable>
               @for (group of day.shipments; track group.shipment.id; let gi = $index) {
-                <div class="shipment" [class.shipment--locked]="isLocked(group)">
+                <div class="shipment" [class.shipment--locked]="isLocked(group)" [style.--ship]="shipmentColor(group.shipment.id)">
                   <div class="shipment__head">
                     <span class="shipment__name" [title]="shipmentLabel(group, gi)">{{ shipmentLabel(group, gi) }}</span>
                     <span class="shipment__count">{{ group.items.length }}</span>

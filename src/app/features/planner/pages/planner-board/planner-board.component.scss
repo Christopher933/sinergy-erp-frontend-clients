@@ -343,17 +343,19 @@
   color: #9ca3af;
 }
 
+// Cada envío lleva su color (--ship, ver shipmentColor): borde izquierdo, fondo y chips tenues.
 .shipment {
+  --ship: #6366f1;
   display: flex;
   flex-direction: column;
-  border: 1px solid #e0e7ff;
+  border: 1px solid color-mix(in srgb, var(--ship) 28%, #fff);
+  border-left: 3px solid var(--ship);
   border-radius: 6px;
-  background: #fafbff;
+  background: color-mix(in srgb, var(--ship) 5%, #fff);
 }
 
 .shipment--locked {
-  border-color: #bae6fd;
-  background: #f7fbfe;
+  background: color-mix(in srgb, var(--ship) 3%, #fff);
 }
 
 .shipment__head {
@@ -369,7 +371,7 @@
   min-width: 0;
   font-size: 0.6875rem;
   font-weight: 600;
-  color: #312e81;
+  color: color-mix(in srgb, var(--ship) 70%, #0f172a);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -432,8 +434,8 @@
 }
 
 .shipment__chip {
-  background: #eef2ff;
-  color: #3730a3;
+  background: color-mix(in srgb, var(--ship) 13%, #fff);
+  color: color-mix(in srgb, var(--ship) 75%, #0f172a);
 }
 
 .shipment__chip--empty {
@@ -458,7 +460,7 @@
 .shipment__empty {
   margin: 0;
   padding: 6px 4px;
-  border: 1px dashed #c7d2fe;
+  border: 1px dashed color-mix(in srgb, var(--ship) 35%, #fff);
   border-radius: 4px;
   color: #9ca3af;
   font-size: 0.625rem;

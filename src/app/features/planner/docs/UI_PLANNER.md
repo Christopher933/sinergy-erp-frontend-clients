@@ -3,6 +3,10 @@
 Vista `features/planner/pages/planner-board/` (ruta `/planner`). Semana de lunes a domingo con la bandeja "Sin acomodar"; arrastrar fija día y orden de armado (`PATCH /tenant/planner/placements`). Modales en `UI_PLANNER_MODALS.md`.
 
 
+## 2026-12-09 — Color por envío
+
+- Cada envío lleva un color fijo de una paleta sobria (índigo, teal, ámbar, rosa, cielo, violeta, esmeralda, naranja), elegido por su id (`shipmentColor`): borde izquierdo, fondo tenue, nombre y chips en ese tono. Así se separan a simple vista las órdenes de cada envío.
+
 ## 2026-12-09 — Planificador como pestaña de Logística
 
 - El header es el de Logística: título "Logística" y pestañas, con **Planificador a la derecha de Viajes** (`app-logistics-tabs`, permiso `Planner:Read | ViewMenu`). Sucursal, semana y "Hoy" pasan a las acciones del header. La ruta sigue siendo `/planner`.

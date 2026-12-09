@@ -78,6 +78,9 @@ interface CardMenu {
 
 const PLANNER_BRANCH_KEY = 'planner.billing_branch_id';
 
+/** Paleta sobria para los envíos (índigo, teal, ámbar, rosa, cielo, violeta, esmeralda, naranja). */
+const SHIPMENT_COLORS = ['#6366f1', '#0d9488', '#d97706', '#e11d48', '#0284c7', '#7c3aed', '#059669', '#ea580c'];
+
 @Component({
   selector: 'app-planner-board',
   standalone: true,
@@ -350,6 +353,13 @@ export class PlannerBoardComponent implements OnInit {
       .subscribe((date: string | undefined) => {
         if (date) this.moveToDate(card, date);
       });
+  }
+
+  /** Color fijo por envío (sale del id): separa a simple vista las órdenes de cada envío. */
+  shipmentColor(id: string): string {
+    let hash = 0;
+    for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+    return SHIPMENT_COLORS[hash % SHIPMENT_COLORS.length];
   }
 
   @HostListener('document:click', ['$event'])
