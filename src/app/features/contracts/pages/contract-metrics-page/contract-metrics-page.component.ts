@@ -9,10 +9,12 @@ import { ContractService } from '../../services/contract.service';
 import { CustomerGroupDropdownComponent } from '../../../customers/components/customer-group-dropdown/customer-group-dropdown.component';
 import { PolluxErrorStateComponent } from '../../../../core/components/pollux-error-state/pollux-error-state.component';
 import {
+  HoaMonthlyReceived,
   MonthlyIncomeAnalysis,
   MonthlyIncomeContractRow,
   MonthlyIncomeCurrencySummary,
   emptyCurrencySummary,
+  emptyHoaReceived,
 } from '../../models/monthly-income.model';
 import { BUSINESS_TIME_ZONE } from '../../../../core/utils/api-datetime.util';
 import { formatPolluxAmount, formatPolluxMoney } from '../../../../core/utils/pollux-money.util';
@@ -20,11 +22,58 @@ import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-messa
 
 type ListFilter = 'all' | 'paid' | 'open' | 'unpaid' | 'partial' | 'prior';
 
-const FILTER_HINTS: Record<'all' | 'paid' | 'open' | 'prior', string> = {
-  all: 'Contratos que tienen una mensualidad con vencimiento en el mes seleccionado.',
-  paid: 'Ya cubrieron la mensualidad de este mes. Pueden seguir debiendo cuotas de meses anteriores.',
-  open: 'No han cubierto toda la mensualidad de este mes: los que no han pagado y los que pagaron solo una parte.',
-  prior: 'Tienen mensualidades de meses anteriores todavía abiertas. Esas no se suman a lo que deberías recibir este mes.',
+/** Qué cobra la página: mensualidades del contrato o cuotas de mantenimiento (HOA). */
+export type ContractMetricsKind = 'installments' | 'hoa';
+
+interface MetricsCopy {
+  /** Singular y plural de lo que se cobra cada mes. */
+  quota: string;
+  quotas: string;
+  intro: string;
+  withQuota: string;
+  emptyMonth: string;
+  emptyList: string;
+  priorTooltip: string;
+  foot: string;
+  loadError: string;
+  hints: Record<'all' | 'paid' | 'open' | 'prior', string>;
+}
+
+const METRICS_COPY: Record<ContractMetricsKind, MetricsCopy> = {
+  installments: {
+    quota: 'mensualidad',
+    quotas: 'mensualidades',
+    intro: 'Lo que el mes debería dejar por mensualidad, y lo que sigue debiendo de antes.',
+    withQuota: 'contratos con mensualidad',
+    emptyMonth: 'Este mes no hay mensualidades con vencimiento.',
+    emptyList: 'No hay mensualidades con este filtro.',
+    priorTooltip: 'Mensualidades de meses anteriores que este contrato aún no cubre.',
+    foot: 'Solo mensualidades del contrato. El enganche y el mantenimiento no entran en estos números.',
+    loadError: 'No se pudieron cargar las métricas.',
+    hints: {
+      all: 'Contratos que tienen una mensualidad con vencimiento en el mes seleccionado.',
+      paid: 'Ya cubrieron la mensualidad de este mes. Pueden seguir debiendo cuotas de meses anteriores.',
+      open: 'No han cubierto toda la mensualidad de este mes: los que no han pagado y los que pagaron solo una parte.',
+      prior: 'Tienen mensualidades de meses anteriores todavía abiertas. Esas no se suman a lo que deberías recibir este mes.',
+    },
+  },
+  hoa: {
+    quota: 'cuota HOA',
+    quotas: 'cuotas HOA',
+    intro: 'Lo que el mes debería dejar por cuotas de mantenimiento (HOA), lo que entró y lo que sigue debiendo de antes.',
+    withQuota: 'contratos con cuota HOA',
+    emptyMonth: 'Este mes no hay cuotas HOA con vencimiento.',
+    emptyList: 'No hay cuotas HOA con este filtro.',
+    priorTooltip: 'Cuotas HOA de meses anteriores que este contrato aún no cubre.',
+    foot: 'Solo cuotas de mantenimiento (HOA). Las mensualidades y el enganche están en Métricas.',
+    loadError: 'No se pudieron cargar las cuotas HOA.',
+    hints: {
+      all: 'Contratos que tienen una cuota HOA con vencimiento en el mes seleccionado.',
+      paid: 'Ya cubrieron la cuota HOA de este mes. Pueden seguir debiendo cuotas de meses anteriores.',
+      open: 'No han cubierto toda la cuota HOA de este mes: los que no han pagado y los que pagaron solo una parte.',
+      prior: 'Tienen cuotas HOA de meses anteriores todavía abiertas. Esas no se suman a lo que deberías recibir este mes.',
+    },
+  },
 };
 
 @Component({
@@ -45,7 +94,9 @@ const FILTER_HINTS: Record<'all' | 'paid' | 'open' | 'prior', string> = {
 export class ContractMetricsPageComponent implements OnInit, OnDestroy {
   readonly ChevronLeft = ChevronLeft;
   readonly ChevronRight = ChevronRight;
-  readonly filterHints = FILTER_HINTS;
+  readonly kind: ContractMetricsKind;
+  readonly copy: MetricsCopy;
+  readonly filterHints: MetricsCopy['hints'];
 
   readonly year = signal(this.businessMonth().year);
   readonly month = signal(this.businessMonth().month);
@@ -61,6 +112,12 @@ export class ContractMetricsPageComponent implements OnInit, OnDestroy {
   readonly summary = computed<MonthlyIncomeCurrencySummary>(() => {
     const found = this.analysis()?.currencies.find((row) => row.currency === this.currency());
     return found ?? emptyCurrencySummary(this.currency());
+  });
+
+  /** Solo HOA: lo que entró en el mes por fecha de pago, en la moneda elegida. */
+  readonly received = computed<HoaMonthlyReceived>(() => {
+    const found = this.analysis()?.received?.find((row) => row.currency === this.currency());
+    return found ?? emptyHoaReceived(this.currency());
   });
 
   readonly currencyOptions = computed(() => {
@@ -80,7 +137,9 @@ export class ContractMetricsPageComponent implements OnInit, OnDestroy {
       if (filter === 'partial' && row.month_status !== 'partial') return false;
       if (filter === 'prior' && row.prior_amount <= 0) return false;
       if (!query) return true;
-      return `${row.contract_number} ${row.customer_name}`.toLowerCase().includes(query);
+      return `${row.contract_number} ${row.customer_name} ${row.property_name ?? ''}`
+        .toLowerCase()
+        .includes(query);
     });
   });
 
@@ -102,7 +161,7 @@ export class ContractMetricsPageComponent implements OnInit, OnDestroy {
   });
 
   readonly unscheduled = computed(() =>
-    (this.analysis()?.unscheduled.contracts ?? []).filter((row) => row.currency === this.currency()),
+    (this.analysis()?.unscheduled?.contracts ?? []).filter((row) => row.currency === this.currency()),
   );
 
   readonly monthRelation = computed<'current' | 'past' | 'future'>(() => {
@@ -121,7 +180,7 @@ export class ContractMetricsPageComponent implements OnInit, OnDestroy {
     if (this.monthRelation() === 'past') {
       return 'Mes ya vencido. Arriba está lo que debió entrar y lo que de ese mes sigue abierto.';
     }
-    if (summary.expected <= 0) return 'Este mes no hay mensualidades con vencimiento.';
+    if (summary.expected <= 0) return this.copy.emptyMonth;
     const day = this.businessDay();
     const days = new Date(this.year(), this.month(), 0).getDate();
     return `Día ${day} de ${days}. Va cobrado el ${summary.collection_pct.toFixed(0)}% de lo que entra este mes.`;
@@ -132,7 +191,8 @@ export class ContractMetricsPageComponent implements OnInit, OnDestroy {
     const summary = this.summary();
     const installments = summary.prior_installments;
     const contracts = summary.prior_contracts;
-    return `Una cuota es una mensualidad que ya venció. ${installments} ${installments === 1 ? 'cuota es una mensualidad' : 'cuotas son mensualidades'} de meses anteriores a ${month} que siguen sin cubrirse, en ${contracts} ${contracts === 1 ? 'contrato' : 'contratos'}. No entran en lo que deberías recibir este mes.`;
+    const { quota, quotas } = this.copy;
+    return `Una cuota es una ${quota} que ya venció. ${installments} ${installments === 1 ? `cuota es una ${quota}` : `cuotas son ${quotas}`} de meses anteriores a ${month} que siguen sin cubrirse, en ${contracts} ${contracts === 1 ? 'contrato' : 'contratos'}. No entran en lo que deberías recibir este mes.`;
   });
 
   private readonly destroy$ = new Subject<void>();
@@ -141,7 +201,11 @@ export class ContractMetricsPageComponent implements OnInit, OnDestroy {
     private readonly contracts: ContractService,
     private readonly route: ActivatedRoute,
     private readonly router: Router,
-  ) {}
+  ) {
+    this.kind = this.route.snapshot.data['metricsKind'] === 'hoa' ? 'hoa' : 'installments';
+    this.copy = METRICS_COPY[this.kind];
+    this.filterHints = this.copy.hints;
+  }
 
   ngOnInit(): void {
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
@@ -249,7 +313,11 @@ export class ContractMetricsPageComponent implements OnInit, OnDestroy {
   private load(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.contracts.getMonthlyIncome(this.year(), this.month(), this.groupId()).subscribe({
+    const request =
+      this.kind === 'hoa'
+        ? this.contracts.getHoaMonthly(this.year(), this.month(), this.groupId())
+        : this.contracts.getMonthlyIncome(this.year(), this.month(), this.groupId());
+    request.subscribe({
       next: (income) => {
         this.analysis.set(income);
         const codes = income.currencies.map((row) => row.currency);
@@ -261,7 +329,7 @@ export class ContractMetricsPageComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.loading.set(false);
         this.analysis.set(null);
-        this.error.set(resolveHttpErrorMessage(err, 'No se pudieron cargar las métricas.'));
+        this.error.set(resolveHttpErrorMessage(err, this.copy.loadError));
       },
     });
   }
