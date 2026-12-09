@@ -142,21 +142,14 @@ const MENU_SECTIONS: MenuSection[] = [
     id: 'operation',
     title: 'Operación',
     entries: [
-      { group: 'inventory', label: 'Inventario', icon: Package, itemIds: ['menu-inventory', 'menu-waste'] },
-      { group: 'warehouse', label: 'Almacén', icon: Warehouse, itemIds: ['menu-planner', 'menu-warehouse-control'] },
+      // Almacén: lo que pasa dentro de la bodega (inventario, transferencias, mermas y surtido en Mesa de Control).
+      { group: 'warehouse', label: 'Almacén', icon: Warehouse, itemIds: ['menu-inventory', 'menu-transfers', 'menu-waste', 'menu-warehouse-control'] },
       {
         group: 'logistics',
         label: 'Logística',
         icon: Truck,
-        itemIds: [
-          'menu-logistics-trips',
-          'menu-logistics-tracking',
-          'menu-logistics-trucks',
-          'menu-logistics-drivers',
-          'menu-logistics-routes',
-          'menu-logistics-returns',
-          'menu-logistics-instructions',
-        ],
+        // Solo lo del día a día; Rastreo, Flota, Choferes, Rutas e Instrucciones están en las pestañas de Logística.
+        itemIds: ['menu-logistics-trips', 'menu-planner', 'menu-logistics-returns'],
       },
       { group: 'catalog', label: 'Catálogo', icon: Tags, itemIds: ['menu-products', 'menu-price-update'] },
     ],
@@ -439,7 +432,6 @@ export class Sidebar implements OnInit, OnDestroy {
       route: '/inventory',
       icon: Package,
       id: 'menu-inventory',
-      subLabel: 'Existencias',
       permission: PERMISSIONS.inventory.viewMenu,
       exact: false,
       hiddenForOrganizationIds: DIVINO_SUITE_ORGANIZATION_IDS,

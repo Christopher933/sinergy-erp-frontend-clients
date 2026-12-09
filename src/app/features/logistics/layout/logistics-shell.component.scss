@@ -27,6 +27,12 @@
   background: #f3f4f6;
 }
 
+// Toda vista con la estructura base (.list-page) va pegada arriba y a los lados, sin el
+// padding del contenedor (antes cada vista lo quitaba por su cuenta; Retorno de unidad no).
+:host ::ng-deep .logistics-content:has(> * > .list-page) {
+  padding: 0;
+}
+
 // Vista Logística (lista + calendario): página plana a todo lo ancho, sin el padding
 // del contenedor. En escritorio la vista llena el alto y su tabla/calendario traen el
 // scroll; abajo de 1280px (tarjetas) se desplaza el contenedor normalmente.
