@@ -1,32 +1,20 @@
 {
-  "version": "0.0.324",
-  "buildId": "0.0.324-1796801172536",
-  "builtAt": "2026-12-09T07:26:12.536Z",
+  "version": "0.0.325",
+  "buildId": "0.0.325-1796801790362",
+  "builtAt": "2026-12-09T07:36:30.362Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Inventario abre con la razón social predeterminada (respetando las sucursales asignadas a cada empleado) y los lotes demo ahora tienen código corto como VTI-TIJ-SECO-00001.",
-      "module": "inventory",
-      "moduleLabel": "Inventario"
+      "message": "Producto: General en tarjetas, Sobre pedido con su propia sección y atributos en su propia pestaña con explicación.",
+      "module": "products",
+      "moduleLabel": "Productos"
     },
     {
       "scope": "frontend",
-      "message": "Detalle de orden: la pestaña Lotes va después de Productos y el código de lote tiene su propia columna.",
+      "message": "Logística: el folio de la venta en un viaje abre la orden encima, sin salir del viaje.",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
-    },
-    {
-      "scope": "frontend",
-      "message": "Proveedores: el botón Cargar constancia SAT ya no se aplasta; razón social predeterminada configurable.",
-      "module": "settings",
-      "moduleLabel": "Configuración"
-    },
-    {
-      "scope": "frontend",
-      "message": "Logística: mapa del viaje más limpio con pines chicos y camión encima; globo de la entrega con contacto del cliente y acceso a su ficha.",
-      "module": "inventory",
-      "moduleLabel": "Inventario"
     }
   ]
 }

@@ -2,6 +2,11 @@
 
 Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
 
+## 2026-12-08 — General en tarjetas y pestaña Atributos
+
+- General: cada sección es una tarjeta con borde suave en vez de líneas. "Sobre pedido" tiene su propia tarjeta (Venta) con ícono, explicación e interruptor a la derecha.
+- Los atributos personalizados pasan a su propia pestaña "Atributos", con una explicación de qué son (ej. Origen: Michoacán, Jalisco). Se guardan al momento; el pie solo muestra Cerrar.
+
 ## 2026-12-08 — Sobre pedido compacto
 
 - Pasa de la caja amarilla a una fila con interruptor chico, "Sobre pedido" y la (i) con la explicación; va debajo de Categoría y Subcategoría.

@@ -1635,3 +1635,125 @@ textarea.pdm-input:not(#pm-none),
     }
   }
 }
+
+// ---------- Tarjetas sutiles (General y Atributos) ----------
+// Cada sección es una tarjeta con borde suave en lugar de líneas divisorias.
+.pdm-pane--cards {
+  gap: 12px;
+
+  > .pdm-section {
+    padding: 12px 14px;
+    border: 1px solid #edf0f4;
+    border-radius: 10px;
+    background: #fff;
+
+    & + .pdm-section {
+      padding-top: 12px;
+      border-top: 1px solid #edf0f4;
+    }
+  }
+}
+
+// Opción con explicación (Sobre pedido): ícono, texto y el interruptor a la derecha.
+.pdm-flag.pdm-option {
+  display: flex;
+  height: auto;
+  white-space: normal;
+  font-size: inherit;
+  cursor: pointer;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #edf0f4;
+  border-radius: 8px;
+  background: #fafbfc;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    border-color: #e2e8f0;
+  }
+
+  &.is-on {
+    border-color: #fde68a;
+    background: #fffbeb;
+  }
+
+  .pdm-flag__switch {
+    margin-left: auto;
+  }
+}
+
+.pdm-option__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 0.9rem;
+}
+
+.pdm-option__copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pdm-option__title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.pdm-option__hint {
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: #64748b;
+}
+
+// Explicación al inicio de la pestaña Atributos.
+.pdm-intro {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid #e0e7ff;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f5f7ff 0%, #fff 100%);
+}
+
+.pdm-intro__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #e0e7ff;
+  color: #4338ca;
+  font-size: 0.9rem;
+}
+
+.pdm-intro__title {
+  margin: 0 0 2px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #1e1b4b;
+}
+
+.pdm-intro__text {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: #475569;
+
+  b {
+    font-weight: 600;
+    color: #334155;
+  }
+}

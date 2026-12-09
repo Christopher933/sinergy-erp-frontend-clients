@@ -2,6 +2,10 @@
 
 Tarjeta de cada viaje en la vista Logística (`pages/logistics-board/`, abajo de 1280px).
 
+## 2026-12-08 — Folio de la venta abre la orden encima
+
+- En el itinerario del viaje, el folio de la orden (OSV-…) abre su detalle en ventana encima del viaje. Antes navegaba a Órdenes de venta con `openOrderId`.
+
 ## 2026-12-08 — Mapa del viaje más limpio y globo del cliente
 
 - Mapa sin negocios, parques ni transporte de Google. Pines de gota chicos con el número (sucursal oscura, entregas índigo como el itinerario). El camión queda encima de la ruta y los pines.

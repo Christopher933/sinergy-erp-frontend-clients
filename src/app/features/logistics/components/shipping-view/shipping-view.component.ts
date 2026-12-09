@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { Router } from '@angular/router';
@@ -806,10 +807,16 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
     });
   }
 
-  openOrder(stop: ShippingStop): void {
+  /** Abre el detalle de la orden encima del viaje, sin salir de esta vista. */
+  async openOrder(stop: ShippingStop): Promise<void> {
     if (!this.allowOpenOrderDetail || !stop.sales_order_id) return;
-    this.router.navigate(['/sales-orders'], {
-      queryParams: { openOrderId: stop.sales_order_id },
+    // Import dinámico: el detalle de la orden ya carga esta vista (evita dependencia circular).
+    const { SalesOrderDetailDialogComponent } = await import(
+      '../../../sales-orders/components/sales-order-detail-dialog/sales-order-detail-dialog.component'
+    );
+    this.dialog.open(SalesOrderDetailDialogComponent, {
+      ...ORDER_DETAIL_DIALOG_OPTIONS,
+      data: { orderId: stop.sales_order_id },
     });
   }
 

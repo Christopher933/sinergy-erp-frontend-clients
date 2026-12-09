@@ -45,7 +45,7 @@
     <div class="pdm-body">
       <!-- General -->
       @if (activeTab === 'detalles') {
-        <div class="pdm-pane" role="tabpanel">
+        <div class="pdm-pane pdm-pane--cards" role="tabpanel">
           <section class="pdm-section">
             <h3 class="pdm-section__title">Identificación</h3>
             <div class="pdm-grid">
@@ -145,72 +145,24 @@
                 </select>
               </div>
 
-              @if (canSeeSpecialOrder) {
-                <div class="pdm-field pdm-field--full">
-                  <label class="pdm-flag" [class.is-on]="product.is_special_order" for="pdm-special-order">
-                    <input id="pdm-special-order" type="checkbox" [(ngModel)]="product.is_special_order" [disabled]="!canEditSpecialOrder">
-                    <span class="pdm-flag__switch" aria-hidden="true"></span>
-                    <span class="pdm-flag__label">Sobre pedido</span>
-                    <span class="pdm-special__info" tabindex="0" aria-label="Qué es sobre pedido"
-                      data-tip="Producto raro que no se tiene en existencia: se compra cuando el cliente lo pide. Si una cotización lo trae, Compras recibe un aviso y lo ve en Órdenes de Compra → Sobre pedido.">
-                      <i class="fi fi-rr-info" aria-hidden="true"></i>
-                    </span>
-                  </label>
-                </div>
-              }
             </div>
           </section>
 
-          <section class="pdm-section">
-            <div class="pdm-section__head">
-              <h3 class="pdm-section__title">Atributos personalizados</h3>
-              <button class="pdm-btn pdm-btn--soft pdm-btn--sm" (click)="openAttributeModal()" type="button">
-                <i class="fi fi-rr-plus" aria-hidden="true"></i> Agregar atributo
-              </button>
-            </div>
-
-            @if (productAttributes.length > 0) {
-              <div class="pdm-list">
-                @for (attr of productAttributes; track $index) {
-                  <div class="pdm-attr">
-                    <div class="pdm-attr__main">
-                      <span class="pdm-attr__name">{{ attr.name }}</span>
-                      @if (attr.values?.length) {
-                        <div class="pdm-attr__values">
-                          @for (value of attr.values; track $index) {
-                            <span class="pdm-chip">
-                              <span class="pdm-chip__text">{{ value.value }}</span>
-                              <button class="pdm-chip__btn" (click)="openAttributeValueModal(attr.id, value)" type="button" title="Editar valor" aria-label="Editar valor">
-                                <i class="fi fi-rr-pencil" aria-hidden="true"></i>
-                              </button>
-                              <button class="pdm-chip__btn pdm-chip__btn--danger" (click)="deleteAttributeValue(attr.id, value)" type="button" title="Eliminar valor" aria-label="Eliminar valor">
-                                <i class="fi fi-rr-trash" aria-hidden="true"></i>
-                              </button>
-                            </span>
-                          }
-                        </div>
-                      } @else {
-                        <span class="pdm-muted">Sin valores</span>
-                      }
-                    </div>
-                    <div class="pdm-icon-actions">
-                      <button class="pdm-icon-btn" (click)="openAttributeValueModal(attr.id)" type="button" title="Agregar valor" aria-label="Agregar valor">
-                        <i class="fi fi-rr-plus" aria-hidden="true"></i>
-                      </button>
-                      <button class="pdm-icon-btn" (click)="openAttributeModal(attr)" type="button" title="Editar atributo" aria-label="Editar atributo">
-                        <i class="fi fi-rr-pencil" aria-hidden="true"></i>
-                      </button>
-                      <button class="pdm-icon-btn pdm-icon-btn--danger" (click)="deleteAttribute(attr)" type="button" title="Eliminar atributo" aria-label="Eliminar atributo">
-                        <i class="fi fi-rr-trash" aria-hidden="true"></i>
-                      </button>
-                    </div>
-                  </div>
-                }
-              </div>
-            } @else {
-              <p class="pdm-empty pdm-empty--inline">No hay atributos configurados</p>
-            }
-          </section>
+          @if (canSeeSpecialOrder) {
+            <!-- Sobre pedido: su propia tarjeta con explicación; el interruptor a la derecha. -->
+            <section class="pdm-section">
+              <h3 class="pdm-section__title">Venta</h3>
+              <label class="pdm-flag pdm-option" [class.is-on]="product.is_special_order" for="pdm-special-order">
+                <span class="pdm-option__icon" aria-hidden="true"><i class="fi fi-rr-shopping-cart-add"></i></span>
+                <span class="pdm-option__copy">
+                  <span class="pdm-option__title">Sobre pedido</span>
+                  <span class="pdm-option__hint">No se tiene en existencia: se compra cuando el cliente lo pide. Si una cotización lo trae, Compras recibe un aviso en Órdenes de compra → Sobre pedido.</span>
+                </span>
+                <input id="pdm-special-order" type="checkbox" [(ngModel)]="product.is_special_order" [disabled]="!canEditSpecialOrder">
+                <span class="pdm-flag__switch" aria-hidden="true"></span>
+              </label>
+            </section>
+          }
 
           @if (!isPersistedProduct) {
             <p class="pdm-note">Primero crea el producto. Luego asigna una UOM para poder cargar precios, costos y descuentos.</p>
@@ -259,6 +211,72 @@
               </div>
             </section>
           }
+        </div>
+      }
+
+      <!-- Atributos -->
+      @if (activeTab === 'atributos') {
+        <div class="pdm-pane pdm-pane--cards" role="tabpanel">
+          <div class="pdm-intro">
+            <span class="pdm-intro__icon" aria-hidden="true"><i class="fi fi-rr-tags"></i></span>
+            <div>
+              <p class="pdm-intro__title">¿Qué son los atributos?</p>
+              <p class="pdm-intro__text">
+                Características extra del producto que no tienen su propio campo, como color, presentación, origen o calibre.
+                Cada atributo lleva uno o varios valores, por ejemplo <b>Origen: Michoacán, Jalisco</b>. Sirven para describir y distinguir productos parecidos.
+              </p>
+            </div>
+          </div>
+          <section class="pdm-section">
+            <div class="pdm-section__head">
+              <h3 class="pdm-section__title">Atributos del producto</h3>
+              <button class="pdm-btn pdm-btn--soft pdm-btn--sm" (click)="openAttributeModal()" type="button">
+                <i class="fi fi-rr-plus" aria-hidden="true"></i> Agregar atributo
+              </button>
+            </div>
+
+            @if (productAttributes.length > 0) {
+              <div class="pdm-list">
+                @for (attr of productAttributes; track $index) {
+                  <div class="pdm-attr">
+                    <div class="pdm-attr__main">
+                      <span class="pdm-attr__name">{{ attr.name }}</span>
+                      @if (attr.values?.length) {
+                        <div class="pdm-attr__values">
+                          @for (value of attr.values; track $index) {
+                            <span class="pdm-chip">
+                              <span class="pdm-chip__text">{{ value.value }}</span>
+                              <button class="pdm-chip__btn" (click)="openAttributeValueModal(attr.id, value)" type="button" title="Editar valor" aria-label="Editar valor">
+                                <i class="fi fi-rr-pencil" aria-hidden="true"></i>
+                              </button>
+                              <button class="pdm-chip__btn pdm-chip__btn--danger" (click)="deleteAttributeValue(attr.id, value)" type="button" title="Eliminar valor" aria-label="Eliminar valor">
+                                <i class="fi fi-rr-trash" aria-hidden="true"></i>
+                              </button>
+                            </span>
+                          }
+                        </div>
+                      } @else {
+                        <span class="pdm-muted">Sin valores</span>
+                      }
+                    </div>
+                    <div class="pdm-icon-actions">
+                      <button class="pdm-icon-btn" (click)="openAttributeValueModal(attr.id)" type="button" title="Agregar valor" aria-label="Agregar valor">
+                        <i class="fi fi-rr-plus" aria-hidden="true"></i>
+                      </button>
+                      <button class="pdm-icon-btn" (click)="openAttributeModal(attr)" type="button" title="Editar atributo" aria-label="Editar atributo">
+                        <i class="fi fi-rr-pencil" aria-hidden="true"></i>
+                      </button>
+                      <button class="pdm-icon-btn pdm-icon-btn--danger" (click)="deleteAttribute(attr)" type="button" title="Eliminar atributo" aria-label="Eliminar atributo">
+                        <i class="fi fi-rr-trash" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="pdm-empty pdm-empty--inline">Este producto aún no tiene atributos.</p>
+            }
+          </section>
         </div>
       }
 
