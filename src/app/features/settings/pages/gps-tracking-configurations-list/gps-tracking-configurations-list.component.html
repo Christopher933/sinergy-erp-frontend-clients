@@ -30,12 +30,29 @@
         </button>
       </div>
     } @else {
-      <app-datatable-wrapper
-        class="lp-desktop-only"
-        [autoFitRows]="true"
-        [config]="table_config()"
-        [rowTemplate]="tableTemplate">
-      </app-datatable-wrapper>
+      <!-- Tabla simple (≥1280px): sin alto fijo, para que no corte la fila ni el tip de los botones. -->
+      <section class="set-panel gps-panel lp-desktop-only" [attr.aria-busy]="table_config().loading">
+        <table class="gps-table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Usuario</th>
+              <th>Estado</th>
+              <th>Última prueba</th>
+              <th><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of configurations(); track item.id) {
+              <tr>
+                <ng-container [ngTemplateOutlet]="tableTemplate" [ngTemplateOutletContext]="{ $implicit: item }"></ng-container>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="gps-table__hint">Cargando…</td></tr>
+            }
+          </tbody>
+        </table>
+      </section>
 
       <!-- Tarjetas (< 1280px): forma única .lp-card (_list-page.scss). -->
       <div class="lp-mobile-only">

@@ -2,6 +2,11 @@
 
 Vistas de catálogo de Control logístico: `pages/trucks-list/` (`app-trucks-list`, ruta `/logistics/trucks`) y `pages/drivers-list/` (`app-drivers-list`, ruta `/logistics/drivers`). Ficha de camión: `components/truck-form-modal/`. Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`; referencia visual: Logística › Viajes (`pages/logistics-board/`). Modales: `UI_MODALS.md`.
 
+## 2026-12-08 — Importar y enlazar con 3D Tracking
+
+- El botón ahora abre una ventana que pregunta si también se enlazan los camiones que ya existen: un camión sin GPS con el mismo nombre o placa que la unidad se enlaza en lugar de duplicarse.
+- El enlace guarda el ID interno de 3D Tracking (`gps_unit_uid`), así que sigue funcionando aunque renombren la unidad. Con él, el mapa del viaje muestra en tiempo real dónde va el camión.
+
 ## 2026-12-08 — Importar de 3D Tracking
 
 - Botón "Importar de 3D Tracking" en Flota y remolques: crea un camión por cada unidad del proveedor GPS que no esté enlazada, con la sucursal elegida. Los ya enlazados sin sucursal la toman (por eso antes Flota salía vacía en TIJ-1).

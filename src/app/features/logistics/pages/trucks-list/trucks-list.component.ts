@@ -75,6 +75,18 @@ export class TrucksListComponent {
   /** Nombre del proveedor de rastreo GPS conectado. */
   readonly gpsProvider = '3D Tracking';
   readonly importing = signal(false);
+  /** Ventana de confirmación del import (crear y enlazar). */
+  readonly importAskOpen = signal(false);
+  readonly importLinkExisting = signal(true);
+
+  askImportFromGps(): void {
+    this.importLinkExisting.set(true);
+    this.importAskOpen.set(true);
+  }
+
+  closeImportAsk(): void {
+    if (!this.importing()) this.importAskOpen.set(false);
+  }
 
   /** Importar del GPS: crear camiones y tener acceso a Rastreo GPS. */
   get canImportGps(): boolean {
@@ -87,11 +99,13 @@ export class TrucksListComponent {
   importFromGps(): void {
     if (this.importing()) return;
     this.importing.set(true);
-    this.gpsService.importTrucks(this.branchScope.selectedId() || null).subscribe({
+    this.gpsService.importTrucks(this.branchScope.selectedId() || null, this.importLinkExisting()).subscribe({
       next: (result) => {
         this.importing.set(false);
+        this.importAskOpen.set(false);
         const parts: string[] = [];
         if (result.created) parts.push(`${result.created} ${result.created === 1 ? 'unidad nueva' : 'unidades nuevas'}`);
+        if (result.linked) parts.push(`${result.linked} ${result.linked === 1 ? 'camión enlazado' : 'camiones enlazados'}`);
         if (result.assigned) parts.push(`${result.assigned} con sucursal asignada`);
         this.toast.success(
           parts.length

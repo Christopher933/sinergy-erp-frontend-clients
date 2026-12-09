@@ -58,3 +58,65 @@
   line-height: 1.45;
   color: #64748b;
 }
+
+// ---------- Tabla ----------
+// Sin overflow oculto: el tip de los botones (data-tip) sale por debajo de la fila.
+.gps-panel {
+  padding: 0;
+  overflow: visible;
+}
+
+.gps-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    padding: 8px 12px;
+    border-bottom: 1px solid #e5e7eb;
+    background: #f9fafb;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+    color: #6b7280;
+  }
+
+  th:first-child {
+    border-top-left-radius: 10px;
+  }
+
+  th:last-child {
+    border-top-right-radius: 10px;
+  }
+
+  td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #f3f4f6;
+    font-size: 0.8rem;
+    vertical-align: middle;
+    color: #374151;
+  }
+
+  tbody tr:hover td {
+    background: #f9fafb;
+  }
+
+  tr:last-child td {
+    border-bottom: 0;
+  }
+
+  td:last-child {
+    width: 1%;
+    white-space: nowrap;
+  }
+
+  .set-actions {
+    justify-content: flex-end;
+  }
+}
+
+.gps-table__hint {
+  text-align: center;
+  color: #94a3b8;
+}

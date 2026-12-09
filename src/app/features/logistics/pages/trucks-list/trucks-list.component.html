@@ -9,7 +9,7 @@
         class="lp-btn"
         [disabled]="importing()"
         [attr.aria-label]="'Importar de ' + gpsProvider"
-        (click)="importFromGps()"
+        (click)="askImportFromGps()"
       >
         <lucide-icon [img]="Download" [size]="13"></lucide-icon>
         <span class="tl-btn-label">{{ importing() ? 'Importando…' : 'Importar de ' + gpsProvider }}</span>
@@ -288,4 +288,28 @@
       }
     </div>
   </div>
+
+  <!-- Importar de 3D Tracking: crear y enlazar -->
+  @if (importAskOpen()) {
+    <div class="tl-modal-back" role="presentation" (click)="closeImportAsk()">
+      <div class="tl-modal" role="dialog" aria-modal="true" [attr.aria-label]="'Importar de ' + gpsProvider" (click)="$event.stopPropagation()">
+        <h3>Importar de {{ gpsProvider }}</h3>
+        <p>Se crea un camión por cada unidad de {{ gpsProvider }} que no esté en tu flota, ya enlazado a su GPS. Con el enlace, el mapa del viaje muestra en tiempo real dónde va el camión.</p>
+        <label class="tl-modal__check">
+          <input type="checkbox" [checked]="importLinkExisting()" (change)="importLinkExisting.set($any($event.target).checked)" />
+          <span>
+            <b>Enlazar también los camiones que ya tengo</b>
+            <small>Si un camión tuyo sin GPS tiene el mismo nombre o placa que una unidad, se enlaza en lugar de duplicarlo.</small>
+          </span>
+        </label>
+        <p class="tl-modal__note">El enlace usa el ID interno de {{ gpsProvider }}: aunque le cambien el nombre a la unidad, sigue enlazada.</p>
+        <div class="tl-modal__foot">
+          <button type="button" class="lp-btn" [disabled]="importing()" (click)="closeImportAsk()">Cancelar</button>
+          <button type="button" class="lp-btn lp-btn--primary" [disabled]="importing()" (click)="importFromGps()">
+            {{ importing() ? 'Importando…' : 'Importar y enlazar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 </div>

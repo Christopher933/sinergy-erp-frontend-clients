@@ -10,6 +10,7 @@ export interface GpsImportResult {
   total: number;
   created: number;
   assigned: number;
+  linked: number;
   skipped: number;
 }
 
@@ -33,9 +34,9 @@ export class GpsTrackingService {
   }
 
   /** Crea en Flota las unidades del proveedor que no estén enlazadas (y asigna sucursal a las que no tienen). */
-  importTrucks(billingBranchId: string | null): Observable<GpsImportResult> {
+  importTrucks(billingBranchId: string | null, linkExisting = true): Observable<GpsImportResult> {
     return this.http
-      .post<unknown>(`${this.baseUrl}/import-trucks`, { billing_branch_id: billingBranchId })
+      .post<unknown>(`${this.baseUrl}/import-trucks`, { billing_branch_id: billingBranchId, link_existing: linkExisting })
       .pipe(
         map((raw) => {
           const body = ((raw as { data?: unknown })?.data ?? raw) as Partial<GpsImportResult>;
@@ -44,6 +45,7 @@ export class GpsTrackingService {
             total: Number(body?.total ?? 0),
             created: Number(body?.created ?? 0),
             assigned: Number(body?.assigned ?? 0),
+            linked: Number(body?.linked ?? 0),
             skipped: Number(body?.skipped ?? 0),
           };
         })

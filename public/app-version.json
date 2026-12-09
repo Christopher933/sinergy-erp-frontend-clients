@@ -1,12 +1,12 @@
 {
-  "version": "0.0.322",
-  "buildId": "0.0.322-1796799755616",
-  "builtAt": "2026-12-09T07:02:35.616Z",
+  "version": "0.0.323",
+  "buildId": "0.0.323-1796800077308",
+  "builtAt": "2026-12-09T07:07:57.308Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Logística: Flota tiene botón Importar de 3D Tracking que da de alta las unidades del GPS; los viajes ahora tienen folio legible como NOV926-LUN-1.",
+      "message": "Logística: al importar de 3D Tracking se pueden enlazar los camiones existentes por nombre o placa para ver su ubicación en tiempo real; la lista de Rastreo GPS ya no corta la fila ni los tips de los botones.",
       "module": "inventory",
       "moduleLabel": "Inventario"
     }
