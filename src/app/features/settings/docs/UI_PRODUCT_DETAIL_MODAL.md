@@ -2,6 +2,12 @@
 
 Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
 
+## 2026-12-08 — Clave SAT como input normal
+
+- El buscador de clave SAT ahora se ve como los demás campos (borde, 34px, lupa a la derecha); antes perdía el estilo porque el del modal no llega al componente.
+- Fuera de foco muestra "clave: descripción" dentro del input; al enfocarlo queda solo la clave para buscar o cambiarla. Se guarda solo la clave.
+- Debajo solo aparecen avisos (clave inexistente o genérica 01010101).
+
 ## 2026-12-08 — SKU bloqueado, unidades y pestaña Análisis
 
 - **SKU bloqueado** (PRD-03): si el producto ya tiene registros (`sku_locked`), el SKU queda de solo lectura con el aviso "desactiva este producto y crea uno nuevo con los mismos datos y otro SKU" y el botón **Duplicar con otro SKU** (pide el SKU nuevo, copia todo y abre el producto nuevo; el original se desactiva si no tiene inventario).

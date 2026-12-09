@@ -1,19 +1,24 @@
-<div class="sk" [class.is-invalid]="state() === 'invalid'" [class.is-valid]="state() === 'valid'">
+<div class="sk" [class.is-invalid]="state() === 'invalid'" [class.is-warn]="state() === 'generic'">
   <input
     [id]="inputId()"
     type="text"
-    class="sk__input form-input"
+    class="sk__input"
+    [title]="displayText()"
     autocomplete="off"
     role="combobox"
     [attr.aria-expanded]="open()"
     [attr.aria-controls]="inputId() + '-list'"
     [placeholder]="placeholder()"
-    [value]="text()"
+    [value]="displayText()"
     (input)="onInput($any($event.target).value)"
     (keydown)="onKeydown($event)"
-    (focus)="results().length && open.set(true)"
+    (focus)="onFocus()"
     (blur)="onBlur()">
-  @if (searching()) { <i class="fi fi-rr-spinner sk__spin" aria-hidden="true"></i> }
+  @if (searching() || state() === 'checking') {
+    <i class="fi fi-rr-spinner sk__icon sk__icon--spin" aria-hidden="true"></i>
+  } @else {
+    <i class="fi fi-rr-search sk__icon" aria-hidden="true"></i>
+  }
 
   @if (open()) {
     <ul class="sk__list" [id]="inputId() + '-list'" role="listbox">
@@ -31,7 +36,6 @@
 </div>
 @if (hint()) {
   <small class="sk__hint" [class.is-error]="state() === 'invalid'" [class.is-warn]="state() === 'generic'">
-    @if (state() === 'valid') { <i class="fi fi-rr-check" aria-hidden="true"></i> }
     {{ hint() }}
   </small>
 }

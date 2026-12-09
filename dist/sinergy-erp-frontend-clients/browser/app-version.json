@@ -1,7 +1,7 @@
 {
-  "version": "0.0.314",
-  "buildId": "0.0.314-1796793349218",
-  "builtAt": "2026-12-09T05:15:49.218Z",
+  "version": "0.0.315",
+  "buildId": "0.0.315-1796793558989",
+  "builtAt": "2026-12-09T05:19:18.989Z",
   "channel": "frontend",
   "changes": [
     {
@@ -33,6 +33,12 @@
       "message": "Sección Consumo estimado por producto (promedio semanal/mensual, frecuencia y próximo pedido) con permiso nuevo de reporte.",
       "module": "customers",
       "moduleLabel": "Clientes"
+    },
+    {
+      "scope": "frontend",
+      "message": "El campo Clave SAT se ve como input normal y muestra «clave: descripción»; al editarlo queda solo la clave para buscar.",
+      "module": "products",
+      "moduleLabel": "Productos"
     }
   ]
 }

@@ -50,13 +50,17 @@ export class SatKeyInputComponent {
   readonly active = signal(-1);
   readonly state = signal<CheckState>('idle');
   readonly description = signal('');
+  readonly focused = signal(false);
+
+  /** Fuera de foco y válida se lee "clave: descripción"; al enfocar queda solo la clave para editar. */
+  readonly displayText = computed(() => {
+    const code = this.text();
+    if (this.focused() || this.state() !== 'valid' || !this.description()) return code;
+    return `${code}: ${this.description()}`;
+  });
 
   readonly hint = computed(() => {
     switch (this.state()) {
-      case 'checking':
-        return 'Revisando en el catálogo del SAT…';
-      case 'valid':
-        return this.description();
       case 'generic':
         return '01010101 es la clave genérica "No existe en el catálogo". Mejor busca la clave del producto.';
       case 'invalid':
@@ -124,7 +128,13 @@ export class SatKeyInputComponent {
     }
   }
 
+  onFocus(): void {
+    this.focused.set(true);
+    if (this.results().length) this.open.set(true);
+  }
+
   onBlur(): void {
+    this.focused.set(false);
     // Deja terminar el clic en la lista antes de validar.
     setTimeout(() => {
       if (this.open()) return;
