@@ -12,6 +12,8 @@ export interface MonthlyIncomeContractRow {
   prior_amount: number;
   prior_installments: number;
   prior_oldest: string | null;
+  /** Solo en el corte HOA: nombre del lote del contrato. */
+  property_name?: string;
 }
 
 export interface MonthlyIncomeCurrencySummary {
@@ -45,10 +47,27 @@ export interface MonthlyIncomeAnalysis {
   month_label: string;
   currencies: MonthlyIncomeCurrencySummary[];
   contracts: MonthlyIncomeContractRow[];
-  unscheduled: {
+  /** Solo en mensualidades. */
+  unscheduled?: {
     count: number;
     contracts: MonthlyIncomeUnscheduled[];
   };
+  /** Solo en el corte HOA: lo que entró en el mes por fecha de pago. */
+  received?: HoaMonthlyReceived[];
+}
+
+/** Cobrado en el mes por fecha de pago, separado por el mes al que corresponde la cuota. */
+export interface HoaMonthlyReceived {
+  currency: string;
+  total: number;
+  quotas: number;
+  for_month: number;
+  for_prior: number;
+  for_future: number;
+}
+
+export function emptyHoaReceived(currency: string): HoaMonthlyReceived {
+  return { currency, total: 0, quotas: 0, for_month: 0, for_prior: 0, for_future: 0 };
 }
 
 export function emptyCurrencySummary(currency: string): MonthlyIncomeCurrencySummary {

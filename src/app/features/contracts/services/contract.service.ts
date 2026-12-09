@@ -42,6 +42,15 @@ export class ContractService {
     return this.http.get<MonthlyIncomeAnalysis>(`${this.api}/tenant/contracts/monthly-income`, { params });
   }
 
+  /** Corte mensual de cuotas de mantenimiento (HOA). */
+  getHoaMonthly(year: number, month: number, groupId?: string | null): Observable<MonthlyIncomeAnalysis> {
+    let params = new HttpParams().set('year', String(year)).set('month', String(month));
+    if (groupId) {
+      params = params.set('group_id', groupId);
+    }
+    return this.http.get<MonthlyIncomeAnalysis>(`${this.api}/tenant/contracts/hoa-monthly`, { params });
+  }
+
   getContractStats(filters?: ContractListFilters): Observable<ContractStats> {
     return this.http.get<ContractStats>(`${this.api}/tenant/contracts/stats`, {
       params: this.buildParams(filters, false),
