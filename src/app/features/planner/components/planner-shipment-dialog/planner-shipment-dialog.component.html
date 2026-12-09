@@ -12,8 +12,14 @@
   <div class="plm-modal__body">
     @if (locked) {
       <p class="ship-dialog__note">
-        En logística · {{ shipment.shipping_status || 'Creado' }}. El día no se puede cambiar y el envío no se puede borrar.
+        Viaje {{ shipment.shipping_folio }} · {{ shipment.shipping_status }}. Ya inició: el día no se puede cambiar y no se puede borrar.
       </p>
+    } @else if (shipment.shipping_id) {
+      <p class="ship-dialog__note">
+        Viaje {{ shipment.shipping_folio }} creado en Viajes. Los cambios de día, unidad y chofer se reflejan ahí.
+      </p>
+    } @else {
+      <p class="ship-dialog__note">Elige unidad y chofer: con eso se crea el viaje en Viajes con las órdenes del envío.</p>
     }
     <div class="plm-grid">
       <label class="plm-field plm-field--full">
@@ -51,7 +57,7 @@
 
   <div class="plm-modal__foot">
     @if (confirmDelete()) {
-      <span class="ship-dialog__confirm">¿Borrar el envío? Las órdenes quedan sueltas en el día.</span>
+      <span class="ship-dialog__confirm">¿Borrar el envío? Las órdenes quedan sueltas en el día{{ shipment.shipping_id ? ' y el viaje se cancela' : '' }}.</span>
       <button type="button" class="plm-btn plm-btn--ghost" (click)="cancelDelete()">No</button>
       <button type="button" class="plm-btn plm-btn--danger" (click)="remove()">Borrar</button>
     } @else {

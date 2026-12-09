@@ -1217,3 +1217,74 @@ tbody tr:hover td.price:not(.is-locked) {
     transition: none;
   }
 }
+
+// Nombre del producto: abre el menú (Configuración de producto).
+.name-btn {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+  }
+}
+
+// Precio actual del catálogo (la versión aún no trae precio para esa celda).
+.current-price {
+  color: #94a3b8;
+  font-style: italic;
+
+  small {
+    margin-right: 2px;
+    font-size: 9px;
+    font-style: normal;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}
+
+.cost.prev.is-none {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.pv-row-menu {
+  position: fixed;
+  z-index: 50;
+  min-width: 228px;
+  padding: 4px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #1f2937;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+
+    i {
+      color: #6b7280;
+    }
+
+    &:hover {
+      background: #f3f4f6;
+    }
+  }
+}

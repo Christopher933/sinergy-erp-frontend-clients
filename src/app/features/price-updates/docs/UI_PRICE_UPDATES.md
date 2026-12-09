@@ -1,5 +1,11 @@
 # UI — Actualización de precios
 
+## 2026-12-09 — Menú del producto y precio actual
+
+- Clic en el nombre del producto: menú con "Configuración de producto" (abre el modal del catálogo, como en Inventario).
+- Si la versión no trae precio en una celda, se ve en gris el precio actual del catálogo (`actual $…`); al editar arranca con ese valor.
+- "Vigente" sin PC muestra "Sin PC" (no hay versión vigente para ese producto).
+
 ## 2026-12-08 — Listas, nombre y margen desde el engrane "Listas"
 
 Antes el margen solo se capturaba en Productos → Listas de precios y la hoja decía "Sin margen". Ahora, en borrador, el engrane **Listas** tiene por lista un botón de ajustes para cambiar **nombre** y **margen %** (vacío = sin margen), y abajo **Agregar lista**: agrega una lista activa que no esté en el borrador o crea una nueva con nombre y margen. La lista agregada queda visible y editable. El margen se guarda en la lista de precios; después se usa **Aplicar márgenes**.

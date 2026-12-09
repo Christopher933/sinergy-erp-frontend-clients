@@ -191,8 +191,55 @@ export class PlannerBoardComponent implements OnInit {
     return group.shipment.name || `Envío ${index + 1}`;
   }
 
+  /** Ancho fijado a mano por columna ('inbox' o día de la semana 0-6); se guarda en este equipo. */
+  readonly colWidths = signal<Record<string, number>>(readColWidths());
+
+  colFlex(key: string): string | null {
+    const width = this.colWidths()[key];
+    return width ? `0 0 ${width}px` : null;
+  }
+
+  /** Arrastrar el borde derecho de una columna la hace más ancha o angosta. */
+  startResize(event: PointerEvent, key: string): void {
+    const column = (event.target as HTMLElement).parentElement;
+    if (!column) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const startX = event.clientX;
+    const startWidth = column.getBoundingClientRect().width;
+    const move = (ev: PointerEvent) => {
+      const width = Math.round(Math.min(900, Math.max(140, startWidth + ev.clientX - startX)));
+      this.colWidths.update((current) => ({ ...current, [key]: width }));
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      document.body.classList.remove('planner-resizing');
+      saveColWidths(this.colWidths());
+    };
+    document.body.classList.add('planner-resizing');
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  }
+
+  /** Doble clic en el borde: la columna regresa a su ancho normal. */
+  resetWidth(key: string): void {
+    this.colWidths.update((current) => {
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+    saveColWidths(this.colWidths());
+  }
+
+  dayKey(date: string): string {
+    return String(new Date(`${date}T12:00:00`).getDay());
+  }
+
+  /** Bloqueado solo si el viaje ya inició; en Creado se siguen acomodando órdenes. */
   isLocked(group: ShipmentGroup): boolean {
-    return !!group.shipment.shipping_id;
+    const status = group.shipment.shipping_status;
+    return !!status && status !== 'Creado';
   }
 
   tentativeLabel(card: PlannerCard): string {
@@ -359,9 +406,12 @@ export class PlannerBoardComponent implements OnInit {
       next: (shipment) => {
         this.saving.set(false);
         const column = this.days().find((item) => item.date === shipment.planned_date) ?? day;
-        column.shipments.push({ shipment, items: [] });
+        const group: ShipmentGroup = { shipment, items: [] };
+        column.shipments.push(group);
         column.shipments.sort((left, right) => left.shipment.sort_order - right.shipment.sort_order);
         this.refresh();
+        // Pedir unidad y chofer de una vez: con eso nace el viaje en Viajes.
+        this.editShipment(column, group, column.shipments.indexOf(group));
       },
       error: (err) => {
         this.saving.set(false);
@@ -591,4 +641,23 @@ function compareInbox(left: PlannerCard, right: PlannerCard): number {
   const rightDate = right.tentative_date ?? '9999-99-99';
   if (leftDate !== rightDate) return leftDate < rightDate ? -1 : 1;
   return left.folio.localeCompare(right.folio, 'es');
+}
+
+const COL_WIDTHS_KEY = 'planner-col-widths';
+
+function readColWidths(): Record<string, number> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(COL_WIDTHS_KEY) || '{}');
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveColWidths(widths: Record<string, number>): void {
+  try {
+    localStorage.setItem(COL_WIDTHS_KEY, JSON.stringify(widths));
+  } catch {
+    /* sin almacenamiento: el ancho dura solo esta sesión */
+  }
 }

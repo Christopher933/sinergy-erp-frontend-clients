@@ -109,6 +109,8 @@ export interface VersionRow {
   average_cost: number | null;
   average_is_manual: boolean;
   previous_average_cost: number | null;
+  /** Precio actual del catálogo por lista y unidad (lo que hoy se vende). */
+  current_prices?: { price_list_id: string; product_uom_id: string; price: number }[];
   cost_change_pct: number | null;
   purchase_1: PurchaseRef | null;
   purchase_2: PurchaseRef | null;

@@ -10,6 +10,9 @@ import {
   HostListener,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { ProductDetailModalComponent } from '../../../settings/components/product-detail-modal/product-detail-modal.component';
+import { PRODUCT_DETAIL_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 import {
   FilterChip,
   FilterChipsComponent,
@@ -162,6 +165,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly injector: Injector,
+    private readonly dialog: MatDialog,
     auth: AuthService,
   ) {
     this.canEdit = auth.hasPermission(PRICE_UPDATE_PERMISSIONS.update);
@@ -475,7 +479,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
       productId: row.id,
       field: 'price',
       slotKey: slot.key,
-      initial: editorValue(slot.price ?? slot.calculated),
+      initial: editorValue(slot.price ?? slot.calculated ?? slot.current),
     });
     this.focusEditor();
   }
@@ -584,8 +588,41 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     return version ? validityText(version.valid_from, version.valid_to) : '';
   }
 
+  /** Menú al dar clic en el nombre del producto (igual que en Inventario). */
+  readonly productMenu = signal<{ productId: string; x: number; y: number } | null>(null);
+
+  openProductMenu(event: MouseEvent, row: ViewRow): void {
+    event.stopPropagation();
+    const menuWidth = 240;
+    const x = Math.min(event.clientX, window.innerWidth - menuWidth - 8);
+    const y = Math.min(event.clientY + 6, window.innerHeight - 60);
+    const current = this.productMenu();
+    this.productMenu.set(current?.productId === row.id ? null : { productId: row.id, x, y });
+  }
+
+  openProductConfig(productId: string): void {
+    this.productMenu.set(null);
+    this.dialog
+      .open(ProductDetailModalComponent, {
+        ...PRODUCT_DETAIL_DIALOG_CONFIG,
+        data: { product: { id: productId }, isNew: false },
+      })
+      .afterClosed()
+      .subscribe((changed) => {
+        if (changed === true) this.loadSheet();
+      });
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClickMenu(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('.pv-row-menu, .name-btn')) return;
+    this.productMenu.set(null);
+  }
+
   slotTitle(slot: ViewSlot): string {
     const parts = [slot.uomTitle];
+    if (slot.price == null && slot.current != null) parts.push(`Precio actual del catálogo: ${slot.currentText}. Esta versión aún no lo cambia`);
     if (slot.changed) parts.push(`Vigente: ${slot.previousText}`);
     if (slot.manual) parts.push(`Capturado a mano · por margen sería ${slot.calculated?.toFixed(2)}`);
     if (this.isDraft() && !slot.editable) parts.push('Lista bloqueada en este borrador');

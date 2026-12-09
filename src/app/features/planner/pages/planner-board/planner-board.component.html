@@ -57,7 +57,7 @@
     </div>
   } @else {
     <div class="planner__board" cdkDropListGroup>
-      <section class="column column--inbox">
+      <section class="column column--inbox" [style.flex]="colFlex('inbox')">
         <header class="column__head">
           <span class="column__title">Sin acomodar</span>
           <span class="column__count">{{ inbox().length }}</span>
@@ -86,10 +86,16 @@
         @if (outsideCount() > 0) {
           <p class="column__outside">{{ outsideCount() }} fuera de la semana</p>
         }
+        <span
+          class="column__resize"
+          title="Arrastra para cambiar el ancho · doble clic para restablecer"
+          (pointerdown)="startResize($event, 'inbox')"
+          (dblclick)="resetWidth('inbox')"
+        ></span>
       </section>
 
       @for (day of days(); track day.date) {
-        <section class="column" [class.column--today]="day.date === today()">
+        <section class="column" [class.column--today]="day.date === today()" [style.flex]="colFlex(dayKey(day.date))">
           <header class="column__head">
             <span class="column__title">{{ weekday(day.date) }} {{ dayNum(day.date) }}</span>
             <span class="column__count">{{ dayCount(day) }}</span>
@@ -126,7 +132,11 @@
                       {{ group.shipment.driver_name || 'Sin chofer' }}
                     </span>
                     @if (group.shipment.shipping_id) {
-                      <span class="shipment__badge">En logística · {{ group.shipment.shipping_status || 'Creado' }}</span>
+                      <span class="shipment__badge" [title]="'Viaje en Viajes · ' + (group.shipment.shipping_status || 'Creado')">
+                        {{ group.shipment.shipping_folio || 'Viaje' }} · {{ group.shipment.shipping_status || 'Creado' }}
+                      </span>
+                    } @else {
+                      <span class="shipment__badge shipment__badge--pending" title="Elige unidad y chofer para crear el viaje">Sin viaje</span>
                     }
                   </div>
                   <div
@@ -210,6 +220,12 @@
               }
             </div>
           }
+          <span
+            class="column__resize"
+            title="Arrastra para cambiar el ancho · doble clic para restablecer"
+            (pointerdown)="startResize($event, dayKey(day.date))"
+            (dblclick)="resetWidth(dayKey(day.date))"
+          ></span>
         </section>
       }
     </div>

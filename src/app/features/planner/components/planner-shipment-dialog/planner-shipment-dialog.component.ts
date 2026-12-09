@@ -68,7 +68,8 @@ export class PlannerShipmentDialogComponent implements OnInit {
     // Mismo formato que el resto de modales del Planificador.
     this.dialogRef.addPanelClass('plm-modal-panel');
     this.shipment = data.shipment;
-    this.locked = !!data.shipment.shipping_id;
+    // Solo se bloquea cuando el viaje ya inició (Creado se sigue planeando).
+    this.locked = !!data.shipment.shipping_status && data.shipment.shipping_status !== 'Creado';
     this.name.set(data.shipment.name ?? '');
     this.day.set(data.shipment.planned_date);
     this.truckId.set(data.shipment.truck_id ?? '');

@@ -171,10 +171,14 @@
               @for (row of rows(); track row.id) {
                 <tr [class.is-saving]="isSaving(row.id)" [class.has-changes]="row.hasChanges" [class.is-inactive]="!row.isActive">
                   <th class="sticky product" scope="row" [title]="row.name + ' · ' + row.code + (row.isActive ? '' : ' · Inactivo')">
-                    <span class="name">{{ row.name }}</span>
+                    <button type="button" class="name name-btn" title="Opciones del producto" (click)="openProductMenu($event, row)">{{ row.name }}</button>
                     <span class="meta">{{ row.code }} · {{ row.baseLabel }}@if (!row.isActive) { · <span class="inactive">Inactivo</span> }</span>
                   </th>
-                  <td class="cost prev" title="PC de la versión vigente">{{ row.previousAverageText }}</td>
+                  @if (row.previousAverage != null) {
+                    <td class="cost prev" title="PC de la versión vigente">{{ row.previousAverageText }}</td>
+                  } @else {
+                    <td class="cost prev is-none" title="No hay versión vigente con PC para este producto. En cada lista se ve el precio actual del catálogo en gris (marcado “actual”).">Sin PC</td>
+                  }
                   <td class="cost">
                     @if (isEditingCost(row.id, 'c1')) {
                       <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" (blur)="commitCost(row, 'c1', $any($event.target).value)" (keydown)="onEditorKey($event)">
@@ -218,7 +222,11 @@
                             <span class="um">{{ slot.uomName }}</span>
                             <span class="amount">
                               @if (slot.direction === 'up') { <i class="dir">▲</i> } @else if (slot.direction === 'down') { <i class="dir">▼</i> }
-                              {{ slot.text }}
+                              @if (slot.price == null && slot.current != null) {
+                                <span class="current-price"><small>actual</small> {{ slot.currentText }}</span>
+                              } @else {
+                                {{ slot.text }}
+                              }
                             </span>
                           </button>
                         }
@@ -375,4 +383,13 @@
     [busy]="busy() === 'margins'"
     (confirm)="runMargins()"
     (cancel)="confirm.set(null)"></app-pu-confirm-dialog>
+}
+
+@if (productMenu(); as menu) {
+  <div class="pv-row-menu" role="menu" [style.left.px]="menu.x" [style.top.px]="menu.y">
+    <button type="button" role="menuitem" (click)="openProductConfig(menu.productId)">
+      <i class="fi fi-rr-settings" aria-hidden="true"></i>
+      Configuración de producto
+    </button>
+  </div>
 }

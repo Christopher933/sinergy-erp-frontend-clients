@@ -20,6 +20,9 @@ export interface ViewSlot {
   editable: boolean;
   text: string;
   previousText: string;
+  /** Precio actual del catálogo (cuando la versión aún no trae precio para esta celda). */
+  current: number | null;
+  currentText: string;
   groupStart: boolean;
 }
 
@@ -39,6 +42,7 @@ export interface ViewRow {
   baseLabel: string;
   uoms: VersionUom[];
   prices: VersionPrice[];
+  currentPrices: { price_list_id: string; product_uom_id: string; price: number }[];
   cost1: number | null;
   cost2: number | null;
   average: number | null;
@@ -125,6 +129,7 @@ export function toView(row: VersionRow, lists: VersionList[]): ViewRow {
     baseLabel: row.uoms[0] ? row.uoms[0].name : 'Sin unidad',
     uoms: row.uoms,
     prices: row.prices,
+    currentPrices: row.current_prices ?? [],
     cost1: row.cost_1,
     cost2: row.cost_2,
     average: row.average_cost,
@@ -162,6 +167,10 @@ export function refreshView(row: ViewRow, lists: VersionList[]): ViewRow {
           : null;
       const price = saved ? saved.price : null;
       const previous = saved ? saved.previous_price : null;
+      const currentEntry = uom
+        ? row.currentPrices.find((item) => item.price_list_id === list.id && item.product_uom_id === uom.id)
+        : undefined;
+      const current = price == null && currentEntry ? currentEntry.price : null;
       const manual = price != null && calculated != null && Math.abs(price - calculated) > 0.0001;
       const changed = price != null && (previous == null || Math.abs(price - previous) > 0.0001);
       const direction =
@@ -182,6 +191,8 @@ export function refreshView(row: ViewRow, lists: VersionList[]): ViewRow {
         editable: list.editable,
         text: formatMoney(price),
         previousText: previous == null ? 'Nuevo' : formatMoney(previous),
+        current,
+        currentText: current == null ? '' : formatMoney(current),
         groupStart: index === 0,
       });
     }

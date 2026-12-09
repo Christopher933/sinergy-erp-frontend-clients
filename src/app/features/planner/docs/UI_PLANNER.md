@@ -2,6 +2,12 @@
 
 Vista `features/planner/pages/planner-board/` (ruta `/planner`). Semana de lunes a domingo con la bandeja "Sin acomodar"; arrastrar fija día y orden de armado (`PATCH /tenant/planner/placements`). Modales en `UI_PLANNER_MODALS.md`.
 
+## 2026-12-09 — El envío crea el viaje y columnas con ancho a mano
+
+- "+ Envío" abre de una vez el modal para elegir unidad y chofer. Con los dos se crea el viaje real (Creado) en Viajes y las órdenes del envío quedan como paradas, en el mismo orden.
+- El envío muestra el folio del viaje (`DIC826-MAR-1 · Creado`) o "Sin viaje" si le falta unidad o chofer. Se puede editar y borrar mientras el viaje está Creado; borrar cancela el viaje.
+- Cada columna (Sin acomodar y días) se ensancha arrastrando su borde derecho; doble clic la regresa. El ancho se guarda en el equipo (`planner-col-widths`).
+
 ## 2026-12-04 — Planificador por sucursal
 
 - Selector de sucursal en el encabezado (solo si el usuario ve más de una; asignadas o todas). Se recuerda en `localStorage` (`planner.billing_branch_id`).

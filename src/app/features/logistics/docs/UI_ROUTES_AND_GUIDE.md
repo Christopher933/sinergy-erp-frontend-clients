@@ -2,6 +2,10 @@
 
 Rutas: `pages/logistics-routes-page/` (`/logistics/routes`) + `components/logistics-routes-panel/` (también embebido en Configuración › Creación de órdenes). Modal: `components/logistics-routes-panel/route-create-dialog/`. Instrucciones: `pages/transfer-process/` (`/logistics/transfer-process`). Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. Referencia visual: Viajes (`pages/logistics-board/`).
 
+## 2026-12-09 — Instrucciones: viajes del Planificador
+
+- Entrega de órdenes explica que el Planificador crea el viaje y que una unidad o chofer puede tener varios viajes Creado; solo uno En ruta.
+
 ## 2026-12-09 — Instrucciones con todo Logística y Viajes en calendario
 
 - Instrucciones suma los estados de la orden (Creada → Reservada → En selección → Lista para envío → En camino → Entregada) y una tarjeta por pestaña (Viajes, Retorno de unidad, Rastreo GPS, Rutas, Flota y remolques, Choferes) con lo que se hace en cada una.

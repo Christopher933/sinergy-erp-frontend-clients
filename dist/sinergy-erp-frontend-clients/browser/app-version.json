@@ -1,38 +1,20 @@
 {
-  "version": "0.0.327",
-  "buildId": "0.0.327-1796804872791",
-  "builtAt": "2026-12-09T08:27:52.791Z",
+  "version": "0.0.328",
+  "buildId": "0.0.328-1796839235197",
+  "builtAt": "2026-12-09T18:00:35.197Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Menú: Almacén agrupa Existencias, Mermas y Mesa de Control; Planificador pasa a Logística.",
-      "module": "platform",
-      "moduleLabel": "Plataforma"
+      "message": "Planificador: el envío con unidad y chofer crea el viaje en Viajes con sus órdenes; columnas de día con ancho ajustable. Una unidad o chofer puede tener varios viajes Creado; solo uno En ruta.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
     },
     {
       "scope": "frontend",
-      "message": "Logística: Retorno de unidad ya va pegada arriba como Viajes.",
-      "module": "inventory",
-      "moduleLabel": "Inventario"
-    },
-    {
-      "scope": "frontend",
-      "message": "Menú: en Almacén la opción se llama Inventario y se agrega Transferencias.",
-      "module": "platform",
-      "moduleLabel": "Plataforma"
-    },
-    {
-      "scope": "frontend",
-      "message": "Menú: título Pólux más chico y botón de fijar más limpio.",
-      "module": "platform",
-      "moduleLabel": "Plataforma"
-    },
-    {
-      "scope": "frontend",
-      "message": "Menú: Logística muestra solo Viajes, Planificador y Retorno de unidad; el resto va en sus pestañas.",
-      "module": "platform",
-      "moduleLabel": "Plataforma"
+      "message": "Actualización de precio: clic en el producto abre su configuración; las celdas sin precio muestran el precio actual del catálogo.",
+      "module": "products",
+      "moduleLabel": "Productos"
     }
   ]
 }

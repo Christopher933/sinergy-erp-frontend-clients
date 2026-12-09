@@ -26,9 +26,10 @@ export interface PlannerShipmentCard {
   truck_name: string | null;
   driver_id: string | null;
   driver_name: string | null;
-  /** Envío logístico ya creado; con él no se cambia el día ni se borra. */
+  /** Viaje real (Viajes). Nace al tener unidad y chofer; mientras está Creado se puede editar. */
   shipping_id: string | null;
   shipping_status: string | null;
+  shipping_folio?: string | null;
 }
 
 export interface PlannerDay {
