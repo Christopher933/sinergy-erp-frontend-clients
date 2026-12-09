@@ -105,9 +105,10 @@
                   [placeholder]="product.item_kind === 'service' ? 'Clave o palabra, ej. 81111810' : 'Clave o palabra, ej. aguacate'" />
               </div>
 
+              @if (canSeeSpecialOrder) {
               <div class="pdm-field pdm-field--full">
                 <label class="pdm-special" for="pdm-special-order">
-                  <input id="pdm-special-order" type="checkbox" [(ngModel)]="product.is_special_order">
+                  <input id="pdm-special-order" type="checkbox" [(ngModel)]="product.is_special_order" [disabled]="!canEditSpecialOrder">
                   <span class="pdm-special__text">
                     <b>Sobre pedido</b>
                     <span class="pdm-special__info" tabindex="0" aria-label="Qué es sobre pedido"
@@ -118,6 +119,7 @@
                   <small>Productos raros que se compran al pedirlos; avisa a Compras al cotizarlos.</small>
                 </label>
               </div>
+              }
             </div>
           </section>
 
@@ -746,39 +748,55 @@
         <div class="pdm-pane" role="tabpanel">
           <section class="pdm-section">
             <h3 class="pdm-section__title">Foto principal</h3>
+            <input
+              #productPhotoInput
+              type="file"
+              class="pdm-file-input"
+              accept="image/jpeg,image/png,image/webp"
+              (change)="onPhotoSelected($event)"
+            >
             <div class="pdm-photo">
-              <div class="pdm-photo__preview">
+              <div
+                class="pdm-photo__preview"
+                [class.is-drag]="photoDragOver()"
+                [class.has-photo]="!!productPhotoUrl"
+                (dragover)="onPhotoDragOver($event)"
+                (dragleave)="photoDragOver.set(false)"
+                (drop)="onPhotoDrop($event)">
                 @if (uploadingPhoto) {
                   <div class="pdm-photo__overlay">
                     <span class="pdm-spin" aria-hidden="true"></span>
-                    <p>Subiendo foto...</p>
+                    <p>Subiendo foto…</p>
                   </div>
                 }
                 @if (productPhotoUrl; as photoUrl) {
-                  <a [href]="photoUrl" target="_blank" rel="noopener noreferrer" title="Abrir foto">
-                    <img [src]="photoUrl" [alt]="'Foto de ' + (product.name || 'producto')" loading="lazy" decoding="async">
-                  </a>
+                  <img [src]="photoUrl" [alt]="'Foto de ' + (product.name || 'producto')" loading="lazy" decoding="async">
+                  <div class="pdm-photo__actions">
+                    <a class="pdm-photo__chip" [href]="photoUrl" target="_blank" rel="noopener noreferrer">
+                      <i class="fi fi-rr-expand" aria-hidden="true"></i> Ver
+                    </a>
+                    <button type="button" class="pdm-photo__chip" [disabled]="uploadingPhoto" (click)="openPhotoPicker(productPhotoInput)">
+                      <i class="fi fi-rr-refresh" aria-hidden="true"></i> Cambiar
+                    </button>
+                  </div>
                 } @else {
                   <button
                     type="button"
                     class="pdm-photo__drop"
                     [disabled]="uploadingPhoto || !product.id"
                     (click)="openPhotoPicker(productPhotoInput)">
-                    <i class="fi fi-rr-picture" aria-hidden="true"></i>
-                    <span class="pdm-photo__drop-title">Sin imágenes</span>
-                    <span class="pdm-photo__drop-sub">Elige una imagen (JPG, PNG o WebP)</span>
+                    <span class="pdm-photo__drop-icon"><i class="fi fi-rr-picture" aria-hidden="true"></i></span>
+                    <span class="pdm-photo__drop-title">{{ product.id ? 'Arrastra una imagen aquí' : 'Guarda el producto primero' }}</span>
+                    <span class="pdm-photo__drop-sub">{{ product.id ? 'o haz clic para elegirla' : 'Después podrás subir su foto' }}</span>
                   </button>
                 }
               </div>
 
               <div class="pdm-photo__side">
-                <input
-                  #productPhotoInput
-                  type="file"
-                  class="pdm-file-input"
-                  accept="image/*"
-                  (change)="onPhotoSelected($event)"
-                >
+                <div class="pdm-photo__head">
+                  <b>{{ productPhotoUrl ? 'Foto lista' : 'Sin foto todavía' }}</b>
+                  <span>{{ productPhotoUrl ? 'Así se ve el producto en el sistema.' : 'Una foto ayuda a reconocer el producto más rápido.' }}</span>
+                </div>
                 <button
                   class="pdm-btn pdm-btn--primary"
                   type="button"
@@ -786,12 +804,23 @@
                   [disabled]="uploadingPhoto || !product.id"
                 >
                   @if (uploadingPhoto) {
-                    <span class="pdm-spin pdm-spin--light" aria-hidden="true"></span> Subiendo...
+                    <span class="pdm-spin pdm-spin--light" aria-hidden="true"></span> Subiendo…
                   } @else {
                     <i class="fi fi-rr-upload" aria-hidden="true"></i> {{ productPhotoUrl ? 'Reemplazar foto' : 'Subir foto' }}
                   }
                 </button>
-                <p class="pdm-hint">La foto se usa en el catálogo y en el punto de venta.</p>
+                <div class="pdm-photo__info">
+                  <span class="pdm-photo__label">Se muestra en</span>
+                  <div class="pdm-photo__tags">
+                    <span><i class="fi fi-rr-apps" aria-hidden="true"></i> Catálogo</span>
+                    <span><i class="fi fi-rr-shop" aria-hidden="true"></i> Punto de venta</span>
+                  </div>
+                </div>
+                <ul class="pdm-photo__tips">
+                  <li>JPG, PNG o WebP.</li>
+                  <li>Cuadrada y con fondo claro se ve mejor.</li>
+                  <li>Al subir otra, reemplaza a la actual.</li>
+                </ul>
               </div>
             </div>
           </section>

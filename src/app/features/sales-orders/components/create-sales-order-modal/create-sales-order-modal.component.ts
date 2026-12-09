@@ -5,6 +5,7 @@ import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dial
 import { CustomerEditModalComponent } from '../../../customers/components/customer-edit-modal/customer-edit-modal.component';
 import { ToastService } from '../../../../core/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
+import { SUBMODULES } from '../../../../core/config/submodules';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { Observable, Subject, Subscription } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, switchMap, takeUntil } from 'rxjs/operators';
@@ -245,6 +246,11 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
 
   get lockLocation(): boolean {
     return this.isEditingQuotation && this.editingQuotationType === 'POS';
+  }
+
+  /** Chip Sobre pedido solo si el módulo está prendido para la organización. */
+  get canSeeSpecialOrder(): boolean {
+    return this.auth.hasFeature(SUBMODULES.specialOrders);
   }
 
   constructor(

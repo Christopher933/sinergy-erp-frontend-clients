@@ -1,5 +1,9 @@
 # UI — Listado de órdenes de compra
 
+## 2026-12-08 — Botón Sobre pedido según el módulo
+
+- El botón "Sobre pedido" y el aviso en vivo solo aparecen con `special_orders:Read` (módulo prendido en la organización).
+
 ## 2026-12-08 — Botón "Sobre pedido"
 
 Nuevo botón en el encabezado que abre la lista de productos Sobre pedido en cotizaciones vigentes, agrupada por producto con total, folio, cliente y fecha. El aviso en vivo (sidebar, `special-order:quoted`) abre esta lista con `?tab=special-orders` (VEN-01).

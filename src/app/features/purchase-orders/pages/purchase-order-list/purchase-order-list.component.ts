@@ -31,6 +31,7 @@ import { PurchaseOrderExportDialogComponent } from '../../components/purchase-or
 import { TaxCalculatorService } from '../../services/tax-calculator.service';
 import { formatApiDate } from '../../../../core/utils/api-datetime.util';
 import { AuthService } from '../../../../core/services/auth.service';
+import { SUBMODULES } from '../../../../core/config/submodules';
 import { PURCHASE_ORDER_PERMISSIONS } from '../../config/permissions.config';
 import {
   FilterChip,
@@ -228,6 +229,7 @@ export class PurchaseOrderListComponent implements OnInit, AfterViewInit, OnDest
     private authService: AuthService,
   ) {
     this.canViewStats.set(this.authService.hasPermission(PURCHASE_ORDER_PERMISSIONS.viewStats));
+    this.canSpecialOrders.set(this.authService.hasFeature(SUBMODULES.specialOrders));
     this.initialFiscalConfigurationId = this.authService.getDefaultListFiscalConfigurationId() ?? '';
     this.initialBillingBranchId = this.authService.getDefaultListBillingBranchId() ?? '';
     this.filtersState.set({
@@ -239,6 +241,9 @@ export class PurchaseOrderListComponent implements OnInit, AfterViewInit, OnDest
   }
 
   /** VEN-01: productos Sobre pedido en cotizaciones vigentes. */
+  /** Submódulo Sobre pedido prendido para la organización. */
+  readonly canSpecialOrders = signal(false);
+
   openSpecialOrders(): void {
     if (this.dialog.openDialogs.some((ref) => ref.componentInstance instanceof SpecialOrdersDialogComponent)) return;
     this.dialog.open(SpecialOrdersDialogComponent, { width: '720px', maxWidth: '96vw', autoFocus: false });
@@ -264,7 +269,7 @@ export class PurchaseOrderListComponent implements OnInit, AfterViewInit, OnDest
       .subscribe((params) => {
         // Aviso "Producto sobre pedido" → Ver: abre la lista.
         if (params.get('tab') === 'special-orders') {
-          this.openSpecialOrders();
+          if (this.canSpecialOrders()) this.openSpecialOrders();
           this.router.navigate([], { relativeTo: this.route, queryParams: { tab: null }, queryParamsHandling: 'merge', replaceUrl: true });
           return;
         }

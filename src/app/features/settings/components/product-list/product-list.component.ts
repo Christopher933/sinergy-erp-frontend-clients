@@ -53,6 +53,7 @@ import {
 } from '../product-catalog-export-dialog/product-catalog-export-dialog.component';
 import { ProductVendorImportDialogComponent } from '../product-vendor-import-dialog/product-vendor-import-dialog.component';
 import { AuthService } from '../../../../core/services/auth.service';
+import { SUBMODULES } from '../../../../core/config/submodules';
 import { ToastService } from '../../../../core/services/toast.service';
 
 type ItemKindFilter = '' | 'goods' | 'service';
@@ -216,6 +217,11 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
   private lastQueryParams = '';
+
+  /** Etiqueta Sobre pedido solo si el módulo está prendido para la organización. */
+  get canSeeSpecialOrder(): boolean {
+    return this.authService.hasFeature(SUBMODULES.specialOrders);
+  }
 
   constructor(
     private router: Router,

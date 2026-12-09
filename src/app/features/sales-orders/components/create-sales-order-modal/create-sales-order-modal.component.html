@@ -362,7 +362,7 @@
                   <tr>
                     <td>
                       <div class="oc-line-name" [title]="item.product_name || ''">{{ item.product_name || '—' }}</div>
-                      @if (item.is_special_order) { <span class="special-order-chip" title="Sobre pedido: se compra cuando el cliente lo pide. Al guardar la cotización se avisa a Compras.">Sobre pedido</span> }
+                      @if (canSeeSpecialOrder && item.is_special_order) { <span class="special-order-chip" title="Sobre pedido: se compra cuando el cliente lo pide. Al guardar la cotización se avisa a Compras.">Sobre pedido</span> }
                       <div class="oc-line-meta">
                         <span class="sku-badge">{{ item.product_sku || 'Sin código' }}</span>
                         <span
@@ -483,7 +483,7 @@
                   <span class="line-card__n" aria-hidden="true">{{ i + 1 }}</span>
                   <div class="line-card__info">
                     <div class="line-card__name">{{ item.product_name || '—' }}</div>
-                      @if (item.is_special_order) { <span class="special-order-chip" title="Sobre pedido: se compra cuando el cliente lo pide. Al guardar la cotización se avisa a Compras.">Sobre pedido</span> }
+                      @if (canSeeSpecialOrder && item.is_special_order) { <span class="special-order-chip" title="Sobre pedido: se compra cuando el cliente lo pide. Al guardar la cotización se avisa a Compras.">Sobre pedido</span> }
                     <div class="line-card__sku">
                       <span>{{ item.product_sku || 'Sin código' }}</span>
                       <span

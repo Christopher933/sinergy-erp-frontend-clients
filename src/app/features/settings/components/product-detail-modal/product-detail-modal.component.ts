@@ -34,6 +34,7 @@ import { InventoryMarginPanelComponent } from '../../../inventory/components/inv
 import { ProductMarginResponse } from '../../../inventory/models/inventory-margin.model';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { AuthService } from '../../../../core/services/auth.service';
+import { SUBMODULES } from '../../../../core/config/submodules';
 import { SatKeyInputComponent } from '../../../../core/components/sat-key-input/sat-key-input.component';
 import { canViewInventoryMargin } from '../../../inventory/utils/inventory-margin-access.util';
 
@@ -483,6 +484,15 @@ export class ProductDetailModalComponent implements OnInit {
   attributeValueForm: any = this.getEmptyAttributeValueForm();
 
   productAttributes: ProductAttribute[] = [];
+
+  /** Casilla Sobre pedido: visible con el submódulo prendido; editable con products:Update. */
+  get canSeeSpecialOrder(): boolean {
+    return this.auth.hasFeature(SUBMODULES.specialOrders);
+  }
+
+  get canEditSpecialOrder(): boolean {
+    return this.auth.hasFeature(SUBMODULES.specialOrders) && this.auth.hasPermission('products:Update');
+  }
 
   constructor(
     private productService: ProductService,
@@ -1588,11 +1598,36 @@ export class ProductDetailModalComponent implements OnInit {
     input.click();
   }
 
+  /** Resaltado de la zona de foto mientras arrastran una imagen encima. */
+  readonly photoDragOver = signal(false);
+
+  onPhotoDragOver(event: DragEvent): void {
+    if (this.uploadingPhoto || !this.product?.id) return;
+    event.preventDefault();
+    this.photoDragOver.set(true);
+  }
+
+  onPhotoDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.photoDragOver.set(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      this.showNotification('Solo se aceptan imágenes (JPG, PNG o WebP).', 'error');
+      return;
+    }
+    this.uploadPhotoFile(file);
+  }
+
   onPhotoSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    if (!file || !this.product?.id) return;
+    if (file) this.uploadPhotoFile(file);
+    input.value = '';
+  }
 
+  private uploadPhotoFile(file: File): void {
+    if (!this.product?.id || this.uploadingPhoto) return;
     const currentProduct = this.product;
     this.uploadingPhoto = true;
 
@@ -1613,8 +1648,6 @@ export class ProductDetailModalComponent implements OnInit {
         this.showNotification(errorMessage, 'error');
       }
     });
-
-    input.value = '';
   }
 
   // ─── UOMs ───────────────────────────────────────────────────

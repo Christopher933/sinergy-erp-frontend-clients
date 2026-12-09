@@ -305,6 +305,11 @@
      * Permiso entity:Action. El JWT ya viene filtrado por módulos de ESTA organización.
      * Admin tiene todas las acciones de esos módulos, no de módulos de otras organizaciones.
      */
+    /** ¿Está prendido este submódulo para la organización de la sesión? (ver core/config/submodules.ts) */
+    hasFeature(code: string): boolean {
+      return Array.isArray(this.user_info?.features) && this.user_info.features.includes(code);
+    }
+
     hasPermission(permission: string): boolean {
       if (!permission || typeof permission !== 'string') {
         return false;
@@ -1277,6 +1282,8 @@
   }
 
   export interface UserInfoI {
+    /** Submódulos prendidos para la organización (ej. special_orders). */
+    features?: string[];
     email: string;
     exp: number;
     hasAdminRole: boolean;

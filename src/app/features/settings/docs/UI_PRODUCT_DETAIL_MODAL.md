@@ -2,6 +2,20 @@
 
 Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
 
+## 2026-12-08 — Sobre pedido como submódulo
+
+- La casilla se muestra con `auth.hasFeature(SUBMODULES.specialOrders)` (`core/config/submodules.ts`) y se edita con `products:Update`. Igual en lista de productos, cotizaciones, aviso del sidebar y Órdenes de Compra.
+
+## 2026-12-08 — Sobre pedido se prende por organización
+
+- Nuevo módulo `special_orders` ("Sobre pedido") con permisos `special_orders:Read` (ver casilla, etiqueta, avisos y lista en Compras) y `special_orders:Update` (marcar el producto).
+- Encendido solo en Verdulería; en las demás organizaciones (ej. Madereria) queda apagado y no se ve nada de Sobre pedido. Se prende o apaga desde los módulos de la organización, y por rol desde sus permisos.
+
+## 2026-12-08 — Pestaña Fotos rediseñada
+
+- Tarjeta con la foto (o zona para arrastrar y soltar la imagen), botón Subir/Reemplazar, dónde se muestra (catálogo, punto de venta) y recomendaciones.
+- Con foto: botones Ver y Cambiar encima de la imagen.
+
 ## 2026-12-08 — Clave SAT como input normal
 
 - El buscador de clave SAT ahora se ve como los demás campos (borde, 34px, lupa a la derecha); antes perdía el estilo porque el del modal no llega al componente.

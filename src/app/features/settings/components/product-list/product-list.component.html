@@ -226,7 +226,7 @@
       <span class="lp-status" [attr.data-tone]="item.is_active === false ? 'neutral' : 'good'">
         {{ item.is_active === false ? 'Deshabilitado' : 'Activo' }}
       </span>
-      @if (item.is_special_order) {
+      @if (canSeeSpecialOrder && item.is_special_order) {
         <span class="lp-status" data-tone="warn" title="Sobre pedido: se compra cuando lo piden; avisa a Compras al cotizarlo">Sobre pedido</span>
       }
       @if (!showColumn('category')) {

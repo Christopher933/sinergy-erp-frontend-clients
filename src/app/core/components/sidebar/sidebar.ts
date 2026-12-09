@@ -51,6 +51,7 @@ import {
   MADERERIA_ZONA_NORTE_ORGANIZATION_ID,
   VERDULERIA_ORGANIZATION_ID,
 } from '../../config/organizations.constants';
+import { SUBMODULES } from '../../config/submodules';
 import { VEXIA_TENANT_ID } from '../../../features/service-subscriptions/config/service-subscription.constants';
 import { SERVICE_SUBSCRIPTION_PERMISSIONS } from '../../../features/service-subscriptions/config/permissions.config';
 import { DIVINO_DASHBOARD_PERMISSIONS } from '../../../features/divino-dashboard/config/permissions.config';
@@ -622,6 +623,7 @@ export class Sidebar implements OnInit, OnDestroy {
       .on<{ folio: string; products: string[] }>('special-order:quoted')
       .subscribe((event) => {
         if (!this.auth_service.hasPermission('purchase_orders:Read')) return;
+        if (!this.auth_service.hasFeature(SUBMODULES.specialOrders)) return;
         const names = (event.products ?? []).slice(0, 3).join(', ');
         const more = (event.products?.length ?? 0) > 3 ? ` y ${event.products.length - 3} más` : '';
         this.toast.show(`${event.folio} trae ${names}${more}. Hay que conseguirlo.`, 'warning', {
