@@ -2,6 +2,10 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-08 — Lotes como segunda pestaña
+
+- La pestaña Lotes va después de Productos. El código del lote va en su propia columna, separado del producto.
+
 ## 2026-12-08 — Flujo Creada → Reservada → En Selección → Armada
 
 - "Creada PEPS" se llama **Reservada** y "Lista para envío" se llama **Armada** (migración `1798930000000`).

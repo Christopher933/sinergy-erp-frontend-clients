@@ -3084,3 +3084,9 @@ button.ship-flag {
     border-color: #a5b4fc;
   }
 }
+
+// Lotes: código en su propia columna (VTI-TIJ-SECO-00001), sin partirse.
+.batches-table .batches-table__lot {
+  width: 1%;
+  white-space: nowrap;
+}

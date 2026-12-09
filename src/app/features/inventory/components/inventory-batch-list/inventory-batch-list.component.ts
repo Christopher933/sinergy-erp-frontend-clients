@@ -285,13 +285,49 @@ export class InventoryBatchListComponent implements OnInit {
     if (warehouse) this.state.selectedWarehouseId.set(warehouse);
   }
 
+  /**
+   * Razón social inicial: 1) la de las sucursales asignadas al empleado (primero la principal),
+   * 2) la predeterminada de la organización, 3) la primera de la lista.
+   */
+  private preferredFiscal(locations: InventoryLocationFiscal[]): InventoryLocationFiscal | null {
+    const assigned = this.auth.getAssignedBranches();
+    if (assigned.length) {
+      const ordered = [...assigned].sort((a, b) => Number(!!b.is_primary) - Number(!!a.is_primary));
+      for (const branch of ordered) {
+        const byFiscal = branch.fiscal_configuration_id
+          ? locations.find((item) => item.id === branch.fiscal_configuration_id)
+          : undefined;
+        const byBranch = locations.find((item) => item.branches.some((row) => row.id === branch.id));
+        const match = byFiscal ?? byBranch;
+        if (match) {
+          // Si la predeterminada también es de sus sucursales, se prefiere esa.
+          const fallbackDefault = locations.find((item) => this.isOn(item.is_default));
+          const ownsDefault =
+            !!fallbackDefault &&
+            assigned.some(
+              (row) =>
+                row.fiscal_configuration_id === fallbackDefault.id ||
+                fallbackDefault.branches.some((b) => b.id === row.id)
+            );
+          return ownsDefault ? fallbackDefault! : match;
+        }
+      }
+    }
+    return locations.find((item) => this.isOn(item.is_default)) ?? locations[0] ?? null;
+  }
+
+  private isOn(value: unknown): boolean {
+    return value === true || value === 1 || value === '1';
+  }
+
   private applyLocationFromCatalog(locations: InventoryLocationFiscal[]): void {
     const explicitAll = this.fiscalChoice === 'all';
     const fiscal = locations.find((item) => item.id === this.state.selectedFiscalId());
     if (!fiscal) {
-      if (!explicitAll && locations[0]) {
-        this.state.selectedFiscalId.set(locations[0].id);
-        this.fiscalChoice = locations[0].id;
+      const preferred = !explicitAll ? this.preferredFiscal(locations) : null;
+      if (preferred) {
+        this.state.selectedFiscalId.set(preferred.id);
+        this.fiscalChoice = preferred.id;
       } else {
         this.state.selectedFiscalId.set('');
         this.state.selectedBranchId.set('');

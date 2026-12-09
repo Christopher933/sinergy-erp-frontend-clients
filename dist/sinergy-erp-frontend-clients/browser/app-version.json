@@ -1,12 +1,30 @@
 {
-  "version": "0.0.323",
-  "buildId": "0.0.323-1796800077308",
-  "builtAt": "2026-12-09T07:07:57.308Z",
+  "version": "0.0.324",
+  "buildId": "0.0.324-1796801172536",
+  "builtAt": "2026-12-09T07:26:12.536Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Logística: al importar de 3D Tracking se pueden enlazar los camiones existentes por nombre o placa para ver su ubicación en tiempo real; la lista de Rastreo GPS ya no corta la fila ni los tips de los botones.",
+      "message": "Inventario abre con la razón social predeterminada (respetando las sucursales asignadas a cada empleado) y los lotes demo ahora tienen código corto como VTI-TIJ-SECO-00001.",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
+    },
+    {
+      "scope": "frontend",
+      "message": "Detalle de orden: la pestaña Lotes va después de Productos y el código de lote tiene su propia columna.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "Proveedores: el botón Cargar constancia SAT ya no se aplasta; razón social predeterminada configurable.",
+      "module": "settings",
+      "moduleLabel": "Configuración"
+    },
+    {
+      "scope": "frontend",
+      "message": "Logística: mapa del viaje más limpio con pines chicos y camión encima; globo de la entrega con contacto del cliente y acceso a su ficha.",
       "module": "inventory",
       "moduleLabel": "Inventario"
     }

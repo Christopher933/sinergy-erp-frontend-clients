@@ -810,12 +810,18 @@ main,
   padding: 6px 10px !important;
   border-radius: 6px !important;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
-  max-width: 300px !important;
-  white-space: nowrap !important;
+  max-width: 320px !important;
+  /* Textos largos (p. ej. lo que falta de carta porte) bajan de línea en lugar de cortarse. */
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  line-height: 1.35 !important;
   font-weight: 500 !important;
 }
 
 .mat-mdc-tooltip .mdc-tooltip__surface {
+  max-width: none !important;
+  max-height: none !important;
+  overflow: visible !important;
   background-color: transparent !important;
   color: white !important;
   padding: 0 !important;

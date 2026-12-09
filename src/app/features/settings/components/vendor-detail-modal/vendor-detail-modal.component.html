@@ -93,10 +93,12 @@
 
       <ng-container *ngIf="activeTab() === 'fiscal' && isNational">
         <div class="col-span-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <p class="text-xs text-gray-500">
-            Sube el PDF de la constancia del SAT. Se llenan RFC, razón social y domicilio para facturar.
+          <p class="text-xs text-gray-500 flex-1 min-w-0">
+            Sube la constancia del SAT (PDF) y se llenan RFC, razón social y domicilio.
           </p>
+          <!-- El botón no se encoge: el texto de la izquierda es el que baja de línea. -->
           <app-button
+            class="shrink-0 whitespace-nowrap"
             text="Cargar constancia SAT"
             variant="secondary"
             size="sm"

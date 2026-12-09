@@ -2,6 +2,13 @@
 
 Tarjeta de cada viaje en la vista Logística (`pages/logistics-board/`, abajo de 1280px).
 
+## 2026-12-08 — Mapa del viaje más limpio y globo del cliente
+
+- Mapa sin negocios, parques ni transporte de Google. Pines de gota chicos con el número (sucursal oscura, entregas índigo como el itinerario). El camión queda encima de la ruta y los pines.
+- Globo de la entrega: número, folio y estado en la cabecera; nombre del cliente (abre su ficha en pestaña nueva), contacto, teléfono con WhatsApp, correo, dirección, notas, "Cómo llegar" y "Ver cliente". El contacto va solo en el globo, no en la lista.
+- En el itinerario, el nombre del cliente abre su ficha en pestaña nueva.
+- Tooltips largos (lo que falta de carta porte) ya bajan de línea en vez de cortarse (estilo global de `matTooltip`).
+
 ## 2026-12-08 — Folio de viaje legible
 
 - Antes se mostraba el id corto (#d6dbc226). Ahora cada viaje tiene folio por día: MES + día + año corto, día de la semana y consecutivo, ej. **NOV926-LUN-1**.

@@ -5,6 +5,10 @@ Componentes: `components/fiscal-configuration-list`, `fiscal-configuration-modal
 `warehouse-detail-modal`, `finkok-integration-panel`. Estilos compartidos de los tres modales:
 `styles/_fiscal-dialog.scss`.
 
+## 2026-12-08 — Razón social predeterminada
+
+- Casilla "Razón social predeterminada" en Impuestos y transferencias (`fiscal_configurations.is_default`, solo una por organización). Inventario la preselecciona si el empleado no tiene sucursales asignadas de otra razón social.
+
 ## 2026-12-02 — Rediseño y responsive
 
 - **Lista** con la estructura base (`UI_LIST_PAGE_STANDARD.md`): header "Razones sociales" con tabs (Razones sociales / Integración Finkok) y "Nueva razón social"; stats con lo ya cargado (razones/activas, sucursales/almacenes, sin sello digital, timbrado pendiente; las dos últimas filtran); búsqueda (razón social, RFC, sucursal, ciudad) y filtro de estado sobre lo cargado, chips y botón de limpiar. Tabla densa ≥1280px (régimen y marcas de menú bajo el nombre, RFC, serie, sucursales/almacenes, sello digital, timbrado, vigencia, estado) y tarjetas `.lp-card` abajo (nombre · RFC · estado / sucursales · estado del CSD en rojo si falta / ciudad · serie · Finkok). El modelo no trae vencimiento del certificado, por eso se muestra el estado del CSD.

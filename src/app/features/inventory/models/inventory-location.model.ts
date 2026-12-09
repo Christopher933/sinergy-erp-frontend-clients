@@ -23,6 +23,7 @@ export interface InventoryLocationFiscal {
   iva_enabled?: boolean | number;
   ieps_enabled?: boolean | number;
   multi_fiscal_transfers_enabled?: boolean | number;
+  is_default?: boolean | number;
   branches: InventoryLocationBranch[];
 }
 

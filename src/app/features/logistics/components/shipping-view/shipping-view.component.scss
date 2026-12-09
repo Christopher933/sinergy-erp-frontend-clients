@@ -1058,3 +1058,15 @@ $warn-line: #fde68a;
     margin-left: 0;
   }
 }
+
+// Nombre del cliente como enlace (pestaña nueva) y contacto rápido.
+.sv-pt__name--link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    color: #2563eb;
+    text-decoration: underline;
+  }
+}

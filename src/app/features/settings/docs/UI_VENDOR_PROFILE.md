@@ -2,6 +2,10 @@
 
 Listado y modal de proveedores. Contrato: `src/api/vendor/docs/UI_VENDOR_PROFILE.md` del backend.
 
+## 2026-12-08 — Botón Cargar constancia SAT sin aplastarse
+
+- El texto de la izquierda baja de línea y el botón conserva su ancho. El botón compartido (`app-button`) ya no parte su texto en dos líneas.
+
 ## 2026-11-12 — Menú con Ver proveedores
 
 El ítem **Proveedores** del menú también aparece con `vendors:Read` / `Vendor:Read`. `vendor` y `vendors` cuentan como la misma entidad.

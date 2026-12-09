@@ -43,6 +43,11 @@ export interface ShippingStop {
   customer_id?: string | number;
   customer_address_id?: number | string | null;
   customer_name?: string;
+  /** Contacto del cliente para el globo del mapa. */
+  customer_contact?: string;
+  customer_phone?: string;
+  customer_email?: string;
+  address_notes?: string;
   customer_addresses?: ShippingCustomerAddress[];
   address_summary?: string;
   location_status?: LocationStatus;
@@ -408,6 +413,10 @@ export function normalizeShipping(raw: any): Shipping {
       customer_address_id: s.customer_address_id ?? address?.id ?? null,
       customer_addresses: Array.isArray(s.customer_addresses) ? s.customer_addresses : [],
       customer_name: customerName,
+      customer_contact: company && person ? person : undefined,
+      customer_phone: joinPhone(customer?.phone_code, customer?.phone) || joinPhone(customer?.additional_phone_code, customer?.additional_phone),
+      customer_email: customer?.email || customer?.additional_email || undefined,
+      address_notes: address?.notes || undefined,
       address_summary:
         s.address_summary ||
         address?.street_address ||
@@ -480,4 +489,13 @@ export function countMissingGps(shipping: Shipping | null | undefined): {
     originMissing,
     total: missingStops + (originMissing ? 1 : 0),
   };
+}
+
+/** Teléfono con lada (+52 664…) o vacío. */
+function joinPhone(code: unknown, phone: unknown): string | undefined {
+  const number = String(phone ?? '').trim();
+  if (!number) return undefined;
+  const prefix = String(code ?? '').trim();
+  if (!prefix || number.startsWith('+')) return number;
+  return `${prefix.startsWith('+') ? prefix : '+' + prefix} ${number}`;
 }

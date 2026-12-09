@@ -1,5 +1,10 @@
 # UI — Inventario
 
+## 2026-12-08 — Razón social inicial y códigos de lote
+
+- Al entrar, la razón social se elige así: 1) la de las sucursales asignadas al empleado (primero la principal); 2) la predeterminada de la organización; 3) la primera. Un empleado con sucursales de otra razón social conserva la suya.
+- Los lotes demo de Verdulería (DEMO-17b9-…) se renombraron con la nomenclatura estándar `{razón}-{sucursal}-{almacén}-00001` (VTI-TIJ-SECO-00001). La sucursal TIJ-1 recibió el prefijo TIJ para que las recepciones nuevas sigan la serie.
+
 ## 2026-12-02 — Celular sin scroll lateral
 
 - El header (avisos "lotes sin costo" / "productos sin precio" + 4 botones) no se acomodaba y hacía la página más ancha que la pantalla: todo se veía corrido de lado. Abajo de 720px: título y pestañas en una línea (las pestañas se deslizan), avisos y botones (solo ícono, a la derecha) en la siguiente, y la página no pasa del ancho. En las stats, la última tarjeta sola ocupa todo el ancho.

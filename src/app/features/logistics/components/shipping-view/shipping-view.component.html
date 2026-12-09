@@ -298,7 +298,11 @@
                         }
                       </div>
                     </div>
-                    <strong class="sv-pt__name">{{ stop.customer_name || 'Cliente sin nombre' }}</strong>
+                    @if (stop.customer_id != null) {
+                      <a class="sv-pt__name sv-pt__name--link" [href]="'/customers/detail/' + stop.customer_id" target="_blank" rel="noopener" matTooltip="Abrir cliente en una pestaña nueva">{{ stop.customer_name || 'Cliente sin nombre' }}</a>
+                    } @else {
+                      <strong class="sv-pt__name">{{ stop.customer_name || 'Cliente sin nombre' }}</strong>
+                    }
                     <p class="sv-pt__addr">{{ selectedAddressLine(stop) }}</p>
                     @if (!stop.hasCoords) {
                       <p class="sv-pt__warn">{{ stop.needsAddress ? 'Sin dirección de entrega' : 'Sin ubicación GPS' }}</p>

@@ -1,3 +1,17 @@
 .button{
     width: 100%;
 }
+// El texto del botón nunca baja a dos líneas; si no cabe, se recorta con "…".
+:host {
+  min-width: 0;
+}
+
+button {
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

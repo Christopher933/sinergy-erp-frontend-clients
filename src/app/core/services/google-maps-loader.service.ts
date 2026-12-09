@@ -53,6 +53,8 @@ export type GoogleMapConstructor = new (
     zoomControl?: boolean;
     /** RASTER evita el mapa en blanco dentro de diálogos con transform. */
     renderingType?: string;
+    clickableIcons?: boolean;
+    styles?: unknown[];
   }
 ) => GoogleMap;
 
@@ -68,6 +70,7 @@ export type GoogleMarkerConstructor = new (opts: {
     fontSize?: string;
   };
   icon?: unknown;
+  zIndex?: number;
 }) => GoogleMarker;
 
 export type GoogleGeocoderConstructor = new () => GoogleGeocoder;

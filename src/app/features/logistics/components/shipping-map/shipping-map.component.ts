@@ -50,6 +50,14 @@ export interface ShippingMapPoint {
   kind: 'origin' | 'stop' | 'transfer';
   seq: string;
   address?: string;
+  /** Solo paradas: datos del globo. */
+  customerId?: string | number | null;
+  folio?: string;
+  orderStatus?: string;
+  contact?: string;
+  phone?: string;
+  email?: string;
+  notes?: string;
 }
 
 type MapOverlay = { setMap: (map: GoogleMap | null) => void };
@@ -223,6 +231,13 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
           kind: 'stop',
           seq: String(stop.stop_sequence ?? idx + 1),
           address: stop.address_summary,
+          customerId: stop.customer_id ?? null,
+          folio: stop.order_number || stop.folio,
+          orderStatus: stop.order_status,
+          contact: stop.customer_contact,
+          phone: stop.customer_phone,
+          email: stop.customer_email,
+          notes: stop.address_notes,
         });
       }
     });
@@ -323,6 +338,13 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
           streetViewControl: false,
           fullscreenControl: false,
           zoomControl: true,
+          // Mapa limpio: sin negocios, parques ni transporte de Google; solo calles y la ruta.
+          clickableIcons: false,
+          styles: [
+            { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+            { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+            { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+          ],
         });
       }
 
@@ -340,16 +362,16 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
             text: markerText,
             color: '#fff',
             fontWeight: '700',
-            fontSize: '11px',
+            fontSize: '10px',
           },
+          // Pin de gota chico con el número (mismo color que el itinerario).
           icon: {
-            path: gmaps.SymbolPath.CIRCLE,
-            scale: 14,
-            fillColor: p.kind === 'transfer' ? '#0f766e' : '#16a34a',
-            fillOpacity: 1,
-            strokeColor: '#ffffff',
-            strokeWeight: 2,
+            url: pinMarkerUrl(p.kind === 'transfer' ? '#0f766e' : p.kind === 'origin' ? '#0f172a' : '#4f46e5'),
+            scaledSize: new gmaps.Size(22, 29),
+            anchor: new gmaps.Point(11, 29),
+            labelOrigin: new gmaps.Point(11, 10),
           },
+          zIndex: 10 + idx,
         });
         marker.addListener('click', () => {
           if (p.kind === 'transfer' && this.transferSelected.observed) {
@@ -565,6 +587,8 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
         scaledSize: new gmaps.Size(54, 30),
         anchor: new gmaps.Point(27, 22),
       },
+      // El camión siempre encima de la ruta y de los pines.
+      zIndex: 1000,
     });
     if (typeof gmaps.InfoWindow === 'function') {
       const info = new gmaps.InfoWindow({ content: this.vehicleInfo(vehicle) });
@@ -584,6 +608,74 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
       : '';
     const address = vehicle.address ? `<div>${this.escapeHtml(vehicle.address)}</div>` : '';
     return `<div style="font-size:13px;line-height:1.4"><strong>${this.escapeHtml(vehicle.title || 'Camión')}</strong>${speed}${when}${address}</div>`;
+  }
+
+  /** Globo simple (sucursal, transferencia). */
+  private placeInfo(point: ShippingMapPoint): string {
+    const address = point.address
+      ? `<div style="margin-top:2px;color:#475569">${this.escapeHtml(point.address)}</div>`
+      : '';
+    return `<div style="font:13px/1.4 inherit;max-width:260px"><strong style="color:#0f172a">${this.escapeHtml(point.label)}</strong>${address}</div>`;
+  }
+
+  /** Globo de entrega: cliente (abre en pestaña nueva), orden, contacto y cómo llegar. */
+  private stopInfo(point: ShippingMapPoint): string {
+    const e = (v: string) => this.escapeHtml(v);
+    const link = 'color:#2563eb;text-decoration:none;font-weight:600';
+    const row = (icon: string, html: string) =>
+      `<div style="display:flex;gap:6px;align-items:flex-start;margin-top:4px"><span style="width:14px;flex-shrink:0;text-align:center;color:#94a3b8">${icon}</span><span style="min-width:0;overflow-wrap:anywhere">${html}</span></div>`;
+
+    const name =
+      point.customerId != null
+        ? `<a href="/customers/detail/${encodeURIComponent(String(point.customerId))}" target="_blank" rel="noopener" style="color:#0f172a;text-decoration:none;font-weight:700" title="Abrir cliente en una pestaña nueva">${e(point.label)} <span style="color:#2563eb">↗</span></a>`
+        : `<strong style="color:#0f172a">${e(point.label)}</strong>`;
+    return `<div style="font-size:12.5px;line-height:1.4;color:#334155;width:250px;max-width:70vw">
+      <div style="font-size:13.5px;line-height:1.3">${name}</div>
+      ${this.stopRows(point)}
+    </div>`;
+  }
+
+  /** Número de parada, folio y estado de la orden. */
+  private stopBadges(point: ShippingMapPoint): string {
+    const e = (v: string) => this.escapeHtml(v);
+    return `<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">${[
+      `<span style="display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#4f46e5;color:#fff;font-size:11px;font-weight:700">${e(point.seq)}</span>`,
+      point.folio
+        ? `<span style="padding:1px 6px;border:1px solid #c7d2fe;border-radius:5px;background:#eef2ff;color:#4338ca;font-size:11px;font-weight:600">${e(point.folio)}</span>`
+        : '',
+      point.orderStatus
+        ? `<span style="padding:1px 6px;border-radius:5px;background:#f1f5f9;color:#475569;font-size:11px;font-weight:600">${e(point.orderStatus)}</span>`
+        : '',
+    ].join('')}</div>`;
+  }
+
+  /** Contacto, dirección, notas y enlaces del globo de entrega. */
+  private stopRows(point: ShippingMapPoint): string {
+    const e = (v: string) => this.escapeHtml(v);
+    const link = 'color:#2563eb;text-decoration:none;font-weight:600';
+    const row = (icon: string, html: string) =>
+      `<div style="display:flex;gap:6px;align-items:flex-start;margin-top:4px"><span style="width:14px;flex-shrink:0;text-align:center;color:#94a3b8">${icon}</span><span style="min-width:0;overflow-wrap:anywhere">${html}</span></div>`;
+    const rows: string[] = [];
+    if (point.contact) rows.push(row('👤', e(point.contact)));
+    if (point.phone) {
+      const digits = point.phone.replace(/[^\d]/g, '');
+      const wa = digits.length >= 10 ? ` · <a href="https://wa.me/${digits}" target="_blank" rel="noopener" style="${link}">WhatsApp</a>` : '';
+      rows.push(row('☎', `<a href="tel:${e(point.phone.replace(/\s+/g, ''))}" style="${link}">${e(point.phone)}</a>${wa}`));
+    }
+    if (point.email) rows.push(row('✉', `<a href="mailto:${e(point.email)}" style="${link}">${e(point.email)}</a>`));
+    if (point.address) rows.push(row('📍', `<span style="color:#475569">${e(point.address)}</span>`));
+    if (point.notes) rows.push(row('📝', `<span style="color:#64748b">${e(point.notes)}</span>`));
+    if (!point.phone && !point.email) rows.push(row('!', '<span style="color:#b45309">Sin teléfono ni correo registrado</span>'));
+
+    const directions = `https://www.google.com/maps/dir/?api=1&destination=${point.lat},${point.lng}`;
+    const actions = [
+      `<a href="${directions}" target="_blank" rel="noopener" style="${link}">Cómo llegar ↗</a>`,
+      point.customerId != null
+        ? `<a href="/customers/detail/${encodeURIComponent(String(point.customerId))}" target="_blank" rel="noopener" style="${link}">Ver cliente ↗</a>`
+        : '',
+    ].filter(Boolean).join('<span style="color:#cbd5e1;margin:0 6px">|</span>');
+
+    return `${rows.join('')}<div style="margin-top:8px;padding-top:7px;border-top:1px solid #e2e8f0;font-size:12px">${actions}</div>`;
   }
 
   private escapeHtml(value: string): string {
@@ -659,14 +751,21 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
   private openPointInfo(point: ShippingMapPoint, marker: GoogleMarker): void {
     const gmaps = (window as any).google?.maps;
     if (!gmaps || typeof gmaps.InfoWindow !== 'function' || !this.map) return;
-    const address = point.address
-      ? `<div>${this.escapeHtml(point.address)}</div>`
-      : '';
-    const content = `<div style="font-size:13px;line-height:1.4"><strong>${this.escapeHtml(point.label)}</strong>${address}</div>`;
+    const content = point.kind === 'stop' ? this.stopInfo(point) : this.placeInfo(point);
     if (!this.infoWindow) {
       this.infoWindow = new gmaps.InfoWindow();
     }
-    this.infoWindow.setContent?.(content);
+    // Etiquetas en la cabecera del globo (a la altura de la ✕) para que no quede hueco arriba.
+    const header = point.kind === 'stop' ? this.stopBadges(point) : '';
+    const win = this.infoWindow as unknown as { setHeaderContent?: (node: Node | string | null) => void };
+    if (typeof win.setHeaderContent === 'function') {
+      const node = document.createElement('div');
+      node.innerHTML = header;
+      win.setHeaderContent(header ? node : null);
+    }
+    this.infoWindow.setContent?.(
+      typeof win.setHeaderContent === 'function' || !header ? content : `<div style="margin-bottom:6px">${header}</div>${content}`
+    );
     this.infoWindow.open?.({ map: this.map, anchor: marker });
   }
 
@@ -748,4 +847,13 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
     }
     this.map = null;
   }
+}
+
+/** Pin de gota (24x32) como data URL, con borde blanco y sombra suave. */
+function pinMarkerUrl(color: string): string {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="32" viewBox="0 0 24 32">` +
+    `<path d="M12 1C6 1 1 5.8 1 11.7 1 19.6 12 31 12 31s11-11.4 11-19.3C23 5.8 18 1 12 1z" fill="${color}" stroke="#fff" stroke-width="2"/>` +
+    `</svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
