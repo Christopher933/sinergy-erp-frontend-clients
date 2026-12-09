@@ -2,6 +2,19 @@
 <div class="list-page tl">
   <app-page-header title="Logística">
     <app-logistics-tabs pageTabs />
+    @if (canImportGps) {
+      <button
+        pageActions
+        type="button"
+        class="lp-btn"
+        [disabled]="importing()"
+        [attr.aria-label]="'Importar de ' + gpsProvider"
+        (click)="importFromGps()"
+      >
+        <lucide-icon [img]="Download" [size]="13"></lucide-icon>
+        <span class="tl-btn-label">{{ importing() ? 'Importando…' : 'Importar de ' + gpsProvider }}</span>
+      </button>
+    }
     <button
       pageActions
       *hasPermission="permissions.create"

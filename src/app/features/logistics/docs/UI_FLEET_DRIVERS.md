@@ -2,6 +2,11 @@
 
 Vistas de catálogo de Control logístico: `pages/trucks-list/` (`app-trucks-list`, ruta `/logistics/trucks`) y `pages/drivers-list/` (`app-drivers-list`, ruta `/logistics/drivers`). Ficha de camión: `components/truck-form-modal/`. Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`; referencia visual: Logística › Viajes (`pages/logistics-board/`). Modales: `UI_MODALS.md`.
 
+## 2026-12-08 — Importar de 3D Tracking
+
+- Botón "Importar de 3D Tracking" en Flota y remolques: crea un camión por cada unidad del proveedor GPS que no esté enlazada, con la sucursal elegida. Los ya enlazados sin sucursal la toman (por eso antes Flota salía vacía en TIJ-1).
+- El proveedor solo da nombre: placa y datos de carta porte se completan en cada camión. Endpoint `POST /tenant/gps-tracking/import-trucks`.
+
 ## 2026-12-02 — Rediseño con la estructura nueva
 
 - **Estructura**: `.list-page` + `app-page-header` (línea inferior; "Nuevo camión" con el mismo permiso) + `app-stat-strip` + filtros de 28px (34px táctil) + `app-filter-chips` + botón de ícono para limpiar. Página plana sin el padding del contenedor; en escritorio la tabla trae el único scroll con encabezado fijo.

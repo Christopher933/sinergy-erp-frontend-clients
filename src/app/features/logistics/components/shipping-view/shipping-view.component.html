@@ -12,7 +12,7 @@
       </div>
       <div class="sv-head__title">
         <div class="sv-head__line">
-          <h2>Viaje{{ s.short_id ? ' #' + s.short_id : '' }}</h2>
+          <h2>Viaje{{ s.short_id ? ' ' + s.short_id : '' }}</h2>
           <span class="sv-pill" [style.background]="statusColors(s.status).background" [style.color]="statusColors(s.status).text">
             {{ s.status }}
           </span>

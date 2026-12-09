@@ -244,7 +244,7 @@ tbody tr {
   }
 }
 
-.lb-col-folio { width: 96px; }
+.lb-col-folio { width: 132px; }
 .lb-col-date { width: 92px; }
 .lb-col-km { width: 72px; text-align: right; }
 .lb-col-progress { width: 150px; }
@@ -480,3 +480,6 @@ thead th.lb-col-km {
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
   }
 }
+
+// Folio NOV926-LUN-1 en una sola línea.
+.lb-folio { white-space: nowrap; }

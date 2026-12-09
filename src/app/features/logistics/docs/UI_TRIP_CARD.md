@@ -2,6 +2,11 @@
 
 Tarjeta de cada viaje en la vista Logística (`pages/logistics-board/`, abajo de 1280px).
 
+## 2026-12-08 — Folio de viaje legible
+
+- Antes se mostraba el id corto (#d6dbc226). Ahora cada viaje tiene folio por día: MES + día + año corto, día de la semana y consecutivo, ej. **NOV926-LUN-1**.
+- Se genera al crear el viaje (por organización y fecha de salida). La migración `1798940000000` renumeró todos los viajes existentes de todas las organizaciones.
+
 ## 2026-12-08 — Avance de la ruta
 
 - Segunda fila: km · barra delgada con `entregadas/total` · fecha. `TripCardModel` suma `showProgress`, `progressLabel`, `progressPercent` y `progressNote` ("2 sin entregar · 3 por aprobar", en el tooltip). No se muestra en viajes cancelados ni sin órdenes.

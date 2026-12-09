@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { filter, switchMap, tap } from 'rxjs';
-import { LucideAngularModule, Pencil, Plus, Power, Truck as TruckIcon } from 'lucide-angular';
+import { Download, LucideAngularModule, Pencil, Plus, Power, Truck as TruckIcon } from 'lucide-angular';
 import {
   FilterChip,
   FilterChipsComponent,
@@ -22,6 +22,9 @@ import { TruckService } from '../../services/truck.service';
 import { LogisticsBranchScopeService } from '../../services/logistics-branch-scope.service';
 import { TruckFormModalComponent } from '../../components/truck-form-modal/truck-form-modal.component';
 import { ToastService } from '../../../../core/services/toast.service';
+import { AuthService } from '../../../../core/services/auth.service';
+import { GpsTrackingService } from '../../services/gps-tracking.service';
+import { GPS_TRACKING_PERMISSIONS } from '../../config/permissions.config';
 
 interface TruckPage {
   data: Truck[];
@@ -66,6 +69,43 @@ export class TrucksListComponent {
 
   readonly permissions = TRUCK_PERMISSIONS;
   readonly Plus = Plus;
+  readonly Download = Download;
+  private readonly gpsService = inject(GpsTrackingService);
+  private readonly auth = inject(AuthService);
+  /** Nombre del proveedor de rastreo GPS conectado. */
+  readonly gpsProvider = '3D Tracking';
+  readonly importing = signal(false);
+
+  /** Importar del GPS: crear camiones y tener acceso a Rastreo GPS. */
+  get canImportGps(): boolean {
+    return (
+      this.auth.hasPermission(this.permissions.create) &&
+      (this.auth.hasPermission(GPS_TRACKING_PERMISSIONS.read) || this.auth.hasPermission(GPS_TRACKING_PERMISSIONS.viewMenu))
+    );
+  }
+
+  importFromGps(): void {
+    if (this.importing()) return;
+    this.importing.set(true);
+    this.gpsService.importTrucks(this.branchScope.selectedId() || null).subscribe({
+      next: (result) => {
+        this.importing.set(false);
+        const parts: string[] = [];
+        if (result.created) parts.push(`${result.created} ${result.created === 1 ? 'unidad nueva' : 'unidades nuevas'}`);
+        if (result.assigned) parts.push(`${result.assigned} con sucursal asignada`);
+        this.toast.success(
+          parts.length
+            ? `${result.provider}: ${parts.join(' y ')}. Completa placa y carta porte en cada una.`
+            : `${result.provider}: todas las unidades ya estaban en tu flota.`
+        );
+        this.reload();
+      },
+      error: (err) => {
+        this.importing.set(false);
+        this.toast.error(err?.error?.message || `No se pudo importar de ${this.gpsProvider}`);
+      },
+    });
+  }
   readonly Pencil = Pencil;
   readonly Power = Power;
   readonly TruckIcon = TruckIcon;
@@ -342,7 +382,7 @@ export class TrucksListComponent {
   }
 
   shippingFolio(truck: Truck): string {
-    return truckShippingFolio(truck.active_shipping_id);
+    return truckShippingFolio(truck.active_shipping_id, truck.active_shipping_folio);
   }
 
   usageTitle(truck: Truck): string {

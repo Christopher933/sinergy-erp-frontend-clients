@@ -130,7 +130,7 @@
               } @else {
                 @for (row of tableRows(); track row.trip.id) {
                   <tr tabindex="0" (click)="openDetail(row.trip)" (keydown.enter)="openDetail(row.trip)">
-                    <td><span class="lp-cell__main lp-num">{{ row.card.folio }}</span></td>
+                    <td><span class="lp-cell__main lp-num lb-folio">{{ row.card.folio }}</span></td>
                     <td><span class="lb-ink lp-num">{{ row.card.dateLabel }}</span></td>
                     <td>
                       <div class="lp-cell">

@@ -130,8 +130,8 @@ export function buildTripCard(shipping: ShippingListItem): TripCardModel {
   const transfers = shipping.transfers ?? [];
   const clientsLabel = names.length > 1 ? `${names.length} clientes` : '';
   const customerLine = names.length === 1 ? names[0] : clientsLabel || 'Sin cliente';
-  const rawFolio = shipping.short_id?.trim() || shipping.id.slice(0, 8);
-  const folio = rawFolio.startsWith('#') ? rawFolio : `#${rawFolio}`;
+  // Folio legible (NOV926-LUN-1); los viajes sin folio muestran el id corto.
+  const folio = shipping.short_id?.trim() || `#${shipping.id.slice(0, 8)}`;
   const kmValue = formatKmValue(shipping.distance_km);
   const distanceLabel = kmValue === '—' ? 'Sin km' : `${kmValue} km`;
   const driverLine = shipping.driver_name?.trim() || 'Sin chofer';

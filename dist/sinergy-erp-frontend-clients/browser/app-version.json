@@ -1,12 +1,12 @@
 {
-  "version": "0.0.321",
-  "buildId": "0.0.321-1796798877945",
-  "builtAt": "2026-12-09T06:47:57.945Z",
+  "version": "0.0.322",
+  "buildId": "0.0.322-1796799755616",
+  "builtAt": "2026-12-09T07:02:35.616Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Mesa de Control: las posiciones se acomodan arrastrándolas en la vista previa; ya no se piden fila, columna ni orden.",
+      "message": "Logística: Flota tiene botón Importar de 3D Tracking que da de alta las unidades del GPS; los viajes ahora tienen folio legible como NOV926-LUN-1.",
       "module": "inventory",
       "moduleLabel": "Inventario"
     }

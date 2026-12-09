@@ -30,6 +30,7 @@ export interface Truck {
   default_billing_razon_social?: string | null;
   /** Envío Creado o En Ruta que ya usa esta unidad. */
   active_shipping_id?: string | null;
+  active_shipping_folio?: string | null;
   active_shipping_status?: string | null;
   active_shipping_date?: string | null;
   active_shipping_driver_name?: string | null;
@@ -89,8 +90,9 @@ export function truckSelectLabel(truck: Pick<Truck, 'name' | 'placa'>): string {
   return name || placa || 'Camión';
 }
 
-/** Mismo corte que la tarjeta de viajes: primeros 8 del id. */
-export function truckShippingFolio(id: string | null | undefined): string {
+/** Folio del viaje activo (NOV926-LUN-1); sin folio, los primeros 8 del id. */
+export function truckShippingFolio(id: string | null | undefined, folio?: string | null): string {
+  if (folio?.trim()) return folio.trim();
   const raw = id?.trim().slice(0, 8) ?? '';
   if (!raw) return '';
   return raw.startsWith('#') ? raw : `#${raw}`;
@@ -105,11 +107,11 @@ export function truckUsageStatusLabel(status: string | null | undefined): string
 export function truckUsageTitle(
   truck: Pick<
     Truck,
-    'active_shipping_id' | 'active_shipping_status' | 'active_shipping_date' | 'active_shipping_driver_name'
+    'active_shipping_id' | 'active_shipping_folio' | 'active_shipping_status' | 'active_shipping_date' | 'active_shipping_driver_name'
   >,
 ): string {
   if (!truck.active_shipping_id) return 'Sin envío activo';
-  const folio = truckShippingFolio(truck.active_shipping_id);
+  const folio = truckShippingFolio(truck.active_shipping_id, truck.active_shipping_folio);
   const status = truckUsageStatusLabel(truck.active_shipping_status);
   const day = formatShippingDay(truck.active_shipping_date);
   const driver = truck.active_shipping_driver_name?.trim();
@@ -120,7 +122,7 @@ export function truckUsageTitle(
 export function truckBusyLabel(
   truck: Pick<
     Truck,
-    'active_shipping_id' | 'active_shipping_status' | 'active_shipping_date' | 'active_shipping_driver_name'
+    'active_shipping_id' | 'active_shipping_folio' | 'active_shipping_status' | 'active_shipping_date' | 'active_shipping_driver_name'
   >,
 ): string {
   if (!truck.active_shipping_id) return '';

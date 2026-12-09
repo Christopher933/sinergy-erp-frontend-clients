@@ -20,6 +20,7 @@ import { shortDate } from '../../utils/logistics-date.util';
 
 interface DriverRow extends User {
   active_shipping_id?: string | null;
+  active_shipping_folio?: string | null;
   active_shipping_status?: string | null;
   active_shipping_date?: string | null;
   active_shipping_truck_name?: string | null;
@@ -214,7 +215,7 @@ export class DriversListComponent {
   }
 
   shippingFolio(driver: DriverRow): string {
-    return truckShippingFolio(driver.active_shipping_id);
+    return truckShippingFolio(driver.active_shipping_id, driver.active_shipping_folio);
   }
 
   /** Texto de uso: Disponible / En ruta / En uso. */
@@ -230,7 +231,7 @@ export class DriversListComponent {
 
   usageTitle(driver: DriverRow): string {
     if (!driver.active_shipping_id) return 'Sin viaje activo';
-    const folio = truckShippingFolio(driver.active_shipping_id);
+    const folio = truckShippingFolio(driver.active_shipping_id, driver.active_shipping_folio);
     const status = truckUsageStatusLabel(driver.active_shipping_status);
     const day = driver.active_shipping_date ? shortDate(driver.active_shipping_date.slice(0, 10)) : '';
     const truck = driver.active_shipping_truck_name?.trim();
