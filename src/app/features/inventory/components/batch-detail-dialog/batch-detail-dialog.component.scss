@@ -1056,3 +1056,14 @@ $mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
     font-weight: 600;
   }
 }
+
+// Retenido: físico / retenido / disponible
+.bd-holds-kpis {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 12px;
+
+  span { display: flex; flex-direction: column; gap: 2px; }
+  small { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; }
+  b { font-size: 16px; color: #111827; }
+}

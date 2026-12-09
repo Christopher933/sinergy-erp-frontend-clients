@@ -39,6 +39,7 @@ import {
   resolveWarehouseControlView,
   writeCachedWarehouseControlBranchId,
   taskLineSalesOrderedQty,
+  WarehouseControlTaskLine,
   taskProgress,
   WarehousePickStatusFilter,
   warehouseKindFromLabel,
@@ -445,9 +446,9 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   }
 
   canAddToShipping(job: WarehouseControlJob): boolean {
-    // Solo órdenes corroboradas (Lista para envío); "armada" sin corroborar no puede subir.
+    // Solo órdenes corroboradas (Armada); "armada" sin corroborar no puede subir.
     const orderStatus = job.sales_order?.general_status;
-    return orderStatus === 'Lista para entrega' || orderStatus === 'Lista para envío';
+    return orderStatus === 'Lista para entrega' || orderStatus === 'Armada';
   }
 
   /** Con resguardo o envíos activos, el botón abre la decisión subir / guardar. */
@@ -560,6 +561,10 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
       () => this.warehouseControlService.completeTask(job.id, task.id),
       'Almacén surtido'
     );
+    const ids = new Set((task.lines ?? []).map((line) => line.id));
+    this.checkedLines.update((current) =>
+      Object.fromEntries(Object.entries(current).filter(([id]) => !ids.has(id))) as Record<string, true>
+    );
   }
 
   openPickLines(job: WarehouseControlJob, task: WarehouseControlTask, event?: Event): void {
@@ -598,6 +603,39 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   activeStageLabel(): string {
     const filter = this.deskFilter();
     return filter ? DESK_ORDER_STATUS_LABEL[filter] : '';
+  }
+
+  /** Checklist del almacenista: líneas que ya puso en la tarima (solo en pantalla hasta cerrar). */
+  readonly checkedLines = signal<Record<string, true>>({});
+
+  isLineChecked(line: WarehouseControlTaskLine): boolean {
+    return this.checkedLines()[line.id] === true;
+  }
+
+  toggleLine(task: WarehouseControlTask, line: WarehouseControlTaskLine, event?: Event): void {
+    event?.stopPropagation();
+    if (task.status !== 'in_progress') return;
+    this.checkedLines.update((current) => {
+      const next = { ...current };
+      if (next[line.id]) delete next[line.id];
+      else next[line.id] = true;
+      return next;
+    });
+  }
+
+  checkedCount(task: WarehouseControlTask): number {
+    const checked = this.checkedLines();
+    return (task.lines ?? []).filter((line) => checked[line.id]).length;
+  }
+
+  allLinesChecked(task: WarehouseControlTask): boolean {
+    const lines = task.lines ?? [];
+    return lines.length > 0 && this.checkedCount(task) === lines.length;
+  }
+
+  /** "4 Canasta" en la unidad de la orden. */
+  lineQtyLabel(line: WarehouseControlTaskLine): string {
+    return `${this.formatLineQty(taskLineSalesOrderedQty(line))} ${line.uom_name || ''}`.trim();
   }
 
   pickSummary(task: WarehouseControlTask): string {

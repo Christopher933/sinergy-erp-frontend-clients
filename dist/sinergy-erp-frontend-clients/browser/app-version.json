@@ -1,14 +1,20 @@
 {
-  "version": "0.0.318",
-  "buildId": "0.0.318-1796796079767",
-  "builtAt": "2026-12-09T06:01:19.767Z",
+  "version": "0.0.319",
+  "buildId": "0.0.319-1796798264002",
+  "builtAt": "2026-12-09T06:37:44.002Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Sobre pedido ahora es un interruptor compacto debajo de Categoría y Subcategoría.",
-      "module": "products",
-      "moduleLabel": "Productos"
+      "message": "Nuevo flujo Creada → Reservada → En Selección → Armada; Entregadas queda en 0 hasta entregar y se quitó Faltantes del detalle.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "El lote tiene pestaña Retenido con las órdenes que apartan cantidad (físico, retenido y disponible); Mesa de Control muestra a cada almacén la lista para palomear por tarima.",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
     }
   ]
 }

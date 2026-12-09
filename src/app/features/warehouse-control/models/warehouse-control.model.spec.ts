@@ -55,7 +55,7 @@ describe('salesQtyToBase', () => {
 });
 
 describe('deskOrderStatus', () => {
-  it('la orden sin tarima y en selección se lee como Creada PEPS', () => {
+  it('la orden sin tarima y en selección se lee como Reservada', () => {
     expect(deskOrderStatus({ sales_order: { general_status: 'En Selección' } })).toBe('peps');
   });
 
@@ -96,7 +96,7 @@ describe('color de la tarima', () => {
   });
 
   it('verde cuando ya está lista para el camión', () => {
-    expect(bayPhase({ status: 'assembled', sales_order: { general_status: 'Lista para envío' } })).toBe('ready');
+    expect(bayPhase({ status: 'assembled', sales_order: { general_status: 'Armada' } })).toBe('ready');
   });
 });
 

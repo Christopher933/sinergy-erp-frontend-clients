@@ -2,6 +2,12 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-08 — Flujo Creada → Reservada → En Selección → Armada
+
+- "Creada PEPS" se llama **Reservada** y "Lista para envío" se llama **Armada** (migración `1798930000000`).
+- Creada: sin inventario completo apartado. Reservada: PEPS apartó todo. En Selección: tiene tarima y se surte. Armada: corroborada, lista para subir a unidad.
+- Detalle: se quitó "Faltantes" del lateral; la columna Entregadas queda en 0 hasta que la orden se surte o entrega.
+
 ## 2026-12-02 — Modales con el formato nuevo
 
 Los modales secundarios se veían con el diseño viejo en escritorio. Ahora todos usan el formato aprobado de "Crear cliente".

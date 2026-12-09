@@ -1,5 +1,10 @@
 # UI — Detalle de lote (modal)
 
+## 2026-12-08 — Pestaña Retenido
+
+- Nueva pestaña con las órdenes que retienen cantidad del lote (reservado PEPS que no ha salido): folio, cliente, estatus, entrega y cantidad.
+- Arriba: Físico = Disponible + Retenido. Endpoint `GET /inventory/batches/:id/holds`.
+
 ## 2026-12-02 — Aviso de precio en otra unidad
 
 - Si el producto tiene precio pero en otra unidad que el lote (p. ej. precio en Pie Tabla y lote en Pieza), el detalle muestra un aviso ámbar "Precio en otra unidad" en vez de dejar el precio sugerido y el margen vacíos sin explicación. El backend manda `price_uom_names` y la nota del margen lo explica.

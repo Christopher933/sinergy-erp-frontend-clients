@@ -292,9 +292,9 @@ export type DeskOrderStatus = 'created' | 'peps' | 'selecting' | 'ready' | 'truc
 
 export const DESK_ORDER_STATUS_LABEL: Record<DeskOrderStatus, string> = {
   created: 'Creada',
-  peps: 'Creada PEPS',
+  peps: 'Reservada',
   selecting: 'En selección',
-  ready: 'Lista para envío',
+  ready: 'Armada',
   truck: 'En camión',
 };
 
@@ -304,7 +304,7 @@ export const DESK_ORDER_STATUS_TOOLTIP: Record<DeskOrderStatus, string> = {
   peps:
     'Todos los productos quedaron seleccionados por PEPS: primero en entrar, primero en salir. Todavía no está en una tarima.',
   selecting:
-    'Ya está en una tarima y se está armando. Para editarla hay que quitarla de la tarima; vuelve a Creada PEPS.',
+    'Ya está en una tarima y se está armando. Para editarla hay que quitarla de la tarima; vuelve a Reservada.',
   ready: 'El pedido ya está armado y listo para subirse a una unidad. No se puede regresar.',
   truck: 'Ya se subió a una unidad. No se puede regresar.',
 };
@@ -337,10 +337,10 @@ export function deskOrderStatus(job: {
   const status = job.sales_order?.general_status || '';
   const hasPosition = !!(job.position?.id || job.position_id);
   if (status === 'En camión' || status === 'En Camino') return 'truck';
-  if (status === 'Lista para envío' || status === 'Lista para entrega' || job.status === 'assembled') {
+  if (status === 'Armada' || status === 'Lista para entrega' || job.status === 'assembled') {
     return 'ready';
   }
-  if (status === 'Creada PEPS' || status === 'En Selección') return hasPosition ? 'selecting' : 'peps';
+  if (status === 'Reservada' || status === 'En Selección') return hasPosition ? 'selecting' : 'peps';
   if (hasPosition) return 'selecting';
   return 'created';
 }
@@ -756,7 +756,7 @@ export function buildAssemblySteps(job: {
     },
     {
       key: 'ship',
-      label: 'Lista para envío',
+      label: 'Armada',
       detail: onTruck ? 'En camión' : ready ? 'Lista' : 'Pendiente',
       state: onTruck ? 'done' : ready ? 'current' : 'todo',
       tip: 'Ya se puede subir a una unidad.',

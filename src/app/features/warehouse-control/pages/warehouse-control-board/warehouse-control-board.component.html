@@ -327,8 +327,10 @@
                           </button>
                         }
                         @if (row.task.status === 'in_progress') {
-                          <button type="button" class="wc-ctrl wc-ctrl--primary" [disabled]="acting()" (click)="completeTask(row.job, row.task, $event)">
-                            Surtir 100%
+                          <button type="button" class="wc-ctrl wc-ctrl--primary" [disabled]="acting() || !allLinesChecked(row.task)"
+                            [title]="allLinesChecked(row.task) ? 'Todo quedó en la tarima' : 'Palomea cada producto al ponerlo en la tarima'"
+                            (click)="completeTask(row.job, row.task, $event)">
+                            Listo {{ checkedCount(row.task) }}/{{ row.task.lines?.length || 0 }}
                           </button>
                         }
                         <button type="button" class="wc-ctrl wc-ctrl--ghost" (click)="openPickLines(row.job, row.task, $event)">
@@ -351,7 +353,32 @@
                         <span class="wc-short">Faltante</span>
                       }
                     </div>
-                    <p class="wc-pick-summary">{{ pickSummary(row.task) }}</p>
+                    @if (row.task.lines?.length) {
+                      <p class="wc-pick-target">
+                        Pon en la tarima <b>{{ row.job.position?.code || 'por asignar' }}</b>
+                      </p>
+                      <ul class="wc-pick-list">
+                        @for (line of row.task.lines; track line.id) {
+                          <li>
+                            <button type="button" class="wc-pick-line"
+                              [class.is-done]="isLineChecked(line) || row.task.status === 'picked'"
+                              [disabled]="row.task.status !== 'in_progress'"
+                              (click)="toggleLine(row.task, line, $event)">
+                              <span class="wc-pick-line__box" aria-hidden="true">
+                                @if (isLineChecked(line) || row.task.status === 'picked') { <i class="fi fi-rr-check"></i> }
+                              </span>
+                              <span class="wc-pick-line__qty">{{ lineQtyLabel(line) }}</span>
+                              <span class="wc-pick-line__name">{{ line.product_name || 'Producto' }}</span>
+                            </button>
+                          </li>
+                        }
+                      </ul>
+                      @if (row.task.status === 'pending') {
+                        <p class="wc-pick-hint">Dale Iniciar y palomea cada producto al ponerlo en la tarima.</p>
+                      }
+                    } @else {
+                      <p class="wc-pick-summary">{{ pickSummary(row.task) }}</p>
+                    }
                   </article>
                 } @empty {
                   <app-empty-stage

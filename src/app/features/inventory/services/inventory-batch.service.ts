@@ -93,6 +93,22 @@ export interface BatchFilters {
   sort_order?: 'ASC' | 'DESC';
 }
 
+export interface InventoryBatchHold {
+  sales_order_id: string;
+  order_number: string | null;
+  general_status: string;
+  expected_delivery_date: string | null;
+  customer_name: string | null;
+  quantity: number;
+}
+
+export interface InventoryBatchHoldsResponse {
+  data: InventoryBatchHold[];
+  held: number;
+  available: number;
+  physical: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -138,6 +154,23 @@ export class InventoryBatchService {
   getBatchById(id: string): Observable<InventoryBatch> {
     return this.http.get<any>(`${this.apiUrl}/${id}`).pipe(
       map((res) => unwrapInventoryBatch(res))
+    );
+  }
+
+  /** Órdenes que retienen cantidad del lote (reservado PEPS que todavía no sale). */
+  getBatchHolds(id: string): Observable<InventoryBatchHoldsResponse> {
+    return this.http.get<unknown>(`${this.apiUrl}/${id}/holds`).pipe(
+      map((raw) => {
+        const body = (raw as { data?: unknown })?.data && !Array.isArray((raw as { data?: unknown }).data)
+          ? (raw as { data: InventoryBatchHoldsResponse }).data
+          : (raw as InventoryBatchHoldsResponse);
+        return {
+          data: Array.isArray(body?.data) ? body.data : [],
+          held: Number(body?.held ?? 0),
+          available: Number(body?.available ?? 0),
+          physical: Number(body?.physical ?? 0),
+        };
+      })
     );
   }
 

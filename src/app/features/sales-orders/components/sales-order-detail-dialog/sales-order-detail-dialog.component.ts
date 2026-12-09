@@ -321,7 +321,7 @@ export class SalesOrderDetailDialogComponent {
       return order.can_edit_lines;
     }
     const status = order.general_status ?? order.status ?? '';
-    if (status !== 'Creada' && status !== 'Creada PEPS' && status !== 'En Selección') {
+    if (status !== 'Creada' && status !== 'Reservada' && status !== 'En Selección') {
       return false;
     }
     return !this.isControlDeskPickingStarted(order);
@@ -1164,7 +1164,10 @@ export class SalesOrderDetailDialogComponent {
     return this.parseNumber(item.quantity);
   }
 
+  /** Entregadas solo cuenta cuando la orden ya salió al cliente; antes lo asignado es inventario reservado. */
   getDeliveredQuantity(item: SalesOrderLineItem): number {
+    const status = this.order()?.general_status;
+    if (status !== 'Surtida' && status !== 'Entregada' && status !== 'Entregada parcial') return 0;
     const allocations = Array.isArray(item.batch_allocations) ? item.batch_allocations : [];
     if (allocations.length > 0) {
       return allocations.reduce(
@@ -1269,8 +1272,8 @@ export class SalesOrderDetailDialogComponent {
     if (status === 'Surtida' || status === 'Entregada') return 'status-badge--success';
     if (status === 'Entregada parcial') return 'status-badge--warning';
     if (status === 'No entregada') return 'status-badge--danger';
-    if (status === 'Lista para entrega' || status === 'Lista para envío' || status === 'En Camino' || status === 'En camión') return 'status-badge--sky';
-    if (status === 'Creada' || status === 'Creada PEPS') return 'status-badge--info';
+    if (status === 'Lista para entrega' || status === 'Armada' || status === 'En Camino' || status === 'En camión') return 'status-badge--sky';
+    if (status === 'Creada' || status === 'Reservada') return 'status-badge--info';
     if (status === 'En Selección') return 'status-badge--warning';
     if (status === 'Cancelada') return 'status-badge--danger';
     return 'status-badge--neutral';

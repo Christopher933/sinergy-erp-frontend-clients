@@ -8,10 +8,10 @@ import {
 
 export type SalesOrderStatus =
   | 'Creada'
-  | 'Creada PEPS'
+  | 'Reservada'
   | 'En Selección'
   | 'Lista para entrega'
-  | 'Lista para envío'
+  | 'Armada'
   | 'Surtida'
   | 'En Camino'
   | 'En camión'

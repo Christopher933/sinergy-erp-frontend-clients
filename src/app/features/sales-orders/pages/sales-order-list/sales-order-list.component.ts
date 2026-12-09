@@ -177,9 +177,9 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
 
   readonly statusOptions: { label: string; value: string }[] = [
     { label: 'Creada', value: 'Creada' },
-    { label: 'Creada PEPS', value: 'Creada PEPS' },
+    { label: 'Reservada', value: 'Reservada' },
     { label: 'En selección', value: 'En Selección' },
-    { label: 'Lista para envío', value: 'Lista para envío' },
+    { label: 'Armada', value: 'Armada' },
     { label: 'Lista para entrega', value: 'Lista para entrega' },
     { label: 'Surtida', value: 'Surtida' },
     { label: 'En camión', value: 'En camión' },
@@ -889,9 +889,9 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
   statusTone(status: string): LpTone {
     switch (status) {
       case 'Creada':
-      case 'Creada PEPS':
+      case 'Reservada':
       case 'Lista para entrega':
-      case 'Lista para envío':
+      case 'Armada':
       case 'En Camino':
       case 'En camión':
         return 'info';

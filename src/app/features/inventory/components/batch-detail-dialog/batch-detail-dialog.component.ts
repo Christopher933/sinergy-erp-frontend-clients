@@ -5,7 +5,7 @@ import { MAT_DIALOG_DATA, MatDialogRef, MatDialog } from '@angular/material/dial
 import { of } from 'rxjs';
 import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 import { ToastService } from '../../../../core/services/toast.service';
-import { InventoryBatchService } from '../../services/inventory-batch.service';
+import { InventoryBatchService, InventoryBatchHoldsResponse } from '../../services/inventory-batch.service';
 import { InventoryAuditService } from '../../services/inventory-audit.service';
 import { InventoryBatch } from '../../models/inventory-batch.model';
 import { InventoryBatchMovementsTabComponent, BatchMovementReferenceKind, BatchMovementsLoadedEvent } from '../inventory-batch-movements-tab/inventory-batch-movements-tab.component';
@@ -48,7 +48,7 @@ import {
   toBatchNumber,
 } from '../../utils/batch-detail-format.util';
 
-export type BatchDetailTab = 'general' | 'margen' | 'movimientos' | 'transferencias' | 'auditorias' | 'foto' | 'etiqueta';
+export type BatchDetailTab = 'general' | 'margen' | 'retenido' | 'movimientos' | 'transferencias' | 'auditorias' | 'foto' | 'etiqueta';
 
 /** Fila de costo del resumen de stock (solo con permiso de margen/costo real). */
 export interface BatchCostRow {
@@ -112,6 +112,25 @@ export class BatchDetailDialogComponent implements OnInit {
 
   setTab(tab: BatchDetailTab): void {
     this.activeTab.set(tab);
+    if (tab === 'retenido' && !this.holds() && !this.holdsLoading()) this.loadHolds();
+  }
+
+  /** Retenido: órdenes que apartaron cantidad (PEPS) y todavía no salen. */
+  readonly holds = signal<InventoryBatchHoldsResponse | null>(null);
+  readonly holdsLoading = signal(false);
+
+  loadHolds(): void {
+    this.holdsLoading.set(true);
+    this.batchService.getBatchHolds(this.data.batchId).subscribe({
+      next: (res) => {
+        this.holds.set(res);
+        this.holdsLoading.set(false);
+      },
+      error: () => {
+        this.holdsLoading.set(false);
+        this.toast.error('No se pudo cargar lo retenido del lote');
+      },
+    });
   }
 
   get canViewMargin(): boolean {
@@ -122,6 +141,7 @@ export class BatchDetailDialogComponent implements OnInit {
     return [
       { id: 'general', label: 'General' },
       ...(this.canViewMargin ? [{ id: 'margen' as const, label: 'Margen' }] : []),
+      { id: 'retenido', label: 'Retenido', count: this.holds()?.data.length || undefined },
       { id: 'movimientos', label: 'Movimientos', count: this.movementsCount },
       { id: 'transferencias', label: 'Transferencias', count: this.transferHistory.length || undefined },
       { id: 'auditorias', label: 'Auditorías', count: this.auditsLoading() ? undefined : (this.visibleAuditHistory.length || undefined) },

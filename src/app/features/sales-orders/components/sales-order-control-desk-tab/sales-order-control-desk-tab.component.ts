@@ -29,7 +29,7 @@ export class SalesOrderControlDeskTabComponent {
   canSend(): boolean {
     if (this.order.sales_order_type === 'POS' || this.order.sale_scope === 'services') return false;
     if (this.order.requires_selection_assembly && this.order.control_desk?.job_id) return false;
-    return this.order.general_status === 'Creada PEPS';
+    return this.order.general_status === 'Reservada';
   }
 
   canRemove(): boolean {
@@ -41,7 +41,7 @@ export class SalesOrderControlDeskTabComponent {
   canAddToShipping(): boolean {
     return (
       this.order.general_status === 'Lista para entrega' ||
-      this.order.general_status === 'Lista para envío' ||
+      this.order.general_status === 'Armada' ||
       this.order.control_desk?.status === 'assembled'
     );
   }

@@ -1,1 +1,0 @@
-import{xb as i}from"./chunk-AWF4V2N6.js";var s=class e{transform(r){if(r==null)return"";let n=typeof r=="string"?parseFloat(r):r;if(isNaN(n))return"";let t=n.toString();return t.includes(".")?t.replace(/\.?0+$/,""):t}static \u0275fac=function(n){return new(n||e)};static \u0275pipe=i({name:"removeTrailingZeros",type:e,pure:!0})};export{s as a};

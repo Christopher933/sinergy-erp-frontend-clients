@@ -1546,3 +1546,84 @@
   border-style: dashed;
   border-color: #f59e0b;
 }
+
+// Checklist del almacenista: "pon X en la tarima N"
+.wc-pick-target {
+  margin: 8px 0 6px;
+  font-size: 13px;
+  color: #374151;
+
+  b {
+    padding: 1px 8px;
+    border-radius: 6px;
+    background: #eef2ff;
+    color: #3730a3;
+    font-size: 14px;
+  }
+}
+
+.wc-pick-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wc-pick-line {
+  display: grid;
+  grid-template-columns: 20px auto 1fr;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+
+  &:disabled { cursor: default; }
+
+  &.is-done {
+    border-color: #bbf7d0;
+    background: #f0fdf4;
+
+    .wc-pick-line__box { border-color: #16a34a; background: #16a34a; color: #fff; }
+    .wc-pick-line__name { color: #6b7280; text-decoration: line-through; }
+  }
+}
+
+.wc-pick-line__box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 5px;
+  font-size: 10px;
+}
+
+.wc-pick-line__qty {
+  font-weight: 700;
+  font-size: 13px;
+  color: #111827;
+  white-space: nowrap;
+}
+
+.wc-pick-line__name {
+  font-size: 13px;
+  color: #374151;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wc-pick-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #6b7280;
+}

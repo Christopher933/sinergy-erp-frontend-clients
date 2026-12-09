@@ -88,9 +88,9 @@ export class WarehouseControlDetailPanelComponent implements OnInit {
   canAddToShipping = computed(() => {
     const job = this.job();
     if (!job) return false;
-    // Solo corroboradas: "Lista para envío" (o el nombre anterior "Lista para entrega").
+    // Solo corroboradas: "Armada" (o el nombre anterior "Lista para entrega").
     const orderStatus = job.sales_order?.general_status;
-    return orderStatus === 'Lista para envío' || orderStatus === 'Lista para entrega';
+    return orderStatus === 'Armada' || orderStatus === 'Lista para entrega';
   });
 
   constructor(
@@ -204,7 +204,7 @@ export class WarehouseControlDetailPanelComponent implements OnInit {
   clearPosition(): void {
     this.run(
       () => this.warehouseControlService.clearPosition(this.data.jobId),
-      'Volvió a Creada PEPS',
+      'Volvió a Reservada',
     );
   }
 

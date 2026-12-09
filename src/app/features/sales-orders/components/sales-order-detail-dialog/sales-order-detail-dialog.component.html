@@ -383,18 +383,6 @@
                 <span class="section-value">{{ desk.position.code }}</span>
               </div>
             }
-            @if (desk.missing?.length) {
-              <div class="section-item section-item--stack">
-                <span class="section-label">Faltantes</span>
-                <span class="section-value">
-                  @for (item of desk.missing; track $index) {
-                    <span class="so-control-desk-missing">
-                      Falta {{ item.product_name || 'producto' }} — {{ item.warehouse_name || 'almacén' }}
-                    </span>
-                  }
-                </span>
-              </div>
-            }
             @if (desk.job_id) {
               <div class="section-item">
                 <button type="button" class="so-control-desk-link" (click)="goToControlDesk()">
