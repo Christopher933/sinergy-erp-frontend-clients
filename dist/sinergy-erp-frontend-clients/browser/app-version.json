@@ -1,12 +1,12 @@
 {
-  "version": "0.0.320",
-  "buildId": "0.0.320-1796798627959",
-  "builtAt": "2026-12-09T06:43:47.959Z",
+  "version": "0.0.321",
+  "buildId": "0.0.321-1796798877945",
+  "builtAt": "2026-12-09T06:47:57.945Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Mesa de Control: Configurar posiciones con header nuevo, botón Nueva posición junto a la sucursal y modal para crear y editar.",
+      "message": "Mesa de Control: las posiciones se acomodan arrastrándolas en la vista previa; ya no se piden fila, columna ni orden.",
       "module": "inventory",
       "moduleLabel": "Inventario"
     }

@@ -31,18 +31,32 @@
       </app-empty-stage>
     } @else {
       <section class="set-panel wcp-panel">
-        <h3 class="set-panel__title">Vista previa</h3>
+        <div class="wcp-panel__head">
+          <h3 class="set-panel__title">Vista previa</h3>
+          @if (previewGrid().cells.length) {
+            <span class="wcp-panel__hint">Arrastra una posición para acomodarla. Si la sueltas sobre otra, se intercambian.</span>
+          }
+        </div>
         @if (previewGrid().cells.length) {
           <div
             class="wc-preview"
+            [class.is-dragging]="draggingId()"
             [style.grid-template-columns]="'repeat(' + previewGrid().columns + ', minmax(96px, 1fr))'">
             @for (cell of previewGrid().cells; track cell.key) {
               @if (cell.position; as pos) {
                 <button
                   type="button"
                   class="wc-preview__cell"
+                  draggable="true"
                   [class.is-busy]="pos.occupied"
                   [class.is-storage]="kindOf(pos) === 'storage'"
+                  [class.is-dragged]="draggingId() === pos.id"
+                  [class.is-over]="dropKey() === cell.key && draggingId() !== pos.id"
+                  (dragstart)="onDragStart(pos, $event)"
+                  (dragend)="onDragEnd()"
+                  (dragover)="onDragOver(cell.key, $event)"
+                  (dragleave)="onDragLeave(cell.key)"
+                  (drop)="onDrop(cell.row, cell.col, $event)"
                   (click)="startEdit(pos)">
                   <strong>{{ pos.code }}</strong>
                   @if (kindOf(pos) === 'storage') {
@@ -51,7 +65,12 @@
                   <small>{{ pos.occupied ? (pos.job?.folio || 'Ocupada') : 'Libre' }}</small>
                 </button>
               } @else {
-                <div class="wc-preview__cell is-empty"></div>
+                <div
+                  class="wc-preview__cell is-empty"
+                  [class.is-over]="dropKey() === cell.key"
+                  (dragover)="onDragOver(cell.key, $event)"
+                  (dragleave)="onDragLeave(cell.key)"
+                  (drop)="onDrop(cell.row, cell.col, $event)"></div>
               }
             }
           </div>
@@ -67,8 +86,6 @@
               <th>Código</th>
               <th>Nombre</th>
               <th>Tipo</th>
-              <th class="is-num">Fila</th>
-              <th class="is-num">Col</th>
               <th>Estado</th>
               <th><span class="sr-only">Acciones</span></th>
             </tr>
@@ -85,8 +102,6 @@
                     <span class="wc-kind-text">Armado</span>
                   }
                 </td>
-                <td class="is-num lp-num">{{ pos.row }}</td>
-                <td class="is-num lp-num">{{ pos.col }}</td>
                 <td>
                   <span class="lp-status" [attr.data-tone]="pos.occupied ? 'warn' : 'ok'">
                     {{ pos.occupied ? (pos.job?.folio || 'Ocupada') : 'Libre' }}
@@ -111,7 +126,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="7" class="wc-hint">Sin posiciones. El picking sí puede arrancar.</td>
+                <td colspan="5" class="wc-hint">Sin posiciones. El picking sí puede arrancar.</td>
               </tr>
             }
           </tbody>
@@ -130,7 +145,7 @@
             </span>
             <span class="lp-card__row">
               <span class="lp-card__meta">
-                {{ kindOf(pos) === 'storage' ? 'Resguardo' : 'Armado' }} · Fila {{ pos.row }} · Col {{ pos.col }}
+                {{ kindOf(pos) === 'storage' ? 'Resguardo' : 'Armado' }}
               </span>
               <span class="lp-card__actions set-actions">
                 <button type="button" class="set-act" aria-label="Editar posición" (click)="startEdit(pos)">
@@ -236,20 +251,6 @@
             <span>Nombre</span>
             <input class="wcp-input" formControlName="name" placeholder="Pasillo A · 1" />
           </label>
-          <div class="wcp-row">
-            <label class="wcp-field">
-              <span>Fila</span>
-              <input class="wcp-input" type="number" formControlName="row" />
-            </label>
-            <label class="wcp-field">
-              <span>Columna</span>
-              <input class="wcp-input" type="number" formControlName="col" />
-            </label>
-            <label class="wcp-field">
-              <span>Orden</span>
-              <input class="wcp-input" type="number" formControlName="sort_order" />
-            </label>
-          </div>
         </div>
 
         <footer class="wcp-modal__foot">

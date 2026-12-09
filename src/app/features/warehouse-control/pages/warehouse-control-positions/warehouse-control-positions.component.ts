@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
@@ -71,25 +72,107 @@ export class WarehouseControlPositionsComponent implements OnInit {
     initialValue: this.form.controls.kind.value,
   });
 
+  /** Arrastre en la vista previa: posición que se mueve y celda bajo el cursor. */
+  draggingId = signal<string | null>(null);
+  dropKey = signal<string | null>(null);
+
+  /** Mapa por fila/columna. Al arrastrar suma una fila y una columna vacías para poder crecer. */
   previewGrid = computed(() => {
+    type Cell = { key: string; row: number; col: number; position: WarehouseControlPosition | null };
     const positions = this.positions();
     if (!positions.length) {
-      return { columns: 0, cells: [] as Array<{ key: string; position: WarehouseControlPosition | null }> };
+      return { columns: 0, cells: [] as Cell[] };
     }
-    const maxRow = Math.max(...positions.map((p) => Number(p.row) || 0));
-    const maxCol = Math.max(...positions.map((p) => Number(p.col) || 0));
+    const extra = this.draggingId() ? 1 : 0;
+    const maxRow = Math.max(...positions.map((p) => Number(p.row) || 0)) + extra;
+    const maxCol = Math.max(...positions.map((p) => Number(p.col) || 0)) + extra;
     const byKey = new Map(positions.map((p) => [`${Number(p.row) || 0}:${Number(p.col) || 0}`, p]));
-    const cells: Array<{ key: string; position: WarehouseControlPosition | null }> = [];
+    const cells: Cell[] = [];
     for (let row = 0; row <= maxRow; row += 1) {
       for (let col = 0; col <= maxCol; col += 1) {
-        cells.push({
-          key: `${row}:${col}`,
-          position: byKey.get(`${row}:${col}`) ?? null,
-        });
+        cells.push({ key: `${row}:${col}`, row, col, position: byKey.get(`${row}:${col}`) ?? null });
       }
     }
     return { columns: maxCol + 1, cells };
   });
+
+  onDragStart(position: WarehouseControlPosition, event: DragEvent): void {
+    event.dataTransfer?.setData('text/plain', position.id);
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+    // Diferido: si la cuadrícula crece en el mismo frame, el navegador cancela el arrastre.
+    setTimeout(() => this.draggingId.set(position.id));
+  }
+
+  onDragEnd(): void {
+    this.draggingId.set(null);
+    this.dropKey.set(null);
+  }
+
+  onDragOver(key: string, event: DragEvent): void {
+    if (!this.draggingId()) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    if (this.dropKey() !== key) this.dropKey.set(key);
+  }
+
+  onDragLeave(key: string): void {
+    if (this.dropKey() === key) this.dropKey.set(null);
+  }
+
+  /** Suelta en una celda: si está libre la mueve; si hay otra posición, las intercambia. */
+  onDrop(row: number, col: number, event: DragEvent): void {
+    event.preventDefault();
+    const movingId = this.draggingId();
+    this.onDragEnd();
+    const moving = this.positions().find((p) => p.id === movingId);
+    if (!moving) return;
+    const fromRow = Number(moving.row) || 0;
+    const fromCol = Number(moving.col) || 0;
+    if (fromRow === row && fromCol === col) return;
+    const target = this.positions().find(
+      (p) => p.id !== moving.id && (Number(p.row) || 0) === row && (Number(p.col) || 0) === col,
+    );
+    const moves = [{ id: moving.id, row, col }];
+    if (target) moves.push({ id: target.id, row: fromRow, col: fromCol });
+
+    this.positions.update((rows) =>
+      rows.map((p) => {
+        const move = moves.find((m) => m.id === p.id);
+        return move ? { ...p, row: move.row, col: move.col, sort_order: this.sortOrderOf(move.row, move.col) } : p;
+      }),
+    );
+    forkJoin(
+      moves.map((m) =>
+        this.positionsService.updatePosition(m.id, { row: m.row, col: m.col, sort_order: this.sortOrderOf(m.row, m.col) }),
+      ),
+    ).subscribe({
+      next: () => this.toast.success(target ? `${moving.code} y ${target.code} intercambiadas` : `${moving.code} movida`),
+      error: (err) => {
+        this.toast.error(err?.error?.message || 'No se pudo mover la posición');
+        this.loadPositions();
+      },
+    });
+  }
+
+  /** El orden sigue al mapa: de izquierda a derecha y de arriba abajo. */
+  private sortOrderOf(row: number, col: number): number {
+    return row * 100 + col;
+  }
+
+  /** Primera celda libre del mapa; si está lleno, abre una fila nueva. */
+  private nextFreeCell(): { row: number; col: number } {
+    const positions = this.positions();
+    if (!positions.length) return { row: 0, col: 0 };
+    const taken = new Set(positions.map((p) => `${Number(p.row) || 0}:${Number(p.col) || 0}`));
+    const maxRow = Math.max(...positions.map((p) => Number(p.row) || 0));
+    const maxCol = Math.max(...positions.map((p) => Number(p.col) || 0));
+    for (let row = 0; row <= maxRow; row += 1) {
+      for (let col = 0; col <= maxCol; col += 1) {
+        if (!taken.has(`${row}:${col}`)) return { row, col };
+      }
+    }
+    return { row: maxRow + 1, col: 0 };
+  }
 
   ngOnInit(): void {
     this.branchService.getAllBranches().subscribe({
@@ -137,6 +220,8 @@ export class WarehouseControlPositionsComponent implements OnInit {
 
   openCreate(): void {
     this.resetForm();
+    const cell = this.nextFreeCell();
+    this.form.patchValue({ row: cell.row, col: cell.col, sort_order: this.sortOrderOf(cell.row, cell.col) });
     this.formOpen.set(true);
   }
 

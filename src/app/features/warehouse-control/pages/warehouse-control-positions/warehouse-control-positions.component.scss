@@ -429,3 +429,45 @@ button.wc-preview__cell {
     transition: none;
   }
 }
+
+// ---------- Arrastrar posiciones en la vista previa ----------
+.wcp-panel__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 10px;
+
+  .set-panel__title {
+    margin-bottom: 0;
+  }
+}
+
+.wcp-panel__hint {
+  font-size: 12px;
+  color: #64748b;
+}
+
+button.wc-preview__cell {
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &.is-dragged {
+    opacity: 0.4;
+  }
+}
+
+.wc-preview__cell.is-over {
+  outline: 2px dashed #6366f1;
+  outline-offset: 2px;
+}
+
+.wc-preview.is-dragging .wc-preview__cell.is-empty {
+  min-height: 72px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.55);
+}
