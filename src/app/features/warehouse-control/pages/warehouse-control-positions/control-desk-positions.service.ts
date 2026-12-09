@@ -23,6 +23,8 @@ export interface ControlDeskWarehouse {
   id: string;
   name: string;
   code: string | null;
+  /** Prefijo de Configuración › almacenes (FRIO, SECO). */
+  prefix: string | null;
   billing_branch_id: string | null;
   storage_kind: WarehouseStorageKind | null;
 }
@@ -72,6 +74,7 @@ export class ControlDeskPositionsService {
       id: String(row['id'] ?? ''),
       name: String(row['name'] ?? ''),
       code: row['code'] != null ? String(row['code']) : null,
+      prefix: row['prefix'] != null && row['prefix'] !== '' ? String(row['prefix']) : null,
       billing_branch_id: row['billing_branch_id'] != null ? String(row['billing_branch_id']) : null,
       storage_kind: kind === 'cold' || kind === 'dry' ? kind : null,
     };

@@ -207,7 +207,7 @@
                         }
                       } @else {
                         <span class="wc-bay__free">Libre</span>
-                        @if (pos.name) {
+                        @if (pos.name && pos.name !== pos.code) {
                           <span class="wc-bay__name">{{ pos.name }}</span>
                         }
                       }
@@ -327,86 +327,88 @@
               </div>
             </section>
           } @else {
-            <section class="wc-side-card">
-              <div class="wc-section-head">
-                <div>
-                  <h3>Surtir estas {{ filteredPickRows().length }}</h3>
-                  <p>Inicia y cierra tu almacén. El inventario se descuenta al surtir.</p>
-                </div>
+            <section class="wc-side-card wc-wh-side">
+              <div class="wc-wh-head">
+                <h3>Por surtir <span>{{ filteredPickRows().length }}</span></h3>
+                <p>Inicia, palomea cada producto al ponerlo en la tarima y dale Listo.</p>
               </div>
               <div class="wc-stack wc-stack--picks">
                 @for (row of filteredPickRows(); track row.task.id) {
-                  <article class="wc-ticket wc-ticket--pick">
-                    <div class="wc-pick-top">
-                      <div class="wc-pick-id">
-                        <span class="dt-folio-badge dt-folio-badge--odv">{{ row.job.folio || row.job.id.slice(0, 8) }}</span>
-                        <strong class="wc-pick-customer" [title]="customerName(row.job)">{{ customerName(row.job) }}</strong>
+                  <article
+                    class="wc-pk"
+                    [class.wc-pk--active]="row.task.status === 'in_progress'"
+                    [class.wc-pk--done]="row.task.status === 'picked'"
+                    [class.wc-pk--short]="row.task.status === 'short' || row.job.has_shortage">
+                    <div class="wc-pk__target" [class.wc-pk__target--none]="!row.job.position?.code">
+                      <small>Tarima</small>
+                      <b>{{ row.job.position?.code || '—' }}</b>
+                    </div>
+                    <div class="wc-pk__body">
+                      <div class="wc-pk__head">
+                        <strong class="wc-pk__customer" [title]="customerName(row.job)">{{ customerName(row.job) }}</strong>
+                        <span
+                          class="dt-status-pill"
+                          [ngClass]="statusPillClass(row.job)"
+                          [matTooltip]="deskTip(row.job)"
+                          matTooltipClass="wc-status-tooltip"
+                          matTooltipPosition="above">{{ deskLabel(row.job) }}</span>
                       </div>
-                      <div class="wc-ticket__actions">
+                      <div class="wc-pk__sub">
+                        <span class="wc-pk__folio">{{ row.job.folio || row.job.id.slice(0, 8) }}</span>
+                        @if (shipmentShort(row.job); as ship) {
+                          <span class="wc-pk__ship">{{ ship }}</span>
+                        }
+                        @if (row.task.status === 'short' || row.job.has_shortage) {
+                          <span class="wc-short">Faltante</span>
+                        }
+                      </div>
+
+                      @if (row.task.lines?.length) {
+                        <ul class="wc-pk__lines">
+                          @for (line of row.task.lines; track line.id) {
+                            <li>
+                              <button type="button" class="wc-pk__line"
+                                [class.is-done]="isLineChecked(line) || row.task.status === 'picked'"
+                                [disabled]="row.task.status !== 'in_progress'"
+                                (click)="toggleLine(row.task, line, $event)">
+                                <span class="wc-pk__box" aria-hidden="true">
+                                  @if (isLineChecked(line) || row.task.status === 'picked') { <i class="fi fi-rr-check"></i> }
+                                </span>
+                                <span class="wc-pk__qty">{{ lineQtyLabel(line) }}</span>
+                                <span class="wc-pk__name">{{ line.product_name || 'Producto' }}</span>
+                              </button>
+                            </li>
+                          }
+                        </ul>
+                      } @else {
+                        <p class="wc-pk__summary">{{ pickSummary(row.task) }}</p>
+                      }
+
+                      <div class="wc-pk__actions">
                         @if (row.task.status === 'pending') {
-                          <button type="button" class="wc-ctrl wc-ctrl--primary" [disabled]="acting()" (click)="startTask(row.job, row.task, $event)">
-                            Iniciar
+                          <button type="button" class="wc-pk__btn wc-pk__btn--primary" [disabled]="acting()" (click)="startTask(row.job, row.task, $event)">
+                            Iniciar surtido
                           </button>
                         }
                         @if (row.task.status === 'in_progress') {
-                          <button type="button" class="wc-ctrl wc-ctrl--primary" [disabled]="acting() || !allLinesChecked(row.task)"
+                          <button type="button" class="wc-pk__btn wc-pk__btn--primary" [disabled]="acting() || !allLinesChecked(row.task)"
                             [title]="allLinesChecked(row.task) ? 'Todo quedó en la tarima' : 'Palomea cada producto al ponerlo en la tarima'"
                             (click)="completeTask(row.job, row.task, $event)">
-                            Listo {{ checkedCount(row.task) }}/{{ row.task.lines?.length || 0 }}
+                            Listo · {{ checkedCount(row.task) }}/{{ row.task.lines?.length || 0 }}
                           </button>
                         }
-                        <button type="button" class="wc-ctrl wc-ctrl--ghost" (click)="openPickLines(row.job, row.task, $event)">
-                          Ver productos
-                        </button>
+                        @if (row.task.status === 'picked') {
+                          <span class="wc-pk__ok"><i class="fi fi-rr-check"></i> Surtido en {{ row.job.position?.code || 'tarima' }}</span>
+                        }
+                        <button type="button" class="wc-pk__btn" (click)="openPickLines(row.job, row.task, $event)">Ver productos</button>
                       </div>
                     </div>
-                    <div class="wc-pick-meta">
-                      <span [class]="warehouseKindClass(row.task)">{{ warehouseKindLabel(row.task) }}</span>
-                      <span class="wc-dest" [class.wc-dest--empty]="!row.job.position?.code">
-                        {{ row.job.position?.code || 'Sin posición' }}
-                      </span>
-                      <span
-                        class="dt-status-pill"
-                        [ngClass]="statusPillClass(row.job)"
-                        [matTooltip]="deskTip(row.job)"
-                        matTooltipClass="wc-status-tooltip"
-                        matTooltipPosition="above">{{ deskLabel(row.job) }}</span>
-                      @if (row.task.status === 'short' || row.job.has_shortage) {
-                        <span class="wc-short">Faltante</span>
-                      }
-                    </div>
-                    @if (row.task.lines?.length) {
-                      <p class="wc-pick-target">
-                        Pon en la tarima <b>{{ row.job.position?.code || 'por asignar' }}</b>
-                      </p>
-                      <ul class="wc-pick-list">
-                        @for (line of row.task.lines; track line.id) {
-                          <li>
-                            <button type="button" class="wc-pick-line"
-                              [class.is-done]="isLineChecked(line) || row.task.status === 'picked'"
-                              [disabled]="row.task.status !== 'in_progress'"
-                              (click)="toggleLine(row.task, line, $event)">
-                              <span class="wc-pick-line__box" aria-hidden="true">
-                                @if (isLineChecked(line) || row.task.status === 'picked') { <i class="fi fi-rr-check"></i> }
-                              </span>
-                              <span class="wc-pick-line__qty">{{ lineQtyLabel(line) }}</span>
-                              <span class="wc-pick-line__name">{{ line.product_name || 'Producto' }}</span>
-                            </button>
-                          </li>
-                        }
-                      </ul>
-                      @if (row.task.status === 'pending') {
-                        <p class="wc-pick-hint">Dale Iniciar y palomea cada producto al ponerlo en la tarima.</p>
-                      }
-                    } @else {
-                      <p class="wc-pick-summary">{{ pickSummary(row.task) }}</p>
-                    }
                   </article>
                 } @empty {
                   <app-empty-stage
                     icon="fi fi-rr-box"
                     [message]="pickRows().length ? 'Nada con estos filtros' : 'Sin tareas de surtido'"
-                    [sub_message]="pickRows().length ? 'Prueba otro estado o posición.' : 'Cuando haya OV en tus almacenes aparecen aquí.'"
+                    [sub_message]="pickRows().length ? 'Prueba otro estado o posición.' : 'Cuando Mesa inicie un armado, aquí aparece lo que tienes que surtir.'"
                     [params]="emptyParams">
                   </app-empty-stage>
                 }

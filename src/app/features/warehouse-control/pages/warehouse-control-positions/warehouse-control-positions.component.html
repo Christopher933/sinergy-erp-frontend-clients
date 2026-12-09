@@ -179,8 +179,8 @@
               <li class="wc-warehouses__row">
                 <span class="wc-warehouses__name">
                   <strong>{{ warehouse.name }}</strong>
-                  @if (warehouse.code) {
-                    <small>Código {{ warehouse.code }}</small>
+                  @if (warehouse.prefix || warehouse.code) {
+                    <small>Prefijo {{ warehouse.prefix || warehouse.code }}</small>
                   }
                   @if (!warehouse.storage_kind) {
                     <small class="wc-warehouses__auto">Sin definir · se deduce del nombre</small>

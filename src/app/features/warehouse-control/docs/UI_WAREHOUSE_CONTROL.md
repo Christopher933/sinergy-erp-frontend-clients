@@ -8,6 +8,14 @@ Menú: **Mesa de Control** (`WarehouseControl` + `ViewMenu`).
 
 POS no entra. OV sin checkbox siguen `Creada` → fulfill.
 
+## 2026-12-09 — Vista del almacén (Frío / Seco) rediseñada
+
+- Tarjeta de surtido: a la izquierda la **tarima destino** en grande (verde al terminar), luego cliente, folio, envío · camión y estado; productos como checklist de 38px; un botón principal (**Iniciar surtido** → **Listo · x/y**) y "Ver productos". Quitado el chip Frío/Seco (la vista ya es de un almacén).
+- Lista más ancha (≥ 26rem, 1.25fr) y mapa compacto: las tarimas ya no se estiran a todo el alto (64px). Abajo de 1100px la lista va arriba y el mapa abajo.
+- Mapa: la tarima libre ya no repite el código como nombre.
+- Configurar › Almacenes muestra el **prefijo** de Configuración (FRIO, SECO), no el código interno.
+- Tiempo real verificado en producción: `sapi.sinergydigital.mx/api/socket.io` responde y sube a WebSocket (101).
+
 ## 2026-12-09 — Cola compacta por envío y filtro por unidad
 
 - **Órdenes en cola:** panel más ancho (680px) con header chico; filas compactas (lugar, cliente, total, folio, Frío/Seco, Iniciar + Tarima…) anidadas por envío: encabezado con envío · unidad · chofer y conteo; las sueltas van en "Sin envío".

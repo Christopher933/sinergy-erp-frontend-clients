@@ -1,12 +1,12 @@
 {
-  "version": "0.0.331",
-  "buildId": "0.0.331-1796842564895",
-  "builtAt": "2026-12-09T18:56:04.895Z",
+  "version": "0.0.332",
+  "buildId": "0.0.332-1796843379669",
+  "builtAt": "2026-12-09T19:09:39.669Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Planificador: cada envío con su color para separar sus órdenes.",
+      "message": "Mesa de Control: vista del almacén Frío/Seco rediseñada (tarima destino en grande, checklist y un botón) y Almacenes muestra el prefijo (FRIO/SECO).",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
     }
