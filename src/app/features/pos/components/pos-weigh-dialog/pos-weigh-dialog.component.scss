@@ -1,0 +1,171 @@
+// Modal "Pesar" del punto de venta.
+.weigh {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.weigh__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #0f172a;
+  }
+
+  p {
+    margin: 2px 0 0;
+    font-size: 0.8rem;
+    color: #64748b;
+  }
+}
+
+.weigh__close {
+  display: inline-flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #475569;
+  cursor: pointer;
+
+  lucide-icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.weigh__display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 18px 12px;
+  border-radius: 14px;
+  background: #0f172a;
+  color: #e2e8f0;
+
+  b {
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+
+    em {
+      margin-left: 6px;
+      font-size: 1.1rem;
+      font-style: normal;
+      color: #94a3b8;
+    }
+  }
+
+  &.is-stable b {
+    color: #6ee7b7;
+  }
+}
+
+.weigh__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+
+  lucide-icon {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.weigh__amount {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+
+.weigh__hint,
+.weigh__error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.78rem;
+  color: #64748b;
+
+  lucide-icon {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.weigh__error {
+  color: #be123c;
+}
+
+.weigh__manual {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  span {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #64748b;
+  }
+
+  input {
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.weigh__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.weigh__btn {
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &--primary {
+    border-color: #4f46e5;
+    background: #4f46e5;
+    color: #fff;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}

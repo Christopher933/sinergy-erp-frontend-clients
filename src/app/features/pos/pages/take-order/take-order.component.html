@@ -1173,6 +1173,12 @@
                     <lucide-icon [img]="Plus" class="pos-ic pos-ic--xs" />
                   </button>
                 </div>
+                @if (canWeighLine(item)) {
+                  <button type="button" class="pos-weigh-btn" (click)="weighLine(i)" title="Pesar en la báscula" aria-label="Pesar">
+                    <lucide-icon [img]="Scale" class="pos-ic pos-ic--xs" />
+                    Pesar
+                  </button>
+                }
                 }
               </div>
               <div class="pos-line__price">

@@ -120,6 +120,16 @@ export class PosReceiptPrintService {
     }
   }
 
+  /**
+   * QZ Tray ya conectado (y firmado con el mismo certificado). Lo usa la báscula para leer
+   * el puerto COM: así no se instala nada aparte.
+   */
+  async connectedQz(): Promise<unknown> {
+    const qz = await this.ensureQz();
+    await this.connectQz(qz);
+    return qz;
+  }
+
   async listPrinters(): Promise<string[]> {
     const qz = await this.ensureQz();
     await this.connectQz(qz);

@@ -373,6 +373,22 @@
         </div>
       }
 
+      <!-- Punto de venta (submódulo Báscula): el producto se pesa al agregarlo en kilos. -->
+      @if (activeTab === 'pos') {
+        <div class="pdm-pane" role="tabpanel">
+          <section class="pdm-section">
+            <label class="pdm-measure-switch">
+              <input type="checkbox" [checked]="weighEnabled()" [disabled]="savingWeigh()" (change)="saveWeigh($any($event.target).checked)">
+              <span class="pdm-measure-switch__track" aria-hidden="true"></span>
+              <span class="pdm-measure-switch__text">
+                <strong>Se pesa en el punto de venta</strong>
+                <small>Al agregarlo en su unidad de kilo se abre "Pesar" con el peso de la báscula (o se escriben los kilos). En caja, manojo o pieza no se pesa. Se guarda al momento.</small>
+              </span>
+            </label>
+          </section>
+        </div>
+      }
+
       <!-- Medidas: venta por medida (covers…). El POS pide la medida y cobra precio × medida. -->
       @if (activeTab === 'medidas') {
         <div class="pdm-pane" role="tabpanel">

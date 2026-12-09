@@ -30,6 +30,7 @@ import {
   LucideAngularModule,
   Search,
   Plus,
+  Scale,
   ShoppingCart,
   Trash2,
   Minus,
@@ -74,6 +75,9 @@ import {
 import { ProductDetailModalComponent } from '../../../settings/components/product-detail-modal/product-detail-modal.component';
 import { PRODUCT_DETAIL_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 import { POSService } from '../../services/pos.service';
+import { SUBMODULES } from '../../../../core/config/submodules';
+import { PosScaleService, isWeightUom } from '../../services/pos-scale.service';
+import { POS_WEIGH_DIALOG_CONFIG, PosWeighDialogComponent, PosWeighDialogData } from '../../components/pos-weigh-dialog/pos-weigh-dialog.component';
 import {
   acceptSlotReprice,
   PosCartSlotId,
@@ -196,6 +200,9 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('catalogList') catalogListRef?: ElementRef<HTMLElement>;
   readonly Search = Search;
   readonly Plus = Plus;
+  readonly Scale = Scale;
+  /** Báscula de esta caja (Configurar impresora › Báscula). */
+  readonly scale = inject(PosScaleService);
   readonly ShoppingCart = ShoppingCart;
   readonly Trash2 = Trash2;
   readonly Minus = Minus;
@@ -2309,11 +2316,58 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
+    // Producto que se pesa, en su unidad de kilo: se abre "Pesar" (en vivo con báscula; sin ella, a mano).
+    if (this.weighsInPos(product.sells_by_weight, product.uom_name)) {
+      this.openWeigh({
+        product_name: product.product_name || product.name,
+        uom_name: product.uom_name,
+        unit_price: Number(product.suggested_unit_price ?? product.cost ?? 0),
+      }, (kg) => this.commitProductToCart(product, { quantity: kg, product_discount_id: null, selected_discount: null }));
+      return;
+    }
+
     this.commitProductToCart(product, {
       quantity: 1,
       product_discount_id: null,
       selected_discount: null,
     });
+  }
+
+  /** La línea del carrito se pesa: muestra el botón "Pesar". */
+  canWeighLine(item: POSCartItem): boolean {
+    return !item.measure && this.weighsInPos(item.sells_by_weight, item.uom_name);
+  }
+
+  /**
+   * Se pesa solo si la organización tiene el submódulo Báscula, el producto está marcado
+   * "Se pesa en el punto de venta" y se vende en su unidad de kilo (la caja o el manojo no se pesan).
+   */
+  private weighsInPos(sellsByWeight: boolean | undefined, uomName: string | null | undefined): boolean {
+    return !!sellsByWeight && this.authService.hasFeature(SUBMODULES.posScale) && isWeightUom(uomName);
+  }
+
+  /** Pesa de nuevo una línea del carrito: el peso reemplaza la cantidad. */
+  weighLine(index: number): void {
+    const item = this.posService.cart().items[index];
+    if (!item) return;
+    this.openWeigh({
+      product_name: item.product_name,
+      uom_name: item.uom_name,
+      unit_price: Number(item.unit_price ?? 0),
+      current_quantity: item.quantity,
+    }, (kg) => this.updateQuantity(index, kg));
+  }
+
+  private openWeigh(data: PosWeighDialogData, onWeight: (kg: number) => void): void {
+    this.dialog
+      .open<PosWeighDialogComponent, PosWeighDialogData, number | undefined>(PosWeighDialogComponent, {
+        ...POS_WEIGH_DIALOG_CONFIG,
+        data,
+      })
+      .afterClosed()
+      .subscribe((kg) => {
+        if (kg && kg > 0) onWeight(kg);
+      });
   }
 
   hasApplicableDiscounts(product: any): boolean {
@@ -2501,6 +2555,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       quantity: Math.max(0.001, selection.quantity),
       measure: selection.measure ?? null,
       measure_options: Array.isArray(product.measure_options) ? product.measure_options : undefined,
+      sells_by_weight: product.sells_by_weight === true,
       unit_price: Number(product.suggested_unit_price ?? product.cost ?? 0),
       iva_percentage: this.saleIvaPercent(),
       ieps_percentage: 0,
@@ -3985,6 +4040,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
             total_available_quantity: Number(row.total_available_quantity ?? row.available_quantity ?? 0),
             measure_totals: Array.isArray(row.measure_totals) ? row.measure_totals : [],
             sells_by_measure: row.sells_by_measure === true,
+            sells_by_weight: row.sells_by_weight === true,
             measure_options: Array.isArray(row.measure_options)
               ? row.measure_options.map(Number).filter((n: number) => n > 0)
               : [],

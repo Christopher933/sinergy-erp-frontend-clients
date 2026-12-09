@@ -1,14 +1,32 @@
 {
-  "version": "0.0.333",
-  "buildId": "0.0.333-1796844537117",
-  "builtAt": "2026-12-09T19:28:57.117Z",
+  "version": "0.0.334",
+  "buildId": "0.0.334-1796859768754",
+  "builtAt": "2026-12-09T23:42:48.754Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Mesa de Control: el almacén Frío/Seco ve solo tarjetas por tarima con lo que va (checklist y Listo); sin filtros ni mapa.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
+      "message": "POS Caja: barra de arriba en una fila y panel de cobro más angosto en monitores de 1024–1440px.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "POS: báscula conectada con QZ Tray (Rhino BAR-8RS y genéricas). Producto por kilo abre Pesar al agregarlo y las líneas por kilo traen botón Pesar.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "POS: todo producto por kilo abre Pesar al agregarlo; sin báscula se capturan los kilos a mano.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "Báscula solo para organizaciones con el submódulo (La Verdulería) y productos marcados 'Se pesa en el punto de venta' (nueva pestaña Punto de venta del producto).",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     }
   ]
 }

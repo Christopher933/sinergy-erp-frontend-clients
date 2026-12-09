@@ -15,9 +15,13 @@ import {
   Download,
   CircleAlert,
   CircleCheck,
+  Scale,
 } from 'lucide-angular';
 import { PosReceiptPrintService } from '../../services/pos-receipt-print.service';
+import { AuthService } from '../../../../core/services/auth.service';
+import { SUBMODULES } from '../../../../core/config/submodules';
 import { PrinterInstallGuideComponent } from '../printer-install-guide/printer-install-guide.component';
+import { PosScaleSettingsComponent } from '../pos-scale-settings/pos-scale-settings.component';
 import { PrinterKind, printerKind, singleThermalPrinter } from '../../utils/printer-kind.util';
 
 /** Config común para abrir el diálogo (caja, punto de venta, pedidos). */
@@ -40,15 +44,18 @@ const KIND_ORDER: Record<PrinterKind, number> = { thermal: 0, other: 1, virtual:
 @Component({
   selector: 'app-pos-printer-settings-dialog',
   standalone: true,
-  imports: [NgTemplateOutlet, FormsModule, MatDialogModule, LucideAngularModule, PrinterInstallGuideComponent],
+  imports: [NgTemplateOutlet, FormsModule, MatDialogModule, LucideAngularModule, PrinterInstallGuideComponent, PosScaleSettingsComponent],
   templateUrl: './pos-printer-settings-dialog.component.html',
   styleUrl: './pos-printer-settings-dialog.component.scss',
 })
 export class PosPrinterSettingsDialogComponent implements OnInit {
   private readonly dialogRef = inject(MatDialogRef<PosPrinterSettingsDialogComponent>);
   private readonly printService = inject(PosReceiptPrintService);
+  /** Pestaña Báscula solo con el submódulo (ej. La Verdulería). */
+  readonly showScale = inject(AuthService).hasFeature(SUBMODULES.posScale);
 
   readonly Printer = Printer;
+  readonly Scale = Scale;
   readonly RefreshCw = RefreshCw;
   readonly Check = Check;
   readonly X = X;
@@ -58,7 +65,7 @@ export class PosPrinterSettingsDialogComponent implements OnInit {
   readonly PenLine = PenLine;
   readonly Download = Download;
   /** Pestaña visible: elegir impresora o la guía para instalar QZ Tray + certificado. */
-  readonly tab = signal<'printers' | 'install'>('printers');
+  readonly tab = signal<'printers' | 'install' | 'scale'>('printers');
   readonly CircleAlert = CircleAlert;
   readonly CircleCheck = CircleCheck;
 

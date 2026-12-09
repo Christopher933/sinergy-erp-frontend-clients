@@ -1,0 +1,212 @@
+// Pestaña Báscula dentro de Configurar impresora.
+.scale-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scale-settings__switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  cursor: pointer;
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: #4f46e5;
+  }
+
+  span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  strong {
+    font-size: 0.85rem;
+    color: #0f172a;
+  }
+
+  small {
+    font-size: 0.75rem;
+    color: #64748b;
+  }
+}
+
+.scale-settings__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+
+  &.is-off {
+    opacity: 0.55;
+  }
+}
+
+.scale-settings__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+
+  > span {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #64748b;
+  }
+
+  select {
+    width: 100%;
+    min-width: 0;
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #fff;
+    font: inherit;
+    font-size: 0.82rem;
+    color: #0f172a;
+  }
+}
+
+.scale-settings__row {
+  display: flex;
+  gap: 6px;
+}
+
+.scale-settings__icon {
+  display: inline-flex;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #475569;
+  cursor: pointer;
+
+  lucide-icon {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+.scale-settings__test {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #fff;
+}
+
+.scale-settings__readout {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  small {
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #94a3b8;
+  }
+
+  b {
+    font-size: 1.6rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #e2e8f0;
+
+    &.is-stable {
+      color: #6ee7b7;
+    }
+
+    em {
+      font-size: 0.85rem;
+      font-style: normal;
+      color: #94a3b8;
+    }
+  }
+
+  code {
+    overflow: hidden;
+    font-size: 0.7rem;
+    color: #94a3b8;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.scale-settings__btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  lucide-icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.scale-settings__hint,
+.scale-settings__error,
+.scale-settings__foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.75rem;
+  color: #64748b;
+
+  lucide-icon {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.scale-settings__error {
+  color: #be123c;
+}
+
+.scale-settings__foot {
+  color: #94a3b8;
+}
+
+.spin {
+  animation: scale-spin 0.9s linear infinite;
+}
+
+@keyframes scale-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -3981,3 +3981,26 @@
     }
   }
 }
+
+
+// Botón "Pesar" en líneas por kilo cuando la caja tiene báscula.
+.pos-weigh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  margin-left: 6px;
+  padding: 0 9px;
+  border: 1px solid #c7d2fe;
+  border-radius: 7px;
+  background: #eef2ff;
+  color: #4338ca;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: #e0e7ff;
+  }
+}

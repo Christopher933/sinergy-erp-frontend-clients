@@ -3681,3 +3681,44 @@
     text-overflow: ellipsis;
   }
 }
+
+
+// ---------- Pantalla de caja angosta (1024–1440px, monitor de mostrador) ----------
+@media (min-width: 1024px) and (max-width: 1440px) {
+  // Barra: una sola fila; sin etiquetas chicas y la sucursal se corta con "…".
+  .pos-session-bar__content {
+    flex-wrap: nowrap;
+  }
+
+  .pos-session-bar__meta {
+    overflow: hidden;
+  }
+
+  .pos-meta {
+    padding: 0 0.6rem;
+  }
+
+  .pos-meta__k,
+  .pos-tickets-btn__label {
+    display: none;
+  }
+
+  // "Total" sí se queda: sin etiqueta el monto no se entiende.
+  .pos-session-bar__meta > .pos-meta:last-child .pos-meta__k {
+    display: inline;
+  }
+
+  .pos-meta:has(.pos-meta__k) .pos-meta__v {
+    max-width: 14rem;
+  }
+
+  // Panel de cobro más angosto y sin meterse bajo el menú lateral.
+  .cobranza-panel--drawer {
+    width: min(46rem, calc(100% - 6rem));
+  }
+
+  .cobranza-collect-body {
+    gap: 0.6rem;
+    padding: 0.6rem 0.75rem 0.85rem;
+  }
+}

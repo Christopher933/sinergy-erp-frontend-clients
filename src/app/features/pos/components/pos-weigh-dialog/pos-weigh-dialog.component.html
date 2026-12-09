@@ -1,0 +1,55 @@
+<div class="weigh">
+  <header class="weigh__head">
+    <div>
+      <h2>{{ data.product_name }}</h2>
+      <p>{{ formatMoney(data.unit_price) }} / {{ data.uom_name }}</p>
+    </div>
+    <button type="button" class="weigh__close" (click)="cancel()" aria-label="Cerrar">
+      <lucide-icon [img]="X" [size]="15" />
+    </button>
+  </header>
+
+  <div class="weigh__display" [class.is-stable]="useScale && manual() === null && scale.stable()">
+    <span class="weigh__label">
+      <lucide-icon [img]="Scale" [size]="15" />
+      @if (!useScale) {
+        Captura manual
+      } @else if (manual() !== null) {
+        Escrito a mano
+      } @else if (scale.stable()) {
+        Peso estable
+      } @else {
+        Pesando…
+      }
+    </span>
+    <b>{{ formatKg(kilos()) }}<em>kg</em></b>
+    <span class="weigh__amount">{{ formatMoney(amount()) }}</span>
+  </div>
+
+  @if (useScale && scale.error()) {
+    <p class="weigh__error"><lucide-icon [img]="CircleAlert" [size]="15" /> {{ scale.error() }}</p>
+  } @else if (!useScale) {
+    <p class="weigh__hint">No hay báscula conectada en esta caja: escribe los kilos.</p>
+  }
+
+  <label class="weigh__manual">
+    <span>{{ useScale ? 'O escribe los kilos' : 'Kilos' }}</span>
+    <input
+      type="number"
+      min="0"
+      step="0.001"
+      inputmode="decimal"
+      placeholder="0.000"
+      [attr.autofocus]="useScale ? null : ''"
+      #manualInput
+      [ngModel]="manual()"
+      (ngModelChange)="setManual($event)" />
+  </label>
+
+  <footer class="weigh__actions">
+    <button type="button" class="weigh__btn" (click)="cancel()">Cancelar</button>
+    <button type="button" class="weigh__btn weigh__btn--primary" [disabled]="!canCapture()" (click)="capture()">
+      Capturar {{ formatKg(kilos()) }} kg
+    </button>
+  </footer>
+</div>

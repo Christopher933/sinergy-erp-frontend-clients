@@ -23,6 +23,8 @@ export interface POSCartItem {
   measure?: number | null;
   /** Medidas habilitadas del producto (solo para "+ Medida" desde el carrito). */
   measure_options?: number[];
+  /** Se pesa en el punto de venta (con el submódulo Báscula): la línea trae "Pesar". */
+  sells_by_weight?: boolean;
   weight?: number;
   unit_price: number;
   iva_percentage: number;

@@ -192,6 +192,8 @@ export interface Product {
   is_active?: boolean;
   /** Se vende por medida (covers…): el POS pide la medida y cobra precio × medida. */
   sells_by_measure?: boolean;
+  /** Se pesa en el punto de venta: al agregarlo en kilos se abre "Pesar". */
+  sells_by_weight?: boolean;
   /** Medidas habilitadas, en la unidad base del producto (p. ej. pies). */
   measure_options?: number[] | null;
   /** Margen objetivo (%) sobre el costo promedio (pestaña Análisis). */
@@ -234,6 +236,7 @@ export interface CreateProductDto {
   base_uom_id?: string;
   base_uom_catalog_id?: string;
   sells_by_measure?: boolean;
+  sells_by_weight?: boolean;
   measure_options?: number[];
   target_margin_percent?: number | null;
 }

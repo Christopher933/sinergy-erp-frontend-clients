@@ -372,7 +372,7 @@ button.pos-meta--action {
 
 // Lo usa también Cobro (payment). En tomar pedido lo reemplaza la fila única con scroll
 // del final de take-order.component.scss.
-@media (max-width: 1024px) {
+@media (max-width: 1023.98px) {
   .pos-session-bar__content {
     flex-wrap: wrap;
     min-height: 0;

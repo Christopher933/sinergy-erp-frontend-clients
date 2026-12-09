@@ -26,9 +26,20 @@
       <lucide-icon [img]="Download" />
       Cómo instalar
     </button>
+    @if (showScale) {
+      <button type="button" role="tab" class="tabs__btn" [class.is-active]="tab() === 'scale'"
+              [attr.aria-selected]="tab() === 'scale'" (click)="tab.set('scale')">
+        <lucide-icon [img]="Scale" />
+        Báscula
+      </button>
+    }
   </div>
 
-  @if (tab() === 'install') {
+  @if (tab() === 'scale' && showScale) {
+    <div class="modal-body">
+      <app-pos-scale-settings />
+    </div>
+  } @else if (tab() === 'install') {
     <div class="modal-body">
       <app-printer-install-guide [installed]="printers().length > 0" [showDownloads]="true" />
     </div>

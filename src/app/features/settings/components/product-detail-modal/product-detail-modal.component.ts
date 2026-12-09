@@ -93,6 +93,9 @@ export class ProductDetailModalComponent implements OnInit {
   readonly measureOptions = signal<number[]>([]);
   readonly measureDraft = signal('');
   readonly savingMeasures = signal(false);
+  /** Pestaña Punto de venta (submódulo Báscula): "Se pesa en el punto de venta". */
+  readonly weighEnabled = signal(false);
+  readonly savingWeigh = signal(false);
   /** Medidas comunes para habilitar con un clic. */
   readonly measurePresets = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
 
@@ -161,6 +164,26 @@ export class ProductDetailModalComponent implements OnInit {
       });
   }
 
+  /** Se guarda al momento: "Se pesa en el punto de venta". */
+  saveWeigh(enabled: boolean): void {
+    if (!this.product?.id || this.savingWeigh()) return;
+    this.weighEnabled.set(enabled);
+    this.savingWeigh.set(true);
+    this.productService.updateProduct(this.product.id, { sells_by_weight: enabled })
+      .pipe(finalize(() => this.savingWeigh.set(false)))
+      .subscribe({
+        next: () => {
+          if (this.product) this.product.sells_by_weight = enabled;
+          this.showNotification(enabled ? 'Se pesará en el punto de venta' : 'Ya no se pesa en el punto de venta');
+          this.productUpdated.emit();
+        },
+        error: (err) => {
+          this.weighEnabled.set(!enabled);
+          this.showNotification(err?.error?.message || 'No se pudo guardar', 'error');
+        },
+      });
+  }
+
   get tabs(): TabItem[] {
     const productLocked = !this.isPersistedProduct;
     const uomLocked = productLocked || !this.hasAssignedUoms;
@@ -171,6 +194,10 @@ export class ProductDetailModalComponent implements OnInit {
       // Submódulo Tamaños: solo organizaciones que venden por tamaño (ej. Madereria).
       ...(this.product?.item_kind !== 'service' && this.auth.hasFeature(SUBMODULES.productSizes)
         ? [{ id: 'medidas', title: 'Tamaños', disabled: productLocked }]
+        : []),
+      // Submódulo Báscula: solo organizaciones que pesan en el punto de venta (ej. La Verdulería).
+      ...(this.product?.item_kind !== 'service' && this.auth.hasFeature(SUBMODULES.posScale)
+        ? [{ id: 'pos', title: 'Punto de venta', disabled: productLocked }]
         : []),
       { id: 'precios', title: 'Precios', disabled: uomLocked },
       { id: 'descuentos', title: 'Descuentos', disabled: uomLocked },
@@ -218,6 +245,9 @@ export class ProductDetailModalComponent implements OnInit {
     }
     if (tabId === 'medidas' && this.isPersistedProduct) {
       this.syncMeasuresFromProduct();
+    }
+    if (tabId === 'pos' && this.isPersistedProduct) {
+      this.weighEnabled.set(!!this.product?.sells_by_weight);
     }
     if (tabId === 'costos' && this.isPersistedProduct && this.canViewMargin) {
       this.loadVendorCosts();
