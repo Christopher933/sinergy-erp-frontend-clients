@@ -8,13 +8,17 @@
       <h2>
         @if (isEditingQuotation) {
           Editar cotización{{ editingFolio ? ' · ' + editingFolio : '' }}
+        } @else if (isCloning) {
+          {{ cloneTitle }}
         } @else if (asQuotation) {
           Crear cotización
         } @else {
           Crear orden de venta
         }
       </h2>
-      @if (asQuotation) {
+      @if (isCloning) {
+        <span class="oc-head__sub oc-head__sub--clone">{{ asQuotation ? 'Nueva cotización' : 'Nueva orden de venta' }}</span>
+      } @else if (asQuotation) {
         <span class="oc-head__sub">No aparta inventario</span>
       }
     </div>
@@ -49,6 +53,13 @@
   </nav>
 
   <div class="oc-body">
+    @if (isCloning) {
+      <app-clone-banner
+        class="oc-clone-banner"
+        [kind]="asQuotation ? 'quotation' : 'sales-order'"
+        [folio]="cloneFolio"
+        [changes]="cloneChanges" />
+    }
     <form class="oc-form" [formGroup]="form">
       <div class="oc-top" [class.oc-tab-off]="activeTab() !== 'data'">
         <!-- Cliente -->
@@ -363,11 +374,21 @@
                         @if (item.warehouse_names?.length) {
                           <span class="lines-wh" [title]="item.warehouse_names.join(', ')">{{ item.warehouse_names.join(', ') }}</span>
                         }
-                        @if (!asQuotation && !isNoteOpen(item)) {
+                        @if (!isNoteOpen(item)) {
                           <button type="button" class="oc-note-btn" (click)="openLineNote(item, 'so-note-d-' + i)">+ Nota</button>
                         }
                       </div>
-                      @if (!asQuotation && isNoteOpen(item)) {
+                      @if (item.custom_description !== undefined) {
+                        <input
+                          type="text"
+                          class="oc-line-concept"
+                          maxlength="255"
+                          [(ngModel)]="item.custom_description"
+                          [ngModelOptions]="{standalone: true}"
+                          title="Concepto que reemplaza el nombre del producto en PDF y factura"
+                          placeholder="Concepto en la nueva venta" />
+                      }
+                      @if (isNoteOpen(item)) {
                         <textarea
                           [id]="'so-note-d-' + i"
                           class="oc-line-note"
@@ -506,7 +527,7 @@
                     <span class="line-card__summary">{{ lineDetailSummary(item, i) }}</span>
                     <i class="fi fi-rr-angle-small-down" aria-hidden="true"></i>
                   </button>
-                  @if (!asQuotation && !isNoteOpen(item)) {
+                  @if (!isNoteOpen(item)) {
                     <button type="button" class="oc-note-btn oc-note-btn--card" (click)="openLineNote(item, 'so-note-m-' + i)">+ Nota</button>
                   }
                 </div>
@@ -576,7 +597,16 @@
                   </div>
                 }
 
-                @if (!asQuotation && isNoteOpen(item)) {
+                @if (item.custom_description !== undefined) {
+                  <input
+                    type="text"
+                    class="oc-line-concept"
+                    maxlength="255"
+                    [(ngModel)]="item.custom_description"
+                    [ngModelOptions]="{standalone: true}"
+                    placeholder="Concepto en la nueva venta" />
+                }
+                @if (isNoteOpen(item)) {
                   <textarea
                     [id]="'so-note-m-' + i"
                     class="oc-line-note"
@@ -623,7 +653,7 @@
         @if (saving) {
           {{ isEditingQuotation ? 'Guardando...' : 'Creando...' }}
         } @else {
-          {{ isEditingQuotation ? 'Guardar cambios' : asQuotation ? 'Crear cotización' : 'Crear orden' }}
+          {{ isEditingQuotation ? 'Guardar cambios' : isCloning ? (asQuotation ? 'Crear cotización clonada' : 'Crear orden clonada') : asQuotation ? 'Crear cotización' : 'Crear orden' }}
         }
       </button>
     </div>

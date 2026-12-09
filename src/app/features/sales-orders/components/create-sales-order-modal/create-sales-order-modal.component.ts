@@ -6,7 +6,7 @@ import { CustomerEditModalComponent } from '../../../customers/components/custom
 import { ToastService } from '../../../../core/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent, MatAutocompleteTrigger } from '@angular/material/autocomplete';
-import { Subject, Subscription } from 'rxjs';
+import { Observable, Subject, Subscription } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, switchMap, takeUntil } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { SalesOrderService } from '../../services/sales-order.service';
@@ -40,6 +40,16 @@ import {
   priceListOptionId,
   resolvePriceListOption,
 } from '../../../../core/utils/price-list-fallback.util';
+import { CloneBannerComponent } from '../../../../core/components/clone-banner/clone-banner.component';
+import { ADVANCE_CONCEPT_SKU } from '../../../quotations/components/advance-wizard-dialog/advance-wizard-dialog.component';
+import {
+  OrderCloneChangeTracker,
+  OrderCloneSnapshot,
+  OrderCloneSource,
+  orderCloneLineKey,
+  orderCloneTitle,
+  readOrderCloneSource,
+} from '../../../../core/utils/order-clone.util';
 
 interface LineItem {
   product_id: string;
@@ -67,6 +77,8 @@ interface LineItem {
   iva_percentage: number;
   ieps_percentage: number;
   notes?: string;
+  /** Concepto libre de la OV origen (solo al clonar una OV; reemplaza el nombre en PDF y factura). */
+  custom_description?: string;
   /** La nota de la línea se muestra solo al pedirla ("+ Nota") o si ya trae texto. */
   note_open?: boolean;
   /** Móvil: la tarjeta muestra UOM, lista, descuento e impuestos solo al abrirla. */
@@ -76,7 +88,7 @@ interface LineItem {
 @Component({
   selector: 'app-create-sales-order-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, CloneBannerComponent],
   templateUrl: './create-sales-order-modal.component.html',
   styleUrl: './create-sales-order-modal.component.scss'
 })
@@ -170,6 +182,18 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
   private editingGlobalDiscountId: string | null = null;
   private editingQuotationType: 'POS' | 'MANUAL' | null = null;
   editingFolio: string | null = null;
+  /** COM-01: documento origen cuando el modal abre como clon (cotización u OV). */
+  readonly cloneSource: OrderCloneSource | null;
+  /** Folio del origen ya cargado (el de `data.cloneFrom` mientras llega el detalle). */
+  cloneFolio: string | null = null;
+  private readonly cloneTracker = new OrderCloneChangeTracker({
+    customer_id: 'Cliente',
+    fiscal_configuration_id: 'Razón social',
+    billing_branch_id: 'Sucursal',
+    sale_scope: 'Tipo de venta',
+    currency: 'Moneda',
+    notes: 'Notas',
+  });
   creationSettings: SalesOrderCreationSettings = defaultSalesOrderCreationSettings();
 
   get asQuotation(): boolean {
@@ -183,6 +207,40 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
 
   get isEditingQuotation(): boolean {
     return this.asQuotation && !!this.quotationId;
+  }
+
+  get isCloning(): boolean {
+    return !!this.cloneSource;
+  }
+
+  get cloneTitle(): string {
+    return orderCloneTitle(this.cloneFolio);
+  }
+
+  /** Chips de cambios contra el original (referencia estable para la plantilla). */
+  get cloneChanges(): string[] {
+    if (!this.cloneTracker.ready) return [];
+    return this.cloneTracker.changes(this.cloneSnapshot());
+  }
+
+  private cloneSnapshot(): OrderCloneSnapshot {
+    const fv = this.form.getRawValue();
+    return {
+      fields: {
+        customer_id: String(fv.customer_id ?? ''),
+        fiscal_configuration_id: String(fv.fiscal_configuration_id ?? ''),
+        billing_branch_id: String(fv.billing_branch_id ?? ''),
+        sale_scope: this.asQuotation ? '' : String(fv.sale_scope ?? ''),
+        currency: this.asQuotation ? '' : String(fv.currency ?? ''),
+        notes: String(fv.notes ?? ''),
+      },
+      lines: this.lineItems.map((item) => ({
+        key: orderCloneLineKey(item.product_id, item.product_uom_id),
+        quantity: Number(item.quantity) || 0,
+        price: Number(item.unit_price) || 0,
+        notes: [item.notes ?? '', item.custom_description ?? ''].join('|'),
+      })),
+    };
   }
 
   get lockLocation(): boolean {
@@ -218,6 +276,8 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
       route_id: [''],
       notes: ['']
     });
+    this.cloneSource = readOrderCloneSource(data, this.asQuotation ? 'quotation' : 'sales-order');
+    this.cloneFolio = this.cloneSource?.folio ?? null;
   }
 
   ngOnInit(): void {
@@ -482,7 +542,7 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
       }));
       this.filteredCustomers = [...this.customers];
       this.prefillCustomerIfProvided();
-      if (!this.isEditingQuotation) {
+      if (!this.isEditingQuotation && !this.isCloning) {
         this.prefillFiscalAndBranch();
       }
       this.loading = false;
@@ -499,7 +559,38 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
     await this.loadDropdownData();
     if (this.isEditingQuotation) {
       await this.hydrateQuotation();
+    } else if (this.isCloning) {
+      await this.hydrateClone();
     }
+  }
+
+  /** COM-01: carga el documento origen y prellena todo (editable); no guarda nada. */
+  private hydrateClone(): Promise<void> {
+    const source = this.cloneSource;
+    if (!source) return Promise.resolve();
+    this.loading = true;
+    this.hydrating = true;
+    const request: Observable<{ header: any; line_items?: any[] }> =
+      source.kind === 'quotation'
+        ? this.quotationService.getDetail(source.id)
+        : this.salesOrderService.getOrderDetailById(source.id);
+    return new Promise((resolve) => {
+      request.subscribe({
+        next: (payload) => {
+          this.applySourceDocument(payload.header, payload.line_items || [], 'clone', () => {
+            this.cloneTracker.setOriginal(this.cloneSnapshot());
+            resolve();
+          });
+        },
+        error: () => {
+          this.hydrating = false;
+          this.loading = false;
+          this.toast.error('No se pudo cargar el documento a clonar');
+          this.cdr.detectChanges();
+          resolve();
+        },
+      });
+    });
   }
 
   private hydrateQuotation(): Promise<void> {
@@ -514,75 +605,7 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
     return new Promise((resolve) => {
       this.quotationService.getDetail(id).subscribe({
         next: (payload) => {
-          const header = payload.header;
-          this.editingFolio = header.folio || null;
-          this.editingQuotationType = header.quotation_type === 'POS' ? 'POS' : 'MANUAL';
-          this.editingWarehouseId = header.warehouse_id ?? null;
-          this.editingSellerUserId = header.seller_user_id ?? header.seller_user?.id ?? null;
-          this.editingGlobalDiscountId = header.global_discount_id ?? null;
-
-          const fiscalId =
-            header.fiscal_configuration_id || header.fiscal_configuration?.id || '';
-          const branchId = header.billing_branch_id || header.billing_branch?.id || '';
-          const customerId = header.customer_id ?? header.customer?.id ?? '';
-          const customerLabel =
-            header.customer_display_name ||
-            this.formatCustomerLabel(header.customer) ||
-            this.formatCustomerLabel(header.customer_summary);
-
-          this.form.patchValue(
-            {
-              fiscal_configuration_id: fiscalId,
-              expected_delivery_date: this.toDateInput(header.expected_delivery_date),
-              notes: header.notes || '',
-              customer_id: customerId,
-              customer_search: customerLabel,
-            },
-            { emitEvent: false },
-          );
-          if (customerId) {
-            this.loadCustomerPriceLists(customerId, false);
-          }
-          this.form.get('sale_scope')?.disable({ emitEvent: false });
-
-          this.lineItems = (payload.line_items || []).map((item) => ({
-            product_id: item.product_id,
-            product_uom_id: item.product_uom_id,
-            product_name: item.product?.name || 'Producto',
-            is_special_order: !!item.product?.is_special_order,
-            product_sku: item.product?.sku || '',
-            item_kind: item.product?.item_kind === 'service' ? 'service' : 'goods',
-            uom_name: item.uom_name || '',
-            product_discount_id: item.product_discount_id || item.applied_product_discount?.id,
-            quantity: Number(item.quantity || 0),
-            unit_price: Number(item.unit_price || 0),
-            discount_percentage: Number(item.discount_percentage || 0),
-            iva_percentage: Number(item.iva_percentage || 0),
-            ieps_percentage: Number(item.ieps_percentage || 0),
-            notes: '',
-          }));
-
-          if (fiscalId) {
-            this.form.get('billing_branch_id')?.enable({ emitEvent: false });
-            this.loadBranches(fiscalId, () => {
-              this.form.patchValue({ billing_branch_id: branchId }, { emitEvent: false });
-              if (this.lockLocation) {
-                this.form.get('fiscal_configuration_id')?.disable({ emitEvent: false });
-                this.form.get('billing_branch_id')?.disable({ emitEvent: false });
-              }
-              this.loadProducts();
-              this.hydrating = false;
-              this.loading = false;
-              this.cdr.detectChanges();
-              resolve();
-            });
-            return;
-          }
-
-          this.hydrating = false;
-          this.loading = false;
-          this.cdr.detectChanges();
-          resolve();
+          this.applySourceDocument(payload.header, payload.line_items || [], 'edit', resolve);
         },
         error: () => {
           this.hydrating = false;
@@ -593,6 +616,102 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
         },
       });
     });
+  }
+
+  /**
+   * Prellena el formulario desde una cotización u OV existente.
+   * - `edit`: editar cotización (bloquea tipo de venta; POS bloquea ubicación).
+   * - `clone`: COM-01, todo queda editable y la fecha arranca en hoy.
+   */
+  private applySourceDocument(header: any, lines: any[], mode: 'edit' | 'clone', done: () => void): void {
+    if (mode === 'edit') {
+      this.editingFolio = header.folio || null;
+      this.editingQuotationType = header.quotation_type === 'POS' ? 'POS' : 'MANUAL';
+      this.editingWarehouseId = header.warehouse_id ?? null;
+      this.editingSellerUserId = header.seller_user_id ?? header.seller_user?.id ?? null;
+      this.editingGlobalDiscountId = header.global_discount_id ?? null;
+    } else {
+      this.cloneFolio = header.folio || this.cloneFolio;
+    }
+
+    const fiscalId = header.fiscal_configuration_id || header.fiscal_configuration?.id || '';
+    const branchId = header.billing_branch_id || header.billing_branch?.id || '';
+    const customerId = header.customer_id ?? header.customer?.id ?? '';
+    const customerLabel =
+      header.customer_display_name ||
+      this.formatCustomerLabel(header.customer) ||
+      this.formatCustomerLabel(header.customer_summary);
+
+    const patch: Record<string, unknown> = {
+      fiscal_configuration_id: fiscalId,
+      expected_delivery_date:
+        mode === 'clone' ? this.deliveryDefault(null) : this.toDateInput(header.expected_delivery_date),
+      notes: header.notes || '',
+      customer_id: customerId,
+      customer_search: customerLabel,
+    };
+    if (mode === 'clone' && !this.asQuotation) {
+      const scope = header.sale_scope;
+      if (scope === 'inventory' || scope === 'services' || scope === 'combined') patch['sale_scope'] = scope;
+      patch['currency'] = header.currency === 'USD' ? 'USD' : 'MXN';
+      const shipping = header.for_shipping === true || header.for_shipping === 1 || header.for_shipping === '1';
+      patch['for_shipping'] = shipping;
+      patch['requires_selection_assembly'] = scope === 'services' ? false : !!header.requires_selection_assembly;
+      patch['route_id'] = header.route_id || '';
+    }
+    this.form.patchValue(patch, { emitEvent: false });
+    if (mode === 'clone' && !this.asQuotation) this.syncLogisticsValidators();
+    if (customerId) {
+      this.loadCustomerPriceLists(customerId, false);
+    }
+    if (mode === 'edit') {
+      this.form.get('sale_scope')?.disable({ emitEvent: false });
+    }
+
+    // Al clonar no se copia el concepto interno de anticipo.
+    const sourceLines =
+      mode === 'clone' ? lines.filter((item: any) => item.product?.sku !== ADVANCE_CONCEPT_SKU) : lines;
+    this.lineItems = sourceLines.map((item: any) => ({
+      product_id: item.product_id,
+      product_uom_id: item.product_uom_id,
+      product_name: item.product?.name || item.product_name || 'Producto',
+      is_special_order: !!item.product?.is_special_order,
+      product_sku: item.product?.sku || item.product_sku || '',
+      item_kind: (item.product?.item_kind || item.item_kind) === 'service' ? 'service' : 'goods',
+      uom_name: item.product_uom?.uom?.name || item.uom_name || '',
+      product_discount_id: item.product_discount_id || item.applied_product_discount?.id || undefined,
+      quantity: Number(item.quantity || 0),
+      unit_price: Number(item.unit_price || 0),
+      discount_percentage: Number(item.discount_percentage || 0),
+      iva_percentage: Number(item.iva_percentage || 0),
+      ieps_percentage: Number(item.ieps_percentage || 0),
+      notes: item.notes?.trim() || '',
+      ...(mode === 'clone' && !this.asQuotation && item.custom_description?.trim()
+        ? { custom_description: item.custom_description.trim() }
+        : {}),
+    }));
+
+    const finish = () => {
+      this.hydrating = false;
+      this.loading = false;
+      this.cdr.detectChanges();
+      done();
+    };
+
+    if (fiscalId) {
+      this.form.get('billing_branch_id')?.enable({ emitEvent: false });
+      this.loadBranches(fiscalId, () => {
+        this.form.patchValue({ billing_branch_id: branchId }, { emitEvent: false });
+        if (this.lockLocation) {
+          this.form.get('fiscal_configuration_id')?.disable({ emitEvent: false });
+          this.form.get('billing_branch_id')?.disable({ emitEvent: false });
+        }
+        this.loadProducts();
+        finish();
+      });
+      return;
+    }
+    finish();
   }
 
   private toDateInput(value?: string | null): string {
@@ -619,7 +738,7 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
         this.form.patchValue({ billing_branch_id: '' }, { emitEvent: false });
         this.branches = [];
         this.form.get('billing_branch_id')?.disable({ emitEvent: false });
-        this.resetProductsState();
+        this.resetProductsState(this.isCloning);
 
         if (fiscalId) {
           this.loadBranches(fiscalId);
@@ -635,7 +754,7 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
         if (this.hydrating) {
           return;
         }
-        this.resetProductsState();
+        this.resetProductsState(this.isCloning);
         if (branchId) {
           this.loadProducts();
         }
@@ -674,10 +793,11 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
     });
   }
 
-  private resetProductsState(): void {
+  /** `keepLines`: al clonar se conservan los renglones aunque cambie la ubicación (el API valida stock). */
+  private resetProductsState(keepLines = false): void {
     this.productsSub?.unsubscribe();
     this.products = [];
-    this.lineItems = [];
+    if (!keepLines) this.lineItems = [];
     this.loadingProducts = false;
     this.resetAddProductForm();
   }
@@ -886,6 +1006,7 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
     this.productsSub = request.subscribe({
       next: (res: any) => {
         this.products = this.normalizeWarehouseProducts(res);
+        if (this.isCloning && !search.trim()) this.syncLinesWithCatalog();
         this.loadingProducts = false;
         this.cdr.detectChanges();
       },
@@ -895,6 +1016,26 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  /** COM-01: completa stock, almacenes y unidades de los renglones clonados con el catálogo de la sucursal. */
+  private syncLinesWithCatalog(): void {
+    for (const item of this.lineItems) {
+      const product = this.products.find((row) => row.product_id === item.product_id);
+      if (!product) continue;
+      if (item.item_kind !== 'service') item.available_quantity = this.getAvailableQty(product);
+      item.warehouse_names = Array.isArray(product.warehouse_names) ? product.warehouse_names : [];
+      if (Array.isArray(product.uoms) && product.uoms.length) {
+        item.uoms = product.uoms;
+        const uom = product.uoms.find(
+          (row: any) => (row.id || row.product_uom_id || row.uom_id) === item.product_uom_id,
+        );
+        if (uom) {
+          item.uom_name = uom.uom_name || uom.name || item.uom_name;
+          item.pricing_options = Array.isArray(uom.pricing_options) ? uom.pricing_options : [];
+        }
+      }
+    }
   }
 
   private normalizeWarehouseProducts(res: any): any[] {
@@ -1447,7 +1588,10 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
       iva_percentage: this.showIva ? Number(li.iva_percentage || 0) : 0,
       ieps_percentage: this.showIeps ? Number(li.ieps_percentage || 0) : 0,
       ...(li.product_discount_id ? { product_discount_id: li.product_discount_id } : {}),
-      ...(!this.asQuotation && li.notes?.trim() ? { notes: li.notes.trim() } : {}),
+      ...(li.notes?.trim() ? { notes: li.notes.trim() } : {}),
+      ...(!this.asQuotation && li.custom_description?.trim()
+        ? { custom_description: li.custom_description.trim() }
+        : {}),
     }));
 
     if (this.asQuotation) {
@@ -1480,7 +1624,9 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
           this.toast.success(
             this.isEditingQuotation
               ? 'Cotización actualizada. El PDF se regeneró.'
-              : 'Cotización creada. No se retuvo inventario.',
+              : this.isCloning
+                ? `Cotización ${quotation?.folio ?? ''} creada desde ${this.cloneFolio ?? 'el original'}`.replace(/\s+/g, ' ')
+                : 'Cotización creada. No se retuvo inventario.',
           );
           this.dialogRef.close(quotation);
         },
@@ -1518,7 +1664,11 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
     this.salesOrderService.createOrder(payload).subscribe({
       next: (order) => {
         this.saving = false;
-        this.toast.success('Orden de venta creada exitosamente');
+        this.toast.success(
+          this.isCloning
+            ? `Orden ${order?.folio ?? ''} creada desde ${this.cloneFolio ?? 'el original'}`.replace(/\s+/g, ' ')
+            : 'Orden de venta creada exitosamente',
+        );
         this.dialogRef.close(order);
       },
       error: (error) => {

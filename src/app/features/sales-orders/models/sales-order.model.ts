@@ -15,6 +15,9 @@ export type SalesOrderStatus =
   | 'Surtida'
   | 'En Camino'
   | 'En camión'
+  | 'Entregada'
+  | 'Entregada parcial'
+  | 'No entregada'
   | 'Cancelada';
 export type SalesPaymentStatus = 'Pendiente' | 'Pagado';
 export type SalesOrderType = 'POS' | 'MANUAL';
@@ -347,6 +350,22 @@ export interface SalesOrderShippingInfo {
     distance_km?: number;
     stops_count?: number;
   };
+  /** Resultado de la entrega: pre-reporte del chofer y aprobación en Retorno de unidad. */
+  delivery?: {
+    reported_status: 'delivered' | 'partial' | 'not_delivered' | null;
+    reason: string | null;
+    notes: string | null;
+    reported_at: string | null;
+    approved_status: 'delivered' | 'partial' | 'not_delivered' | null;
+    approved_at: string | null;
+    lines: Array<{
+      sales_order_detail_id: string;
+      ordered_quantity: number;
+      delivered_quantity: number | null;
+      returned_good_quantity: number | null;
+      returned_damaged_quantity: number | null;
+    }>;
+  } | null;
 }
 
 export interface SalesOrderInvoiceShortcut {
@@ -596,6 +615,8 @@ export interface SalesOrderFormData {
     iva_percentage: number;
     ieps_percentage: number;
     notes?: string | null;
+    /** Concepto libre que reemplaza el nombre del producto (se conserva al clonar). */
+    custom_description?: string;
   }>;
 }
 

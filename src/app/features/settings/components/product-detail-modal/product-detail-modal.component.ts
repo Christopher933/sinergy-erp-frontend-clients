@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, Inject, OnInit, ChangeDetectorRef, NgZone, signal } from '@angular/core';
+import { Component, EventEmitter, Output, Inject, OnInit, ChangeDetectorRef, NgZone, signal, computed } from '@angular/core';
 import { forkJoin, of } from 'rxjs';
 import { finalize, catchError } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
@@ -23,6 +23,7 @@ import {
   ProductAttribute,
   ProductAttributeValue,
   ProductDisableImpact,
+  ProductAnalysis,
 } from '../../models/product.model';
 import { ConfirmDialogComponent } from '../../../rbac-tenant-ui/components/confirm-dialog/confirm-dialog.component';
 import { CategoriesDialogComponent } from '../categories-dialog/categories-dialog.component';
@@ -175,6 +176,8 @@ export class ProductDetailModalComponent implements OnInit {
     }
     if (this.product?.item_kind !== 'service' && this.canViewMargin) {
       tabs.push({ id: 'margen', title: 'Margen', disabled: productLocked });
+      // PRE-03: costo promedio, margen objetivo y precio recomendado (no reemplaza a "Margen").
+      tabs.push({ id: 'analisis', title: 'Análisis', disabled: productLocked });
     }
     tabs.push({ id: 'fotos', title: 'Fotos', disabled: productLocked });
     return tabs;
@@ -187,7 +190,7 @@ export class ProductDetailModalComponent implements OnInit {
       return;
     }
 
-    if ((tabId === 'costos' || tabId === 'margen') && !this.canViewMargin) {
+    if ((tabId === 'costos' || tabId === 'margen' || tabId === 'analisis') && !this.canViewMargin) {
       this.activeTab = 'detalles';
       return;
     }
@@ -221,6 +224,157 @@ export class ProductDetailModalComponent implements OnInit {
     if (tabId === 'margen' && this.isPersistedProduct && this.canViewMargin) {
       this.loadProductMargin();
     }
+    if (tabId === 'analisis' && this.isPersistedProduct && this.canViewMargin) {
+      this.loadProductAnalysis();
+    }
+  }
+
+  // ── SKU bloqueado (PRD-03) ─────────────────────────────────────────────────
+  readonly duplicateOpen = signal(false);
+  readonly duplicateSku = signal('');
+  readonly duplicating = signal(false);
+
+  /** Con registros (órdenes, inventario, POS…) el SKU ya no se cambia. */
+  get skuLocked(): boolean {
+    return this.isPersistedProduct && !!this.product?.sku_locked;
+  }
+
+  get skuUsageText(): string {
+    return (this.product?.record_usage ?? []).map((source) => source.label).join(', ');
+  }
+
+  openDuplicate(): void {
+    this.duplicateSku.set('');
+    this.duplicateOpen.set(true);
+  }
+
+  /** Crea la copia con otro SKU y abre el producto nuevo en este mismo modal. */
+  confirmDuplicate(): void {
+    const sourceId = this.product?.id;
+    const sku = this.duplicateSku().trim();
+    if (!sourceId || !sku || this.duplicating()) return;
+    this.duplicating.set(true);
+    this.productService.duplicateProduct(sourceId, sku)
+      .pipe(finalize(() => this.duplicating.set(false)))
+      .subscribe({
+        next: (result) => {
+          this.markListChanged();
+          this.productUpdated.emit();
+          this.duplicateOpen.set(false);
+          this.showNotification(
+            result.source_deactivated
+              ? `Producto nuevo ${sku} creado. El original quedó desactivado.`
+              : `Producto nuevo ${sku} creado. ${result.source_kept_active_reason ?? ''}`.trim(),
+            result.source_deactivated ? 'success' : 'info',
+          );
+          this.activeTab = 'detalles';
+          this.resetAnalysis();
+          this.loadProduct(result.product_id);
+        },
+        error: (error) => {
+          this.showNotification(resolveHttpErrorMessage(error, 'No se pudo duplicar el producto'), 'error');
+        },
+      });
+  }
+
+  // ── Análisis (PRE-03) ──────────────────────────────────────────────────────
+  readonly analysis = signal<ProductAnalysis | null>(null);
+  readonly loadingAnalysis = signal(false);
+  readonly analysisError = signal('');
+  readonly targetMarginDraft = signal('');
+  readonly savingTargetMargin = signal(false);
+
+  /** Margen que se está capturando (null si está vacío o no es número válido). */
+  readonly draftMargin = computed<number | null>(() => {
+    const raw = String(this.targetMarginDraft() ?? '').replace(',', '.').trim();
+    if (!raw) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) && value >= 0 ? value : null;
+  });
+
+  /**
+   * Filas por unidad con el precio recomendado según el margen capturado. Misma fórmula que las
+   * listas con margen (Actualización de precios): costo × (factor / factor base) × (1 + margen / 100).
+   * `average_cost` de cada unidad ya viene escalado por su factor.
+   */
+  readonly analysisRows = computed(() => {
+    const data = this.analysis();
+    if (!data) return [];
+    const margin = this.draftMargin();
+    return data.uoms.map((uom) => ({
+      ...uom,
+      recommended_price:
+        uom.average_cost != null && margin != null
+          ? Math.round(uom.average_cost * (1 + margin / 100) * 10000) / 10000
+          : null,
+    }));
+  });
+
+  readonly analysisLists = computed(() => this.analysis()?.uoms[0]?.prices ?? []);
+
+  readonly analysisMarginDirty = computed(() => {
+    const saved = this.analysis()?.target_margin_percent ?? null;
+    return this.draftMargin() !== (saved == null ? null : Number(saved));
+  });
+
+  onTargetMarginInput(value: unknown): void {
+    this.targetMarginDraft.set(value == null ? '' : String(value));
+  }
+
+  analysisCostSourceLabel(source: ProductAnalysis['cost_source']): string {
+    if (source === 'purchases') return 'Promedio de las 2 últimas compras recibidas (igual que Actualización de precios)';
+    if (source === 'vendor_costs') return 'Sin compras recibidas: promedio de costos de proveedor';
+    return 'Sin costo';
+  }
+
+  private resetAnalysis(): void {
+    this.analysis.set(null);
+    this.analysisError.set('');
+    this.targetMarginDraft.set('');
+  }
+
+  loadProductAnalysis(): void {
+    const productId = this.product?.id?.trim();
+    if (!productId) return;
+    this.loadingAnalysis.set(true);
+    this.analysisError.set('');
+    this.productService.getProductAnalysis(productId)
+      .pipe(finalize(() => this.loadingAnalysis.set(false)))
+      .subscribe({
+        next: (data) => {
+          this.analysis.set(data);
+          this.targetMarginDraft.set(data.target_margin_percent == null ? '' : String(Number(data.target_margin_percent)));
+        },
+        error: (err) => {
+          this.analysis.set(null);
+          this.analysisError.set(resolveHttpErrorMessage(err, 'No se pudo calcular el análisis'));
+        },
+      });
+  }
+
+  /** Guarda el margen objetivo en el producto (`products.target_margin_percent`). */
+  saveTargetMargin(): void {
+    const productId = this.product?.id?.trim();
+    if (!productId || this.savingTargetMargin()) return;
+    const raw = String(this.targetMarginDraft() ?? '').trim();
+    const margin = this.draftMargin();
+    if (raw && margin == null) {
+      this.showNotification('Escribe un margen válido (0 o mayor)', 'error');
+      return;
+    }
+    const value = margin == null ? null : Math.round(margin * 100) / 100;
+    this.savingTargetMargin.set(true);
+    this.productService.updateProduct(productId, { target_margin_percent: value })
+      .pipe(finalize(() => this.savingTargetMargin.set(false)))
+      .subscribe({
+        next: () => {
+          if (this.product) this.product.target_margin_percent = value;
+          this.showNotification(value == null ? 'Margen objetivo quitado' : 'Margen objetivo guardado');
+          this.markListChanged();
+          this.loadProductAnalysis();
+        },
+        error: (err) => this.showNotification(resolveHttpErrorMessage(err, 'No se pudo guardar el margen'), 'error'),
+      });
   }
 
   loadProductMargin(): void {
@@ -1114,7 +1268,8 @@ export class ProductDetailModalComponent implements OnInit {
 
   private buildProductPayload(): CreateProductDto {
     return {
-      sku: this.product!.sku?.trim() || undefined,
+      // SKU bloqueado (PRD-03): no se manda para no chocar con la validación del API.
+      sku: this.skuLocked ? undefined : this.product!.sku?.trim() || undefined,
       external_sku: this.product!.external_sku?.trim() || undefined,
       name: this.product!.name.trim(),
       description: this.product!.description?.trim() || '',
@@ -1491,25 +1646,39 @@ export class ProductDetailModalComponent implements OnInit {
   removeUom(index: number): void {
     if (!this.product || !this.product.uoms) return;
     const uom = this.product.uoms[index];
-    
-    if (uom.id) {
-      // UOM existente, eliminar del backend
-      if (!confirm('¿Estás seguro de eliminar esta UOM?')) return;
-      this.productService.deleteUOM(this.product.id, uom.id).subscribe({
-        next: () => {
-          this.product!.uoms!.splice(index, 1);
-          this.showNotification('UOM eliminada correctamente', 'success');
-          this.markListChanged();
-        },
-        error: (error) => {
-          console.error('Error deleting UOM:', error);
-          this.showNotification('Error al eliminar la UOM', 'error');
-        }
-      });
-    } else {
-      // UOM nueva (no guardada), solo remover del array
-      this.product.uoms.splice(index, 1);
+    if (!uom) return;
+
+    if (!uom.id) {
+      // Fila nueva (no guardada): solo se quita de la tabla.
+      this.product.uoms = this.product.uoms.filter((_, i) => i !== index);
+      this.cdr.detectChanges();
+      return;
     }
+
+    const name = uom.uom?.name || uom.uom_catalog?.name || 'esta unidad';
+    if (!confirm(`¿Quitar ${name} de este producto? También se borran sus precios, costos y descuentos.`)) return;
+    this.saving = true;
+    this.cdr.detectChanges();
+    this.productService.deleteUOM(this.product.id, uom.id).pipe(
+      finalize(() => {
+        this.saving = false;
+        this.cdr.detectChanges();
+      }),
+    ).subscribe({
+      next: () => {
+        // La app no usa zone.js: reasignar y detectar cambios para que la fila desaparezca.
+        if (this.product?.uoms) {
+          this.product.uoms = this.product.uoms.filter((row) => row.id !== uom.id);
+        }
+        this.showNotification(`${name} se quitó del producto`, 'success');
+        this.markListChanged();
+      },
+      error: (error) => {
+        this.showNotification(resolveHttpErrorMessage(error, 'No se pudo quitar la unidad'), 'error');
+        // Si la fila ya no existía en el servidor, se recarga la tabla para quedar alineados.
+        if (error?.status === 404) this.loadProductUoms();
+      },
+    });
   }
 
   onUomCatalogChange(uom: any, catalogId: string): void {
@@ -1530,32 +1699,38 @@ export class ProductDetailModalComponent implements OnInit {
 
   onBaseChange(index: number): void {
     if (!this.product || !this.product.uoms) return;
-    
+
     const uom = this.product.uoms[index];
-    
-    // Si se marca como base, desmarcar las demás y limpiar parent
-    if (uom.is_base) {
-      this.product.uoms.forEach((u, i) => {
-        if (i !== index) {
-          u.is_base = false;
-        }
-      });
-      uom.parent_uom_id = null;
-      uom.factor = 1;
+
+    if (!uom.is_base) {
+      // Siempre debe haber una base: para cambiarla se marca otra unidad.
+      if (!this.product.uoms.some((u, i) => i !== index && u.is_base)) {
+        uom.is_base = true;
+        this.showNotification('Para cambiar la base, marca otra unidad como base.', 'info');
+        this.cdr.detectChanges();
+      }
+      return;
     }
+
+    // Si se marca como base, desmarcar las demás y limpiar padre/factor.
+    this.product.uoms.forEach((u, i) => {
+      if (i !== index) u.is_base = false;
+    });
+    uom.parent_uom_id = null;
+    uom.factor = 1;
+    this.cdr.detectChanges();
   }
 
+  /** Padres posibles: las otras filas con unidad elegida. El valor es su `uom_catalog_id` (así se guarda). */
   getAvailableParentUoms(currentIndex: number): any[] {
     if (!this.product || !this.product.uoms) return [];
-    
-    // Retornar todas las UOMs excepto la actual y las que no tienen catalog_id
-    return this.product.uoms
-      .map((uom, index) => ({ ...uom, originalIndex: index }))
-      .filter((uom, index) => {
-        return index !== currentIndex && 
-               uom.uom_catalog_id && 
-               (uom.uom_catalog?.name || uom.id); // Tiene nombre o está guardada
-      });
+    const current = this.product.uoms[currentIndex];
+    return this.product.uoms.filter(
+      (uom, index) =>
+        index !== currentIndex &&
+        !!uom.uom_catalog_id &&
+        String(uom.uom_catalog_id) !== String(current?.uom_catalog_id ?? ''),
+    );
   }
 
   saveUoms(): void {
@@ -1564,31 +1739,37 @@ export class ProductDetailModalComponent implements OnInit {
       this.showNotification('Primero crea el producto (nombre y SKU) para asignar UOMs.', 'info');
       return;
     }
-    
-    // Validar que haya al menos una UOM base
-    const hasBase = this.product.uoms.some(u => u.is_base);
-    if (!hasBase) {
-      this.toast.warning('Debe haber al menos una UOM marcada como base');
+
+    const rows = this.product.uoms;
+    if (rows.filter((u) => u.is_base).length !== 1) {
+      this.toast.warning('Marca exactamente una unidad como base');
       return;
     }
-
-    // Validar que todas las UOMs tengan catalog_id
-    const allHaveCatalog = this.product.uoms.every(u => u.uom_catalog_id);
-    if (!allHaveCatalog) {
-      this.toast.warning('Todas las UOMs deben tener una unidad seleccionada');
+    if (!rows.every((u) => u.uom_catalog_id)) {
+      this.toast.warning('Todas las filas deben tener una unidad seleccionada');
       return;
     }
-
-    // Validar que las UOMs no base tengan factor > 0
-    const invalidFactors = this.product.uoms.filter(u => !u.is_base && (!u.factor || u.factor <= 0));
+    const catalogIds = rows.map((u) => String(u.uom_catalog_id));
+    if (new Set(catalogIds).size !== catalogIds.length) {
+      this.toast.warning('Hay una unidad repetida. Cada unidad se asigna una sola vez.');
+      return;
+    }
+    const invalidFactors = rows.filter(
+      (u) => !u.is_base && (!Number.isInteger(Number(u.factor)) || Number(u.factor) < 1),
+    );
     if (invalidFactors.length > 0) {
-      this.toast.warning('Las UOMs no base deben tener un factor mayor a 0');
+      this.toast.warning('El factor debe ser un número entero mayor o igual a 1');
       return;
     }
 
     this.ensureProductPersisted((productId) => this.persistUoms(productId));
   }
 
+  /**
+   * Guarda todas las filas en una sola llamada (PUT, transacción en el API). Antes se mandaba un
+   * POST/PATCH por fila en paralelo: al cambiar la base chocaban y quedaban filas creadas en el
+   * servidor que la pantalla seguía viendo como nuevas ("ya está asignada" al volver a guardar).
+   */
   private persistUoms(productId: string): void {
     const id = productId?.trim();
     if (!id || !this.product?.uoms?.length) {
@@ -1596,78 +1777,38 @@ export class ProductDetailModalComponent implements OnInit {
       if (!id) {
         this.showNotification('Guarda el producto (nombre y SKU) antes de asignar UOMs.', 'error');
       }
+      this.cdr.detectChanges();
       return;
     }
+
+    const payload = this.product.uoms.map((uom) => ({
+      id: uom.id?.trim() || null,
+      uom_catalog_id: String(uom.uom_catalog_id),
+      factor: uom.is_base ? 1 : Number(uom.factor) || 1,
+      is_base: !!uom.is_base,
+      parent_uom_id: uom.is_base ? null : uom.parent_uom_id || null,
+    }));
 
     this.saving = true;
-
-    // Separar UOMs nuevas de las existentes
-    const newUoms = this.product.uoms.filter(u => !u.id?.trim());
-    const existingUoms = this.product.uoms.filter(u => !!u.id?.trim());
-
-    // Contador de operaciones completadas
-    let completed = 0;
-    const total = newUoms.length + existingUoms.length;
-
-    if (total === 0) {
-      this.saving = false;
-      this.toast.warning('No hay cambios para guardar');
-      return;
-    }
-
-    const checkComplete = () => {
-      completed++;
-      if (completed === total) {
+    this.cdr.detectChanges();
+    this.productService.syncUOMs(id, payload).pipe(
+      finalize(() => {
         this.saving = false;
-        this.showNotification('UOMs guardadas correctamente', 'success');
+        this.cdr.detectChanges();
+      }),
+    ).subscribe({
+      next: (uoms) => {
+        if (this.product) {
+          this.product.uoms = this.mapAssignedUomsResponse(uoms);
+          this.reconcileUomsAfterLoad();
+          this.mergeAssignedUomIdsIntoCatalog();
+        }
+        this.showNotification('Unidades guardadas', 'success');
         this.markListChanged();
-        // Lo que había en pantalla al guardar (evita que un GET desfasado vuelva a “Pieza” al editar una fila existente)
-        const catalogSnapshot = new Map<string, string>();
-        for (const u of this.product!.uoms) {
-          if (u.id && u.uom_catalog_id) {
-            catalogSnapshot.set(String(u.id), String(u.uom_catalog_id));
-          }
-        }
-        this.loadUomCatalog(() => this.loadProductUoms(catalogSnapshot));
-      }
-    };
-
-    // Crear nuevas UOMs
-    newUoms.forEach(uom => {
-      const data = {
-        uom_catalog_id: String(uom.uom_catalog_id),
-        factor: uom.factor || 1,
-        is_base: uom.is_base || false,
-        parent_uom_id: uom.parent_uom_id || null
-      };
-
-      this.productService.createUOM(id, data).subscribe({
-        next: () => checkComplete(),
-        error: (error) => {
-          console.error('Error creating UOM:', error);
-          this.showNotification(error?.message || 'Error al crear UOM', 'error');
-          this.saving = false;
-        }
-      });
-    });
-    
-    // Actualizar UOMs existentes (incl. cambio de unidad del catálogo)
-    existingUoms.forEach(uom => {
-      const data = {
-        uom_catalog_id: String(uom.uom_catalog_id),
-        factor: uom.factor || 1,
-        is_base: uom.is_base || false,
-        parent_uom_id: uom.parent_uom_id || null
-      };
-
-      this.productService.updateUOM(id, uom.id, data).subscribe({
-        next: () => checkComplete(),
-        error: (error) => {
-          console.error('Error updating UOM:', error);
-          this.showNotification('Error al actualizar UOM', 'error');
-          this.saving = false;
-        }
-      });
+      },
+      error: (error) => {
+        this.showNotification(resolveHttpErrorMessage(error, 'No se pudieron guardar las unidades'), 'error');
+      },
     });
   }
 

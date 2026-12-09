@@ -1,0 +1,278 @@
+// Portal del chofer (móvil primero). Base global: src/app/core/styles/_list-page.scss.
+// Plano: línea #e5e7eb, radio 10px, sin sombras, pesos ≤600, controles táctiles 34–44px.
+
+$border: #e5e7eb;
+$ink: #0f172a;
+$body: #334155;
+$muted: #64748b;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.dp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.dp-tabs {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.dp-empty {
+  padding: 2rem 0;
+  color: $muted;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.dp-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.dp-summary__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.dp-summary__title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: $ink;
+}
+
+.dp-summary__meta {
+  justify-content: flex-start;
+  color: $muted;
+  font-size: 0.78rem;
+}
+
+.dp-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.dp-progress__bar {
+  position: relative;
+  flex: 1 1 auto;
+  height: 6px;
+  border-radius: 999px;
+  background: $border;
+  overflow: hidden;
+
+  > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: #16a34a;
+    border-radius: inherit;
+    transition: width 0.15s ease;
+  }
+}
+
+.dp-progress__label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: $body;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dp-stop__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+
+  .lp-btn {
+    height: 34px;
+  }
+}
+
+.dp-note {
+  font-size: 0.74rem;
+  color: $muted;
+}
+
+.dp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.4rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid $border;
+}
+
+.dp-results {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.dp-result {
+  height: 44px;
+  border: 1px solid $border;
+  border-radius: 8px;
+  background: #fff;
+  color: $body;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+
+  &.is-on[data-tone='good'] {
+    border-color: #16a34a;
+    background: #f0fdf4;
+    color: #166534;
+  }
+
+  &.is-on[data-tone='warn'] {
+    border-color: #d97706;
+    background: #fffbeb;
+    color: #92400e;
+  }
+
+  &.is-on[data-tone='bad'] {
+    border-color: #dc2626;
+    background: #fef2f2;
+    color: #991b1b;
+  }
+}
+
+.dp-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $ink;
+  }
+}
+
+.dp-radio {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 34px;
+  font-size: 0.82rem;
+  color: $body;
+
+  input {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.dp-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  gap: 0.2rem 0.5rem;
+  align-items: center;
+}
+
+.dp-line__name {
+  font-size: 0.82rem;
+  color: $ink;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dp-line .dp-line__input:not(#x) {
+  height: 34px;
+  min-height: 0;
+  padding: 0 0.5rem;
+  border: 1px solid $border;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.dp-line__meta {
+  grid-column: 1 / -1;
+  font-size: 0.72rem;
+  color: $muted;
+}
+
+.dp-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  color: $ink;
+
+  textarea {
+    padding: 0.45rem 0.55rem;
+    border: 1px solid $border;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 0.85rem;
+    resize: vertical;
+  }
+}
+
+.dp-label__text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: $ink;
+}
+
+.dp-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dp-photo-btn {
+  align-self: flex-start;
+  height: 34px;
+  cursor: pointer;
+}
+
+.dp-photo {
+  max-width: 100%;
+  max-height: 220px;
+  border: 1px solid $border;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.dp-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+
+  .lp-btn {
+    height: 40px;
+    padding: 0 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dp-progress__bar > span,
+  .dp-result {
+    transition: none;
+  }
+}

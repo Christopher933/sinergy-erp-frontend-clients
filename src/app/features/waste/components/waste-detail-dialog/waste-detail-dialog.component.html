@@ -1,0 +1,75 @@
+<div class="wd-overlay" (click)="closed.emit()">
+  <div class="wd-dialog" role="dialog" aria-modal="true" aria-labelledby="wdd-title" (click)="$event.stopPropagation()">
+    <header class="wd-dialog__head">
+      <div>
+        <h3 id="wdd-title">Merma {{ record().folio }}</h3>
+        <p>{{ sourceLabels[record().source] }} · {{ record().occurred_at | date: 'MMM d yy' }}@if (record().created_by_name) { · {{ record().created_by_name }} }</p>
+      </div>
+      <button type="button" class="wd-dialog__close" (click)="closed.emit()" aria-label="Cerrar">×</button>
+    </header>
+
+    <div class="wd-dialog__body">
+      <dl class="wd-facts">
+        <div><dt>Producto</dt><dd>{{ record().product_name || '—' }}@if (record().product_sku) { · {{ record().product_sku }} }</dd></div>
+        <div><dt>Lote</dt><dd>{{ record().batch_number || '—' }}</dd></div>
+        <div><dt>Almacén</dt><dd>{{ record().warehouse_name || '—' }}</dd></div>
+        <div><dt>Cantidad</dt><dd>{{ record().quantity | removeTrailingZeros }} {{ record().uom_name }}</dd></div>
+        <div><dt>Costo unitario</dt><dd>{{ money(record().unit_cost) }}</dd></div>
+        <div><dt>Costo total</dt><dd>{{ money(record().total_cost) }}</dd></div>
+        <div><dt>Motivo</dt><dd>{{ reasonLabels[record().reason] }}</dd></div>
+        <div><dt>Orden de compra</dt><dd>{{ record().purchase_order_folio || '—' }}@if (record().vendor_name) { · {{ record().vendor_name }} }</dd></div>
+        @if (record().notes) {
+          <div class="wdd-wide"><dt>Notas</dt><dd>{{ record().notes }}</dd></div>
+        }
+        @if (record().evidence_url) {
+          <div class="wdd-wide"><dt>Evidencia</dt><dd><a [href]="record().evidence_url" target="_blank" rel="noopener">Abrir evidencia</a></dd></div>
+        }
+      </dl>
+
+      @if (record().purchase_order_id && record().resolution_status) {
+        <section class="wdd-resolution">
+          <h4>Seguimiento con el proveedor</h4>
+          @if (canUpdate()) {
+            <div class="wd-row">
+              <label class="wd-field">
+                <span>Estado</span>
+                <select [value]="status()" (change)="status.set($any($event.target).value)">
+                  @for (option of statuses; track option.value) {
+                    <option [value]="option.value" [selected]="option.value === status()">{{ option.label }}</option>
+                  }
+                </select>
+              </label>
+              @if (status() !== 'pending') {
+                <label class="wd-field">
+                  <span>Fecha</span>
+                  <input type="date" [value]="date()" (change)="date.set($any($event.target).value)" />
+                </label>
+              }
+            </div>
+            <label class="wd-field">
+              <span>Notas del seguimiento</span>
+              <textarea maxlength="2000" [value]="notes()" (input)="notes.set($any($event.target).value)" placeholder="Ej. folio de la nota de crédito"></textarea>
+            </label>
+          } @else {
+            <p>
+              <span class="lp-status" [attr.data-tone]="resolutionLabels[record().resolution_status!].tone">
+                {{ resolutionLabels[record().resolution_status!].label }}
+              </span>
+              @if (record().resolution_date) { · {{ dayLabel(record().resolution_date) }} }
+            </p>
+            @if (record().resolution_notes) { <p>{{ record().resolution_notes }}</p> }
+          }
+        </section>
+      }
+    </div>
+
+    <footer class="wd-dialog__foot">
+      <button type="button" class="lp-btn" (click)="closed.emit()">Cerrar</button>
+      @if (canUpdate() && record().purchase_order_id && record().resolution_status) {
+        <button type="button" class="lp-btn lp-btn--primary" [disabled]="saving()" (click)="save()">
+          {{ saving() ? 'Guardando…' : 'Guardar seguimiento' }}
+        </button>
+      }
+    </footer>
+  </div>
+</div>

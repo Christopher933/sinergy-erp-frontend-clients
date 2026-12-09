@@ -1,0 +1,144 @@
+<!-- Retorno de unidad. Estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page ur">
+  <app-page-header title="Logística">
+    <app-logistics-tabs pageTabs />
+  </app-page-header>
+
+  <app-stat-strip
+    class="ur-strip"
+    [items]="statsLoading() ? [] : statItems()"
+    [loading]="statsLoading()"
+    [activeKey]="status() === 'all' ? null : status()"
+    (select)="onStatSelect($event)"
+  ></app-stat-strip>
+
+  <div class="list-body ur-body">
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        @if (branchScope.options().length > 1) {
+          <div class="lp-field ur-field">
+            <select aria-label="Sucursal" [value]="branchScope.selectedId()" (change)="onBranchChange($any($event.target).value)">
+              @for (option of branchScope.options(); track option.id) {
+                <option [value]="option.id" [selected]="option.id === branchScope.selectedId()">{{ option.label }}</option>
+              }
+            </select>
+          </div>
+        }
+        <div class="lp-field ur-field">
+          <select aria-label="Estado" [value]="status()" (change)="onStatusChange($any($event.target).value)">
+            @for (option of statusOptions; track option.value) {
+              <option [value]="option.value" [selected]="option.value === status()">{{ option.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      @if (chips().length) {
+        <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="onStatusChange('pending')">
+          Limpiar filtros
+        </button>
+      }
+    </div>
+
+    <app-filter-chips [chips]="chips()" (remove)="removeChip($event)"></app-filter-chips>
+
+    <!-- Tabla (≥1280px) -->
+    <div class="ur-table lp-desktop-only lp-flex">
+      <div class="ur-table__scroll">
+        <table>
+          <thead>
+            <tr>
+              <th class="ur-col-date">Salida</th>
+              <th>Unidad</th>
+              <th>Chofer</th>
+              <th class="ur-col-progress">Entregas</th>
+              <th class="ur-col-num">Por aprobar</th>
+              <th class="ur-col-status">Estado</th>
+              <th class="ur-col-go" aria-hidden="true"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading() && !rows().length) {
+              @for (slot of skeletonRows; track slot) {
+                <tr class="ur-skel" aria-hidden="true"><td colspan="7"><span></span></td></tr>
+              }
+            } @else {
+              @for (v of views(); track v.row.id) {
+                <tr tabindex="0" (click)="open(v.row)" (keydown.enter)="open(v.row)">
+                  <td><span class="lp-cell__main lp-num">{{ v.row.shipping_date | date: 'MMM d yy' : 'UTC' : 'en-US' }}</span></td>
+                  <td>
+                    <div class="lp-cell">
+                      <span class="lp-cell__main">{{ v.unit }}</span>
+                      <span class="lp-cell__sub">{{ v.row.origin_billing_branch_name || '' }}</span>
+                    </div>
+                  </td>
+                  <td><span class="ur-ink">{{ v.row.driver_name || 'Sin chofer' }}</span></td>
+                  <td>
+                    <span class="ur-progress">
+                      <span class="ur-progress__bar" aria-hidden="true"><span [style.width.%]="v.progressPercent"></span></span>
+                      <span class="lp-num ur-ink">{{ v.progressLabel }}</span>
+                    </span>
+                  </td>
+                  <td class="ur-col-num"><span class="lp-num ur-ink">{{ v.pending }}</span></td>
+                  <td><span class="lp-status" [attr.data-tone]="v.tone">{{ v.statusLabel }}</span></td>
+                  <td class="ur-col-go"><span class="lp-row-go">›</span></td>
+                </tr>
+              } @empty {
+                <tr class="ur-empty-row"><td colspan="7">Sin envíos por revisar.</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="ur-pager">
+        <span>{{ rangeLabel() }}</span>
+        @if (total() > limit) {
+          <div class="ur-pager__nav">
+            <button type="button" class="lp-btn" [disabled]="page() <= 1" (click)="goPage(page() - 1)">Anterior</button>
+            <span class="lp-num">{{ page() }} / {{ pageCount() }}</span>
+            <button type="button" class="lp-btn" [disabled]="!hasNext()" (click)="goPage(page() + 1)">Siguiente</button>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Tarjetas (< 1280px) -->
+    <div class="lp-mobile-only">
+      @if (loading() && !rows().length) {
+        <div class="lp-cards" aria-busy="true">
+          @for (slot of skeletonRows; track slot) {
+            <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
+          }
+        </div>
+      } @else if (!rows().length) {
+        <p class="ur-empty">Sin envíos por revisar.</p>
+      } @else {
+        <div class="lp-cards">
+          @for (v of views(); track v.row.id) {
+            <button type="button" class="lp-card" (click)="open(v.row)">
+              <span class="lp-card__row">
+                <span class="lp-card__code">{{ v.row.shipping_date | date: 'MMM d yy' : 'UTC' : 'en-US' }}</span>
+                <span class="lp-card__title">{{ v.unit }}</span>
+                <span class="lp-status" [attr.data-tone]="v.tone">{{ v.statusLabel }}</span>
+              </span>
+              <span class="lp-card__row">
+                <span class="ur-progress">
+                  <span class="ur-progress__bar" aria-hidden="true"><span [style.width.%]="v.progressPercent"></span></span>
+                  <span class="lp-num ur-ink">{{ v.progressLabel }}</span>
+                </span>
+                <span class="lp-card__side">{{ v.pending }} por aprobar</span>
+              </span>
+              <span class="lp-card__meta">{{ v.row.driver_name || 'Sin chofer' }} · {{ v.row.origin_billing_branch_name || '' }}</span>
+            </button>
+          }
+        </div>
+        @if (total() > limit) {
+          <div class="lp-cards__pager">
+            <button type="button" class="lp-btn" [disabled]="page() <= 1" (click)="goPage(page() - 1)">Anterior</button>
+            <span>{{ page() }} / {{ pageCount() }}</span>
+            <button type="button" class="lp-btn" [disabled]="!hasNext()" (click)="goPage(page() + 1)">Siguiente</button>
+          </div>
+        }
+      }
+    </div>
+  </div>
+</div>

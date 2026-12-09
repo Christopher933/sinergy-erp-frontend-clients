@@ -117,6 +117,7 @@
                 <th>Ruta</th>
                 <th>Unidad</th>
                 <th class="lb-col-km">Km</th>
+                <th class="lb-col-progress">Avance</th>
                 <th class="lb-col-status">Estado</th>
                 <th class="lb-col-go" aria-hidden="true"></th>
               </tr>
@@ -124,7 +125,7 @@
             <tbody>
               @if (loading() && !rows().length) {
                 @for (slot of skeletonRows; track slot) {
-                  <tr class="lb-skel" aria-hidden="true"><td colspan="7"><span></span></td></tr>
+                  <tr class="lb-skel" aria-hidden="true"><td colspan="8"><span></span></td></tr>
                 }
               } @else {
                 @for (row of tableRows(); track row.trip.id) {
@@ -144,11 +145,21 @@
                       </div>
                     </td>
                     <td class="lb-col-km"><span class="lp-num lb-ink">{{ row.card.kmValue }}</span></td>
+                    <td>
+                      @if (row.card.showProgress) {
+                        <span class="lb-progress" [title]="row.card.progressNote || 'Entregadas / total'">
+                          <span class="lb-progress__bar" aria-hidden="true"><span [style.width.%]="row.card.progressPercent"></span></span>
+                          <span class="lp-num lb-ink">{{ row.card.progressLabel }}</span>
+                        </span>
+                      } @else {
+                        <span class="lp-cell__sub">—</span>
+                      }
+                    </td>
                     <td><span class="lp-status" [attr.data-tone]="row.tone">{{ row.card.status }}</span></td>
                     <td class="lb-col-go"><span class="lp-row-go">›</span></td>
                   </tr>
                 } @empty {
-                  <tr class="lb-empty-row"><td colspan="7">Sin viajes con estos filtros.</td></tr>
+                  <tr class="lb-empty-row"><td colspan="8">Sin viajes con estos filtros.</td></tr>
                 }
               }
             </tbody>

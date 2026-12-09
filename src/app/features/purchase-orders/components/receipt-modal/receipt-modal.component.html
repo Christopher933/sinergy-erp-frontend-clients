@@ -146,6 +146,60 @@
                 }
               </div>
 
+              @if (canRegisterWaste) {
+                <div class="waste-fields">
+                  @if (getLotMode(lineItem.id) === 'single') {
+                    <div class="qty-field waste-fields__qty">
+                      <label [attr.for]="'waste-' + lineItem.id">Merma (de lo recibido)</label>
+                      <div class="qty-field__control">
+                        <input
+                          [id]="'waste-' + lineItem.id"
+                          type="number"
+                          class="form-input form-input--num"
+                          [(ngModel)]="rejectedQuantities[lineItem.id]"
+                          [ngModelOptions]="{standalone: true}"
+                          placeholder=""
+                          min="0"
+                          step="0.001"
+                        />
+                        <span class="qty-field__uom">{{ getLineUomName(lineItem) }}</span>
+                      </div>
+                    </div>
+                  }
+                  @if (getRejectedQty(lineItem) > 0) {
+                    <div class="qty-field waste-fields__reason">
+                      <label [attr.for]="'waste-reason-' + lineItem.id">Motivo de merma</label>
+                      <select
+                        [id]="'waste-reason-' + lineItem.id"
+                        class="form-input"
+                        [(ngModel)]="rejectionReasons[lineItem.id]"
+                        [ngModelOptions]="{standalone: true}"
+                      >
+                        @for (reason of wasteReasons; track reason.value) {
+                          <option [value]="reason.value">{{ reason.label }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="qty-field waste-fields__notes">
+                      <label [attr.for]="'waste-notes-' + lineItem.id">Nota de merma</label>
+                      <input
+                        [id]="'waste-notes-' + lineItem.id"
+                        type="text"
+                        class="form-input"
+                        maxlength="1000"
+                        [(ngModel)]="rejectionNotes[lineItem.id]"
+                        [ngModelOptions]="{standalone: true}"
+                        placeholder="Opcional"
+                      />
+                    </div>
+                    <span class="waste-fields__summary">
+                      Bueno {{ getAcceptedQty(lineItem) | removeTrailingZeros }} · Merma {{ getRejectedQty(lineItem) | removeTrailingZeros }}
+                      {{ getLineUomName(lineItem) }} (no entra a inventario)
+                    </span>
+                  }
+                </div>
+              }
+
               <label class="measure-toggle">
                 <input
                   type="checkbox"
@@ -196,13 +250,16 @@
               }
 
               @if (getLotMode(lineItem.id) === 'multiple') {
-                <div class="lots" [class.lots--measure]="isIndicateMeasure(lineItem.id)">
+                <div class="lots" [class.lots--measure]="isIndicateMeasure(lineItem.id)" [class.lots--waste]="canRegisterWaste">
                   <div class="lots__head">
                     <span>Tag / Identificador</span>
                     <span>Cantidad</span>
                     <span>UOM</span>
                     @if (isIndicateMeasure(lineItem.id)) {
                       <span>Tamaño</span>
+                    }
+                    @if (canRegisterWaste) {
+                      <span>Merma</span>
                     }
                     <span></span>
                   </div>
@@ -238,6 +295,18 @@
                             [attr.aria-label]="'Tamaño lote ' + (lotIndex + 1)"
                           />
                         }
+                        @if (canRegisterWaste) {
+                          <input
+                            type="number"
+                            class="form-input form-input--num lot-waste"
+                            [(ngModel)]="multipleLotsByLine[lineItem.id][lotIndex].rejected_quantity"
+                            [ngModelOptions]="{standalone: true}"
+                            placeholder=""
+                            min="0"
+                            step="0.001"
+                            [attr.aria-label]="'Merma lote ' + (lotIndex + 1)"
+                          />
+                        }
                         <button
                           type="button"
                           class="btn-remove-lot"
@@ -257,6 +326,41 @@
               }
             </div>
           }
+        </div>
+      </div>
+
+      <div class="receipt-summary">
+        @if (hasShortage()) {
+          <div class="shortage-box">
+            <p class="shortage-box__title">
+              Recepción parcial · faltan {{ getShortageTotal() | removeTrailingZeros }} en {{ getShortageLineCount() }}
+              {{ getShortageLineCount() === 1 ? 'producto' : 'productos' }}
+            </p>
+            <label for="receipt-shortage-reason">Motivo del faltante (obligatorio)</label>
+            <textarea
+              id="receipt-shortage-reason"
+              class="form-input"
+              rows="2"
+              maxlength="1000"
+              placeholder="Ej. el proveedor no tenía existencia, llega el jueves"
+              [ngModel]="shortageReason()"
+              (ngModelChange)="shortageReason.set($event)"
+              [ngModelOptions]="{standalone: true}"
+            ></textarea>
+          </div>
+        }
+        <div class="receipt-notes">
+          <label for="receipt-notes">Notas de la recepción</label>
+          <input
+            id="receipt-notes"
+            type="text"
+            class="form-input"
+            maxlength="2000"
+            placeholder="Opcional"
+            [ngModel]="receiptNotes()"
+            (ngModelChange)="receiptNotes.set($event)"
+            [ngModelOptions]="{standalone: true}"
+          />
         </div>
       </div>
 

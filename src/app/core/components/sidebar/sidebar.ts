@@ -35,6 +35,7 @@ import {
   UserCog,
   Truck,
   ArrowLeftRight,
+  Trash2,
   ClipboardCheck,
   CalendarDays,
   Phone,
@@ -42,6 +43,7 @@ import {
   Building2,
   Boxes,
   Tags,
+  PackageCheck,
 } from 'lucide-angular';
 import {
   DIVINO_SUITE_ORGANIZATION_IDS,
@@ -119,6 +121,7 @@ const MENU_SECTIONS: MenuSection[] = [
       'menu-products',
       'menu-price-update',
       'menu-inventory',
+      'menu-waste',
       'menu-pos',
       'menu-pos-cobranza',
     ],
@@ -287,7 +290,17 @@ export class Sidebar implements OnInit, OnDestroy {
         'route:Read',
         PERMISSIONS.gpsTracking.viewMenu,
         PERMISSIONS.gpsTracking.viewList,
+        'UnitReturn:ViewMenu',
+        'UnitReturn:Read',
       ],
+    },
+    {
+      // Portal del chofer (móvil): su envío y el reporte de entregas.
+      label: 'Mis entregas',
+      route: '/driver-portal',
+      icon: PackageCheck,
+      id: 'menu-driver-portal',
+      permission: 'DriverPortal:ViewMenu',
     },
     {
       label: 'Productos',
@@ -315,6 +328,15 @@ export class Sidebar implements OnInit, OnDestroy {
       permission: PERMISSIONS.inventory.viewMenu,
       exact: false,
       hiddenForOrganizationIds: DIVINO_SUITE_ORGANIZATION_IDS,
+    },
+    {
+      label: 'Mermas',
+      route: '/waste',
+      icon: Trash2,
+      id: 'menu-waste',
+      // El módulo solo está encendido para Verdulería (tenant_modules).
+      tenantId: VERDULERIA_ORGANIZATION_ID,
+      permissions: ['waste:ViewMenu', 'waste:Read'],
     },
     {
       label: 'Transferencias',

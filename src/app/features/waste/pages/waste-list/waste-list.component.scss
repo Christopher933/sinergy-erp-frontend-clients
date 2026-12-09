@@ -1,0 +1,157 @@
+// Mermas (2026-12-08): base de listados (UI_LIST_PAGE_STANDARD). En escritorio la
+// tabla trae el scroll (registrado en main-layout.scss); abajo de 1280px, tarjetas.
+
+:host {
+  display: block;
+}
+
+.wl-search {
+  width: 220px;
+}
+
+.wl-date {
+  width: 140px;
+}
+
+// Escritorio: cadena flex hasta la tabla para un solo scroll
+@media (min-width: 1280px) {
+  .wl-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .wl-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .wl-table-wrap {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .wl-pager,
+  .list-filters,
+  app-filter-chips {
+    flex: none;
+  }
+
+  .wl-report {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+}
+
+.wl-table-wrap {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.wl-table-wrap--auto {
+  overflow: auto;
+}
+
+.wl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  color: #334155;
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid #e5e7eb;
+    background: #f9fafb;
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 5px 0.75rem;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    cursor: pointer;
+    transition: background 0.12s ease;
+
+    &:hover {
+      background: #f8fafc;
+    }
+
+    &:last-child td {
+      border-bottom: 0;
+    }
+  }
+
+  &--static tbody tr {
+    cursor: default;
+  }
+
+  .num {
+    text-align: right;
+  }
+
+  .go {
+    width: 1%;
+    text-align: right;
+  }
+
+  b {
+    font-weight: 600;
+    color: #0f172a;
+  }
+
+  tr.is-skeleton span {
+    display: block;
+    height: 14px;
+    border-radius: 4px;
+    background: #f1f5f9;
+  }
+}
+
+.wl-none {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.8rem;
+  white-space: normal;
+}
+
+.wl-pager {
+  margin-top: 0.5rem;
+}
+
+.wl-report {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.wl-section h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-table tbody tr {
+    transition: none;
+  }
+}

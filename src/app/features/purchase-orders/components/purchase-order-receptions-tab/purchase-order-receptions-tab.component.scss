@@ -1,0 +1,200 @@
+// Recepciones de la OC (2026-12-08): resumen en celdas, una tarjeta por recepción
+// con su tabla de líneas y la lista de mermas. Tablas con scroll interno.
+
+$ink: #0f172a;
+$muted: #64748b;
+$line: #e8ecf1;
+$soft: #f8fafc;
+$warn: #b45309;
+$late: #b91c1c;
+
+:host {
+  display: block;
+}
+
+.rx-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 48px 16px;
+  text-align: center;
+  color: $muted;
+  font-size: 13px;
+
+  i {
+    margin-bottom: 6px;
+    font-size: 28px;
+    color: #cbd5e1;
+  }
+
+  strong {
+    font-size: 14px;
+    font-weight: 600;
+    color: $ink;
+  }
+}
+
+.rx-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  margin-bottom: 14px;
+  border: 1px solid $line;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.rx-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border-right: 1px solid $line;
+
+  &:last-child {
+    border-right: none;
+  }
+
+  span {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: $muted;
+  }
+
+  strong {
+    font-size: 18px;
+    font-weight: 600;
+    color: $ink;
+    font-variant-numeric: tabular-nums;
+  }
+
+  small {
+    font-size: 11px;
+    color: $muted;
+  }
+
+  &[data-tone='warn'] strong {
+    color: $warn;
+  }
+
+  &[data-tone='late'] strong {
+    color: $late;
+  }
+}
+
+.rx-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  margin-bottom: 12px;
+  overflow: hidden;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid $line;
+  }
+
+  &__title {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: $ink;
+  }
+
+  &__meta {
+    margin-left: auto;
+    font-size: 12px;
+    color: $muted;
+  }
+
+  &__reason,
+  &__notes {
+    margin: 0;
+    padding: 8px 14px 0;
+    font-size: 12.5px;
+    color: #334155;
+  }
+
+  &__reason b {
+    font-weight: 600;
+    color: $late;
+  }
+}
+
+.rx-table-wrap {
+  overflow-x: auto;
+  padding: 6px 0 4px;
+}
+
+.rx-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+
+  th {
+    padding: 6px 14px;
+    text-align: left;
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: $muted;
+    background: $soft;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 5px 14px;
+    border-top: 1px solid $line;
+    vertical-align: top;
+    color: #334155;
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .is-warn {
+    color: $warn;
+    font-weight: 600;
+  }
+
+  .is-late {
+    color: $late;
+    font-weight: 600;
+  }
+
+  .lp-cell__main,
+  .lp-cell__sub {
+    display: block;
+  }
+
+  .lp-cell__sub {
+    font-size: 11.5px;
+    color: $muted;
+  }
+}
+
+.rx-lots {
+  font-size: 11.5px;
+  color: $muted;
+}
+
+.rx-link {
+  margin-left: auto;
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #4f46e5;
+  cursor: pointer;
+  text-decoration: none;
+}

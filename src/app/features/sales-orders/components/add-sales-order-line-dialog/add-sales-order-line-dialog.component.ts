@@ -94,8 +94,9 @@ export class AddSalesOrderLineDialogComponent implements OnInit, OnDestroy {
     return quantity * unitPrice;
   }
 
+  /** VEN-03: la nota por línea aplica a OV y a cotización. */
   get showLineNote(): boolean {
-    return !this.data.quotationId;
+    return true;
   }
 
   get showIva(): boolean {

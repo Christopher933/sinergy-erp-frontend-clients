@@ -2,6 +2,11 @@
 
 Contrato: `sinergy-erp-backend-clients/src/api/quotations/docs/UI_QUOTATIONS.md` y `UI_QUOTATION_ADVANCE_AND_COLLECTION.md`.
 
+## 2026-12-08 — Observación por línea y botón Clonar
+
+- La observación de cada línea (`notes`) se ve en amarillo bajo el producto (tabla y tarjetas).
+- Botón **Clonar cotización** (permiso `Quotation:Create`) en las acciones: abre el alta prellenada; al guardar, el diálogo muestra la cotización nueva.
+
 ## Cambios
 
 ### 2026-12-02 — Modales con el formato nuevo

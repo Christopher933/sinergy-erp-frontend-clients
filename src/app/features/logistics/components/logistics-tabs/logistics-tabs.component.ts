@@ -8,6 +8,7 @@ import {
   ROUTE_PERMISSIONS,
   SHIPPING_PERMISSIONS,
   TRUCK_PERMISSIONS,
+  UNIT_RETURN_PERMISSIONS,
 } from '../../config/permissions.config';
 
 interface LogisticsTab {
@@ -56,6 +57,9 @@ export class LogisticsTabsComponent {
       can(TRANSFER_PERMISSIONS.viewMenu) || can(TRANSFER_PERMISSIONS.viewList) || can(INVENTORY_PERMISSIONS.transfer);
     const tabs: LogisticsTab[] = [];
     if (canTrips) tabs.push({ label: 'Viajes', route: '/logistics/trips' });
+    if (can(UNIT_RETURN_PERMISSIONS.viewMenu) || can(UNIT_RETURN_PERMISSIONS.read)) {
+      tabs.push({ label: 'Retorno de unidad', route: '/logistics/returns' });
+    }
     if (can(GPS_TRACKING_PERMISSIONS.viewMenu) || can(GPS_TRACKING_PERMISSIONS.read)) {
       tabs.push({ label: 'Rastreo GPS', route: '/logistics/tracking' });
     }

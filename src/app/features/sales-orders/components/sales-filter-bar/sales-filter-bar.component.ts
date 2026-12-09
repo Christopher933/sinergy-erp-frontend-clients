@@ -88,6 +88,9 @@ export class SalesFilterBarComponent implements OnInit, OnChanges, OnDestroy {
     { label: 'Surtida', value: 'Surtida' },
     { label: 'En camión', value: 'En camión' },
     { label: 'En Camino', value: 'En Camino' },
+    { label: 'Entregada', value: 'Entregada' },
+    { label: 'Entregada parcial', value: 'Entregada parcial' },
+    { label: 'No entregada', value: 'No entregada' },
     { label: 'Cancelada', value: 'Cancelada' }
   ];
 

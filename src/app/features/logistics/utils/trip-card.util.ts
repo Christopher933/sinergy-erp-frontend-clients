@@ -30,6 +30,14 @@ export interface TripCardModel {
   detailLine: string;
   /** Entregas + clientes o destinos (p. ej. "2 entregas · Cliente A · Cliente B"). */
   summaryLine: string;
+  /** Avance de la ruta (LOG-03): solo viajes con órdenes y no cancelados. */
+  showProgress: boolean;
+  /** "5/10" entregadas. */
+  progressLabel: string;
+  /** 0–100 para la barra. */
+  progressPercent: number;
+  /** Nota corta: "2 sin entregar · 3 por aprobar". */
+  progressNote: string;
 }
 
 function stopCustomer(stop: ShippingStop | undefined): string {
@@ -137,7 +145,21 @@ export function buildTripCard(shipping: ShippingListItem): TripCardModel {
   const headline = deliveryHeadline(stopCount, transfers.length);
   const meta = [routeSummary, unit, driverLine, distanceLabel].filter(Boolean);
 
+  const progress = shipping.delivery_progress;
+  const total = progress?.total ?? stopCount;
+  const deliveredStops = progress?.delivered ?? 0;
+  const progressNote = [
+    progress?.not_delivered ? `${progress.not_delivered} sin entregar` : '',
+    progress?.pending_approval ? `${progress.pending_approval} por aprobar` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   return {
+    showProgress: total > 0 && tripTone(shipping.status) !== 'danger',
+    progressLabel: `${deliveredStops}/${total}`,
+    progressPercent: total > 0 ? Math.round((deliveredStops / total) * 100) : 0,
+    progressNote,
     id: shipping.id,
     folio,
     status: String(shipping.status || '—'),

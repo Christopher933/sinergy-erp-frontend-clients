@@ -1,7 +1,12 @@
 import { Component } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
-import { GPS_TRACKING_PERMISSIONS, SHIPPING_PERMISSIONS, TRUCK_PERMISSIONS } from '../config/permissions.config';
+import {
+  GPS_TRACKING_PERMISSIONS,
+  SHIPPING_PERMISSIONS,
+  TRUCK_PERMISSIONS,
+  UNIT_RETURN_PERMISSIONS,
+} from '../config/permissions.config';
 
 @Component({
   selector: 'app-logistics-entry',
@@ -24,6 +29,12 @@ export function logisticsHomePath(auth: AuthService): string {
     auth.hasPermission(SHIPPING_PERMISSIONS.viewList) ||
     auth.hasPermission(SHIPPING_PERMISSIONS.viewMenu);
   if (canTrips) return '/logistics/trips';
+  if (
+    auth.hasPermission(UNIT_RETURN_PERMISSIONS.viewMenu) ||
+    auth.hasPermission(UNIT_RETURN_PERMISSIONS.read)
+  ) {
+    return '/logistics/returns';
+  }
   if (
     auth.hasPermission(GPS_TRACKING_PERMISSIONS.viewMenu) ||
     auth.hasPermission(GPS_TRACKING_PERMISSIONS.read)

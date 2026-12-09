@@ -212,6 +212,19 @@ export const routes: Routes = [
             .then(m => m.EMPLOYEES_ROUTES),
       },
       {
+        // Portal del chofer (móvil): su envío y el pre-reporte de entregas.
+        path: 'driver-portal',
+        canActivate: [permissionGuard],
+        loadComponent: () =>
+          import('./features/logistics/pages/driver-portal/driver-portal.component')
+            .then(m => m.DriverPortalComponent),
+        data: {
+          permissions: ['DriverPortal:ViewMenu', 'DriverPortal:Read'],
+          permissionMode: 'any',
+          title: 'Mis entregas',
+        },
+      },
+      {
         path: 'employee-portal',
         loadChildren: () =>
           import('./features/employee-portal/employee-portal.routes')
@@ -273,6 +286,12 @@ export const routes: Routes = [
         path: 'reports',
         redirectTo: 'reporte-requerimiento',
         pathMatch: 'full',
+      },
+      {
+        path: 'waste',
+        loadChildren: () =>
+          import('./features/waste/waste.routes')
+            .then(m => m.WASTE_ROUTES),
       },
       {
         path: 'price-updates',

@@ -231,6 +231,7 @@
     &:has(> app-customer-sales-report),
     &:has(> app-stock-replenishment-page),
     &:has(> app-price-list-version-page),
+    &:has(> app-waste-list),
     &:has(> app-service-subscription-list) {
       display: flex;
       flex-direction: column;

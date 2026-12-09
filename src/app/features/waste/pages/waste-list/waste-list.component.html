@@ -1,0 +1,273 @@
+<div class="list-page wl-page">
+  <app-page-header title="Mermas" subtitle="Lo que no se pudo vender: recepción, inventario y devoluciones">
+    <nav pageTabs class="list-tabs" aria-label="Secciones">
+      <button type="button" [class.is-on]="tab() === 'records'" (click)="setTab('records')">Registros</button>
+      <button type="button" [class.is-on]="tab() === 'report'" (click)="setTab('report')">Reporte</button>
+    </nav>
+    @if (canCreate) {
+      <button pageActions type="button" class="lp-btn lp-btn--primary" (click)="showCreate.set(true)">
+        <i class="fi fi-rr-plus-small" aria-hidden="true"></i> Registrar merma
+      </button>
+    }
+  </app-page-header>
+
+  <app-stat-strip [items]="statItems()" [activeKey]="activeStatKey()" [loading]="loading()" (select)="applyStat($event)"></app-stat-strip>
+
+  <div class="list-body wl-body">
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        @if (tab() === 'records') {
+          <span class="lp-field wl-search">
+            <input
+              type="search"
+              placeholder="Buscar folio, producto o lote"
+              aria-label="Buscar mermas"
+              [value]="search()"
+              (change)="onSearch($any($event.target).value)"
+              (keyup.enter)="onSearch($any($event.target).value)" />
+          </span>
+        }
+        <span class="lp-field wl-date">
+          <input type="date" aria-label="Desde" title="Desde" [value]="from()" [max]="to() || null" (change)="onDate('from', $any($event.target).value)" />
+        </span>
+        <span class="lp-field wl-date">
+          <input type="date" aria-label="Hasta" title="Hasta" [value]="to()" [min]="from() || null" (change)="onDate('to', $any($event.target).value)" />
+        </span>
+        @if (tab() === 'records') {
+          <span class="lp-field">
+            <select aria-label="Origen" [value]="source()" (change)="onFilter('source', $any($event.target).value)">
+              <option value="" [selected]="!source()">Todos los orígenes</option>
+              @for (option of sourceOptions; track option[0]) {
+                <option [value]="option[0]" [selected]="option[0] === source()">{{ option[1] }}</option>
+              }
+            </select>
+          </span>
+          <span class="lp-field">
+            <select aria-label="Motivo" [value]="reason()" (change)="onFilter('reason', $any($event.target).value)">
+              <option value="" [selected]="!reason()">Todos los motivos</option>
+              @for (option of reasonOptions; track option[0]) {
+                <option [value]="option[0]" [selected]="option[0] === reason()">{{ option[1] }}</option>
+              }
+            </select>
+          </span>
+          <span class="lp-field">
+            <select aria-label="Seguimiento con proveedor" [value]="resolution()" (change)="onFilter('resolution', $any($event.target).value)">
+              <option value="" [selected]="!resolution()">Seguimiento: todos</option>
+              @for (option of resolutionOptions; track option[0]) {
+                <option [value]="option[0]" [selected]="option[0] === resolution()">{{ option[1] }}</option>
+              }
+            </select>
+          </span>
+        }
+      </div>
+      <app-filter-clear-button [active]="chips().length > 0" (clear)="clearFilters()"></app-filter-clear-button>
+    </div>
+    <app-filter-chips [chips]="chips()" (remove)="removeChip($event)"></app-filter-chips>
+
+    @if (tab() === 'records') {
+      <!-- Escritorio (≥1280px) -->
+      <div class="wl-table-wrap lp-desktop-only">
+        <table class="wl-table">
+          <thead>
+            <tr>
+              <th>Folio</th>
+              <th>Fecha</th>
+              <th>Producto</th>
+              <th>Lote · almacén</th>
+              <th class="num">Cantidad</th>
+              <th class="num">Costo</th>
+              <th>Motivo</th>
+              <th>Origen</th>
+              <th>Proveedor</th>
+              <th aria-hidden="true"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading() && !rows().length) {
+              @for (n of [1, 2, 3]; track n) {
+                <tr class="is-skeleton"><td colspan="10"><span></span></td></tr>
+              }
+            }
+            @for (row of rows(); track row.id) {
+              <tr (click)="selected.set(row)">
+                <td class="lp-num">{{ row.folio }}</td>
+                <td class="lp-num">{{ row.occurred_at | date: 'MMM d yy' }}</td>
+                <td>
+                  <div class="lp-cell">
+                    <span class="lp-cell__main">{{ row.product_name || 'Producto' }}</span>
+                    @if (row.product_sku) { <span class="lp-cell__sub">{{ row.product_sku }}</span> }
+                  </div>
+                </td>
+                <td>
+                  <div class="lp-cell">
+                    <span class="lp-cell__main">{{ row.batch_number || '—' }}</span>
+                    <span class="lp-cell__sub">{{ row.warehouse_name || '' }}</span>
+                  </div>
+                </td>
+                <td class="num lp-num">{{ row.quantity | removeTrailingZeros }} <span class="lp-muted">{{ row.uom_name }}</span></td>
+                <td class="num lp-num">{{ money(row.total_cost) }}</td>
+                <td>{{ reasonLabels[row.reason] }}</td>
+                <td>
+                  <div class="lp-cell">
+                    <span class="lp-cell__main">{{ sourceLabels[row.source] }}</span>
+                    @if (row.purchase_order_folio) { <span class="lp-cell__sub">OC {{ row.purchase_order_folio }}</span> }
+                  </div>
+                </td>
+                <td>
+                  @if (row.resolution_status) {
+                    <span class="lp-status" [attr.data-tone]="resolutionLabels[row.resolution_status].tone">
+                      {{ resolutionLabels[row.resolution_status].label }}
+                    </span>
+                  } @else {
+                    <span class="lp-muted">—</span>
+                  }
+                </td>
+                <td class="go"><span class="lp-row-go">›</span></td>
+              </tr>
+            }
+            @if (!loading() && !rows().length) {
+              <tr><td colspan="10" class="wl-none">No hay mermas en este periodo con estos filtros.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Táctil (<1280px) -->
+      <div class="lp-cards lp-mobile-only">
+        @if (loading() && !rows().length) {
+          @for (n of [1, 2, 3]; track n) {
+            <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
+          }
+        }
+        @for (row of rows(); track row.id) {
+          <button type="button" class="lp-card" [class.lp-card--alert]="row.resolution_status === 'pending'" (click)="selected.set(row)">
+            <span class="lp-card__row">
+              <span class="lp-card__code">{{ row.folio }}</span>
+              <span class="lp-card__title">{{ row.product_name || 'Producto' }}</span>
+              <span class="lp-status" [attr.data-tone]="row.resolution_status ? resolutionLabels[row.resolution_status].tone : 'muted'">
+                {{ reasonLabels[row.reason] }}
+              </span>
+            </span>
+            <span class="lp-card__row">
+              <span class="lp-card__amount">{{ money(row.total_cost) }}</span>
+              <span class="lp-card__side">{{ row.quantity | removeTrailingZeros }} {{ row.uom_name }}</span>
+            </span>
+            <span class="lp-card__meta">
+              {{ row.occurred_at | date: 'MMM d yy' }} · {{ sourceLabels[row.source] }}@if (row.purchase_order_folio) { · OC {{ row.purchase_order_folio }} } · {{ row.batch_number || 'Sin lote' }}
+            </span>
+          </button>
+        } @empty {
+          @if (!loading()) {
+            <div class="wl-none">No hay mermas en este periodo con estos filtros.</div>
+          }
+        }
+      </div>
+
+      @if (pages() > 1) {
+        <div class="lp-cards__pager wl-pager">
+          <button type="button" [disabled]="page() <= 1" (click)="goPage(-1)">‹ Anterior</button>
+          <span>{{ page() }} / {{ pages() }}</span>
+          <button type="button" [disabled]="page() >= pages()" (click)="goPage(1)">Siguiente ›</button>
+        </div>
+      }
+    } @else {
+      <!-- Reporte por producto y por mes -->
+      @if (reportLoading() && !report()) {
+        <div class="wl-none">Cargando reporte…</div>
+      } @else if (report(); as data) {
+        <div class="wl-report">
+          <section class="wl-section">
+            <h3>Por mes</h3>
+            <div class="wl-table-wrap wl-table-wrap--auto">
+              <table class="wl-table wl-table--static">
+                <thead>
+                  <tr><th>Mes</th><th class="num">Registros</th><th class="num">Costo</th></tr>
+                </thead>
+                <tbody>
+                  @for (row of data.by_period; track row.period) {
+                    <tr>
+                      <td class="lp-num">{{ periodLabel(row.period) }}</td>
+                      <td class="num lp-num">{{ row.records }}</td>
+                      <td class="num lp-num">{{ money(row.total_cost) }}</td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="3" class="wl-none">Sin mermas en el periodo.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="wl-section">
+            <h3>Por producto</h3>
+            <div class="wl-table-wrap wl-table-wrap--auto lp-desktop-only">
+              <table class="wl-table wl-table--static">
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th class="num">Cantidad</th>
+                    <th class="num">Registros</th>
+                    <th class="num">Calidad</th>
+                    <th class="num">Caducidad</th>
+                    <th class="num">Maltrato</th>
+                    <th class="num">Devolución</th>
+                    <th class="num">Otro</th>
+                    <th class="num">Costo total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of data.by_product; track row.product_id) {
+                    <tr>
+                      <td>
+                        <div class="lp-cell">
+                          <span class="lp-cell__main">{{ row.product_name || 'Producto' }}</span>
+                          @if (row.product_sku) { <span class="lp-cell__sub">{{ row.product_sku }}</span> }
+                        </div>
+                      </td>
+                      <td class="num lp-num">{{ row.quantity | removeTrailingZeros }} <span class="lp-muted">{{ row.uom_name }}</span></td>
+                      <td class="num lp-num">{{ row.records }}</td>
+                      <td class="num lp-num">{{ row.cost_by_reason.quality ? money(row.cost_by_reason.quality) : '—' }}</td>
+                      <td class="num lp-num">{{ row.cost_by_reason.expiration ? money(row.cost_by_reason.expiration) : '—' }}</td>
+                      <td class="num lp-num">{{ row.cost_by_reason.damage ? money(row.cost_by_reason.damage) : '—' }}</td>
+                      <td class="num lp-num">{{ row.cost_by_reason.return ? money(row.cost_by_reason.return) : '—' }}</td>
+                      <td class="num lp-num">{{ row.cost_by_reason.other ? money(row.cost_by_reason.other) : '—' }}</td>
+                      <td class="num lp-num"><b>{{ money(row.total_cost) }}</b></td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="9" class="wl-none">Sin mermas en el periodo.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="lp-cards lp-mobile-only">
+              @for (row of data.by_product; track row.product_id) {
+                <div class="lp-card lp-card--static">
+                  <span class="lp-card__row">
+                    <span class="lp-card__title">{{ row.product_name || 'Producto' }}</span>
+                  </span>
+                  <span class="lp-card__row">
+                    <span class="lp-card__amount">{{ money(row.total_cost) }}</span>
+                    <span class="lp-card__side">{{ row.quantity | removeTrailingZeros }} {{ row.uom_name }}</span>
+                  </span>
+                  <span class="lp-card__meta">{{ row.records }} registros</span>
+                </div>
+              }
+            </div>
+          </section>
+        </div>
+      }
+    }
+  </div>
+</div>
+
+@if (showCreate()) {
+  <app-create-waste-dialog (closed)="showCreate.set(false)" (created)="onCreated()"></app-create-waste-dialog>
+}
+
+@if (selected(); as record) {
+  <app-waste-detail-dialog
+    [record]="record"
+    [canUpdate]="canUpdate"
+    (closed)="selected.set(null)"
+    (updated)="onUpdated($event)"></app-waste-detail-dialog>
+}

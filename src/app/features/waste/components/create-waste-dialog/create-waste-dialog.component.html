@@ -1,0 +1,107 @@
+<div class="wd-overlay" (click)="closed.emit()">
+  <div class="wd-dialog" role="dialog" aria-modal="true" aria-labelledby="cw-title" (click)="$event.stopPropagation()">
+    <header class="wd-dialog__head">
+      <div>
+        <h3 id="cw-title">Registrar merma</h3>
+        <p>Sale del lote como "Salida por merma" y deja de estar disponible para venta.</p>
+      </div>
+      <button type="button" class="wd-dialog__close" (click)="closed.emit()" aria-label="Cerrar">×</button>
+    </header>
+
+    <div class="wd-dialog__body">
+      @if (!batch()) {
+        <label class="wd-field">
+          <span>Lote</span>
+          <input
+            type="search"
+            placeholder="Buscar por producto, SKU o lote"
+            [value]="search()"
+            (input)="onSearch($any($event.target).value)"
+            aria-label="Buscar lote" />
+        </label>
+        <div class="cw-options" role="listbox" aria-label="Lotes con existencia">
+          @if (searching()) {
+            <div class="cw-empty">Buscando…</div>
+          } @else {
+            @for (option of options(); track option.id) {
+              <button type="button" class="cw-option" role="option" (click)="pick(option)">
+                <span class="cw-option__main">{{ option.product_name || 'Producto' }}</span>
+                <span class="cw-option__qty">{{ option.available_quantity | removeTrailingZeros }} {{ option.uom_name }}</span>
+                <span class="cw-option__sub">
+                  {{ option.batch_number }}@if (option.product_sku) { · {{ option.product_sku }} }@if (option.warehouse_name) { · {{ option.warehouse_name }} }
+                </span>
+              </button>
+            } @empty {
+              <div class="cw-empty">No hay lotes con existencia que coincidan.</div>
+            }
+          }
+        </div>
+      } @else {
+        <div class="cw-picked">
+          <div>
+            <span class="cw-option__main">{{ batch()!.product_name || 'Producto' }}</span>
+            <span class="cw-option__sub">
+              {{ batch()!.batch_number }}@if (batch()!.warehouse_name) { · {{ batch()!.warehouse_name }} } · disponible {{ batch()!.available_quantity | removeTrailingZeros }} {{ batch()!.uom_name }}
+            </span>
+          </div>
+          <button type="button" class="lp-btn" (click)="clearBatch()">Cambiar</button>
+        </div>
+
+        <div class="wd-row">
+          <label class="wd-field">
+            <span>Cantidad ({{ batch()!.uom_name || 'UOM del lote' }})</span>
+            <input
+              type="number"
+              min="0"
+              step="0.001"
+              [value]="quantity() ?? ''"
+              (input)="onQuantity($any($event.target).value)" />
+          </label>
+          <label class="wd-field">
+            <span>Motivo</span>
+            <select [value]="reason()" (change)="reason.set($any($event.target).value)">
+              @for (option of reasons; track option.value) {
+                <option [value]="option.value" [selected]="option.value === reason()">{{ option.label }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        @if (overStock()) {
+          <div class="wd-note">La cantidad es mayor que la existencia del lote.</div>
+        }
+
+        <label class="wd-field">
+          <span>Origen</span>
+          <select [value]="source()" (change)="source.set($any($event.target).value)">
+            <option value="inventory" [selected]="source() === 'inventory'">Inventario</option>
+            <option value="return" [selected]="source() === 'return'">Devolución</option>
+          </select>
+        </label>
+
+        <label class="wd-field">
+          <span>Notas</span>
+          <textarea maxlength="2000" [value]="notes()" (input)="notes.set($any($event.target).value)" placeholder="Opcional"></textarea>
+        </label>
+
+        <label class="wd-field">
+          <span>Evidencia (liga a foto o documento)</span>
+          <input type="url" maxlength="500" [value]="evidenceUrl()" (input)="evidenceUrl.set($any($event.target).value)" placeholder="Opcional" />
+        </label>
+
+        @if (batch()!.purchase_order_id) {
+          <label class="wd-check">
+            <input type="checkbox" [checked]="claimVendor()" (change)="claimVendor.set($any($event.target).checked)" />
+            Reclamar al proveedor (OC {{ batch()!.purchase_order_folio }})
+          </label>
+        }
+      }
+    </div>
+
+    <footer class="wd-dialog__foot">
+      <button type="button" class="lp-btn" (click)="closed.emit()">Cancelar</button>
+      <button type="button" class="lp-btn lp-btn--primary" [disabled]="!canSave()" (click)="save()">
+        {{ saving() ? 'Guardando…' : 'Registrar merma' }}
+      </button>
+    </footer>
+  </div>
+</div>

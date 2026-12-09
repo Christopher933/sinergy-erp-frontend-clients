@@ -2,6 +2,12 @@
 
 Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
 
+## 2026-12-08 — SKU bloqueado, unidades y pestaña Análisis
+
+- **SKU bloqueado** (PRD-03): si el producto ya tiene registros (`sku_locked`), el SKU queda de solo lectura con el aviso "desactiva este producto y crea uno nuevo con los mismos datos y otro SKU" y el botón **Duplicar con otro SKU** (pide el SKU nuevo, copia todo y abre el producto nuevo; el original se desactiva si no tiene inventario).
+- **Unidades** (PRD-05): "Guardar UOMs" manda todas las filas en un solo `PUT` (antes un request por fila en paralelo dejaba filas a medias). El padre se elige por unidad de catálogo (antes se perdía al recargar), el factor de la base queda fijo en 1, siempre hay una base y quitar una unidad muestra el motivo real si no se puede ("ya se usa en 1 orden de compra").
+- **Análisis** (PRE-03): pestaña nueva con costo promedio, último costo, margen objetivo editable y tabla por unidad: costo, precio recomendado y precio/margen real por lista. Backend: `src/api/products/docs/UI_PRODUCT_ANALYSIS.md`.
+
 ## 2026-12-08 — Sobre pedido, descripción en factura y buscador de clave SAT
 
 - **Sobre pedido** (PRD-01): casilla en Identificación con explicación al pasar el mouse. Productos raros que se compran al pedirlos; al cotizarlos avisa a Compras. En la lista de productos sale la etiqueta "Sobre pedido".

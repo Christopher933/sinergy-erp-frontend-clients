@@ -64,7 +64,28 @@
 
               <div class="pdm-field">
                 <label class="pdm-label" for="pdm-sku">SKU @if (product.item_kind !== 'service') {<span class="pdm-req">*</span>}</label>
-                <input id="pdm-sku" type="text" class="pdm-input form-input" [(ngModel)]="product.sku" [placeholder]="product.item_kind === 'service' ? 'Opcional (se genera SRV-…)' : 'SKU'">
+                <input id="pdm-sku" type="text" class="pdm-input form-input" [(ngModel)]="product.sku" [readonly]="skuLocked" [class.pdm-input--locked]="skuLocked" [placeholder]="product.item_kind === 'service' ? 'Opcional (se genera SRV-…)' : 'SKU'">
+                @if (skuLocked) {
+                  <p class="pdm-hint pdm-sku-lock">
+                    El SKU ya no se puede cambiar: este producto tiene registros ({{ skuUsageText }}).
+                    Desactiva este producto y crea uno nuevo con los mismos datos y otro SKU.
+                  </p>
+                  @if (!duplicateOpen()) {
+                    <button type="button" class="pdm-btn pdm-btn--soft pdm-btn--sm" (click)="openDuplicate()" [disabled]="duplicating()">
+                      <i class="fi fi-rr-copy" aria-hidden="true"></i> Duplicar con otro SKU
+                    </button>
+                  } @else {
+                    <div class="pdm-duplicate">
+                      <input type="text" class="pdm-input form-input" aria-label="SKU del producto nuevo" placeholder="SKU nuevo"
+                        maxlength="255" [ngModel]="duplicateSku()" (ngModelChange)="duplicateSku.set($event)" (keyup.enter)="confirmDuplicate()">
+                      <button type="button" class="pdm-btn pdm-btn--primary pdm-btn--sm" (click)="confirmDuplicate()" [disabled]="duplicating() || !duplicateSku().trim()">
+                        {{ duplicating() ? 'Creando…' : 'Crear copia' }}
+                      </button>
+                      <button type="button" class="pdm-btn pdm-btn--ghost pdm-btn--sm" (click)="duplicateOpen.set(false)" [disabled]="duplicating()">Cancelar</button>
+                    </div>
+                    <p class="pdm-hint">Se copian datos, unidades, precios, costos, descuentos y atributos. El original se desactiva si no tiene inventario.</p>
+                  }
+                }
               </div>
 
               <div class="pdm-field">
@@ -255,7 +276,8 @@
                 </button>
               </div>
             </div>
-            <p class="pdm-hint">Catálogo de unidades crea o edita la unidad general. Agregar UOM solo la asigna a este producto.</p>
+            <p class="pdm-hint">Catálogo de unidades crea o edita la unidad general. Agregar UOM solo la asigna a este producto.
+              Factor = cuántas unidades base contiene (p. ej. Caja = 9 si la base es Kilo). Una unidad que ya se usó en compras, ventas o inventario no cambia de unidad ni de factor, ni se puede quitar.</p>
 
             @if (loadingUoms && (!product.uoms || product.uoms.length === 0)) {
               <div class="pdm-loader"><app-spinner></app-spinner></div>
@@ -291,7 +313,7 @@
                         </select>
                       </td>
                       <td data-label="Factor" class="pdm-col-num">
-                        <input type="number" class="pdm-input pdm-input--row form-input" [(ngModel)]="uom.factor" placeholder="1" step="1" min="1" aria-label="Factor">
+                        <input type="number" class="pdm-input pdm-input--row form-input" [(ngModel)]="uom.factor" [disabled]="uom.is_base" placeholder="1" step="1" min="1" aria-label="Factor">
                       </td>
                       <td data-label="Base">
                         <label class="pdm-check" [for]="'is-base-' + i">
@@ -301,14 +323,14 @@
                       </td>
                       <td data-label="UOM padre">
                         <select class="pdm-input pdm-input--row form-select" [(ngModel)]="uom.parent_uom_id" [disabled]="uom.is_base" aria-label="UOM padre">
-                          <option [value]="null">— Ninguno —</option>
+                          <option [ngValue]="null">— Ninguno —</option>
                           @for (parentUom of getAvailableParentUoms(i); track $index) {
-                            <option [value]="parentUom.id">{{ parentUom.uom?.name || parentUom.name || 'Sin nombre' }}</option>
+                            <option [ngValue]="parentUom.uom_catalog_id">{{ parentUom.uom?.name || parentUom.uom_catalog?.name || parentUom.name || 'Sin nombre' }}</option>
                           }
                         </select>
                       </td>
                       <td class="pdm-col-actions">
-                        <button class="pdm-icon-btn pdm-icon-btn--danger" (click)="removeUom(i)" type="button" title="Eliminar" aria-label="Eliminar unidad">
+                        <button class="pdm-icon-btn pdm-icon-btn--danger" (click)="removeUom(i)" type="button" [disabled]="saving || (uom.is_base && !!uom.id)" [title]="uom.is_base && uom.id ? 'Es la unidad base: marca otra como base y guarda antes de quitarla' : 'Quitar unidad'" aria-label="Quitar unidad">
                           <i class="fi fi-rr-trash" aria-hidden="true"></i>
                         </button>
                       </td>
@@ -622,6 +644,99 @@
                 </app-inventory-margin-panel>
               }
             </div>
+          }
+        </div>
+      }
+
+      <!-- Análisis (PRE-03): costo promedio, margen objetivo y precio recomendado por unidad y lista -->
+      @if (canViewMargin && activeTab === 'analisis') {
+        <div class="pdm-pane" role="tabpanel">
+          @if (loadingAnalysis() && !analysis()) {
+            <div class="pdm-loader"><app-spinner></app-spinner></div>
+          }
+          @if (!loadingAnalysis() && analysisError()) {
+            <div class="pdm-empty"><p class="pdm-empty__title">{{ analysisError() }}</p></div>
+          }
+          @if (analysis(); as data) {
+            <section class="pdm-section">
+              <div class="pdm-kpis">
+                <div class="pdm-kpi">
+                  <span class="pdm-kpi__label">Costo promedio{{ data.base_uom_name ? ' · ' + data.base_uom_name : '' }}</span>
+                  <span class="pdm-kpi__value">{{ data.average_cost != null ? (data.average_cost | currency:'MXN':'symbol-narrow':'1.2-4') : '—' }}</span>
+                </div>
+                <div class="pdm-kpi">
+                  <span class="pdm-kpi__label">Último costo</span>
+                  <span class="pdm-kpi__value">{{ data.last_cost != null ? (data.last_cost | currency:'MXN':'symbol-narrow':'1.2-4') : '—' }}</span>
+                  @if (data.last_purchase) {
+                    <span class="pdm-kpi__sub">{{ data.last_purchase.folio }} · {{ data.last_purchase.purchased_at | date:'MMM d yy' }}</span>
+                  }
+                </div>
+                <div class="pdm-kpi pdm-kpi--edit">
+                  <label class="pdm-kpi__label" for="pdm-target-margin">Margen objetivo %</label>
+                  <div class="pdm-kpi__edit">
+                    <input id="pdm-target-margin" type="number" min="0" step="0.5" inputmode="decimal" class="pdm-input form-input"
+                      placeholder="Ej. 25" [ngModel]="targetMarginDraft()" (ngModelChange)="onTargetMarginInput($event)"
+                      (keyup.enter)="saveTargetMargin()">
+                    <button type="button" class="pdm-btn pdm-btn--primary pdm-btn--sm" (click)="saveTargetMargin()"
+                      [disabled]="savingTargetMargin() || !analysisMarginDirty()">
+                      {{ savingTargetMargin() ? 'Guardando…' : 'Guardar' }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <p class="pdm-hint">
+                {{ analysisCostSourceLabel(data.cost_source) }}.
+                Precio recomendado = costo promedio × (1 + margen ÷ 100), la misma fórmula de las listas con margen.
+                Margen real = precio actual ÷ costo promedio − 1.
+              </p>
+              @if (data.empty_reason) {
+                <p class="pdm-note">{{ data.empty_reason }}</p>
+              }
+            </section>
+
+            @if (analysisRows().length) {
+              <section class="pdm-section">
+                <h3 class="pdm-section__title">Precios por unidad y lista</h3>
+                <table class="pdm-table pdm-analysis">
+                  <thead>
+                    <tr>
+                      <th>Unidad</th>
+                      <th class="pdm-col-num">Costo prom.</th>
+                      <th class="pdm-col-num">Recomendado</th>
+                      @for (list of analysisLists(); track list.price_list_id) {
+                        <th class="pdm-col-num" [title]="list.price_list_name">{{ list.label }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of analysisRows(); track row.product_uom_id) {
+                      <tr>
+                        <td data-label="Unidad">{{ row.uom_name }}@if (!row.is_base) { <span class="pdm-muted">×{{ row.factor }}</span> }</td>
+                        <td data-label="Costo prom." class="pdm-col-num">{{ row.average_cost != null ? (row.average_cost | currency:'MXN':'symbol-narrow':'1.2-2') : '—' }}</td>
+                        <td data-label="Recomendado" class="pdm-col-num pdm-analysis__rec">{{ row.recommended_price != null ? (row.recommended_price | currency:'MXN':'symbol-narrow':'1.2-2') : '—' }}</td>
+                        @for (price of row.prices; track price.price_list_id) {
+                          <td [attr.data-label]="price.label" class="pdm-col-num">
+                            @if (price.price != null) {
+                              <span>{{ price.price | currency:'MXN':'symbol-narrow':'1.2-2' }}</span>
+                              @if (price.actual_margin_percent != null) {
+                                <span class="pdm-analysis__margin"
+                                  [class.is-low]="draftMargin() != null && price.actual_margin_percent < draftMargin()!"
+                                  [class.is-neg]="price.actual_margin_percent < 0">
+                                  {{ price.actual_margin_percent | number:'1.0-1' }}%
+                                </span>
+                              }
+                            } @else {
+                              <span class="pdm-muted">—</span>
+                            }
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <p class="pdm-hint">En rojo: margen real negativo. En ámbar: por debajo del margen objetivo.</p>
+              </section>
+            }
           }
         </div>
       }

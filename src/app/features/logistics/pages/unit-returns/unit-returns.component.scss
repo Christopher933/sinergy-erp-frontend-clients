@@ -1,0 +1,229 @@
+// Retorno de unidad. Base global: src/app/core/styles/_list-page.scss. Aquí solo lo propio.
+// Plano: línea #e5e7eb, radio 10px, sin sombras, pesos ≤600.
+
+$border: #e5e7eb;
+$soft: #f1f5f9;
+$ink: #0f172a;
+$body: #334155;
+$muted: #64748b;
+$faint: #94a3b8;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ur ::ng-deep .ur-strip .list-strip {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 599.98px) {
+  .ur ::ng-deep .ur-strip .list-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ur ::ng-deep .ur-strip .list-strip__card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.ur-field {
+  width: 168px;
+}
+
+// ---------- Tabla (≥1280px): un solo scroll ----------
+@media (min-width: 1280px) {
+  .ur {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .ur-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+
+    > .list-filters,
+    > app-filter-chips {
+      flex: none;
+    }
+  }
+}
+
+.ur-table {
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.ur-table__scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 10px;
+  border-bottom: 1px solid $border;
+  background: #f8fafc;
+  color: $faint;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 5px 10px;
+  border-bottom: 1px solid $soft;
+  color: $body;
+  font-size: 0.8rem;
+  vertical-align: middle;
+  overflow: hidden;
+}
+
+tbody tr {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+
+  &:hover {
+    background: #f8fafc;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: -2px;
+  }
+
+  &:last-child td {
+    border-bottom: 0;
+  }
+}
+
+.ur-col-date { width: 96px; }
+.ur-col-progress { width: 170px; }
+.ur-col-num { width: 100px; text-align: right; }
+.ur-col-status { width: 140px; }
+.ur-col-go { width: 28px; text-align: right; }
+
+.ur-ink {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: $ink;
+}
+
+.ur-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1 1 auto;
+  min-width: 0;
+
+  .ur-ink {
+    display: inline;
+  }
+}
+
+.ur-progress__bar {
+  position: relative;
+  flex: 1 1 auto;
+  width: 80px;
+  max-width: 100px;
+  height: 4px;
+  border-radius: 999px;
+  background: $border;
+  overflow: hidden;
+
+  > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: #16a34a;
+    border-radius: inherit;
+    transition: width 0.15s ease;
+  }
+}
+
+.ur-skel td {
+  cursor: default;
+
+  span {
+    display: block;
+    height: 22px;
+    border-radius: 5px;
+    background: #f1f5f9;
+  }
+}
+
+.ur-empty-row td {
+  padding: 2rem 1rem;
+  color: $faint;
+  font-size: 0.8rem;
+  text-align: center;
+  cursor: default;
+}
+
+.ur-pager {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  border-top: 1px solid $border;
+  color: $muted;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ur-pager__nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ur-empty {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+  color: $faint;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .ur-field {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  tbody tr,
+  .ur-progress__bar > span {
+    transition: none;
+  }
+}

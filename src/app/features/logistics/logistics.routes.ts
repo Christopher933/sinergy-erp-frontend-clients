@@ -3,7 +3,13 @@ import { CanActivateFn, Router, Routes } from '@angular/router';
 import { permissionGuard } from '../../core/guards/permission.guard';
 import { AuthService } from '../../core/services/auth.service';
 import { INVENTORY_PERMISSIONS, TRANSFER_PERMISSIONS } from '../inventory/config/permissions.config';
-import { GPS_TRACKING_PERMISSIONS, ROUTE_PERMISSIONS, SHIPPING_PERMISSIONS, TRUCK_PERMISSIONS } from './config/permissions.config';
+import {
+  GPS_TRACKING_PERMISSIONS,
+  ROUTE_PERMISSIONS,
+  SHIPPING_PERMISSIONS,
+  TRUCK_PERMISSIONS,
+  UNIT_RETURN_PERMISSIONS,
+} from './config/permissions.config';
 import {
   LogisticsEntryComponent,
   LogisticsShellComponent,
@@ -99,6 +105,17 @@ export const LOGISTICS_ROUTES: Routes = [
           permissions: [ROUTE_PERMISSIONS.viewMenu, ROUTE_PERMISSIONS.viewList, 'sales_orders:Update'],
           permissionMode: 'any',
           title: 'Rutas',
+        },
+      },
+      {
+        path: 'returns',
+        loadComponent: () =>
+          import('./pages/unit-returns/unit-returns.component').then((m) => m.UnitReturnsComponent),
+        canActivate: [permissionGuard],
+        data: {
+          permissions: [UNIT_RETURN_PERMISSIONS.viewMenu, UNIT_RETURN_PERMISSIONS.read],
+          permissionMode: 'any',
+          title: 'Retorno de unidad',
         },
       },
       {

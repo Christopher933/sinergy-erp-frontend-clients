@@ -53,8 +53,9 @@ export class EditSalesOrderLineDialogComponent {
     this.notes = item.notes?.trim() || '';
   }
 
+  /** VEN-03: la nota por línea aplica a OV y a cotización. */
   get showLineNote(): boolean {
-    return !this.data.quotationId;
+    return true;
   }
 
   get productName(): string {

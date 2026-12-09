@@ -422,6 +422,12 @@
         <!-- Action Buttons -->
         <div class="sidebar-spacer" aria-hidden="true"></div>
         <div class="action-buttons">
+          @if (canCloneOrder()) {
+            <button type="button" class="btn-clone" (click)="openCloneOrder()">
+              <i class="fi fi-rr-copy-alt"></i>
+              Clonar orden
+            </button>
+          }
           @if (canReceive()) {
             <button class="btn-receive" (click)="initiateReceipt()">
               <i class="fi fi-rr-gift"></i>
@@ -499,6 +505,13 @@
               @if (getMigratedLotsCount() > 0) {
                 <span class="tab-extra">+{{ getMigratedLotsCount() }}{{ isCompact() ? '' : ' migraciones' }}</span>
               }
+            </button>
+            <button
+              type="button"
+              class="tab-button"
+              [class.active]="activeTabIndex() === 6"
+              (click)="activeTabIndex.set(6)">
+              Recepciones
             </button>
             @if (canViewRealCost()) {
               <button
@@ -995,6 +1008,13 @@
                 [currency]="getPaymentCurrency()"
                 (openBatch)="openBatchDetail($event)">
               </app-purchase-order-lots-tab>
+            </div>
+          }
+
+          <!-- Recepciones: completa/parcial, faltante y merma -->
+          @if (activeTabIndex() === 6) {
+            <div class="tab-content-wrapper">
+              <app-purchase-order-receptions-tab [orderId]="order()?.id ?? ''"></app-purchase-order-receptions-tab>
             </div>
           }
 

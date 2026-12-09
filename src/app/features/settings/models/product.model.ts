@@ -194,6 +194,14 @@ export interface Product {
   sells_by_measure?: boolean;
   /** Medidas habilitadas, en la unidad base del producto (p. ej. pies). */
   measure_options?: number[] | null;
+  /** Margen objetivo (%) sobre el costo promedio (pestaña Análisis). */
+  target_margin_percent?: number | null;
+  /** Ya tiene registros (cotizaciones, ventas/POS, compras, inventario…). */
+  has_records?: boolean;
+  /** Con registros el SKU ya no se puede cambiar. */
+  sku_locked?: boolean;
+  /** Dónde se usa: `[{ key, label: '2 órdenes de compra', count }]`. */
+  record_usage?: ProductUsageSource[];
   created_at: string;
   updated_at: string;
 
@@ -227,6 +235,63 @@ export interface CreateProductDto {
   base_uom_catalog_id?: string;
   sells_by_measure?: boolean;
   measure_options?: number[];
+  target_margin_percent?: number | null;
+}
+
+export interface ProductUsageSource {
+  key: string;
+  label: string;
+  count: number;
+}
+
+/** Una fila para `PUT /tenant/products/:id/uoms` (guardar todas las unidades juntas). */
+export interface SyncProductUomItem {
+  id?: string | null;
+  uom_catalog_id: string;
+  factor: number;
+  is_base: boolean;
+  /** `uom_catalog.id` de la unidad padre. */
+  parent_uom_id?: string | null;
+}
+
+export interface ProductDuplicateResult {
+  product_id: string;
+  source_product_id: string;
+  source_deactivated: boolean;
+  source_kept_active_reason: string | null;
+}
+
+export interface ProductAnalysisListPrice {
+  price_list_id: string;
+  price_list_name: string;
+  label: string;
+  list_margin_percent: number | null;
+  price: number | null;
+  actual_margin_percent: number | null;
+}
+
+export interface ProductAnalysisUom {
+  product_uom_id: string;
+  uom_name: string;
+  factor: number;
+  is_base: boolean;
+  average_cost: number | null;
+  last_cost: number | null;
+  recommended_price: number | null;
+  prices: ProductAnalysisListPrice[];
+}
+
+export interface ProductAnalysis {
+  product_id: string;
+  target_margin_percent: number | null;
+  cost_source: 'purchases' | 'vendor_costs' | null;
+  base_uom_name: string | null;
+  average_cost: number | null;
+  last_cost: number | null;
+  last_purchase: { folio: string; purchased_at: string } | null;
+  purchases: Array<{ folio: string; purchased_at: string; base_cost: number }>;
+  uoms: ProductAnalysisUom[];
+  empty_reason: string | null;
 }
 
 export interface UpdateProductDto extends Partial<CreateProductDto> {

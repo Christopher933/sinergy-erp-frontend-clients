@@ -36,6 +36,7 @@ export {
 } from '../../features/logistics/config/permissions.config';
 export { WAREHOUSE_CONTROL_PERMISSIONS } from '../../features/warehouse-control/config/permissions.config';
 export { PLANNER_PERMISSIONS } from '../../features/planner/config/permissions.config';
+export { WASTE_PERMISSIONS } from '../../features/waste/config/permissions.config';
 export { MADERERIA_INVENTORY_IMPORT_PERMISSIONS } from '../../features/madereria-inventory-import/config/permissions.config';
 export { CUSTOMER_SALES_REPORT_PERMISSIONS } from '../../features/customer-sales-reports/config/permissions.config';
 export { REPORTS_PERMISSIONS } from '../../features/reports/config/permissions.config';

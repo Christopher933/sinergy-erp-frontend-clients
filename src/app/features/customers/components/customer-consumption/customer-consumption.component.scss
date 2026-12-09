@@ -1,0 +1,134 @@
+@use '../../styles/cd-card';
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* ---------- Selector de periodo (28px escritorio, 34px táctil) ---------- */
+.cc-period {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--cd-border);
+  border-radius: 7px;
+  background: #f8fafc;
+}
+
+.cc-period__btn {
+  height: 24px;
+  padding: 0 0.55rem;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--cd-muted);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &.is-on {
+    background: #fff;
+    color: #2563eb;
+    box-shadow: 0 0 0 1px var(--cd-border);
+  }
+}
+
+.cc-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  padding: 0.45rem 0.85rem;
+  border-bottom: 1px solid var(--cd-soft);
+  font-size: 0.72rem;
+  color: var(--cd-muted);
+}
+
+.cc-retry {
+  margin-left: 0.5rem;
+}
+
+/* ---------- Tabla (≥1280px) ---------- */
+.cc-table-wrap {
+  overflow-x: auto;
+}
+
+.cc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  color: var(--cd-body);
+
+  th {
+    padding: 0.45rem 0.85rem;
+    border-bottom: 1px solid var(--cd-soft);
+    background: #f8fafc;
+    text-align: left;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--cd-faint);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 0.5rem 0.85rem;
+    border-top: 1px solid var(--cd-soft);
+    vertical-align: middle;
+  }
+}
+
+.cc-num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cc-strong {
+  font-weight: 600;
+  color: var(--cd-ink);
+}
+
+.cc-nowrap {
+  white-space: nowrap;
+}
+
+.cc-product {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  max-width: 280px;
+}
+
+.cc-product__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--cd-ink);
+}
+
+.cc-product__meta {
+  font-size: 0.72rem;
+  color: var(--cd-muted);
+}
+
+.cc-next {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.cc-cards {
+  padding: 0.75rem 0.85rem 0.85rem;
+}
+
+@media (max-width: 1023px) {
+  .cc-period__btn {
+    height: 30px;
+    padding: 0 0.7rem;
+    font-size: 0.78rem;
+  }
+}

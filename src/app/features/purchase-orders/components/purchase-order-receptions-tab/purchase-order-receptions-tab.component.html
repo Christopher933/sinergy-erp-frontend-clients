@@ -1,0 +1,142 @@
+@if (loading() && !receptions().length) {
+  <div class="rx-empty"><span>Cargando recepciones…</span></div>
+} @else if (error()) {
+  <div class="rx-empty">
+    <strong>{{ error() }}</strong>
+    <button type="button" class="rx-link" (click)="reload()">Reintentar</button>
+  </div>
+} @else if (!receptions().length && !waste().length) {
+  <div class="rx-empty">
+    <i class="fi fi-rr-truck-side" aria-hidden="true"></i>
+    <strong>Sin recepciones registradas</strong>
+    <span>Aquí aparece cada recepción con faltantes y merma. Las recepciones previas al Dec 8 26 no tienen bitácora.</span>
+  </div>
+} @else {
+  <div class="rx-stats">
+    <div class="rx-stat">
+      <span>Recepciones</span>
+      <strong>{{ totals().count }}</strong>
+      @if (totals().partial) { <small>{{ totals().partial }} parcial{{ totals().partial === 1 ? '' : 'es' }}</small> }
+    </div>
+    <div class="rx-stat">
+      <span>Llegó</span>
+      <strong>{{ totals().received | removeTrailingZeros }}</strong>
+    </div>
+    <div class="rx-stat" data-tone="warn">
+      <span>Merma</span>
+      <strong>{{ totals().rejected | removeTrailingZeros }}</strong>
+      @if (totals().wasteCost) { <small>{{ money(totals().wasteCost) }}</small> }
+    </div>
+    <div class="rx-stat" data-tone="late">
+      <span>Faltante</span>
+      <strong>{{ totals().shortage | removeTrailingZeros }}</strong>
+    </div>
+    <div class="rx-stat">
+      <span>Reclamos pendientes</span>
+      <strong>{{ totals().pending }}</strong>
+    </div>
+  </div>
+
+  @for (reception of receptions(); track reception.id) {
+    <section class="rx-card">
+      <header class="rx-card__head">
+        <span class="rx-card__title">Recepción #{{ reception.reception_number }}</span>
+        <span class="lp-status" [attr.data-tone]="reception.reception_type === 'partial' ? 'late' : 'good'">
+          {{ reception.reception_type === 'partial' ? 'Parcial' : 'Completa' }}
+        </span>
+        <span class="rx-card__meta">
+          {{ reception.created_at | date: 'MMM d yy' }} · {{ reception.created_at | date: 'h:mm a' }}
+          @if (reception.created_by_name) { · {{ reception.created_by_name }} }
+        </span>
+      </header>
+      @if (reception.shortage_reason) {
+        <p class="rx-card__reason"><b>Motivo del faltante:</b> {{ reception.shortage_reason }}</p>
+      }
+      @if (reception.notes) {
+        <p class="rx-card__notes">{{ reception.notes }}</p>
+      }
+      <div class="rx-table-wrap">
+        <table class="rx-table">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th class="num">Pedido</th>
+              <th class="num">Llegó</th>
+              <th class="num">Merma</th>
+              <th class="num">Bueno</th>
+              <th class="num">Faltante</th>
+              <th>Motivo merma</th>
+              <th>Lotes</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of reception.lines; track line.line_item_id) {
+              <tr>
+                <td>
+                  <span class="lp-cell__main">{{ line.product_name || 'Producto' }}</span>
+                  @if (line.uom_name) { <span class="lp-cell__sub">{{ line.uom_name }}</span> }
+                </td>
+                <td class="num">{{ line.ordered_quantity | removeTrailingZeros }}</td>
+                <td class="num">{{ line.received_quantity | removeTrailingZeros }}</td>
+                <td class="num" [class.is-warn]="line.rejected_quantity > 0">{{ line.rejected_quantity ? (line.rejected_quantity | removeTrailingZeros) : '—' }}</td>
+                <td class="num">{{ line.accepted_quantity | removeTrailingZeros }}</td>
+                <td class="num" [class.is-late]="line.shortage_quantity > 0">{{ line.shortage_quantity ? (line.shortage_quantity | removeTrailingZeros) : '—' }}</td>
+                <td>
+                  {{ reasonLabel(line.rejection_reason) }}
+                  @if (line.rejection_notes) { <span class="lp-cell__sub">{{ line.rejection_notes }}</span> }
+                </td>
+                <td class="rx-lots">{{ line.batch_numbers.length ? line.batch_numbers.join(', ') : '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  @if (waste().length) {
+    <section class="rx-card">
+      <header class="rx-card__head">
+        <span class="rx-card__title">Mermas de esta orden</span>
+        @if (canOpenWaste) {
+          <a class="rx-link" routerLink="/waste">Ver en Mermas ›</a>
+        }
+      </header>
+      <div class="rx-table-wrap">
+        <table class="rx-table">
+          <thead>
+            <tr>
+              <th>Folio</th>
+              <th>Producto · lote</th>
+              <th class="num">Cantidad</th>
+              <th class="num">Costo</th>
+              <th>Motivo</th>
+              <th>Proveedor</th>
+              <th>Fecha</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of waste(); track row.id) {
+              <tr>
+                <td class="lp-num">{{ row.folio }}</td>
+                <td>
+                  <span class="lp-cell__main">{{ row.product_name || 'Producto' }}</span>
+                  <span class="lp-cell__sub">{{ row.batch_number || 'Sin lote' }}</span>
+                </td>
+                <td class="num">{{ row.quantity | removeTrailingZeros }} {{ row.uom_name }}</td>
+                <td class="num">{{ money(row.total_cost) }}</td>
+                <td>{{ reasonLabel(row.reason) }}</td>
+                <td>
+                  <span class="lp-status" [attr.data-tone]="resolution(row.resolution_status).tone">
+                    {{ resolution(row.resolution_status).label }}
+                  </span>
+                </td>
+                <td>{{ row.occurred_at | date: 'MMM d yy' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+}

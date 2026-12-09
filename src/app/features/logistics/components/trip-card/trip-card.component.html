@@ -1,4 +1,4 @@
-<!-- Tarjeta única .lp-card (_list-page.scss): folio + ruta + estado · km + fecha · detalle. -->
+<!-- Tarjeta única .lp-card (_list-page.scss): folio + ruta + estado · km + avance + fecha · detalle. -->
 @let c = card();
 <button type="button" class="lp-card" (click)="open()">
   <span class="lp-card__row">
@@ -8,6 +8,13 @@
   </span>
   <span class="lp-card__row">
     <span class="lp-card__amount">{{ c.distanceLabel }}</span>
+    <!-- Avance de la ruta (LOG-03): entregadas / total -->
+    @if (c.showProgress) {
+      <span class="tc-progress" [title]="c.progressNote || 'Entregadas / total'">
+        <span class="tc-progress__bar" aria-hidden="true"><span [style.width.%]="c.progressPercent"></span></span>
+        <span class="tc-progress__label">{{ c.progressLabel }}</span>
+      </span>
+    }
     <span class="lp-card__side">{{ c.dateLabel }}</span>
   </span>
   <span class="lp-card__meta" [title]="c.detailLine">{{ c.detailLine }}</span>

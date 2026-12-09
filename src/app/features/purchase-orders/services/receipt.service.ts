@@ -1,7 +1,12 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { ReceiptRequest, ReceiptResponse, UomCatalogItem } from '../models/receipt.model';
+import {
+  PurchaseOrderReceptionsResponse,
+  ReceiptRequest,
+  ReceiptResponse,
+  UomCatalogItem,
+} from '../models/receipt.model';
 import { environment } from '../../../../environments/environment';
 
 @Injectable({
@@ -20,6 +25,11 @@ export class ReceiptService {
       `${this.apiUrl}/${purchaseOrderId}/receipt`,
       request
     );
+  }
+
+  /** Recepciones de la OC (completa/parcial, faltante, merma) y mermas ligadas. */
+  getReceptions(purchaseOrderId: string): Observable<PurchaseOrderReceptionsResponse> {
+    return this.http.get<PurchaseOrderReceptionsResponse>(`${this.apiUrl}/${purchaseOrderId}/receptions`);
   }
 
   /** Catálogo global de UoM para el tamaño (Foot, PIES). No son las UOM del producto. */

@@ -38,10 +38,26 @@ export const ROUTE_PERMISSIONS = {
   delete: 'route:Delete',
 } as const;
 
+/** Portal del chofer (móvil). Entidad RBAC: DriverPortal. */
+export const DRIVER_PORTAL_PERMISSIONS = {
+  viewMenu: 'DriverPortal:ViewMenu',
+  read: 'DriverPortal:Read',
+  report: 'DriverPortal:Update',
+} as const;
+
+/** Retorno de unidad. Entidad RBAC: UnitReturn. */
+export const UNIT_RETURN_PERMISSIONS = {
+  viewMenu: 'UnitReturn:ViewMenu',
+  read: 'UnitReturn:Read',
+  update: 'UnitReturn:Update',
+} as const;
+
 export const LOGISTICS_PERMISSIONS = {
   trucks: TRUCK_PERMISSIONS,
   shippings: SHIPPING_PERMISSIONS,
   gpsTracking: GPS_TRACKING_PERMISSIONS,
+  driverPortal: DRIVER_PORTAL_PERMISSIONS,
+  unitReturns: UNIT_RETURN_PERMISSIONS,
 } as const;
 
 export type TruckPermission = (typeof TRUCK_PERMISSIONS)[keyof typeof TRUCK_PERMISSIONS];

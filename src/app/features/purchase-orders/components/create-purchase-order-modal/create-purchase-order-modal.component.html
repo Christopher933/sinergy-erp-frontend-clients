@@ -5,7 +5,10 @@
   <!-- Header compacto (fijo: el scroll es del cuerpo) -->
   <header class="oc-head">
     <div class="oc-head__title">
-      <h2>Crear orden de compra</h2>
+      <h2>{{ isCloning ? cloneTitle : 'Crear orden de compra' }}</h2>
+      @if (isCloning) {
+        <span class="oc-head__sub oc-head__sub--clone">Nueva orden de compra</span>
+      }
       <span
         class="currency-badge"
         [class.currency-badge--usd]="orderCurrency === 'USD'"
@@ -22,6 +25,13 @@
   </header>
 
   <div class="oc-body">
+    @if (isCloning) {
+      <app-clone-banner
+        class="oc-clone-banner"
+        kind="purchase-order"
+        [folio]="cloneFolio"
+        [changes]="cloneChanges" />
+    }
     <form class="oc-form" [formGroup]="form">
       <div class="oc-top">
         <!-- Proveedor -->
@@ -323,6 +333,9 @@
                     <td>
                       <select class="cell-input" [(ngModel)]="item.uom_id" [ngModelOptions]="{standalone: true}" (change)="onUomChange(i)" aria-label="Unidad">
                         <option value="">Seleccionar...</option>
+                        @if (item.uom_id && getProductUoms(i).length === 0) {
+                          <option [value]="item.uom_id">{{ item.uom_name || 'UOM' }}</option>
+                        }
                         <option *ngFor="let uom of getProductUoms(i)" [value]="uom.uom_id">
                           {{ uom.uom_name }}
                         </option>
@@ -391,6 +404,9 @@
                     <span>UOM</span>
                     <select class="cell-input" [(ngModel)]="item.uom_id" [ngModelOptions]="{standalone: true}" (change)="onUomChange(i)">
                       <option value="">Seleccionar...</option>
+                      @if (item.uom_id && getProductUoms(i).length === 0) {
+                        <option [value]="item.uom_id">{{ item.uom_name || 'UOM' }}</option>
+                      }
                       <option *ngFor="let uom of getProductUoms(i)" [value]="uom.uom_id">
                         {{ uom.uom_name }}
                       </option>
@@ -450,7 +466,7 @@
     <div class="oc-actions">
       <button class="btn btn--secondary" (click)="cancel()" type="button">Cancelar</button>
       <button class="btn btn--primary" (click)="save()" [disabled]="saving" type="button" title="Guardar (Ctrl+Enter)">
-        {{ saving ? 'Creando...' : 'Crear orden' }}
+        {{ saving ? 'Creando...' : isCloning ? 'Crear orden clonada' : 'Crear orden' }}
       </button>
     </div>
   </footer>

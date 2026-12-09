@@ -5,7 +5,8 @@ export type InventoryBatchMovementType =
   | 'transfer_in'
   | 'transfer_out'
   | 'stock_sold'
-  | 'inventory_adjusted';
+  | 'inventory_adjusted'
+  | 'waste_out';
 
 export type InventoryBatchMovementDirection = 'in' | 'out' | 'adjust';
 
@@ -79,6 +80,7 @@ export function batchMovementChipTone(type: string | null | undefined): Inventor
     case 'stock_sold':
       return 'sold';
     case 'transfer_out':
+    case 'waste_out':
       return 'out';
     case 'inventory_adjusted':
       return 'adjust';

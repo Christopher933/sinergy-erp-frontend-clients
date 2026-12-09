@@ -15,6 +15,7 @@ import { CustomerDocumentsComponent } from '../../components/customer-documents/
 import { CustomerSalesOrdersComponent } from '../../components/customer-sales-orders/customer-sales-orders.component';
 import { CustomerPurchaseTrendComponent } from '../../components/customer-purchase-trend/customer-purchase-trend.component';
 import { CustomerProductInsightsComponent } from '../../components/customer-product-insights/customer-product-insights.component';
+import { CustomerConsumptionComponent } from '../../components/customer-consumption/customer-consumption.component';
 import { CustomerActivitiesComponent } from '../../components/customer-activities/customer-activities.component';
 import { PropertyEditModalComponent } from '../../../properties/components/property-edit-modal/property-edit-modal.component';
 import { CUSTOMER_ADDRESS_DIALOG_CONFIG, CUSTOMER_FORM_DIALOG_CONFIG, PROPERTY_FORM_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
@@ -74,6 +75,7 @@ import { CustomerSubscriptionsComponent } from '../../components/customer-subscr
     CustomerSalesOrdersComponent,
     CustomerPurchaseTrendComponent,
     CustomerProductInsightsComponent,
+    CustomerConsumptionComponent,
     CustomerActivitiesComponent,
     ButtonComponent,
     LucideAngularModule,

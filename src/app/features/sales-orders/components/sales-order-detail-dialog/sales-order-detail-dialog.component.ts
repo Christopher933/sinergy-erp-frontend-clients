@@ -107,7 +107,8 @@ import { SalesOrderInvoicingTabComponent } from '../sales-order-invoicing-tab/sa
 import { SalesOrderInvoiceEmailTabComponent } from '../sales-order-invoice-email-tab/sales-order-invoice-email-tab.component';
 import { SalesOrderShippingTabComponent } from '../sales-order-shipping-tab/sales-order-shipping-tab.component';
 import { SalesOrderCreditTabComponent } from '../sales-order-credit-tab/sales-order-credit-tab.component';
-import { SalesOrderCloneTabComponent } from '../sales-order-clone-tab/sales-order-clone-tab.component';
+import { CreateSalesOrderModalComponent } from '../create-sales-order-modal/create-sales-order-modal.component';
+import { orderCloneDialogConfig } from '../../../../core/utils/order-clone.util';
 import { SALES_ORDER_PERMISSIONS } from '../../config/permissions.config';
 import { SalesOrderSubscriptionLinkComponent } from '../sales-order-subscription-link/sales-order-subscription-link.component';
 import { SalesOrderInvoiceService } from '../../services/sales-order-invoice.service';
@@ -199,7 +200,6 @@ const INSTRUCTION_SECTIONS: InstructionSection[] = [
     SalesOrderInvoiceEmailTabComponent,
     SalesOrderShippingTabComponent,
     SalesOrderCreditTabComponent,
-    SalesOrderCloneTabComponent,
     SalesOrderControlDeskTabComponent,
     SalesOrderSubscriptionLinkComponent,
   ],
@@ -279,6 +279,13 @@ export class SalesOrderDetailDialogComponent {
     const shipping = this.shippingInfo();
     if (shipping?.has_shipping) {
       facts.push(shipping.status ? `En envío (${shipping.status})` : 'En envío');
+      // Resultado de la entrega (chofer / Retorno de unidad).
+      const delivery = shipping.delivery;
+      const result = delivery?.approved_status || delivery?.reported_status;
+      if (result) {
+        const label = { delivered: 'Entregada', partial: 'Entrega parcial', not_delivered: 'No entregada' }[result];
+        facts.push(delivery?.approved_status ? label : `${label} (por aprobar)`);
+      }
     }
     return facts;
   });
@@ -390,13 +397,28 @@ export class SalesOrderDetailDialogComponent {
     this.authService.hasPermission(SHIPPING_PERMISSIONS.viewDetail)
   );
 
-  /** Clonar solo aplica a órdenes manuales y requiere permiso de crear. */
+  /** COM-01: clonar requiere permiso de crear; la copia nace como venta manual. */
   canCloneOrder = computed(
     () =>
-      (this.order()?.sales_order_type ?? 'MANUAL') === 'MANUAL' &&
+      !!this.order() &&
       (this.authService.hasAdminRole() ||
         this.authService.hasPermission(SALES_ORDER_PERMISSIONS.create)),
   );
+
+  /** COM-01: abre el alta prellenada con esta orden; todo editable y nada se guarda hasta confirmar. */
+  openCloneOrder(): void {
+    const order = this.order();
+    if (!order) return;
+    this.dialog
+      .open(
+        CreateSalesOrderModalComponent,
+        orderCloneDialogConfig({ kind: 'sales-order', id: order.id, folio: order.folio }),
+      )
+      .afterClosed()
+      .subscribe((created?: { id?: string }) => {
+        if (created?.id) this.onOrderCloned(created.id);
+      });
+  }
 
   /** Abre la orden recién clonada en este mismo diálogo. */
   onOrderCloned(newOrderId: string): void {
@@ -1244,7 +1266,9 @@ export class SalesOrderDetailDialogComponent {
 
   getStatusBadgeClass(): string {
     const status = this.order()?.general_status ?? this.order()?.status ?? '';
-    if (status === 'Surtida') return 'status-badge--success';
+    if (status === 'Surtida' || status === 'Entregada') return 'status-badge--success';
+    if (status === 'Entregada parcial') return 'status-badge--warning';
+    if (status === 'No entregada') return 'status-badge--danger';
     if (status === 'Lista para entrega' || status === 'Lista para envío' || status === 'En Camino' || status === 'En camión') return 'status-badge--sky';
     if (status === 'Creada' || status === 'Creada PEPS') return 'status-badge--info';
     if (status === 'En Selección') return 'status-badge--warning';

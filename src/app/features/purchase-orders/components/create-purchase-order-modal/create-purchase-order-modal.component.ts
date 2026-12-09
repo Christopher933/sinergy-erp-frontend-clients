@@ -48,12 +48,24 @@ import {
   currencyMismatchMessage,
   normalizeVendorCostCurrency,
 } from '../../../settings/utils/vendor-cost-currency.util';
+import { CloneBannerComponent } from '../../../../core/components/clone-banner/clone-banner.component';
+import {
+  OrderCloneChangeTracker,
+  OrderCloneSnapshot,
+  OrderCloneSource,
+  orderCloneLineKey,
+  orderCloneTitle,
+  readOrderCloneSource,
+} from '../../../../core/utils/order-clone.util';
+import { PurchaseOrder } from '../../models/purchase-order.model';
 
 interface LineItem {
   product_id: string;
   product_name?: string;
   product_sku?: string;
   uom_id: string;
+  /** Nombre de la unidad cuando el producto no está en el catálogo del proveedor (clon). */
+  uom_name?: string;
   quantity: number | null;
   unit_total: number | null;
   iva_percentage: number | null;
@@ -67,7 +79,7 @@ interface LineItem {
 @Component({
   selector: 'app-create-purchase-order-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, LucideAngularModule, PedimentoMaskDirective],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, LucideAngularModule, PedimentoMaskDirective, CloneBannerComponent],
   templateUrl: './create-purchase-order-modal.component.html',
   styleUrls: ['./create-purchase-order-modal.component.scss']
 })
@@ -118,6 +130,49 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
   vendorInvoiceInputs = signal<string[]>(['']);
   selectedVendor: (Vendor & { display_name?: string }) | null = null;
   private readonly authService = inject(AuthService);
+  /** COM-01: OC origen cuando el modal abre como clon. */
+  readonly cloneSource: OrderCloneSource | null;
+  cloneFolio: string | null = null;
+  private readonly cloneTracker = new OrderCloneChangeTracker({
+    vendor_id: 'Proveedor',
+    fiscal_configuration_id: 'Razón social',
+    billing_branch_id: 'Sucursal',
+    warehouse_id: 'Almacén',
+    notes: 'Notas',
+  });
+
+  get isCloning(): boolean {
+    return !!this.cloneSource;
+  }
+
+  get cloneTitle(): string {
+    return orderCloneTitle(this.cloneFolio);
+  }
+
+  /** Chips de cambios contra la OC original (referencia estable para la plantilla). */
+  get cloneChanges(): string[] {
+    if (!this.cloneTracker.ready) return [];
+    return this.cloneTracker.changes(this.cloneSnapshot());
+  }
+
+  private cloneSnapshot(): OrderCloneSnapshot {
+    const fv = this.form.getRawValue();
+    return {
+      fields: {
+        vendor_id: String(fv.vendor_id ?? ''),
+        fiscal_configuration_id: String(fv.fiscal_configuration_id ?? ''),
+        billing_branch_id: String(fv.billing_branch_id ?? ''),
+        warehouse_id: String(fv.warehouse_id ?? ''),
+        notes: String(fv.notes ?? ''),
+      },
+      lines: this.lineItems.map((item) => ({
+        key: orderCloneLineKey(item.product_id, item.uom_id),
+        quantity: Number(item.quantity) || 0,
+        price: Number(item.unit_total) || 0,
+        notes: item.notes ?? '',
+      })),
+    };
+  }
 
   get canViewCost(): boolean {
     return canViewInventoryMargin(this.authService);
@@ -145,6 +200,8 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
       pedimento_number: ['', [pedimentoNumberValidator]],
       notes: ['']
     });
+    this.cloneSource = readOrderCloneSource(data, 'purchase-order');
+    this.cloneFolio = this.cloneSource?.folio ?? null;
   }
 
   ngOnInit(): void {
@@ -169,6 +226,7 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
         this.filteredWarehouseLookups = this.warehouseLookups;
         this.loading = false;
         this.cdr.detectChanges();
+        if (this.isCloning) this.hydrateClone();
       },
       error: () => {
         this.toast.error('Error al cargar razones sociales y almacenes');
@@ -176,6 +234,104 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
         this.cdr.detectChanges();
       },
     });
+  }
+
+  /** COM-01: carga la OC origen y prellena todo (editable). Pedimento y facturas no se copian. */
+  private hydrateClone(): void {
+    const source = this.cloneSource;
+    if (!source) return;
+    this.loading = true;
+    this.purchaseOrderService.getOrderById(source.id).subscribe({
+      next: (order) => this.applyCloneSource(order),
+      error: () => {
+        this.loading = false;
+        this.toast.error('No se pudo cargar la orden de compra a clonar');
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  private applyCloneSource(order: PurchaseOrder): void {
+    this.cloneFolio = order.folio || this.cloneFolio;
+    const fiscalId = order.fiscal_configuration_id || '';
+    const branchId = order.billing_branch_id || '';
+    const warehouseId = order.warehouse_id || '';
+
+    if (fiscalId && this.fiscalConfigurations.some((row) => row.id === fiscalId)) {
+      this.form.patchValue({ fiscal_configuration_id: fiscalId }, { emitEvent: false });
+      this.applyFiscal(fiscalId, { resetChildren: false });
+      if (branchId) {
+        this.form.patchValue({ billing_branch_id: branchId }, { emitEvent: false });
+        this.applyBranch(branchId, { resetWarehouse: false });
+        const warehouse = this.warehouses.find((row) => row.id === warehouseId);
+        if (warehouse) {
+          this.form.patchValue({ warehouse_id: warehouse.id, warehouse_search: warehouse.name }, { emitEvent: false });
+        }
+      }
+    }
+
+    this.form.patchValue(
+      {
+        expected_delivery_date: this.todayInput(),
+        payment_status: 'Pendiente',
+        notes: order.notes || '',
+      },
+      { emitEvent: false },
+    );
+
+    const paymentCurrency = normalizeVendorCostCurrency(order.payment_currency) ?? 'MXN';
+    const lines: LineItem[] = (order.line_items || []).map((line) => {
+      const item: LineItem = {
+        product_id: line.product_id,
+        product_name: line.product?.name || 'Producto',
+        product_sku: line.product?.sku || '',
+        uom_id: line.uom_id,
+        uom_name: line.uom?.name || '',
+        quantity: Number(line.quantity) || 0,
+        unit_total: Number(line.unit_total ?? line.unit_price ?? 0),
+        iva_percentage: this.showIva ? Number(line.iva_percentage || 0) : 0,
+        iva_unit: 0,
+        ieps_percentage: this.showIeps ? Number(line.ieps_percentage || 0) : 0,
+        ieps_unit: 0,
+        currency: normalizeVendorCostCurrency(line.currency) ?? paymentCurrency,
+        notes: line.notes?.trim() || '',
+      };
+      this.calculateTotals(item);
+      return item;
+    });
+
+    const finish = () => {
+      this.lineItems = lines;
+      this.cloneTracker.setOriginal(this.cloneSnapshot());
+      this.loading = false;
+      this.loadingProducts = false;
+      this.cdr.detectChanges();
+    };
+
+    const vendor =
+      this.vendorOptions.find((row) => row.id === order.vendor_id) ??
+      (order.vendor ? { ...order.vendor, id: order.vendor.id || order.vendor_id } : null);
+    if (!vendor?.id) {
+      finish();
+      return;
+    }
+    // Selecciona el proveedor sin borrar renglones y carga su catálogo para las unidades.
+    this.applySelectedVendor(vendor as Vendor, false);
+    this.loadingProducts = true;
+    this.purchaseOrderService.getVendorProducts(vendor.id).subscribe({
+      next: (products) => {
+        this.vendorProducts = products;
+        finish();
+      },
+      error: () => finish(),
+    });
+  }
+
+  private todayInput(): string {
+    const now = new Date();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${now.getFullYear()}-${m}-${d}`;
   }
 
   private setupLocationCascade(): void {
@@ -489,7 +645,7 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
     this.purchaseOrderService.getVendorProducts(vendorId).subscribe({
       next: (products) => {
         this.vendorProducts = products;
-        this.lineItems = [];
+        if (!this.isCloning) this.lineItems = [];
         this.resetAddProductForm();
         this.loadingProducts = false;
         this.cdr.detectChanges();
@@ -1006,7 +1162,11 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
       next: (order) => {
         this.saving = false;
         this.cdr.detectChanges();
-        this.toast.success('Orden de compra creada exitosamente');
+        this.toast.success(
+          this.isCloning
+            ? `Orden ${order?.folio ?? ''} creada desde ${this.cloneFolio ?? 'el original'}`.replace(/\s+/g, ' ')
+            : 'Orden de compra creada exitosamente',
+        );
         this.dialogRef.close(order);
       },
       error: (error) => {

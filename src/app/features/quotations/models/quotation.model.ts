@@ -30,6 +30,8 @@ export interface QuotationLineItem {
   line_total?: number;
   iva_percentage?: number | string;
   ieps_percentage?: number | string;
+  /** Observación de la línea (VEN-03): se imprime en el PDF y pasa a la OV. */
+  notes?: string | null;
   uom_name?: string;
   product?: { id: string; name: string; sku?: string; item_kind?: string; is_special_order?: boolean };
   applied_product_discount?: { id: string; name?: string } | null;
@@ -191,6 +193,7 @@ export interface QuotationFormData {
     product_discount_id?: string;
     iva_percentage?: number;
     ieps_percentage?: number;
+    notes?: string | null;
   }>;
 }
 

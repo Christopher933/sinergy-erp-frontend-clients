@@ -21,6 +21,8 @@ import { RemoveTrailingZerosPipe } from '../../../../core/pipes/remove-trailing-
 import { formatCompactBusinessDate } from '../../../../core/utils/api-datetime.util';
 import { formatUnitAmount } from '../../../../core/utils/unit-money.util';
 import { QUOTATION_PERMISSIONS } from '../../config/permissions.config';
+import { CreateSalesOrderModalComponent } from '../../../sales-orders/components/create-sales-order-modal/create-sales-order-modal.component';
+import { orderCloneDialogConfig } from '../../../../core/utils/order-clone.util';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { EditSalesOrderLineDialogComponent } from '../../../sales-orders/components/edit-sales-order-line-dialog/edit-sales-order-line-dialog.component';
 import { AddSalesOrderLineDialogComponent } from '../../../sales-orders/components/add-sales-order-line-dialog/add-sales-order-line-dialog.component';
@@ -186,6 +188,7 @@ export class QuotationDetailDialogComponent implements OnInit {
   canConvertPerm = false;
   canCancelPerm = false;
   canUpdate = false;
+  canClone = false;
   canSendPerm = false;
 
   constructor(
@@ -226,6 +229,7 @@ export class QuotationDetailDialogComponent implements OnInit {
     this.canConvertPerm = this.auth.hasPermission(QUOTATION_PERMISSIONS.convert);
     this.canCancelPerm = this.auth.hasPermission(QUOTATION_PERMISSIONS.delete);
     this.canUpdate = this.auth.hasPermission(QUOTATION_PERMISSIONS.update);
+    this.canClone = this.auth.hasAdminRole() || this.auth.hasPermission(QUOTATION_PERMISSIONS.create);
     this.canSendPerm = this.auth.hasPermission(QUOTATION_PERMISSIONS.send);
     this.reload();
   }
@@ -568,6 +572,21 @@ export class QuotationDetailDialogComponent implements OnInit {
 
   getLineQty(item: QuotationLineItem): number {
     return this.parseNumber(item.quantity);
+  }
+
+  /** COM-01: abre el alta de cotización prellenada con esta; todo editable, nada se guarda hasta confirmar. */
+  openClone(): void {
+    const q = this.header();
+    if (!q || !this.canClone) return;
+    this.dialog
+      .open(CreateSalesOrderModalComponent, orderCloneDialogConfig({ kind: 'quotation', id: q.id, folio: q.folio }))
+      .afterClosed()
+      .subscribe((created?: { id?: string }) => {
+        if (!created?.id) return;
+        // Muestra la cotización nueva en este mismo diálogo.
+        this.data.quotationId = created.id;
+        this.reload();
+      });
   }
 
   canShowConvert(): boolean {

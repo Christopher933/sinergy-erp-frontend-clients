@@ -1,0 +1,25 @@
+@use '../../styles/waste-dialog' as *;
+
+.wdd-wide {
+  grid-column: 1 / -1;
+}
+
+.wdd-resolution {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid $wd-line;
+
+  h4 {
+    margin: 0;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: $wd-ink;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.82rem;
+  }
+}

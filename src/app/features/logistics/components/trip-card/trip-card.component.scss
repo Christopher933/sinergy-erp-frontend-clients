@@ -4,3 +4,45 @@
   width: 100%;
   min-width: 0;
 }
+
+// Avance de la ruta: barra delgada + "5/10".
+.tc-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 0.6rem;
+}
+
+.tc-progress__bar {
+  position: relative;
+  flex: 1 1 auto;
+  max-width: 120px;
+  height: 4px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  overflow: hidden;
+
+  > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: #16a34a;
+    border-radius: inherit;
+    transition: width 0.15s ease;
+  }
+}
+
+.tc-progress__label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #334155;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-progress__bar > span {
+    transition: none;
+  }
+}

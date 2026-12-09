@@ -1,3 +1,4 @@
+import type { ShippingDeliveryProgress } from './delivery.model';
 export type ShippingStatus = 'Creado' | 'En Ruta' | 'Completado' | 'Cancelado';
 
 export type LocationStatus = 'ok' | 'without_location';
@@ -159,6 +160,9 @@ export interface Shipping {
   origin?: ShippingOrigin;
   origin_missing_location?: boolean;
   missing_location_count?: number;
+  /** Avance de entregas (pre-reporte del chofer / aprobado en Retorno de unidad). */
+  delivery_progress?: ShippingDeliveryProgress | null;
+  returned_at?: string | null;
   created_at?: string;
   updated_at?: string;
 }

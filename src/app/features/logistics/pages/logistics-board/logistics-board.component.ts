@@ -23,6 +23,8 @@ import {
 } from '../../../../core/components/list-page';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
 import { ToastService } from '../../../../core/services/toast.service';
+import { RealtimeService } from '../../../../core/services/realtime.service';
+import { SHIPPING_DELIVERY_EVENT, ShippingDeliveryEvent } from '../../models/delivery.model';
 import { User } from '../../../rbac-tenant-ui/models';
 import { CreateShippingDialogComponent } from '../../components/create-shipping-dialog/create-shipping-dialog.component';
 import { ShippingDetailDialogComponent } from '../../components/shipping-detail-dialog/shipping-detail-dialog.component';
@@ -76,6 +78,7 @@ export class LogisticsBoardComponent {
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly realtime = inject(RealtimeService);
   readonly branchScope = inject(LogisticsBranchScopeService);
 
   readonly Plus = Plus;
@@ -161,6 +164,10 @@ export class LogisticsBoardComponent {
     const km = open.reduce((sum, t) => sum + (Number(t.distance_km) || 0), 0);
     const stops = open.reduce((sum, t) => sum + (t.stops?.length ?? 0), 0);
     const units = new Set(open.map((t) => t.truck_id).filter(Boolean)).size;
+    // Avance general de la sucursal (LOG-03): entregas hechas / órdenes en viajes abiertos.
+    const stopsTotal = open.reduce((sum, t) => sum + (t.delivery_progress?.total ?? t.stops?.length ?? 0), 0);
+    const stopsDelivered = open.reduce((sum, t) => sum + (t.delivery_progress?.delivered ?? 0), 0);
+    const stopsMissed = open.reduce((sum, t) => sum + (t.delivery_progress?.not_delivered ?? 0), 0);
     const month = formatDate(new Date(), 'MMM', 'en-US');
     return [
       { key: 'today', label: 'Hoy', count: this.count(today.length), meta: 'Salidas abiertas' },
@@ -172,6 +179,14 @@ export class LogisticsBoardComponent {
         count: this.count(this.monthCompleted()),
         meta: `de ${this.count(this.monthTotal())} en ${month}`,
         tone: 'good',
+      },
+      {
+        key: 'progress',
+        label: 'Entregas',
+        count: `${this.count(stopsDelivered)}/${this.count(stopsTotal)}`,
+        meta: stopsMissed ? `${this.count(stopsMissed)} sin entregar` : 'En viajes abiertos',
+        hint: 'Órdenes entregadas (completas o parciales) del total en viajes planeados y en ruta de la sucursal',
+        clickable: false,
       },
       {
         key: 'km',
@@ -208,6 +223,27 @@ export class LogisticsBoardComponent {
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe((params) => this.applyParams(params));
       });
+    // Avance en vivo: el chofer reporta o el operador aprueba / cierra.
+    this.realtime
+      .on<ShippingDeliveryEvent>(SHIPPING_DELIVERY_EVENT)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => this.applyDeliveryEvent(event));
+  }
+
+  private applyDeliveryEvent(event: ShippingDeliveryEvent): void {
+    if (!event?.shipping_id) return;
+    if (event.closed) {
+      this.loadStats();
+      if (this.view() === 'list') this.loadList();
+      return;
+    }
+    if (!event.progress) return;
+    const patch = (list: ShippingListItem[]) =>
+      list.some((t) => t.id === event.shipping_id)
+        ? list.map((t) => (t.id === event.shipping_id ? { ...t, delivery_progress: event.progress, status: t.status === 'Creado' ? 'En Ruta' : t.status } : t))
+        : list;
+    this.rows.update(patch);
+    this.openTrips.update(patch);
   }
 
   // ---------- URL ----------

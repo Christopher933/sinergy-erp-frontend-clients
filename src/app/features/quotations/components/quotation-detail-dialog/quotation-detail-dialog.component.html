@@ -289,6 +289,12 @@
 
     <div class="sidebar-spacer" aria-hidden="true"></div>
     <div class="action-buttons">
+      @if (canClone) {
+        <button type="button" class="btn-convert-order btn-clone-order" (click)="openClone()">
+          <i class="fi fi-rr-copy-alt"></i>
+          Clonar cotización
+        </button>
+      }
       @if (canAskAdvance()) {
         <button type="button" class="btn-convert-order" (click)="askAdvance()">
           <i class="fi fi-rr-file-invoice"></i>
@@ -486,6 +492,9 @@
                         <div class="qd-line__main">
                           <span class="qd-line__name" [title]="item.product?.name || item.product_id">{{ item.product?.name || item.product_id }}</span>
                           <span class="qd-line__sku">{{ item.product?.sku || '-' }}</span>
+                          @if (item.notes?.trim(); as note) {
+                            <span class="qd-line-note" title="Observación de la línea">{{ note }}</span>
+                          }
                         </div>
                         <span class="qd-line__total">{{ formatAmount(hasLineTax(item) ? getLineGross(item) : getLineSubtotal(item)) }}</span>
                         <div class="qd-line__meta">
@@ -609,6 +618,9 @@
                             <strong>{{ item.product?.name || item.product_id }}</strong>
                             <small>{{ item.product?.sku || '-' }}</small>
                           </div>
+                          @if (item.notes?.trim(); as note) {
+                            <span class="qd-line-note" title="Observación de la línea">{{ note }}</span>
+                          }
                         </td>
                         <td class="col-money">
                           <ng-container *ngTemplateOutlet="costCell; context: { $implicit: getLineUnitPrice(item) }" />

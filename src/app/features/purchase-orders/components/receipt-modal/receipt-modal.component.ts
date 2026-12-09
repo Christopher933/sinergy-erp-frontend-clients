@@ -1,10 +1,19 @@
-import { Component, Inject, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+import { Component, Inject, OnInit, ChangeDetectorRef, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { ReceiptService } from '../../services/receipt.service';
 import { PurchaseOrder, LineItem } from '../../models/purchase-order.model';
-import { LotMode, ReceivedItem, ReceivedLot, ReceiptRequest, ReceiptResponse, UomCatalogItem } from '../../models/receipt.model';
+import {
+  LotMode,
+  RECEIPT_WASTE_REASONS,
+  ReceivedItem,
+  ReceivedLot,
+  ReceiptRequest,
+  ReceiptResponse,
+  UomCatalogItem,
+  WasteReasonCode,
+} from '../../models/receipt.model';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { RemoveTrailingZerosPipe } from '../../../../core/pipes/remove-trailing-zeros.pipe';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -31,6 +40,16 @@ export class ReceiptModalComponent implements OnInit {
   measureValues: Record<string, number | null> = {};
   measureUomIds: Record<string, string> = {};
   uomCatalog: UomCatalogItem[] = [];
+  /** Merma por línea en lote único (parte de lo recibido que llegó mal). */
+  rejectedQuantities: Record<string, number | null> = {};
+  rejectionReasons: Record<string, WasteReasonCode> = {};
+  rejectionNotes: Record<string, string> = {};
+  readonly wasteReasons = RECEIPT_WASTE_REASONS;
+  /** Motivo del faltante (obligatorio si la recepción queda parcial). */
+  readonly shortageReason = signal('');
+  readonly receiptNotes = signal('');
+  /** La merma se captura solo si la organización tiene el módulo Mermas. */
+  readonly canRegisterWaste = this.authService.hasEntityAccess('waste');
 
   constructor(
     private receiptService: ReceiptService,
@@ -51,6 +70,9 @@ export class ReceiptModalComponent implements OnInit {
         this.indicateMeasure[item.id] = false;
         this.measureValues[item.id] = null;
         this.measureUomIds[item.id] = '';
+        this.rejectedQuantities[item.id] = null;
+        this.rejectionReasons[item.id] = 'quality';
+        this.rejectionNotes[item.id] = '';
       });
     }
     this.receiptService.getUomCatalog(200).subscribe({
@@ -172,6 +194,32 @@ export class ReceiptModalComponent implements OnInit {
     return Math.min(100, (done / ordered) * 100);
   }
 
+  /** Merma capturada en la línea (lote único o suma de lotes). */
+  getRejectedQty(lineItem: LineItem): number {
+    if (this.getLotMode(lineItem.id) === 'multiple') {
+      return this.getLots(lineItem.id).reduce((sum, lot) => sum + (Number(lot.rejected_quantity) || 0), 0);
+    }
+    return Number(this.rejectedQuantities[lineItem.id] || 0);
+  }
+
+  /** Bueno = recibido - merma; es lo que queda vendible. */
+  getAcceptedQty(lineItem: LineItem): number {
+    return Math.max(0, this.getReceivingQty(lineItem) - this.getRejectedQty(lineItem));
+  }
+
+  /** Faltante total de la recepción contra lo pedido. */
+  getShortageTotal(): number {
+    return (this.purchaseOrder?.line_items ?? []).reduce((sum, item) => sum + this.getRemainingQty(item), 0);
+  }
+
+  hasShortage(): boolean {
+    return this.getShortageTotal() > 0.0005;
+  }
+
+  getShortageLineCount(): number {
+    return (this.purchaseOrder?.line_items ?? []).filter((item) => this.getRemainingQty(item) > 0.0005).length;
+  }
+
   getProductCount(): number {
     return this.purchaseOrder?.line_items?.length ?? 0;
   }
@@ -223,7 +271,7 @@ export class ReceiptModalComponent implements OnInit {
     const productUomId = lineItem.product_uom?.id || lineItem.product_uom_id || '';
     this.multipleLotsByLine[lineItemId] = [
       ...(this.multipleLotsByLine[lineItemId] || []),
-      { tag_identifier: '', quantity: null, product_uom_id: productUomId, measure: null }
+      { tag_identifier: '', quantity: null, product_uom_id: productUomId, measure: null, rejected_quantity: null }
     ];
   }
 
@@ -332,6 +380,16 @@ export class ReceiptModalComponent implements OnInit {
           return;
         }
 
+        const rejected = Number(this.rejectedQuantities[lineItem.id] || 0);
+        if (rejected > quantity) {
+          this.toast.notify({
+            message: `La merma de ${this.getProductName(lineItem)} no puede ser mayor a lo recibido`,
+            type: 'error',
+            duration: 4000,
+          });
+          return;
+        }
+
         hasValidItems = true;
         const item: ReceivedItem = {
           line_item_id: lineItem.id,
@@ -350,6 +408,7 @@ export class ReceiptModalComponent implements OnInit {
           item.measure = this.parseMeasure(this.measureValues[lineItem.id])!;
           item.measure_uom_id = measureUomId;
         }
+        this.applyRejection(item, lineItem, rejected);
         receivedItems.push(item);
       } else if (lotMode === 'multiple') {
         const lots = this.getLots(lineItem.id)
@@ -357,7 +416,8 @@ export class ReceiptModalComponent implements OnInit {
             tag_identifier: (lot.tag_identifier || '').trim(),
             quantity: Number(lot.quantity || 0),
             product_uom_id: lot.product_uom_id || lineUomId,
-            measure: this.parseMeasure(lot.measure)
+            measure: this.parseMeasure(lot.measure),
+            rejected_quantity: Number(lot.rejected_quantity || 0)
           }))
           .filter((lot) => lot.tag_identifier || lot.quantity > 0);
 
@@ -392,6 +452,16 @@ export class ReceiptModalComponent implements OnInit {
           }
         }
 
+        const overRejected = lots.findIndex((lot) => lot.rejected_quantity > lot.quantity);
+        if (overRejected >= 0) {
+          this.toast.notify({
+            message: `La merma del lote ${overRejected + 1} en ${this.getProductName(lineItem)} no puede ser mayor a lo recibido`,
+            type: 'error',
+            duration: 4000,
+          });
+          return;
+        }
+
         hasValidItems = true;
         const payloadLots: ReceivedLot[] = lots.map((lot) => {
           const row: ReceivedLot = {
@@ -401,6 +471,9 @@ export class ReceiptModalComponent implements OnInit {
           };
           if (wantsMeasure && lot.measure != null) {
             row.measure = lot.measure;
+          }
+          if (lot.rejected_quantity > 0) {
+            row.rejected_quantity = lot.rejected_quantity;
           }
           return row;
         });
@@ -421,6 +494,7 @@ export class ReceiptModalComponent implements OnInit {
         if (wantsMeasure) {
           item.measure_uom_id = measureUomId;
         }
+        this.applyRejection(item, lineItem, lots.reduce((sum, lot) => sum + lot.rejected_quantity, 0), true);
         receivedItems.push(item);
       }
     }
@@ -437,8 +511,25 @@ export class ReceiptModalComponent implements OnInit {
       return;
     }
 
+    const shortageReason = this.shortageReason().trim();
+    if (this.hasShortage() && !shortageReason) {
+      this.toast.notify({
+        message: 'La recepción queda incompleta: indica el motivo del faltante',
+        type: 'error',
+        duration: 4000,
+      });
+      return;
+    }
+
     this.isLoading = true;
     const request: ReceiptRequest = { received_items: receivedItems };
+    if (this.hasShortage()) {
+      request.shortage_reason = shortageReason;
+    }
+    const notes = this.receiptNotes().trim();
+    if (notes) {
+      request.notes = notes;
+    }
 
     console.log('Sending request:', request);
 
@@ -462,6 +553,21 @@ export class ReceiptModalComponent implements OnInit {
         this.toast.notify({ message: errorMessage, type: 'error', duration: 5000 });
       }
     });
+  }
+
+  /** Agrega merma y motivo a la línea (lote único: cantidad en la línea; múltiple: va en cada lote). */
+  private applyRejection(item: ReceivedItem, lineItem: LineItem, rejected: number, inLots = false): void {
+    if (!(rejected > 0)) {
+      return;
+    }
+    if (!inLots) {
+      item.rejected_quantity = rejected;
+    }
+    item.rejection_reason = this.rejectionReasons[lineItem.id] || 'quality';
+    const notes = (this.rejectionNotes[lineItem.id] || '').trim();
+    if (notes) {
+      item.rejection_notes = notes;
+    }
   }
 
   /**

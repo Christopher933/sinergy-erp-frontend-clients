@@ -1362,3 +1362,100 @@ textarea.pdm-input:not(#pm-none),
     opacity: 1;
   }
 }
+
+// ---------- SKU bloqueado (PRD-03) ----------
+.pdm-input--locked {
+  background: #f8fafc;
+  color: $muted;
+  cursor: not-allowed;
+}
+
+.pdm-sku-lock {
+  color: #b45309;
+}
+
+.pdm-duplicate {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+
+  .pdm-input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  @media (max-width: $phone) {
+    flex-wrap: wrap;
+  }
+}
+
+// ---------- Análisis (PRE-03) ----------
+.pdm-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 8px;
+
+  @media (max-width: $phone) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pdm-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid $border;
+  border-radius: 10px;
+  min-width: 0;
+
+  &__label {
+    font-size: 12px;
+    color: $label;
+  }
+
+  &__value {
+    font-size: 18px;
+    font-weight: 600;
+    color: $ink;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__sub {
+    font-size: 12px;
+    color: $muted;
+  }
+
+  &__edit {
+    display: flex;
+    gap: 6px;
+
+    .pdm-input {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+}
+
+.pdm-analysis {
+  &__rec {
+    font-weight: 600;
+    color: $accent;
+  }
+
+  &__margin {
+    display: block;
+    font-size: 11px;
+    color: #15803d;
+
+    &.is-low {
+      color: #b45309;
+    }
+
+    &.is-neg {
+      color: $danger;
+    }
+  }
+}

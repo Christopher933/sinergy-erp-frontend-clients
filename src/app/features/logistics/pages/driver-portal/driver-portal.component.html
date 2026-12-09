@@ -1,0 +1,178 @@
+<!-- Portal del chofer (móvil primero). Estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page dp">
+  <app-page-header title="Mis entregas" subtitle="Reporta cada orden al entregarla">
+    <button pageActions type="button" class="lp-btn" (click)="loadShipments()" [disabled]="loading()">Actualizar</button>
+  </app-page-header>
+
+  <div class="list-body dp-body">
+    @if (shipments().length > 1) {
+      <div class="dp-tabs" role="tablist" aria-label="Envíos">
+        @for (item of shipments(); track item.id) {
+          <button
+            type="button"
+            role="tab"
+            class="lp-chip-toggle"
+            [class.is-on]="item.id === shipment()?.id"
+            [attr.aria-selected]="item.id === shipment()?.id"
+            (click)="openShipment(item.id)"
+          >
+            {{ item.shipping_date | date: 'MMM d yy' : 'UTC' : 'en-US' }} · {{ item.truck_placa || item.truck_name || 'Unidad' }} · {{ progressOf(item) }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (loading() && !shipment()) {
+      <div class="lp-cards lp-cards--single" aria-busy="true">
+        <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
+        <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
+      </div>
+    } @else if (!shipment()) {
+      <p class="dp-empty">No tienes envíos asignados por ahora.</p>
+    } @else {
+      @let s = shipment()!;
+      @let p = progress();
+
+      <!-- Resumen del envío -->
+      <section class="dp-summary">
+        <div class="dp-summary__row">
+          <span class="dp-summary__title">{{ s.truck_placa || s.truck_name || 'Unidad' }}</span>
+          <span class="lp-status" [attr.data-tone]="s.status === 'En Ruta' ? 'warn' : 'info'">{{ s.status }}</span>
+        </div>
+        <div class="dp-summary__row dp-summary__meta">
+          <span>{{ s.shipping_date | date: 'MMM d yy' : 'UTC' : 'en-US' }}</span>
+          @if (s.origin_billing_branch_name) { <span>Sale de {{ s.origin_billing_branch_name }}</span> }
+        </div>
+        <div class="dp-progress" [title]="'Entregadas / total'">
+          <span class="dp-progress__bar" aria-hidden="true"><span [style.width.%]="p.percent"></span></span>
+          <span class="dp-progress__label">{{ p.label }} entregadas</span>
+        </div>
+      </section>
+
+      <!-- Órdenes -->
+      <div class="lp-cards lp-cards--single dp-stops">
+        @for (stop of s.stops; track stop.id) {
+          @let st = stopStatus(stop);
+          <article class="lp-card lp-card--static dp-stop" [class.lp-card--active]="stop.id === selectedStopId()">
+            <span class="lp-card__row">
+              <span class="lp-card__code">{{ stop.stop_sequence }}</span>
+              <span class="lp-card__title">{{ stop.customer_name || 'Cliente' }}</span>
+              @if (st) {
+                <span class="lp-status" [attr.data-tone]="statusTones[st]">{{ statusLabels[st] }}</span>
+              } @else {
+                <span class="lp-status" data-tone="neutral">Pendiente</span>
+              }
+            </span>
+            <span class="lp-card__meta">{{ stop.folio }} · {{ stop.address_summary || 'Sin dirección' }}</span>
+            <div class="dp-stop__actions">
+              @if (mapUrl(stop); as url) {
+                <a class="lp-btn" [href]="url" target="_blank" rel="noopener">Cómo llegar</a>
+              }
+              @if (stop.customer_phone) {
+                <a class="lp-btn" [href]="'tel:' + stop.customer_phone">Llamar</a>
+              }
+              @if (stop.approved_status) {
+                <span class="dp-note">Aprobada por operador</span>
+              } @else if (stop.id !== selectedStopId()) {
+                <button type="button" class="lp-btn lp-btn--primary" (click)="openStop(stop)">
+                  {{ stop.delivery_status ? 'Corregir reporte' : 'Reportar' }}
+                </button>
+              }
+            </div>
+            @if (stop.delivery_status && stop.id !== selectedStopId()) {
+              <span class="dp-note">
+                Reportada {{ stop.delivery_reported_at | date: 'MMM d yy, h:mm a' : undefined : 'en-US' }}
+                @if (stop.delivery_reason) { · {{ reasonShort[stop.delivery_reason] }} }
+                @if (!stop.approved_status) { · pendiente de aprobación }
+              </span>
+            }
+
+            <!-- Formulario de reporte -->
+            @if (stop.id === selectedStopId()) {
+              <form class="dp-form" (submit)="$event.preventDefault(); submit()">
+                <div class="dp-results" role="radiogroup" aria-label="Resultado">
+                  @for (option of results; track option) {
+                    <button
+                      type="button"
+                      role="radio"
+                      class="dp-result"
+                      [attr.data-tone]="statusTones[option]"
+                      [class.is-on]="result() === option"
+                      [attr.aria-checked]="result() === option"
+                      (click)="setResult(option)"
+                    >
+                      {{ statusLabels[option] }}
+                    </button>
+                  }
+                </div>
+
+                @if (needsReason()) {
+                  <fieldset class="dp-fieldset">
+                    <legend>¿Por qué?</legend>
+                    @for (option of reasons; track option) {
+                      <label class="dp-radio">
+                        <input type="radio" name="reason" [checked]="reason() === option" (change)="reason.set(option)" />
+                        <span>{{ reasonLabels[option] }}</span>
+                      </label>
+                    }
+                  </fieldset>
+                }
+
+                @if (result() === 'partial') {
+                  <fieldset class="dp-fieldset">
+                    <legend>Cantidad entregada por producto</legend>
+                    @for (line of lines(); track line.sales_order_detail_id; let i = $index) {
+                      <div class="dp-line">
+                        <span class="dp-line__name">{{ line.product_name }}</span>
+                        <input
+                          type="number"
+                          inputmode="decimal"
+                          min="0"
+                          [max]="line.ordered"
+                          step="any"
+                          class="dp-line__input"
+                          [attr.aria-label]="'Entregado de ' + line.product_name"
+                          [value]="line.delivered"
+                          (change)="setLineDelivered(i, $any($event.target).value)"
+                        />
+                        <span class="dp-line__meta">de {{ line.ordered }} {{ line.uom_name || '' }} · regresa {{ returnedOf(line) }}</span>
+                      </div>
+                    }
+                  </fieldset>
+                }
+
+                <label class="dp-label">
+                  <span>Notas {{ reason() === 'other' ? '(obligatorio)' : '(opcional)' }}</span>
+                  <textarea rows="2" maxlength="2000" [value]="notes()" (input)="notes.set($any($event.target).value)"></textarea>
+                </label>
+
+                <div class="dp-evidence">
+                  <span class="dp-label__text">Evidencia: foto y/o firma</span>
+                  <label class="lp-btn dp-photo-btn">
+                    {{ photoPreview() ? 'Cambiar foto' : 'Tomar foto' }}
+                    <input type="file" accept="image/*" capture="environment" hidden (change)="onPhoto($event)" />
+                  </label>
+                  @if (photoPreview(); as preview) {
+                    <img class="dp-photo" [src]="preview" alt="Foto de evidencia" />
+                  } @else if (stop.delivery_photo_url) {
+                    <img class="dp-photo" [src]="stop.delivery_photo_url" alt="Foto enviada antes" />
+                  }
+                  <app-signature-pad />
+                </div>
+
+                <div class="dp-form__actions">
+                  <button type="button" class="lp-btn" (click)="closeStop()" [disabled]="saving()">Cancelar</button>
+                  <button type="submit" class="lp-btn lp-btn--primary" [disabled]="!canSubmit()">
+                    {{ saving() ? 'Enviando…' : 'Enviar reporte' }}
+                  </button>
+                </div>
+              </form>
+            }
+          </article>
+        } @empty {
+          <p class="dp-empty">Este envío no tiene órdenes.</p>
+        }
+      </div>
+    }
+  </div>
+</div>

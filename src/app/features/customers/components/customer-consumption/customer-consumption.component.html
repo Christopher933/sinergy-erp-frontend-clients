@@ -1,0 +1,112 @@
+<!-- Consumo estimado: misma tarjeta (.cd-card) que Órdenes de venta y Documentos. -->
+<section class="cd-card" aria-label="Consumo estimado">
+  <div class="cd-card__head cc-head">
+    <h3>Consumo estimado</h3>
+    @if (!loading() && data(); as d) {
+      @if (d.products_count) {
+        <span class="cd-card__count">{{ d.products_count }}</span>
+      }
+    }
+    <div class="cc-period cd-card__action" role="group" aria-label="Periodo">
+      @for (weeks of periods; track weeks) {
+        <button
+          type="button"
+          class="cc-period__btn"
+          [class.is-on]="period() === weeks"
+          [attr.aria-pressed]="period() === weeks"
+          (click)="setPeriod(weeks)">
+          {{ weeks }} sem
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="cd-empty"><app-spinner></app-spinner></div>
+  } @else if (error()) {
+    <div class="cd-empty">
+      No se pudo cargar el consumo.
+      <button type="button" class="cd-btn cd-btn--ghost cc-retry" (click)="load()">Reintentar</button>
+    </div>
+  } @else if (!rows().length) {
+    <p class="cd-empty">Sin compras en las últimas {{ period() }} semanas</p>
+  } @else {
+    @if (data(); as d) {
+      <div class="cc-summary">
+        <span>Últimas {{ d.weeks }} semanas · órdenes surtidas, pagadas o facturadas (incluye POS)</span>
+        @if (d.overdue_count) {
+          <span class="lp-status" data-tone="bad">{{ d.overdue_count }} atrasados</span>
+        }
+        @if (d.soon_count) {
+          <span class="lp-status" data-tone="warn">{{ d.soon_count }} por pedir</span>
+        }
+      </div>
+    }
+
+    <!-- Tabla desde 1280px -->
+    <div class="cc-table-wrap lp-desktop-only">
+      <table class="cc-table">
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th class="cc-num">Semanal</th>
+            <th class="cc-num">Mensual</th>
+            <th>Frecuencia</th>
+            <th>Última compra</th>
+            <th>Siguiente pedido</th>
+            <th class="cc-num">Esperado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of rows(); track item.product_id) {
+            <tr>
+              <td>
+                <span class="cc-product">
+                  <span class="cc-product__name" [title]="productName(item)">{{ productName(item) }}</span>
+                  <span class="cc-product__meta">
+                    @if (item.sku) { {{ item.sku }} · }{{ purchasesLabel(item) }} · {{ qty(item.period_quantity, item) }}
+                  </span>
+                </span>
+              </td>
+              <td class="cc-num cc-strong">{{ qty(item.weekly_avg, item) }}</td>
+              <td class="cc-num">{{ qty(item.monthly_avg, item) }}</td>
+              <td class="cc-nowrap">{{ frequencyLabel(item) }}</td>
+              <td class="cc-nowrap">{{ item.last_purchased_at ? (item.last_purchased_at | date: 'MMM d yy') : '—' }}</td>
+              <td class="cc-nowrap">
+                <span class="cc-next">
+                  <span>{{ item.next_order_at ? (item.next_order_at | date: 'MMM d yy') : '—' }}</span>
+                  <span class="lp-status" [attr.data-tone]="dueTone(item)">{{ dueLabel(item) }}</span>
+                </span>
+              </td>
+              <td class="cc-num">{{ qty(item.expected_quantity, item) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Tarjetas (.lp-card) abajo de 1280px -->
+    <div class="cc-cards lp-cards lp-mobile-only">
+      @for (item of rows(); track item.product_id) {
+        <div class="lp-card lp-card--static">
+          <span class="lp-card__row">
+            <span class="lp-card__title">{{ productName(item) }}</span>
+            <span class="lp-status" [attr.data-tone]="dueTone(item)">{{ dueLabel(item) }}</span>
+          </span>
+          <span class="lp-card__row">
+            <span class="lp-card__amount">{{ qty(item.weekly_avg, item) }}/sem</span>
+            <span class="lp-card__side">{{ qty(item.monthly_avg, item) }}/mes</span>
+          </span>
+          <span class="lp-card__row">
+            <span class="lp-card__meta">
+              {{ frequencyLabel(item) }} · Últ. {{ item.last_purchased_at ? (item.last_purchased_at | date: 'MMM d yy') : '—' }}
+              @if (item.next_order_at) {
+                · Sig. {{ item.next_order_at | date: 'MMM d yy' }} ({{ qty(item.expected_quantity, item) }})
+              }
+            </span>
+          </span>
+        </div>
+      }
+    </div>
+  }
+</section>

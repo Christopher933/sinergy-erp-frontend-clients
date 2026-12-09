@@ -1,26 +1,38 @@
 {
-  "version": "0.0.312",
-  "buildId": "0.0.312-1796770242465",
-  "builtAt": "2026-12-08T22:50:42.465Z",
+  "version": "0.0.314",
+  "buildId": "0.0.314-1796793349218",
+  "builtAt": "2026-12-09T05:15:49.218Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Actualización de precio: en el engrane Listas ya se cambia nombre y margen de cada lista y se agregan listas (existentes o nuevas) al borrador.",
+      "message": "El SKU se bloquea si el producto ya tiene movimientos (con opción Duplicar con otro SKU); se corrigió el alta, edición y borrado de unidades de medida; nueva pestaña Análisis con margen objetivo vs costo promedio y precio recomen",
       "module": "products",
       "moduleLabel": "Productos"
     },
     {
       "scope": "frontend",
-      "message": "Casilla Sobre pedido, descripción en factura y buscador/validación de clave SAT con el catálogo oficial del SAT.",
-      "module": "products",
-      "moduleLabel": "Productos"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cotizaciones y órdenes de venta: si la lista del cliente no tiene precio se toma la siguiente lista (Precio de L3); los productos Sobre pedido se marcan y avisan a Compras, con la lista en Órdenes de Compra.",
+      "message": "Cotizaciones, órdenes de venta y compras: notas por producto también en cotizaciones (pasan a la orden) y clonar abre el formulario con todo editable (cliente/proveedor, razón social, productos).",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "Recepción de compras con merma por lote y motivo de faltante; pestaña Recepciones en la orden de compra; nuevo módulo Mermas con seguimiento al proveedor y reporte por producto.",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
+    },
+    {
+      "scope": "frontend",
+      "message": "Logística: portal del chofer (Mis entregas) con evidencia, módulo Retorno de unidad para aprobar entregas, regresar mercancía y liberar el camión; avance de entregas por ruta y por sucursal.",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
+    },
+    {
+      "scope": "frontend",
+      "message": "Sección Consumo estimado por producto (promedio semanal/mensual, frecuencia y próximo pedido) con permiso nuevo de reporte.",
+      "module": "customers",
+      "moduleLabel": "Clientes"
     }
   ]
 }

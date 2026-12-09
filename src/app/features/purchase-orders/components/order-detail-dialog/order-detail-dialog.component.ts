@@ -20,6 +20,7 @@ import { ReceiptModalComponent } from '../receipt-modal/receipt-modal.component'
 import { PurchaseOrderLotsTabComponent } from '../purchase-order-lots-tab/purchase-order-lots-tab.component';
 import { PurchaseOrderRealCostTabComponent } from '../purchase-order-real-cost-tab/purchase-order-real-cost-tab.component';
 import { PurchaseOrderMovementsTabComponent } from '../purchase-order-movements-tab/purchase-order-movements-tab.component';
+import { PurchaseOrderReceptionsTabComponent } from '../purchase-order-receptions-tab/purchase-order-receptions-tab.component';
 import { PaymentDialogComponent, PaymentFormData } from '../payment-dialog/payment-dialog.component';
 import { EditPurchaseOrderLineDialogComponent } from '../edit-purchase-order-line-dialog/edit-purchase-order-line-dialog.component';
 import { AddPurchaseOrderLineDialogComponent } from '../add-purchase-order-line-dialog/add-purchase-order-line-dialog.component';
@@ -55,6 +56,8 @@ import {
 import { RealCostPreview } from '../../utils/purchase-order-real-cost-preview.util';
 import { canViewInventoryMargin } from '../../../inventory/utils/inventory-margin-access.util';
 import { canViewPurchaseOrderRealCost } from '../../utils/purchase-order-real-cost-access.util';
+import { CreatePurchaseOrderModalComponent } from '../create-purchase-order-modal/create-purchase-order-modal.component';
+import { orderCloneDialogConfig } from '../../../../core/utils/order-clone.util';
 import {
   PurchaseOrderPedimentoDialogComponent,
   PurchaseOrderPedimentoDialogResult,
@@ -86,6 +89,7 @@ const SUMMARY_TAB_INDEX = 99;
     PurchaseOrderLotsTabComponent,
     PurchaseOrderRealCostTabComponent,
     PurchaseOrderMovementsTabComponent,
+    PurchaseOrderReceptionsTabComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './order-detail-dialog.component.html',
@@ -156,6 +160,31 @@ export class OrderDetailDialogComponent {
     return (order?.general_status ?? order?.status) === 'Recibida'
       && this.authService.hasPermission(PURCHASE_ORDER_PERMISSIONS.correctReceipt);
   });
+
+  /** COM-01: clonar requiere permiso de crear OC. */
+  canCloneOrder = computed(
+    () =>
+      !!this.order() &&
+      (this.authService.hasAdminRole() || this.authService.hasPermission(PURCHASE_ORDER_PERMISSIONS.create)),
+  );
+
+  /** COM-01: abre el alta prellenada con esta OC; todo editable y nada se guarda hasta confirmar. */
+  openCloneOrder(): void {
+    const order = this.order();
+    if (!order) return;
+    this.dialog
+      .open(
+        CreatePurchaseOrderModalComponent,
+        orderCloneDialogConfig({ kind: 'purchase-order', id: order.id, folio: order.folio }),
+      )
+      .afterClosed()
+      .subscribe((created?: { id?: string }) => {
+        if (!created?.id) return;
+        // Muestra la OC nueva en este mismo diálogo.
+        this.data.orderId = created.id;
+        this.loadOrder();
+      });
+  }
 
   canViewRealCost = computed(() =>
     canViewInventoryMargin(this.authService) && canViewPurchaseOrderRealCost(this.authService),

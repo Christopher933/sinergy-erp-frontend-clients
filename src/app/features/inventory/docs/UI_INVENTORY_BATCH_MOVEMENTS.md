@@ -1,5 +1,9 @@
 # UI — Movimientos del lote
 
+## 2026-12-08 — Salida por merma
+
+Tipo nuevo `waste_out` ("Salida por merma") con tono de salida en el modelo (`batchMovementChipTone`). Viene del módulo Mermas: merma rechazada al recibir la compra o registrada desde inventario.
+
 Tab **Movimientos** en el detalle de lote. Timeline de todo lo que le pasó al lote: se creó, salió por venta, se transfirió, se ajustó por auditoría.
 
 Las cards de **General** leen `movement_summary`. El tab pinta `movements`. No armar el copy en el front: usar `title` + `description`.

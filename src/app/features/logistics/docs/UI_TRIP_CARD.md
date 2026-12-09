@@ -2,6 +2,11 @@
 
 Tarjeta de cada viaje en la vista Logística (`pages/logistics-board/`, abajo de 1280px).
 
+## 2026-12-08 — Avance de la ruta
+
+- Segunda fila: km · barra delgada con `entregadas/total` · fecha. `TripCardModel` suma `showProgress`, `progressLabel`, `progressPercent` y `progressNote` ("2 sin entregar · 3 por aprobar", en el tooltip). No se muestra en viajes cancelados ni sin órdenes.
+- Por qué: ver de un vistazo cuánto lleva entregado cada ruta (LOG-03).
+
 ## 2026-12-02 — Fecha estándar y señales
 
 - La fecha de la tarjeta usa `MMM d yy` (p. ej. `Dec 2 26`). `TripCardModel` suma `summaryLine` (entregas + clientes) para la tabla.

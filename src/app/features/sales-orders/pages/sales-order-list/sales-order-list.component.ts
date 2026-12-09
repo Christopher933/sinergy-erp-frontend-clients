@@ -184,6 +184,9 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     { label: 'Surtida', value: 'Surtida' },
     { label: 'En camión', value: 'En camión' },
     { label: 'En Camino', value: 'En Camino' },
+    { label: 'Entregada', value: 'Entregada' },
+    { label: 'Entregada parcial', value: 'Entregada parcial' },
+    { label: 'No entregada', value: 'No entregada' },
     { label: 'Cancelada', value: 'Cancelada' },
   ];
 
@@ -893,8 +896,13 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
       case 'En camión':
         return 'info';
       case 'En Selección': return 'warn';
-      case 'Surtida': return 'good';
-      case 'Cancelada': return 'bad';
+      case 'Surtida':
+      case 'Entregada':
+        return 'good';
+      case 'Entregada parcial': return 'warn';
+      case 'Cancelada':
+      case 'No entregada':
+        return 'bad';
       default: return 'neutral';
     }
   }

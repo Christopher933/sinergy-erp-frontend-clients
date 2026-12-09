@@ -2,6 +2,11 @@
 
 La cotización se crea y edita con el mismo modal que la OV (`sales-orders/components/create-sales-order-modal`, `data: { asQuotation: true }` y `quotationId` para editar). Detalle del alta: `sales-orders/docs/UI_SALES_ORDER_CREATE.md`.
 
+## 2026-12-08 — Observación por línea y clonar cotización
+
+- VEN-03: cada renglón acepta "+ Nota" (máx. 500), igual que la OV. Se guarda en `line_items[].notes`, sale en el detalle, en el PDF y pasa a la OV al convertir. También en Agregar / Editar línea del detalle.
+- COM-01: botón **Clonar cotización** en el detalle. Abre este modal prellenado (`data: { asQuotation: true, cloneFrom }`), con encabezado "Clonando COT-…", franja con los cambios y todo editable (cliente, razón social, sucursal, productos, cantidades, precios, notas). No guarda hasta **Crear cotización clonada**. La fecha arranca en hoy; no se copian el concepto de anticipo, el descuento global ni el tipo POS.
+
 ## 2026-12-08 — Líneas "Sobre pedido"
 
 Si el producto está marcado como Sobre pedido, la línea muestra la etiqueta "Sobre pedido". Al guardar la cotización, quien tiene acceso a Órdenes de Compra recibe un aviso en vivo con botón **Ver** (VEN-01).

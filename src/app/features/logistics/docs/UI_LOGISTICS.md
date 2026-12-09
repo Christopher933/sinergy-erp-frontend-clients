@@ -1,5 +1,11 @@
 # UI — Logística (lista y calendario)
 
+## 2026-12-08 — Avance por ruta y pestaña Retorno de unidad
+
+- Tabla de viajes con columna **Avance** (barra + `5/10` entregadas) y tira con celda **Entregas** (entregadas / órdenes de los viajes planeados y en ruta de la sucursal; nota "N sin entregar"). Se calcula con `delivery_progress` que ya trae `GET /tenant/shippings` (sin llamadas extra).
+- Se actualiza en vivo con el evento `shipping:delivery-changed` (`RealtimeService`): el chofer reporta o el operador aprueba / cierra.
+- Pestaña nueva **Retorno de unidad** (`/logistics/returns`, permiso `UnitReturn`). Ver `UI_UNIT_RETURNS.md`.
+
 ## 2026-12-04 — Viajes en celular: filtros y calendario
 
 - Filtros (≤ 720px): 2 columnas de 34px con fondo suave; sucursal a lo ancho, estado y chofer lado a lado (antes 3 selects enormes apilados).

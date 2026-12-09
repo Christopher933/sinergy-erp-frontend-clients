@@ -663,9 +663,15 @@
           </section>
         }
 
-        @if (showCancelOrderButton() || order()!.can_send_to_collection || order()!.can_withdraw_from_collection || order()!.can_stamp_advance) {
+        @if (canCloneOrder() || showCancelOrderButton() || order()!.can_send_to_collection || order()!.can_withdraw_from_collection || order()!.can_stamp_advance) {
           <div class="sidebar-spacer" aria-hidden="true"></div>
           <div class="action-buttons">
+            @if (canCloneOrder()) {
+              <button type="button" class="btn-convert-order btn-clone-order" (click)="openCloneOrder()">
+                <i class="fi fi-rr-copy-alt"></i>
+                Clonar orden
+              </button>
+            }
             @if (order()!.can_stamp_advance) {
               <button type="button" class="btn-convert-order" (click)="openAdvanceInvoice()">
                 <i class="fi fi-rr-file-invoice"></i>
@@ -748,11 +754,6 @@
           <button type="button" class="tab-button" [class.active]="activeTabIndex() === 9" (click)="activeTabIndex.set(9)">
             Mesa de Control
           </button>
-          @if (canCloneOrder()) {
-            <button type="button" class="tab-button" [class.active]="activeTabIndex() === 10" (click)="activeTabIndex.set(10)">
-              Clonar orden
-            </button>
-          }
         </div>
 
         <div class="tabs-content">
@@ -1539,15 +1540,6 @@
           @if (activeTabIndex() === 7 && order()) {
             <div class="tab-content-wrapper">
               <app-sales-order-credit-tab [order]="order()!" />
-            </div>
-          }
-
-          @if (activeTabIndex() === 10 && order() && canCloneOrder()) {
-            <div class="tab-content-wrapper">
-              <app-sales-order-clone-tab
-                [order]="order()!"
-                [lineItems]="lineItems()"
-                (cloned)="onOrderCloned($event)" />
             </div>
           }
 

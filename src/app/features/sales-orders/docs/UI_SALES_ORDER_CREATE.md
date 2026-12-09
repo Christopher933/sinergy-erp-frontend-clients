@@ -1,5 +1,14 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-08 — Clonar abre el alta prellenada (COM-01)
+
+- La pestaña "Clonar orden" se quitó. Ahora **Clonar orden** (acciones del detalle, permiso de crear) abre este modal con `data.cloneFrom` y todo editable: cliente, razón social, sucursal, tipo de venta, moneda, productos, cantidades, precios, notas por línea y generales. Nada se guarda hasta **Crear orden clonada**.
+- Encabezado "Clonando OSV-…" y franja (`core/components/clone-banner`) con chips de cambios contra el original ("Cliente", "+2 productos", "1 renglón editado"…).
+- Al clonar, cambiar razón social o sucursal ya no borra los renglones. El concepto libre (`custom_description`) de la OV origen se conserva y se puede editar en el renglón.
+- Vendedor: quien clona; comisionado: el del cliente; fecha: hoy. No se copia el descuento global. Las OV POS también se clonan (como venta manual).
+- Lógica compartida con cotización y OC: `src/app/core/utils/order-clone.util.ts`.
+- Cotización: la nota por línea ("+ Nota") ya aplica también (VEN-03).
+
 ## 2026-12-08 — Precio de la siguiente lista si no hay precio
 
 PRE-02 (Verdulería): un cliente en Lista 2 con un producto sin precio en L2 (o precio 0) se quedaba sin la lista elegida.

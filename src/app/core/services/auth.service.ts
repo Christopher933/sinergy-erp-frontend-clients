@@ -566,8 +566,16 @@
         { path: '/warehouse-control', permissions: ['WarehouseControl:Read', 'WarehouseControl:ViewMenu', 'warehousecontrol:Read', 'warehousecontrol:ViewMenu'] },
         {
           path: '/logistics',
-          permissions: ['shipping:Read', 'shipping:ViewMenu', 'truck:Read', 'truck:ViewMenu'],
+          permissions: [
+            'shipping:Read',
+            'shipping:ViewMenu',
+            'truck:Read',
+            'truck:ViewMenu',
+            'UnitReturn:Read',
+            'UnitReturn:ViewMenu',
+          ],
         },
+        { path: '/driver-portal', permissions: ['DriverPortal:ViewMenu', 'DriverPortal:Read'] },
         { path: '/employees', permissions: ['Employee:Read', 'Employee:ViewMenu', 'employee:Read', 'employee:ViewMenu'] },
         { path: '/settings/goals', permissions: ['goals:Read', 'goals:ViewMenu'] },
         {

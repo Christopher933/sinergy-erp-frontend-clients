@@ -28,6 +28,8 @@ export const CUSTOMER_PERMISSIONS = {
 
   viewActivities: 'customers:Read',
   viewFrequentPurchases: 'customers:ComprasFrecuentes',
+  /** Consumo estimado por producto (reporte en la ficha). */
+  viewConsumption: 'customers:ConsumptionReport',
   viewCredit: 'customer_credit:Read',
   viewRoute: 'customer_route:Read',
   viewSales: 'customer_sales:Read',

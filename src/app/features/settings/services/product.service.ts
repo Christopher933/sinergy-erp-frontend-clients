@@ -16,7 +16,8 @@ import {
   VendorProductPrice, CreateVendorPriceDto,
   ProductDiscount, CreateProductDiscountDto, UpdateProductDiscountDto,
   ConvertUoMRequest, ConvertUoMResponse,
-  UoMCatalog, ProductAttribute, ProductAttributeQueryParams, ProductAttributeValue
+  UoMCatalog, ProductAttribute, ProductAttributeQueryParams, ProductAttributeValue,
+  SyncProductUomItem, ProductDuplicateResult, ProductAnalysis
 } from '../models/product.model';
 
 @Injectable({
@@ -131,6 +132,16 @@ export class ProductService {
 
   updateProduct(id: string, data: UpdateProductDto): Observable<Product> {
     return this.http.patch<Product>(`${this.api}/tenant/products/${id}`, data);
+  }
+
+  /** PRD-03: copia el producto con otro SKU y desactiva el original si se puede. */
+  duplicateProduct(id: string, sku: string): Observable<ProductDuplicateResult> {
+    return this.http.post<ProductDuplicateResult>(`${this.api}/tenant/products/${id}/duplicate`, { sku });
+  }
+
+  /** PRE-03: costo promedio, último costo, margen objetivo y precios por lista. */
+  getProductAnalysis(id: string): Observable<ProductAnalysis> {
+    return this.http.get<ProductAnalysis>(`${this.api}/tenant/products/${id}/analysis`);
   }
 
   getProductDisableImpact(id: string): Observable<ProductDisableImpact> {
@@ -400,6 +411,15 @@ export class ProductService {
       return throwError(() => new Error('Guarda el producto antes de actualizar UOMs'));
     }
     return this.http.patch<any>(`${this.api}/tenant/products/${id}/uoms/${uomId}`, data);
+  }
+
+  /** Guarda todas las unidades del producto en una transacción (no borra las omitidas). */
+  syncUOMs(productId: string, uoms: SyncProductUomItem[]): Observable<any[]> {
+    const id = productId?.trim();
+    if (!id) {
+      return throwError(() => new Error('Guarda el producto antes de asignar unidades'));
+    }
+    return this.http.put<any[]>(`${this.api}/tenant/products/${id}/uoms`, { uoms });
   }
 
   deleteUOM(productId: string, uomId: string): Observable<void> {

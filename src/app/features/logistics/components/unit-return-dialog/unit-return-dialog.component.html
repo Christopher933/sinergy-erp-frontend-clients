@@ -1,0 +1,180 @@
+<!-- Retorno de unidad: revisión por orden y cierre del envío. -->
+<div class="urd">
+  <header class="urd-head">
+    <div class="urd-head__title">
+      <span class="urd-head__main">Retorno de unidad</span>
+      @if (shipment(); as s) {
+        <span class="urd-head__sub">
+          {{ s.truck_placa || s.truck_name || 'Unidad' }} · {{ s.driver_name || 'Sin chofer' }} ·
+          {{ s.shipping_date | date: 'MMM d yy' : 'UTC' : 'en-US' }}
+        </span>
+      }
+    </div>
+    @if (shipment(); as s) {
+      <span class="lp-status" [attr.data-tone]="isOpen() ? 'warn' : 'good'">{{ isOpen() ? s.status : 'Cerrado' }}</span>
+    }
+    <button type="button" class="lp-btn" (click)="dismiss()">Cerrar</button>
+  </header>
+
+  @if (loading()) {
+    <p class="urd-empty">Cargando…</p>
+  } @else if (shipment(); as s) {
+    @let p = progress();
+    <div class="urd-progress">
+      <span class="urd-progress__bar" aria-hidden="true"><span [style.width.%]="p.percent"></span></span>
+      <span class="urd-progress__label">{{ p.label }} entregadas · {{ s.progress.approved }}/{{ s.progress.total }} aprobadas</span>
+    </div>
+
+    @if (warnings().length) {
+      <div class="urd-warn" role="status">
+        @for (w of warnings(); track $index) { <p>{{ w }}</p> }
+      </div>
+    }
+
+    <div class="urd-stops">
+      @for (stop of s.stops; track stop.id) {
+        @let d = draftOf(stop.id);
+        <section class="urd-stop" [class.is-approved]="!!stop.approved_status">
+          <div class="urd-stop__head">
+            <span class="urd-stop__seq">{{ stop.stop_sequence }}</span>
+            <div class="urd-stop__who">
+              <span class="urd-stop__name">{{ stop.customer_name || 'Cliente' }}</span>
+              <span class="urd-stop__sub">{{ stop.folio }} · {{ stop.order_status }}</span>
+            </div>
+            @if (stop.approved_status) {
+              <span class="lp-status" [attr.data-tone]="statusTones[stop.approved_status]">Aprobada: {{ statusLabels[stop.approved_status] }}</span>
+            } @else if (stop.delivery_status) {
+              <span class="lp-status" [attr.data-tone]="statusTones[stop.delivery_status]">Chofer: {{ statusLabels[stop.delivery_status] }}</span>
+            } @else {
+              <span class="lp-status" data-tone="neutral">Sin reporte del chofer</span>
+            }
+          </div>
+
+          <!-- Pre-reporte del chofer -->
+          @if (stop.delivery_status) {
+            <div class="urd-report">
+              <div class="urd-report__text">
+                <span>Reportó {{ stop.delivery_reported_at | date: 'MMM d yy, h:mm a' : undefined : 'en-US' }}</span>
+                @if (stop.delivery_reason) { <span>Motivo: {{ reasonShort[stop.delivery_reason] }}</span> }
+                @if (stop.delivery_notes) { <span class="urd-report__notes">"{{ stop.delivery_notes }}"</span> }
+              </div>
+              <div class="urd-report__evidence">
+                @if (stop.delivery_photo_url) {
+                  <a [href]="stop.delivery_photo_url" target="_blank" rel="noopener"><img [src]="stop.delivery_photo_url" alt="Foto de la entrega" /></a>
+                }
+                @if (stop.delivery_signature_url) {
+                  <a [href]="stop.delivery_signature_url" target="_blank" rel="noopener"><img class="is-signature" [src]="stop.delivery_signature_url" alt="Firma del cliente" /></a>
+                }
+              </div>
+            </div>
+          }
+
+          @if (d) {
+            @if (!stop.approved_status && isOpen()) {
+              <div class="urd-results" role="radiogroup" aria-label="Resultado aprobado">
+                @for (option of results; track option) {
+                  <button
+                    type="button"
+                    role="radio"
+                    class="urd-result"
+                    [attr.data-tone]="statusTones[option]"
+                    [class.is-on]="d.status === option"
+                    [attr.aria-checked]="d.status === option"
+                    (click)="setStatus(stop, option)"
+                  >{{ statusLabels[option] }}</button>
+                }
+              </div>
+            }
+
+            <table class="urd-lines">
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th class="num">Pedido</th>
+                  <th class="num">Chofer</th>
+                  <th class="num">Entregado</th>
+                  <th class="num">Regresa bueno</th>
+                  <th class="num">Merma</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of d.lines; track line.sales_order_detail_id; let i = $index) {
+                  <tr [class.is-diff]="hasDifference(line)">
+                    <td>
+                      <span class="lp-cell__main">{{ line.product_name }}</span>
+                      @if (line.uom_name) { <span class="lp-cell__sub">{{ line.uom_name }}</span> }
+                    </td>
+                    <td class="num">{{ line.ordered }}</td>
+                    <td class="num">{{ line.reported_delivered ?? '—' }}</td>
+                    @if (!stop.approved_status && isOpen() && d.status === 'partial') {
+                      <td class="num"><input type="number" min="0" step="any" [max]="line.ordered" [value]="line.delivered" [attr.aria-label]="'Entregado de ' + line.product_name" (change)="setLine(stop.id, i, 'delivered', $any($event.target).value)" /></td>
+                    } @else {
+                      <td class="num">{{ line.delivered }}</td>
+                    }
+                    @if (!stop.approved_status && isOpen() && d.status !== 'delivered') {
+                      <td class="num"><input type="number" min="0" step="any" [value]="line.good" [attr.aria-label]="'Regresa bueno de ' + line.product_name" (change)="setLine(stop.id, i, 'good', $any($event.target).value)" /></td>
+                      <td class="num"><input type="number" min="0" step="any" [value]="line.damaged" [attr.aria-label]="'Merma de ' + line.product_name" (change)="setLine(stop.id, i, 'damaged', $any($event.target).value)" /></td>
+                    } @else {
+                      <td class="num">{{ line.good }}</td>
+                      <td class="num">{{ line.damaged }}</td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr><td colspan="6" class="urd-empty">Sin productos.</td></tr>
+                }
+              </tbody>
+            </table>
+
+            @if (isOpen() && canUpdate()) {
+              <div class="urd-stop__actions">
+                @if (!stop.approved_status) {
+                  <input
+                    type="text"
+                    class="urd-notes"
+                    maxlength="2000"
+                    placeholder="Nota de revisión (opcional)"
+                    aria-label="Nota de revisión"
+                    [value]="d.notes"
+                    (input)="setNotes(stop.id, $any($event.target).value)"
+                  />
+                  <button type="button" class="lp-btn lp-btn--primary" [disabled]="busyStopId() === stop.id" (click)="approve(stop)">
+                    {{ busyStopId() === stop.id ? 'Guardando…' : 'Aprobar' }}
+                  </button>
+                } @else {
+                  @if (stop.approval_notes) { <span class="urd-stop__note">{{ stop.approval_notes }}</span> }
+                  <button type="button" class="lp-btn" [disabled]="busyStopId() === stop.id" (click)="reopen(stop)">Reabrir</button>
+                }
+              </div>
+            }
+          }
+        </section>
+      } @empty {
+        <p class="urd-empty">Este envío no tiene órdenes.</p>
+      }
+    </div>
+
+    @if (isOpen() && canUpdate()) {
+      <footer class="urd-foot">
+        <input
+          type="text"
+          class="urd-notes"
+          maxlength="2000"
+          placeholder="Nota del cierre (opcional)"
+          aria-label="Nota del cierre"
+          [value]="closeNotes()"
+          (input)="closeNotes.set($any($event.target).value)"
+        />
+        <span class="urd-foot__hint">
+          {{ pendingCount() ? 'Faltan ' + pendingCount() + ' por aprobar' : 'Lo bueno regresa al inventario; la merma se registra' }}
+        </span>
+        <button type="button" class="lp-btn lp-btn--primary" [disabled]="closing() || pendingCount() > 0" (click)="closeShipment()">
+          {{ closing() ? 'Cerrando…' : 'Cerrar envío y liberar unidad' }}
+        </button>
+      </footer>
+    } @else if (s.returned_at) {
+      <footer class="urd-foot">
+        <span class="urd-foot__hint">Cerrado {{ s.returned_at | date: 'MMM d yy, h:mm a' : undefined : 'en-US' }}@if (s.return_notes) { · {{ s.return_notes }} }</span>
+      </footer>
+    }
+  }
+</div>
