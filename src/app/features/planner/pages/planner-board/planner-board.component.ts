@@ -18,6 +18,8 @@ import {
 } from 'lucide-angular';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
+import { PageHeaderComponent } from '../../../../core/components/list-page';
+import { LogisticsTabsComponent } from '../../../logistics/components/logistics-tabs/logistics-tabs.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { BranchService } from '../../../settings/services/branch.service';
@@ -79,7 +81,7 @@ const PLANNER_BRANCH_KEY = 'planner.billing_branch_id';
 @Component({
   selector: 'app-planner-board',
   standalone: true,
-  imports: [CdkDropListGroup, CdkDropList, CdkDrag, CdkScrollable, NgTemplateOutlet, LucideAngularModule, SpinnerComponent],
+  imports: [CdkDropListGroup, CdkDropList, CdkDrag, CdkScrollable, NgTemplateOutlet, LucideAngularModule, SpinnerComponent, PageHeaderComponent, LogisticsTabsComponent],
   templateUrl: './planner-board.component.html',
   styleUrl: './planner-board.component.scss',
 })

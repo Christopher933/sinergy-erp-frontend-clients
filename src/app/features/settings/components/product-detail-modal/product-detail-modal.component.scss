@@ -905,16 +905,10 @@ textarea.pdm-input:not(#pm-none),
   cursor: help;
 }
 
-.pdm-price-list {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  justify-content: inherit;
-}
-
-.pdm-flag {
-  height: 20px;
+// Marca "Usar en márgenes": va en la columna de acciones, antes de editar/eliminar.
+.pdm-margin-btn {
+  height: 22px;
+  margin-right: 4px;
   padding: 0 7px;
   border: 1px dashed #cbd5e1;
   border-radius: 5px;

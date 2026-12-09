@@ -1,7 +1,7 @@
 <section class="planner">
-  <header class="planner__bar">
-    <h1>Planificador</h1>
-    <div class="planner__nav">
+  <app-page-header title="Logística">
+    <app-logistics-tabs pageTabs />
+    <div pageActions class="planner__nav">
       @if (saving()) {
         <span class="planner__saving">Guardando…</span>
       }
@@ -26,7 +26,7 @@
       </button>
       <button type="button" class="today-btn" (click)="goToday()">Hoy</button>
     </div>
-  </header>
+  </app-page-header>
 
   <!-- Contenido de la tarjeta (el cdkDrag queda en cada lista para que encuentre su cdkDropList). -->
   <ng-template #cardBody let-card let-seq="seq">

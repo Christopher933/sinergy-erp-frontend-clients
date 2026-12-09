@@ -19,11 +19,10 @@ $idle: #f59e0b;
 $off: #64748b;
 $bad: #e11d48;
 
-// El contenedor de Logística trae padding; la vista va de orilla a orilla.
+// El contenedor de Logística ya va sin padding con .list-page (como Viajes).
 :host {
   display: block;
   min-width: 0;
-  margin: -1rem -1.15rem -1.5rem;
 }
 
 .gps {
@@ -557,7 +556,7 @@ $bad: #e11d48;
 // ---------- > 960px: panel a la izquierda + mapa a todo el alto ----------
 @media (min-width: 961px) {
   :host {
-    height: calc(100% + 2.5rem);
+    height: 100%;
   }
 
   .gps {

@@ -2,6 +2,11 @@
 
 Vista `features/planner/pages/planner-board/` (ruta `/planner`). Semana de lunes a domingo con la bandeja "Sin acomodar"; arrastrar fija día y orden de armado (`PATCH /tenant/planner/placements`). Modales en `UI_PLANNER_MODALS.md`.
 
+
+## 2026-12-09 — Planificador como pestaña de Logística
+
+- El header es el de Logística: título "Logística" y pestañas, con **Planificador a la derecha de Viajes** (`app-logistics-tabs`, permiso `Planner:Read | ViewMenu`). Sucursal, semana y "Hoy" pasan a las acciones del header. La ruta sigue siendo `/planner`.
+
 ## 2026-12-09 — El envío crea el viaje y columnas con ancho a mano
 
 - "+ Envío" abre de una vez el modal para elegir unidad y chofer. Con los dos se crea el viaje real (Creado) en Viajes y las órdenes del envío quedan como paradas, en el mismo orden.

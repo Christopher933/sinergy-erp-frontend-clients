@@ -1,18 +1,18 @@
 {
-  "version": "0.0.328",
-  "buildId": "0.0.328-1796839235197",
-  "builtAt": "2026-12-09T18:00:35.197Z",
+  "version": "0.0.329",
+  "buildId": "0.0.329-1796840991406",
+  "builtAt": "2026-12-09T18:29:51.406Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Planificador: el envío con unidad y chofer crea el viaje en Viajes con sus órdenes; columnas de día con ancho ajustable. Una unidad o chofer puede tener varios viajes Creado; solo uno En ruta.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
+      "message": "Logística: Planificador como pestaña a la derecha de Viajes y Rastreo GPS con los mismos márgenes que Viajes.",
+      "module": "platform",
+      "moduleLabel": "Plataforma"
     },
     {
       "scope": "frontend",
-      "message": "Actualización de precio: clic en el producto abre su configuración; las celdas sin precio muestran el precio actual del catálogo.",
+      "message": "Producto › Precios: 'Usar en márgenes' pasa a la columna de acciones, ya no junto al nombre de la lista.",
       "module": "products",
       "moduleLabel": "Productos"
     }

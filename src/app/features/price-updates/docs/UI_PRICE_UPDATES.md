@@ -1,5 +1,9 @@
 # UI — Actualización de precios
 
+## 2026-12-09 — Verdulería: listas del Excel VTI (datos)
+
+- Se borraron las listas viejas (Hoteleros, Precio Comercal, Precio Mayoreo, Menudeo, Especiales; 9 precios, sin clientes ni órdenes). El borrador Semana 49 queda con Lista 5–8 (L5–L8), Grupo Demaj, La Espadaña y Lion Fish, sembrado con sus precios actuales (1,650).
+
 ## 2026-12-09 — Menú del producto y precio actual
 
 - Clic en el nombre del producto: menú con "Configuración de producto" (abre el modal del catálogo, como en Inventario).

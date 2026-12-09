@@ -466,22 +466,7 @@
                     <tr>
                       <td data-label="UOM">{{ price.product_uom?.uom?.name || '—' }}</td>
                       <td data-label="Lista">
-                        <div class="pdm-price-list">
-                          <span>{{ price.price_list?.name || '—' }}</span>
-                          @if (price.price_list_id) {
-                            <button
-                              type="button"
-                              class="pdm-flag"
-                              [class.is-on]="price.price_list?.is_margin_default"
-                              [disabled]="savingMarginList"
-                              (click)="toggleMarginPriceList(price)"
-                              [title]="price.price_list?.is_margin_default
-                                ? 'Esta lista es el precio de los márgenes. Clic para quitarla.'
-                                : 'Usar esta lista como precio de los márgenes en todo el catálogo. No cambia ventas.'">
-                              {{ price.price_list?.is_margin_default ? 'Márgenes' : 'Para márgenes' }}
-                            </button>
-                          }
-                        </div>
+                        {{ price.price_list?.name || '—' }}
                       </td>
                       <td data-label="Precio" class="pdm-col-num lp-num">${{ formatUnitAmount(price.price) }}</td>
                       <td data-label="IVA" class="pdm-col-num lp-num">{{ price.iva_percentage || 0 }}%</td>
@@ -493,6 +478,21 @@
                       </td>
                       <td class="pdm-col-actions">
                         <div class="pdm-icon-actions">
+                          <!-- Marca de márgenes: va con las acciones, no junto al nombre de la lista. -->
+                          @if (price.price_list_id) {
+                            <button
+                              type="button"
+                              class="pdm-margin-btn"
+                              [class.is-on]="price.price_list?.is_margin_default"
+                              [disabled]="savingMarginList"
+                              (click)="toggleMarginPriceList(price)"
+                              [attr.aria-pressed]="!!price.price_list?.is_margin_default"
+                              [title]="price.price_list?.is_margin_default
+                                ? 'Esta lista es el precio de los márgenes. Clic para quitarla.'
+                                : 'Usar esta lista como precio de los márgenes en todo el catálogo. No cambia ventas.'">
+                              {{ price.price_list?.is_margin_default ? 'Márgenes ✓' : 'Usar en márgenes' }}
+                            </button>
+                          }
                           <button class="pdm-icon-btn" (click)="openPriceModal(price)" type="button" title="Editar" aria-label="Editar precio">
                             <i class="fi fi-rr-pencil" aria-hidden="true"></i>
                           </button>

@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
 import { INVENTORY_PERMISSIONS, TRANSFER_PERMISSIONS } from '../../../inventory/config/permissions.config';
+import { PLANNER_PERMISSIONS } from '../../../planner/config/permissions.config';
 import {
   GPS_TRACKING_PERMISSIONS,
   ROUTE_PERMISSIONS,
@@ -57,6 +58,9 @@ export class LogisticsTabsComponent {
       can(TRANSFER_PERMISSIONS.viewMenu) || can(TRANSFER_PERMISSIONS.viewList) || can(INVENTORY_PERMISSIONS.transfer);
     const tabs: LogisticsTab[] = [];
     if (canTrips) tabs.push({ label: 'Viajes', route: '/logistics/trips' });
+    if (can(PLANNER_PERMISSIONS.read) || can(PLANNER_PERMISSIONS.viewMenu)) {
+      tabs.push({ label: 'Planificador', route: '/planner' });
+    }
     if (can(UNIT_RETURN_PERMISSIONS.viewMenu) || can(UNIT_RETURN_PERMISSIONS.read)) {
       tabs.push({ label: 'Retorno de unidad', route: '/logistics/returns' });
     }

@@ -2,6 +2,11 @@
 
 Vista: `pages/gps-tracking/` (`app-gps-tracking`), ruta `/logistics/tracking` (permisos `GPS_TRACKING_PERMISSIONS.viewMenu | read`, sin cambios). Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. Referencia visual: Logística (`pages/logistics-board/`).
 
+
+## 2026-12-09 — Márgenes como en Viajes
+
+- Se quitó el margen negativo del `:host`: el contenedor de Logística ya no trae padding para vistas `.list-page`, y la vista quedaba cortada a la izquierda (título y "Unidades"). Ahora va igual que Viajes.
+
 ## 2026-12-03 — Configuración de rastreo con el diseño nuevo
 
 La página de cuentas de 3D Tracking (`settings/pages/gps-tracking-configurations-list`, ruta `/settings/gps-tracking`) pasa a la estructura base: encabezado con regreso a Configuración y "Nueva configuración", stats (cuentas, en uso, última prueba), tabla en escritorio y tarjetas abajo de 1280px, y vacío con explicación. Acciones: probar conexión, activar, editar, eliminar.
