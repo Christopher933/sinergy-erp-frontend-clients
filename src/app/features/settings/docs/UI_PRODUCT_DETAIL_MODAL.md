@@ -2,6 +2,10 @@
 
 Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
 
+## 2026-12-08 — Tamaños como submódulo
+
+- Nuevo submódulo `product_sizes` (hijo de Productos), prendido solo en Maderia Zona Norte. Sin él no aparece la pestaña Tamaños y el backend no deja activar la venta por tamaño.
+
 ## 2026-12-08 — Sobre pedido como submódulo
 
 - La casilla se muestra con `auth.hasFeature(SUBMODULES.specialOrders)` (`core/config/submodules.ts`) y se edita con `products:Update`. Igual en lista de productos, cotizaciones, aviso del sidebar y Órdenes de Compra.

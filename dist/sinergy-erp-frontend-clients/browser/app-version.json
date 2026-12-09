@@ -1,26 +1,14 @@
 {
-  "version": "0.0.316",
-  "buildId": "0.0.316-1796794792493",
-  "builtAt": "2026-12-09T05:39:52.493Z",
+  "version": "0.0.317",
+  "buildId": "0.0.317-1796795569013",
+  "builtAt": "2026-12-09T05:52:49.013Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Sobre pedido ahora es un módulo que se prende por organización (solo Verdulería por ahora); en las demás no aparece la casilla, la etiqueta ni los avisos.",
+      "message": "La pestaña Tamaños ahora es un submódulo; solo aparece en organizaciones que venden por tamaño (Madereria).",
       "module": "products",
       "moduleLabel": "Productos"
-    },
-    {
-      "scope": "frontend",
-      "message": "La pestaña Fotos se rediseñó (arrastrar y soltar, ver/cambiar foto y recomendaciones).",
-      "module": "products",
-      "moduleLabel": "Productos"
-    },
-    {
-      "scope": "frontend",
-      "message": "Submódulos: una función puede ser hija de un módulo (ej. Sobre pedido dentro de Productos) y se prende por organización sin crear permisos nuevos.",
-      "module": "platform",
-      "moduleLabel": "Plataforma"
     }
   ]
 }

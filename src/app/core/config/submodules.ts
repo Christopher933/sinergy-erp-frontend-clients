@@ -5,4 +5,6 @@
 export const SUBMODULES = {
   /** Sobre pedido (hijo de Productos): casilla, etiqueta, aviso a Compras y lista. */
   specialOrders: 'special_orders',
+  /** Tamaños (hijo de Productos): venta por tamaño (pestaña Tamaños y selector en el punto de venta). */
+  productSizes: 'product_sizes',
 } as const;

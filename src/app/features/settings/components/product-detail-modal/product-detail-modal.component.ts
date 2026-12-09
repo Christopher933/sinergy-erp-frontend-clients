@@ -166,7 +166,8 @@ export class ProductDetailModalComponent implements OnInit {
     const tabs: TabItem[] = [
       { id: 'detalles', title: 'General' },
       { id: 'uoms', title: 'Unidades', disabled: productLocked },
-      ...(this.product?.item_kind !== 'service'
+      // Submódulo Tamaños: solo organizaciones que venden por tamaño (ej. Madereria).
+      ...(this.product?.item_kind !== 'service' && this.auth.hasFeature(SUBMODULES.productSizes)
         ? [{ id: 'medidas', title: 'Tamaños', disabled: productLocked }]
         : []),
       { id: 'precios', title: 'Precios', disabled: uomLocked },
