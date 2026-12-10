@@ -76,6 +76,7 @@
           <span class="order-type-badge">PRODUCTOS Y SERVICIOS</span>
         }
         <h2 class="dialog-header__folio">#{{ order()!.folio || order()!.id.substring(0, 8) }}</h2>
+        @if (order()!.is_oversell) { <span class="oversell-tag" title="Productos que no había en inventario al crear la orden">Sobreventa</span> }
         <app-sales-order-subscription-link [orderId]="order()!.id" />
       </div>
       @if (isCompact()) {
@@ -812,6 +813,9 @@
                           <span class="line-card__qty">
                             {{ getRequestedQuantity(item) | removeTrailingZeros }} {{ getLineUom(item) }}
                             × {{ formatUnitPrice(getLineUnitPrice(item)) }}
+                            @if (getWeighedOrderedQuantity(item); as ordered) {
+                              <small class="qty-cell__weighed">· pidió {{ ordered | removeTrailingZeros }}</small>
+                            }
                           </span>
                           <span class="line-card__total">
                             {{ formatAmount(hasLineTax(item) ? getLineTotal(item) : getLineSubtotal(item)) }}
@@ -949,6 +953,9 @@
                       <td class="col-qty">
                         <span class="qty-cell">
                           <span class="qty-cell__amount">{{ getRequestedQuantity(item) | removeTrailingZeros }}</span>
+                          @if (getWeighedOrderedQuantity(item); as ordered) {
+                            <small class="qty-cell__weighed" title="Se cobra el peso real que dio la báscula">pidió {{ ordered | removeTrailingZeros }}</small>
+                          }
                           <span class="uom-badge">{{ getLineUom(item) }}</span>
                         </span>
                       </td>

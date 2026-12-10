@@ -248,6 +248,22 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
     return this.isEditingQuotation && this.editingQuotationType === 'POS';
   }
 
+  /** Sobreventa: se puede vender sin existencia; lo que falte se separa en otra orden al guardar. */
+  get canOversell(): boolean {
+    return !this.asQuotation && this.auth.hasFeature(SUBMODULES.oversell);
+  }
+
+  /** Cantidad de la línea que no alcanza con el inventario (0 si alcanza o no aplica). */
+  oversellQty(item: LineItem): number {
+    if (!this.canOversell || item.item_kind === 'service') return 0;
+    const extra = Number(item.quantity || 0) - Number(item.available_quantity ?? 0);
+    return extra > 0.0005 ? parseFloat(extra.toFixed(3)) : 0;
+  }
+
+  get oversellLines(): LineItem[] {
+    return this.lineItems.filter((item) => this.oversellQty(item) > 0);
+  }
+
   /** Chip Sobre pedido solo si el módulo está prendido para la organización. */
   get canSeeSpecialOrder(): boolean {
     return this.auth.hasFeature(SUBMODULES.specialOrders);
@@ -1238,7 +1254,7 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
 
     const available = this.getAvailableQty(product);
     const isService = this.isServiceProduct(product);
-    if (!isService && !this.asQuotation && available <= 0) {
+    if (!isService && !this.asQuotation && available <= 0 && !this.canOversell) {
       this.selectedProduct = null;
       this.toast.warning('Este producto no tiene stock disponible en la sucursal');
       return;
@@ -1670,6 +1686,19 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
     this.salesOrderService.createOrder(payload).subscribe({
       next: (order) => {
         this.saving = false;
+        const oversell = (order as { oversell_order?: { folio?: string } | null })?.oversell_order;
+        if (oversell?.folio) {
+          this.toast.success(
+            `Se crearon 2 órdenes: ${order?.folio ?? ''} con lo que hay y ${oversell.folio} de sobreventa. Compras ya recibió el aviso.`,
+          );
+          this.dialogRef.close(order);
+          return;
+        }
+        if ((order as { is_oversell?: boolean })?.is_oversell) {
+          this.toast.success(`Orden ${order?.folio ?? ''} creada como sobreventa. Compras ya recibió el aviso.`);
+          this.dialogRef.close(order);
+          return;
+        }
         this.toast.success(
           this.isCloning
             ? `Orden ${order?.folio ?? ''} creada desde ${this.cloneFolio ?? 'el original'}`.replace(/\s+/g, ' ')

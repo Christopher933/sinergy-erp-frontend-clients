@@ -338,3 +338,18 @@
     animation: none;
   }
 }
+
+// Sobreventa: orden con productos que no había en inventario.
+.oversell-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 0 7px;
+  height: 18px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 0.66rem;
+  font-weight: 700;
+  vertical-align: middle;
+}

@@ -1166,6 +1166,13 @@ export class SalesOrderDetailDialogComponent {
     return this.parseNumber(item.quantity);
   }
 
+  /** Peso real distinto a lo pedido: devuelve lo que pidió el cliente (5) para mostrar "pidió 5". */
+  getWeighedOrderedQuantity(item: SalesOrderLineItem): number | null {
+    if (item.quantity_ordered == null || item.quantity_ordered === '') return null;
+    const ordered = this.parseNumber(item.quantity_ordered);
+    return Math.abs(ordered - this.getRequestedQuantity(item)) > 0.0005 ? ordered : null;
+  }
+
   /** Entregadas solo cuenta cuando la orden ya salió al cliente; antes lo asignado es inventario reservado. */
   getDeliveredQuantity(item: SalesOrderLineItem): number {
     const status = this.order()?.general_status;

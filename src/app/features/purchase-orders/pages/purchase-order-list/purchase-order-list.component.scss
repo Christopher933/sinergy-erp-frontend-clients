@@ -55,3 +55,30 @@
     display: none;
   }
 }
+
+// Sobreventa: botón con el número de pedidos por comprar (rojo cuando hay pendientes).
+.po-oversell-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  &.has-pending {
+    border-color: #fca5a5;
+    background: #fef2f2;
+    color: #b91c1c;
+  }
+}
+
+.po-oversell-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}

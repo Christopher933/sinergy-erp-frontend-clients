@@ -1,0 +1,187 @@
+// Pedidos de sobreventa (Compras).
+.ovd {
+  display: flex;
+  flex-direction: column;
+  max-height: min(84vh, 720px);
+  background: #fff;
+}
+
+.ovd__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.15rem 0.75rem;
+  border-bottom: 1px solid #f1f5f9;
+
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #991b1b;
+  }
+
+  p {
+    margin: 0.2rem 0 0;
+    font-size: 0.76rem;
+    color: #64748b;
+  }
+}
+
+.ovd__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #64748b;
+  font-size: 18px;
+  cursor: pointer;
+
+  &:hover {
+    background: #f1f5f9;
+  }
+}
+
+.ovd__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.75rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  background: #f8fafc;
+}
+
+.ovd__empty {
+  padding: 2rem 0;
+  text-align: center;
+  font-size: 0.82rem;
+  color: #94a3b8;
+}
+
+.ovd__link {
+  border: 0;
+  background: none;
+  color: #4f46e5;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.ovd-order {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #fecaca;
+  border-left: 4px solid #dc2626;
+  border-radius: 10px;
+  background: #fff;
+
+  ul {
+    margin: 0.4rem 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+  }
+}
+
+.ovd-order__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ovd-order__folio {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #4338ca;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.ovd-order__tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.ovd-order__meta {
+  font-size: 0.74rem;
+  color: #64748b;
+}
+
+.ovd-order__qty {
+  min-width: 70px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ovd-order__name {
+  color: #0f172a;
+}
+
+.ovd-order__sku {
+  margin-left: auto;
+  font-size: 0.7rem;
+  color: #94a3b8;
+}
+
+.ovd-order__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.ovd__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1.15rem;
+  border-top: 1px solid #f1f5f9;
+}
+
+.ovd-btn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  &--ghost {
+    background: #fff;
+    border-color: #e2e8f0;
+    color: #334155;
+  }
+
+  &--primary {
+    background: #4f46e5;
+    color: #fff;
+  }
+}

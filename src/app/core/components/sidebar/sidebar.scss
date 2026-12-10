@@ -931,3 +931,40 @@
   color: #b91c1c;
   word-break: break-word;
 }
+
+// Badge de pendientes en el menú (Sobreventa en Compras).
+.nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+
+  &--dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    min-width: 8px;
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    margin: 0;
+  }
+}
+
+.nav-item,
+.nav-subitem {
+  position: relative;
+}
+
+.nav-subitem .nav-badge {
+  margin-left: 6px;
+}

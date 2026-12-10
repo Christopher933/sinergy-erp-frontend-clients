@@ -2,6 +2,11 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-10 — Peso real en la orden
+
+- Si el almacén pesó otro peso en Mesa de Control (pidió 5 kg, salió 4.88), la línea queda con lo entregado y el total se recalcula: se cobra y factura eso.
+- En el detalle, debajo de la cantidad sale "pidió 5".
+
 ## 2026-12-09 — Ajustes de Pagos y Notas
 
 - Monto en Registrar pago sin la caja doble; botones de Pagos con su propio estilo; botón "Editar" de Notas chico con texto.

@@ -126,6 +126,7 @@
             <button type="button" class="lp-card" (click)="navigateToDetail(order)">
               <span class="lp-card__row">
                 <span class="lp-card__code">{{ order.folio || order.id.substring(0, 8) }}</span>
+                @if (order.is_oversell) { <span class="oversell-tag" title="Productos que no había en inventario">Sobreventa</span> }
                 <span class="lp-card__title" [title]="getOrderCustomerName(order)">{{ getOrderCustomerName(order) }}</span>
                 <span class="lp-status" [attr.data-tone]="statusTone(getOrderStatus(order))">{{ getOrderStatus(order) }}</span>
               </span>
@@ -172,7 +173,7 @@
 <ng-template #tableTemplate let-item="$implicit">
   <td>
     <div class="lp-cell">
-      <span class="lp-cell__main lp-num">{{ item.folio || item.id.substring(0, 8) }}</span>
+      <span class="lp-cell__main lp-num">{{ item.folio || item.id.substring(0, 8) }}@if (item.is_oversell) { <span class="oversell-tag" title="Productos que no había en inventario">Sobreventa</span> }</span>
       @if (!showColumn('sale_scope') || !showColumn('created_at')) {
         <span class="lp-cell__sub">
           @if (!showColumn('sale_scope')) { {{ getSaleScopeLabel(item) }} }

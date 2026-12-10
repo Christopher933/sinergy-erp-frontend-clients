@@ -1,14 +1,20 @@
 {
-  "version": "0.0.343",
-  "buildId": "0.0.343-1796932433881",
-  "builtAt": "2026-12-10T19:53:53.881Z",
+  "version": "0.0.344",
+  "buildId": "0.0.344-1796934295921",
+  "builtAt": "2026-12-10T20:24:55.921Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Mesa de Control: el almacén captura el peso real de lo que va en kilos, y nuevo paso Verificar tarima que la deja lista o la regresa a frío/seco.",
-      "module": "inventory",
-      "moduleLabel": "Inventario"
+      "message": "Sobreventa: lo que no hay en inventario se separa en otra orden marcada Sobreventa y Compras recibe aviso con número en el menú y la lista para comprar.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "El total de la orden se ajusta al peso real que entregó el almacén (se cobra y factura lo entregado; se ve lo que pidió).",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
     }
   ]
 }

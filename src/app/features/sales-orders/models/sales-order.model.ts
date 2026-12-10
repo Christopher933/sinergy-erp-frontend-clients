@@ -67,6 +67,8 @@ export interface SalesOrderLineItem {
   /** Nota de esta línea. */
   notes?: string | null;
   quantity: string | number;
+  /** Lo que pidió el cliente cuando se entregó otro peso (Mesa de Control); `quantity` = entregado. */
+  quantity_ordered?: string | number | null;
   quantity_base_uom?: string;
   base_uom_id?: string;
   unit_price: string | number;
@@ -236,6 +238,9 @@ export interface SalesOrder {
     applied?: boolean;
   } | null;
   converted_from_quotation_id?: string | null;
+  /** Sobreventa: productos que no había en inventario (Compras debe conseguirlos). */
+  is_oversell?: boolean | number;
+  oversell_parent_id?: string | null;
   can_edit_lines?: boolean;
   payment_status: SalesPaymentStatus;
   payment_method?: string | null;

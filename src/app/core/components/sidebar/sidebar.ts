@@ -77,6 +77,7 @@ import { canShowSettings } from '../../../features/settings/guards/settings-acce
 import { ExchangeRateService } from '../../services/exchange-rate.service';
 import { PolluxBrandTextComponent } from '../pollux-brand-text/pollux-brand-text.component';
 import { Subscription } from 'rxjs';
+import { OversellOrdersService } from '../../../features/purchase-orders/services/oversell-orders.service';
 
 interface MenuItem {
   label: string;
@@ -548,6 +549,9 @@ export class Sidebar implements OnInit, OnDestroy {
   private readonly realtime = inject(RealtimeService);
   private readonly toast = inject(ToastService);
   private specialOrderSub: Subscription | null = null;
+  private oversellSub: Subscription | null = null;
+  /** Sobreventa: pendientes de comprar (badge en Compras / Órdenes de Compra). */
+  private readonly oversellOrders = inject(OversellOrdersService);
 
   async installApp(): Promise<void> {
     if (this.pwa.platform() === 'native') {
@@ -572,6 +576,7 @@ export class Sidebar implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.listenSpecialOrders();
     this.permissionsSubscription = this.auth_service.permissions$.subscribe(() => {
+      this.listenOversell();
       this.updateVisibleMenuSections();
       this.syncPrinterConnector();
     });
@@ -743,6 +748,60 @@ export class Sidebar implements OnInit, OnDestroy {
       });
   }
 
+  private canSeeOversell(): boolean {
+    return this.auth_service.hasPermission('purchase_orders:Read') && this.auth_service.hasFeature(SUBMODULES.oversell);
+  }
+
+  /** Número en rojo junto a Compras / Órdenes de Compra cuando hay sobreventas por comprar. */
+  menuBadge(id: string): number {
+    if (id !== 'menu-purchase-orders' && id !== 'purchases') return 0;
+    return this.canSeeOversell() ? this.oversellOrders.count() : 0;
+  }
+
+  /**
+   * Sobreventa: se creó una orden con productos sin existencia -> aviso fijo a Compras con "Ver".
+   * Al entrar, si hay pendientes, el mismo aviso sale una vez por sesión.
+   */
+  private listenOversell(): void {
+    // Se llama cada vez que llegan permisos: arranca una sola vez, cuando ya hay acceso.
+    if (this.oversellSub || !this.canSeeOversell()) return;
+    this.oversellOrders.pending().subscribe({
+      next: (res) => {
+        const count = Number(res?.count ?? 0);
+        if (count > 0 && !sessionStorage.getItem('oversell-notice')) {
+          sessionStorage.setItem('oversell-notice', '1');
+          this.showOversellToast(
+            count === 1
+              ? 'Tienes un pedido de sobreventa. Asegúrate de comprar la mercancía.'
+              : `Tienes ${count} pedidos de sobreventa. Asegúrate de comprar la mercancía.`,
+          );
+        }
+      },
+      error: () => undefined,
+    });
+    this.oversellSub = this.realtime
+      .on<{ folio: string; products: string[] }>('oversell:created')
+      .subscribe((event) => {
+        if (!this.canSeeOversell()) return;
+        this.oversellOrders.refreshCount();
+        const names = (event.products ?? []).slice(0, 3).join(', ');
+        this.showOversellToast(`${event.folio} se vendió sin existencia${names ? `: ${names}` : ''}. Asegúrate de comprar la mercancía.`);
+      });
+    this.oversellSub.add(
+      this.realtime.on('oversell:resolved').subscribe(() => {
+        if (this.canSeeOversell()) this.oversellOrders.refreshCount();
+      }),
+    );
+  }
+
+  private showOversellToast(message: string): void {
+    this.toast.show(message, 'error', {
+      title: 'Pedido de sobreventa',
+      duration: 0,
+      action: { label: 'Ver', handler: () => this.router.navigate(['/purchase-orders'], { queryParams: { tab: 'oversell' } }) },
+    });
+  }
+
   async onPrinterChipClick(): Promise<void> {
     if (this.printerOpening()) return;
     this.printerOpening.set(true);
@@ -760,6 +819,7 @@ export class Sidebar implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.specialOrderSub?.unsubscribe();
+    this.oversellSub?.unsubscribe();
     window.removeEventListener('focus', this.onWindowFocus);
     window.clearTimeout(this.peekOpenTimer);
     window.clearTimeout(this.peekCloseTimer);

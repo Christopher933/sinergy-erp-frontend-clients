@@ -119,6 +119,9 @@
                     @if (!isRailCompact()) {
                       <span class="font-medium whitespace-nowrap">{{ entry.item.label }}</span>
                     }
+                    @if (menuBadge(entry.item.id); as badge) {
+                      <span class="nav-badge" [class.nav-badge--dot]="isRailCompact()" [title]="badge + ' pedido(s) de sobreventa por comprar'">{{ isRailCompact() ? '' : badge }}</span>
+                    }
                   </a>
                   } @else if (isRailCompact()) {
                     <!-- Riel: el grupo es un ícono que lleva a su primera opción. -->
@@ -132,6 +135,9 @@
                        [class.router-link-active]="isGroupActive(entry.items)"
                        class="nav-item flex items-center rounded-lg gap-0 px-2 py-2 justify-center">
                       <lucide-icon [img]="entry.icon" class="w-4 h-4 shrink-0"></lucide-icon>
+                      @if (menuBadge(entry.id)) {
+                        <span class="nav-badge nav-badge--dot"></span>
+                      }
                     </a>
                   } @else {
                     <div class="nav-group" [class.nav-group--open]="isGroupOpen(entry.id)">
@@ -142,6 +148,9 @@
                               (click)="toggleGroup(entry.id)">
                         <lucide-icon [img]="entry.icon" class="w-4 h-4 shrink-0"></lucide-icon>
                         <span class="font-medium whitespace-nowrap">{{ entry.label }}</span>
+                        @if (menuBadge(entry.id); as badge) {
+                          <span class="nav-badge" [title]="badge + ' pedido(s) de sobreventa por comprar'">{{ badge }}</span>
+                        }
                         <lucide-icon [img]="icons.ChevronDown" class="nav-group__chevron w-3.5 h-3.5 shrink-0"></lucide-icon>
                       </button>
                       @if (isGroupOpen(entry.id)) {
@@ -151,7 +160,7 @@
                                routerLinkActive="nav-subitem--active"
                                [routerLinkActiveOptions]="{ exact: item.exact !== false }"
                                (click)="closeMobileMenu()"
-                               class="nav-subitem">{{ item.subLabel ?? item.label }}</a>
+                               class="nav-subitem">{{ item.subLabel ?? item.label }}@if (menuBadge(item.id); as badge) { <span class="nav-badge" [title]="badge + ' pedido(s) de sobreventa por comprar'">{{ badge }}</span> }</a>
                           }
                         </div>
                       }
