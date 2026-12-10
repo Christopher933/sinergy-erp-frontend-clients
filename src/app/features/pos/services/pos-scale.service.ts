@@ -5,7 +5,19 @@ import { PosReceiptPrintService } from './pos-receipt-print.service';
 export type PosScaleModel = 'rhino-bar-8rs' | 'generic';
 
 /** Qué se le manda a la báscula para pedir el peso ('none' = la báscula manda sola). */
-export type PosScaleCommand = 'none' | 'P' | 'PCR' | 'W' | 'WCR' | 'ENQ';
+export type PosScaleCommand =
+  | 'none'
+  | 'P'
+  | 'PCR'
+  | 'W'
+  | 'WCR'
+  | 'ENQ'
+  | 'ENQDC1'
+  | 'DC1'
+  | 'R'
+  | 'S'
+  | 'SI'
+  | 'DOLLAR';
 
 export interface PosScaleSettings {
   enabled: boolean;
@@ -32,14 +44,20 @@ export const POS_SCALE_COMMANDS: { id: PosScaleCommand; label: string }[] = [
   { id: 'W', label: 'Pedir peso con "W"' },
   { id: 'WCR', label: 'Pedir peso con "W" + Enter' },
   { id: 'ENQ', label: 'Pedir peso con ENQ' },
+  { id: 'ENQDC1', label: 'Pedir peso con ENQ + DC1 (tipo CAS)' },
+  { id: 'DC1', label: 'Pedir peso con DC1' },
+  { id: 'R', label: 'Pedir peso con "R"' },
+  { id: 'S', label: 'Pedir peso con "S" + Enter' },
+  { id: 'SI', label: 'Pedir peso con "SI" + Enter' },
+  { id: 'DOLLAR', label: 'Pedir peso con "$"' },
   { id: 'none', label: 'La báscula manda el peso sola' },
 ];
 
 const LS_SCALE = 'pos_scale_settings';
 /** Orden de prueba de "Detectar automáticamente": primero lo más común en básculas de mostrador. */
-const DETECT_BAUDS = [9600, 4800, 2400, 19200, 1200];
-const DETECT_COMMANDS: PosScaleCommand[] = ['none', 'P', 'PCR', 'W', 'WCR', 'ENQ'];
-const DETECT_WAIT_MS = 1400;
+const DETECT_BAUDS = [9600, 2400, 4800, 19200, 1200];
+const DETECT_COMMANDS: PosScaleCommand[] = ['none', 'P', 'PCR', 'W', 'WCR', 'ENQ', 'ENQDC1', 'DC1', 'R', 'S', 'SI', 'DOLLAR'];
+const DETECT_WAIT_MS = 750;
 const POLL_MS = 350;
 const STABLE_READINGS = 3;
 
@@ -187,8 +205,7 @@ export class PosScaleService {
       );
       this.openPortName = s.port;
       if (s.command !== 'none') {
-        const payload = this.commandPayload(s.command);
-        const send = () => void serial.sendData(s.port, payload).catch(() => undefined);
+        const send = () => void this.sendCommand(serial, s.port, s.command);
         send();
         this.pollTimer = setInterval(send, POLL_MS);
       }
@@ -233,6 +250,8 @@ export class PosScaleService {
     try {
       const serial = await this.serial();
       serial.setSerialCallbacks((event) => this.onSerial(event));
+      const total = DETECT_BAUDS.length * DETECT_COMMANDS.length;
+      let step = 0;
       for (const baudRate of DETECT_BAUDS) {
         if (this.cancelDetect) break;
         this.detecting.set(`${baudRate}…`);
@@ -245,13 +264,14 @@ export class PosScaleService {
         try {
           for (const command of DETECT_COMMANDS) {
             if (this.cancelDetect) break;
-            this.detecting.set(`${baudRate} · ${POS_SCALE_COMMANDS.find((c) => c.id === command)?.label ?? command}`);
+            step += 1;
+            this.detecting.set(
+              `${step} de ${total}: ${baudRate} · ${POS_SCALE_COMMANDS.find((c) => c.id === command)?.label ?? command}`,
+            );
             this.resetReading();
             const deadline = Date.now() + DETECT_WAIT_MS;
             while (Date.now() < deadline && this.weight() === null) {
-              if (command !== 'none') {
-                await serial.sendData(port, this.commandPayload(command)).catch(() => undefined);
-              }
+              if (command !== 'none') await this.sendCommand(serial, port, command);
               await new Promise((resolve) => setTimeout(resolve, POLL_MS));
             }
             if (this.weight() !== null) {
@@ -271,7 +291,7 @@ export class PosScaleService {
         this.error.set('La báscula manda datos pero no se reconoce el peso. Toca "Probar báscula" y manda foto del texto.');
       } else if (!this.cancelDetect) {
         this.error.set(
-          'No llegó nada del puerto con ninguna velocidad. Revisa que sea el puerto de la báscula y que la báscula tenga activada la salida de datos (RS-232 / PC) en su menú.',
+          'No llegó nada de la báscula con ninguna velocidad ni petición. El cable y el puerto responden, pero la báscula no manda el peso: hay que pedirle al fabricante el protocolo o la forma de activar la salida a PC.',
         );
       }
       return false;
@@ -316,11 +336,28 @@ export class PosScaleService {
     this.stable.set(this.recent.length === STABLE_READINGS && this.recent.every((v) => v === value));
   }
 
-  private commandPayload(command: PosScaleCommand): string | { data: string; type: string } {
-    if (command === 'ENQ') return { data: '05', type: 'HEX' };
-    if (command === 'PCR') return 'P\r';
-    if (command === 'WCR') return 'W\r';
-    return command;
+  /** Manda la petición de peso. ENQ + DC1 es el saludo tipo CAS: ENQ, la báscula contesta ACK, luego DC1. */
+  private async sendCommand(serial: QzSerial, port: string, command: PosScaleCommand): Promise<void> {
+    const hex = (data: string) => ({ data, type: 'HEX' });
+    const payloads: Record<Exclude<PosScaleCommand, 'none'>, (string | { data: string; type: string })[]> = {
+      P: ['P'],
+      PCR: ['P\r'],
+      W: ['W'],
+      WCR: ['W\r'],
+      ENQ: [hex('05')],
+      ENQDC1: [hex('05'), hex('11')],
+      DC1: [hex('11')],
+      R: ['R'],
+      S: ['S\r\n'],
+      SI: ['SI\r\n'],
+      DOLLAR: ['$'],
+    };
+    if (command === 'none') return;
+    const parts = payloads[command] ?? [command];
+    for (let i = 0; i < parts.length; i++) {
+      if (i > 0) await new Promise((resolve) => setTimeout(resolve, 120));
+      await serial.sendData(port, parts[i]).catch(() => undefined);
+    }
   }
 
   private async serial(): Promise<QzSerial> {

@@ -1,18 +1,12 @@
 {
-  "version": "0.0.338",
-  "buildId": "0.0.338-1796862919680",
-  "builtAt": "2026-12-10T00:35:19.680Z",
+  "version": "0.0.339",
+  "buildId": "0.0.339-1796863653227",
+  "builtAt": "2026-12-10T00:47:33.227Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Báscula: botón Detectar automáticamente que prueba velocidades y tipos de lectura hasta recibir el peso.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
-    },
-    {
-      "scope": "frontend",
-      "message": "Báscula: QZ ya entrega los datos tal cual (antes los descartaba si la báscula no manda el carácter de inicio); la Rhino debe leer el peso.",
+      "message": "Báscula: Detectar automáticamente prueba más formas de pedir el peso (tipo CAS y otras) y muestra el avance.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

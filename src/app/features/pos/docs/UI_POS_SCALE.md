@@ -1,5 +1,11 @@
 # Báscula en el punto de venta
 
+## 2026-12-09 — Más peticiones en Detectar automáticamente
+
+- La Rhino BAR-8RS (USB interno CH340, COM11) no mandó nada con ninguna velocidad. Su manual solo dice "conexión a PC por USB", sin protocolo.
+- Se agregan peticiones de otras básculas: ENQ + DC1 (tipo CAS), DC1, R, S+Enter, SI+Enter, $. Total 60 pruebas de 0.75 s (unos 45 s) con contador "n de 60".
+- Si nada responde, el aviso indica pedir a Rhino el protocolo (servicio@rhino.mx, 800 286 9280).
+
 ## 2026-12-09 — Causa real: QZ descartaba los datos (rx)
 
 - Sin la opción `rx` en `qz.serial.openPort`, QZ usa el formato antiguo: espera STX (0x02) al inicio y CR al final y descarta lo demás. La Rhino no manda STX: por eso no llegaba nada con ninguna lectura.
