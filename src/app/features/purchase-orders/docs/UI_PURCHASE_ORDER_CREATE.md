@@ -2,6 +2,10 @@
 
 Componente: `purchase-orders/components/create-purchase-order-modal`. Formulario de página (editar): `pages/purchase-order-form`.
 
+## 2026-12-10 — "+ Nota" por línea como en orden de venta
+
+- La nota de cada producto ya no sale abierta: botón "+ Nota" (igual que en orden de venta) junto al SKU o en la tarjeta; se abre al tocarlo y queda abierta si ya tiene texto.
+
 ## 2026-12-10 — iPad: lista de productos y "Ver producto" en otra pestaña
 
 - Al tocar un producto de la búsqueda, la lista se cierra (antes quedaba encima del modal Agregar producto en iPad). Opciones de 44px.

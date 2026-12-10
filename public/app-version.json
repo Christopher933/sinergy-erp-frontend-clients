@@ -1,20 +1,12 @@
 {
-  "version": "0.0.346",
-  "buildId": "0.0.346-1796938551029",
-  "builtAt": "2026-12-10T21:35:51.029Z",
+  "version": "0.0.347",
+  "buildId": "0.0.347-1796938638813",
+  "builtAt": "2026-12-10T21:37:18.813Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Corrección: se quitó Sobreventa. Los productos Sobre pedido se separan en otra orden marcada Sobre pedido y Compras las ve en el botón Sobre pedido.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
-    },
-    {
-      "scope": "frontend",
-      "message": "Recibo de compra ordenado en una fila por producto; en iPad la lista de productos se cierra al elegir y Ver producto abre en otra pestaña.",
-      "module": "purchase-orders",
-      "moduleLabel": "Órdenes de compra"
+      "message": "Cambios en compras"
     }
   ]
 }
