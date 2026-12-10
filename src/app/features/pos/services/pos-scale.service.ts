@@ -19,12 +19,19 @@ export type PosScaleCommand =
   | 'SI'
   | 'DOLLAR';
 
+/** Cómo se lee el puerto: QZ Tray (igual que la impresora) o directo en Chrome (Web Serial, sin QZ). */
+export type PosScaleTransport = 'qz' | 'webserial';
+
 export interface PosScaleSettings {
   enabled: boolean;
   model: PosScaleModel;
   port: string;
   baudRate: number;
   command: PosScaleCommand;
+  transport: PosScaleTransport;
+  /** Puerto elegido en Chrome (Web Serial): se reconoce por el id USB del adaptador. */
+  webPortVendor?: number;
+  webPortProduct?: number;
 }
 
 export const POS_SCALE_MODELS: {
@@ -67,6 +74,7 @@ const DEFAULT_SETTINGS: PosScaleSettings = {
   port: '',
   baudRate: 9600,
   command: 'P',
+  transport: 'qz',
 };
 
 /** Unidades que se venden por peso (al agregarlas se abre "Pesar"). */
@@ -96,11 +104,43 @@ export function parseScaleWeight(raw: string): number | null {
 
 type QzSerialEvent = { portName?: string; output?: string; type?: string; exception?: string };
 
+type WebSerialPort = {
+  open: (options: Record<string, unknown>) => Promise<void>;
+  close: () => Promise<void>;
+  readable: ReadableStream<Uint8Array> | null;
+  writable: WritableStream<Uint8Array> | null;
+  getInfo: () => { usbVendorId?: number; usbProductId?: number };
+  setSignals?: (signals: Record<string, boolean>) => Promise<void>;
+};
+
+type WebSerialApi = {
+  requestPort: (options?: Record<string, unknown>) => Promise<WebSerialPort>;
+  getPorts: () => Promise<WebSerialPort[]>;
+};
+
+function webSerialApi(): WebSerialApi | null {
+  return ((navigator as unknown as { serial?: WebSerialApi }).serial ?? null) as WebSerialApi | null;
+}
+
+/** Chrome 89+ en HTTPS: puede leer el puerto COM sin QZ Tray. */
+export function hasWebSerial(): boolean {
+  return !!webSerialApi();
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const clean = hex.replace(/[^0-9a-f]/gi, '');
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+type SerialPayload = string | { data: string; type: string };
+
 type QzSerial = {
   findPorts: () => Promise<string[]>;
   setSerialCallbacks: (cb: (event: QzSerialEvent) => void) => void;
   openPort: (port: string, options: Record<string, unknown>) => Promise<void>;
-  sendData: (port: string, data: string | { data: string; type: string }) => Promise<void>;
+  sendData: (port: string, data: SerialPayload) => Promise<void>;
   closePort: (port: string) => Promise<void>;
 };
 
@@ -145,6 +185,9 @@ export class PosScaleService {
   private cancelDetect = false;
 
   private openPortName: string | null = null;
+  private qzSerial: QzSerial | null = null;
+  private webPort: WebSerialPort | null = null;
+  private webReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private buffer = '';
   private recent: number[] = [];
@@ -180,32 +223,12 @@ export class PosScaleService {
     }
     await this.stop();
     this.error.set(null);
-    this.weight.set(null);
-    this.stable.set(false);
-    this.lastRaw.set('');
-    this.recent = [];
-    this.buffer = '';
+    this.resetReading();
     this.reading.set(true);
     try {
-      const serial = await this.serial();
-      serial.setSerialCallbacks((event) => this.onSerial(event));
-      await withTimeout(
-        serial.openPort(s.port, {
-          baudRate: s.baudRate,
-          dataBits: 8,
-          stopBits: 1,
-          parity: 'NONE',
-          flowControl: 'NONE',
-          // rx vacío = QZ entrega los datos tal cual llegan. Sin rx, QZ espera STX (0x02) … CR y
-          // descarta todo lo de básculas que no mandan STX (Rhino): no llegaba nada.
-          rx: {},
-        }),
-        QZ_TIMEOUT_MS,
-        `No se pudo abrir ${s.port}: QZ Tray no respondió. Revisa el puerto y que QZ Tray esté abierto.`,
-      );
-      this.openPortName = s.port;
+      await this.openTransport(s.baudRate);
       if (s.command !== 'none') {
-        const send = () => void this.sendCommand(serial, s.port, s.command);
+        const send = () => void this.sendCommand(s.command);
         send();
         this.pollTimer = setInterval(send, POLL_MS);
       }
@@ -220,16 +243,38 @@ export class PosScaleService {
       clearInterval(this.pollTimer);
       this.pollTimer = null;
     }
-    const port = this.openPortName;
-    this.openPortName = null;
     this.reading.set(false);
-    if (port) {
-      try {
-        const serial = await this.serial();
-        await serial.closePort(port);
-      } catch {
-        // Ya estaba cerrado.
-      }
+    await this.closeTransport();
+  }
+
+  /**
+   * Chrome muestra su lista de puertos y la persona elige la báscula (USB-SERIAL CH340…).
+   * Chrome recuerda el permiso para este sitio: después ya no pregunta.
+   */
+  async chooseWebSerialPort(): Promise<boolean> {
+    const api = webSerialApi();
+    if (!api) {
+      this.error.set('Este Chrome no permite conectar puertos directo. Usa QZ Tray.');
+      return false;
+    }
+    try {
+      const port = await api.requestPort();
+      const info = port.getInfo();
+      const id = info.usbVendorId
+        ? `USB ${info.usbVendorId.toString(16).padStart(4, '0')}:${(info.usbProductId ?? 0).toString(16).padStart(4, '0')}`
+        : 'Puerto de Chrome';
+      this.saveSettings({
+        ...this.settings(),
+        transport: 'webserial',
+        port: id,
+        webPortVendor: info.usbVendorId,
+        webPortProduct: info.usbProductId,
+      });
+      this.error.set(null);
+      return true;
+    } catch {
+      // Cerró la lista sin elegir.
+      return false;
     }
   }
 
@@ -248,19 +293,12 @@ export class PosScaleService {
     this.error.set(null);
     let rawOnly: Pick<PosScaleSettings, 'baudRate' | 'command'> | null = null;
     try {
-      const serial = await this.serial();
-      serial.setSerialCallbacks((event) => this.onSerial(event));
       const total = DETECT_BAUDS.length * DETECT_COMMANDS.length;
       let step = 0;
       for (const baudRate of DETECT_BAUDS) {
         if (this.cancelDetect) break;
         this.detecting.set(`${baudRate}…`);
-        await withTimeout(
-          serial.openPort(port, { baudRate, dataBits: 8, stopBits: 1, parity: 'NONE', flowControl: 'NONE', rx: {} }),
-          QZ_TIMEOUT_MS,
-          `No se pudo abrir ${port}.`,
-        );
-        this.openPortName = port;
+        await this.openTransport(baudRate);
         try {
           for (const command of DETECT_COMMANDS) {
             if (this.cancelDetect) break;
@@ -271,7 +309,7 @@ export class PosScaleService {
             this.resetReading();
             const deadline = Date.now() + DETECT_WAIT_MS;
             while (Date.now() < deadline && this.weight() === null) {
-              if (command !== 'none') await this.sendCommand(serial, port, command);
+              if (command !== 'none') await this.sendCommand(command);
               await new Promise((resolve) => setTimeout(resolve, POLL_MS));
             }
             if (this.weight() !== null) {
@@ -281,8 +319,7 @@ export class PosScaleService {
             if (this.lastRaw() && !rawOnly) rawOnly = { baudRate, command };
           }
         } finally {
-          this.openPortName = null;
-          await serial.closePort(port).catch(() => undefined);
+          await this.closeTransport();
         }
       }
       if (rawOnly) {
@@ -291,7 +328,9 @@ export class PosScaleService {
         this.error.set('La báscula manda datos pero no se reconoce el peso. Toca "Probar báscula" y manda foto del texto.');
       } else if (!this.cancelDetect) {
         this.error.set(
-          'No llegó nada de la báscula con ninguna velocidad ni petición. El cable y el puerto responden, pero la báscula no manda el peso: hay que pedirle al fabricante el protocolo o la forma de activar la salida a PC.',
+          this.settings().transport === 'qz'
+            ? 'No llegó nada de la báscula por QZ Tray. Prueba Conexión "Directo en Chrome": si tampoco llega nada, la báscula no está mandando el peso y hay que pedir a Rhino el protocolo.'
+            : 'No llegó nada de la báscula, tampoco directo en Chrome. El cable y el puerto responden, pero la báscula no manda el peso: hay que pedir a Rhino el protocolo o cómo activar la salida a PC.',
         );
       }
       return false;
@@ -337,9 +376,9 @@ export class PosScaleService {
   }
 
   /** Manda la petición de peso. ENQ + DC1 es el saludo tipo CAS: ENQ, la báscula contesta ACK, luego DC1. */
-  private async sendCommand(serial: QzSerial, port: string, command: PosScaleCommand): Promise<void> {
+  private async sendCommand(command: PosScaleCommand): Promise<void> {
     const hex = (data: string) => ({ data, type: 'HEX' });
-    const payloads: Record<Exclude<PosScaleCommand, 'none'>, (string | { data: string; type: string })[]> = {
+    const payloads: Record<Exclude<PosScaleCommand, 'none'>, SerialPayload[]> = {
       P: ['P'],
       PCR: ['P\r'],
       W: ['W'],
@@ -356,8 +395,107 @@ export class PosScaleService {
     const parts = payloads[command] ?? [command];
     for (let i = 0; i < parts.length; i++) {
       if (i > 0) await new Promise((resolve) => setTimeout(resolve, 120));
-      await serial.sendData(port, parts[i]).catch(() => undefined);
+      await this.transportSend(parts[i]).catch(() => undefined);
     }
+  }
+
+  /** Abre el puerto con la conexión elegida (QZ Tray o Chrome) a la velocidad dada. */
+  private async openTransport(baudRate: number): Promise<void> {
+    const s = this.settings();
+    if (s.transport === 'webserial') {
+      const port = await this.findWebPort();
+      await port.open({ baudRate, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none', bufferSize: 1024 });
+      // Algunas básculas USB solo mandan con DTR/RTS encendidos.
+      await port.setSignals?.({ dataTerminalReady: true, requestToSend: true }).catch(() => undefined);
+      this.webPort = port;
+      void this.readWebLoop(port);
+      return;
+    }
+    const serial = await this.serial();
+    this.qzSerial = serial;
+    serial.setSerialCallbacks((event) => this.onSerial(event));
+    await withTimeout(
+      serial.openPort(s.port, {
+        baudRate,
+        dataBits: 8,
+        stopBits: 1,
+        parity: 'NONE',
+        flowControl: 'NONE',
+        // rx vacío = QZ entrega los datos tal cual llegan. Sin rx, QZ espera STX (0x02) … CR y
+        // descarta todo lo de básculas que no mandan STX.
+        rx: {},
+      }),
+      QZ_TIMEOUT_MS,
+      `No se pudo abrir ${s.port}: QZ Tray no respondió. Revisa el puerto y que QZ Tray esté abierto.`,
+    );
+    this.openPortName = s.port;
+  }
+
+  private async findWebPort(): Promise<WebSerialPort> {
+    const api = webSerialApi();
+    if (!api) throw new Error('Este Chrome no permite conectar puertos directo. Usa QZ Tray.');
+    const s = this.settings();
+    const ports = await api.getPorts();
+    const match =
+      ports.find((p) => {
+        const info = p.getInfo();
+        return info.usbVendorId === s.webPortVendor && info.usbProductId === s.webPortProduct;
+      }) ?? ports[0];
+    if (!match) throw new Error('Toca "Elegir puerto en Chrome" y selecciona la báscula.');
+    return match;
+  }
+
+  private async readWebLoop(port: WebSerialPort): Promise<void> {
+    const decoder = new TextDecoder();
+    while (port.readable && this.webPort === port) {
+      const reader = port.readable.getReader();
+      this.webReader = reader;
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value?.length) this.onSerial({ output: decoder.decode(value, { stream: true }) });
+        }
+      } catch (err) {
+        if (this.webPort === port) this.error.set(this.describeError(err));
+        break;
+      } finally {
+        reader.releaseLock();
+      }
+    }
+  }
+
+  private async transportSend(part: SerialPayload): Promise<void> {
+    if (this.webPort) {
+      const bytes = typeof part === 'string' ? new TextEncoder().encode(part) : hexToBytes(part.data);
+      const writer = this.webPort.writable?.getWriter();
+      if (!writer) return;
+      try {
+        await writer.write(bytes);
+      } finally {
+        writer.releaseLock();
+      }
+      return;
+    }
+    if (this.qzSerial && this.openPortName) await this.qzSerial.sendData(this.openPortName, part);
+  }
+
+  private async closeTransport(): Promise<void> {
+    const port = this.webPort;
+    this.webPort = null;
+    if (port) {
+      try {
+        await this.webReader?.cancel();
+      } catch {
+        // Ya estaba cerrado.
+      }
+      this.webReader = null;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await port.close().catch(() => undefined);
+    }
+    const name = this.openPortName;
+    this.openPortName = null;
+    if (name && this.qzSerial) await this.qzSerial.closePort(name).catch(() => undefined);
   }
 
   private async serial(): Promise<QzSerial> {

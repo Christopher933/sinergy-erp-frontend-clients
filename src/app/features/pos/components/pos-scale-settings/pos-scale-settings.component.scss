@@ -241,3 +241,23 @@
   border: 1px solid rgba(226, 232, 240, 0.5) !important;
   font-size: 0.75rem;
 }
+
+// Conexión directa en Chrome: botón que abre la lista de puertos de Chrome.
+.scale-settings__pick {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px dashed #a5b4fc;
+  border-radius: 8px;
+  background: #eef2ff;
+  color: #4338ca;
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.scale-settings__note {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #64748b;
+}

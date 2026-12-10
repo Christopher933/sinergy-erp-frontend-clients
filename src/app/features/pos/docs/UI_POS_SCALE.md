@@ -1,5 +1,12 @@
 # Báscula en el punto de venta
 
+## 2026-12-09 — Conexión directa en Chrome (Web Serial)
+
+- Nuevo campo **Conexión**: "QZ Tray" o "Directo en Chrome (sin QZ)". La segunda usa Web Serial (Chrome 89+ en HTTPS): Chrome muestra su lista de puertos, se elige "USB-SERIAL CH340" y Chrome recuerda el permiso.
+- Abre con DTR/RTS encendidos (algunas básculas USB solo mandan así). Probar y Detectar automáticamente funcionan igual en las dos.
+- Sirve para descartar QZ: si directo en Chrome tampoco llega nada, es la báscula (pedir protocolo a Rhino).
+- Producción no manda Permissions-Policy, así que el sitio no bloquea el puerto serial.
+
 ## 2026-12-09 — Más peticiones en Detectar automáticamente
 
 - La Rhino BAR-8RS (USB interno CH340, COM11) no mandó nada con ninguna velocidad. Su manual solo dice "conexión a PC por USB", sin protocolo.

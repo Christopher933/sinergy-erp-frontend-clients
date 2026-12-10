@@ -8,6 +8,8 @@ import {
   PosScaleModel,
   PosScaleService,
   PosScaleSettings,
+  PosScaleTransport,
+  hasWebSerial,
 } from '../../services/pos-scale.service';
 
 /** Pestaña "Báscula" de Configurar impresora: modelo, puerto COM y prueba de lectura. */
@@ -27,6 +29,8 @@ export class PosScaleSettingsComponent implements OnDestroy {
   readonly models = POS_SCALE_MODELS;
   readonly bauds = POS_SCALE_BAUD_RATES;
   readonly commands = POS_SCALE_COMMANDS;
+  /** Este Chrome puede leer el puerto directo (Web Serial). */
+  readonly webSerialAvailable = hasWebSerial();
 
   readonly ports = signal<string[]>([]);
   readonly loadingPorts = signal(false);
@@ -79,6 +83,20 @@ export class PosScaleSettingsComponent implements OnDestroy {
     }
     this.testing.set(true);
     await this.scale.start();
+  }
+
+  async setTransport(transport: PosScaleTransport): Promise<void> {
+    if (this.testing()) {
+      this.testing.set(false);
+      await this.scale.stop();
+    }
+    // Al cambiar de conexión se vuelve a elegir el puerto (son listas distintas).
+    this.update({ transport, port: '', webPortVendor: undefined, webPortProduct: undefined });
+    if (transport === 'qz') void this.detectPorts();
+  }
+
+  async chooseChromePort(): Promise<void> {
+    await this.scale.chooseWebSerialPort();
   }
 
   /** Ya se corrió "Detectar automáticamente" (para mostrar su resultado). */

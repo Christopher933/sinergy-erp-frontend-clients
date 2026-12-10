@@ -1,12 +1,12 @@
 {
-  "version": "0.0.339",
-  "buildId": "0.0.339-1796863653227",
-  "builtAt": "2026-12-10T00:47:33.227Z",
+  "version": "0.0.340",
+  "buildId": "0.0.340-1796864061670",
+  "builtAt": "2026-12-10T00:54:21.670Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Báscula: Detectar automáticamente prueba más formas de pedir el peso (tipo CAS y otras) y muestra el avance.",
+      "message": "Báscula: conexión directa en Chrome (sin QZ Tray) para leer el puerto de la báscula.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

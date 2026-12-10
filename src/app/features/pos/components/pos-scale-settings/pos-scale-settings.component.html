@@ -17,6 +17,25 @@
       </select>
     </label>
 
+    @if (webSerialAvailable) {
+      <label class="scale-settings__field">
+        <span>Conexión</span>
+        <select [ngModel]="scale.settings().transport" (ngModelChange)="setTransport($event)">
+          <option value="qz">QZ Tray (igual que la impresora)</option>
+          <option value="webserial">Directo en Chrome (sin QZ)</option>
+        </select>
+      </label>
+    }
+
+    @if (scale.settings().transport === 'webserial') {
+      <div class="scale-settings__field">
+        <span>Puerto</span>
+        <button type="button" class="scale-settings__pick" (click)="chooseChromePort()">
+          {{ scale.settings().port ? scale.settings().port + ' · cambiar' : 'Elegir puerto en Chrome' }}
+        </button>
+        <small class="scale-settings__note">Chrome muestra la lista: elige "USB-SERIAL CH340" (o el de la báscula) y Conectar.</small>
+      </div>
+    } @else {
     <label class="scale-settings__field">
       <span>Puerto</span>
       <div class="scale-settings__row">
@@ -46,6 +65,7 @@
         {{ manualPort() ? 'Elegir de la lista' : 'Escribir el puerto a mano' }}
       </button>
     </label>
+    }
 
     <label class="scale-settings__field">
       <span>Velocidad</span>
@@ -66,7 +86,8 @@
     </label>
   </div>
 
-  @if (portsError()) {
+  @if (scale.settings().transport === 'webserial') {
+  } @else if (portsError()) {
     <p class="scale-settings__error"><lucide-icon [img]="CircleAlert" [size]="15" /> {{ portsError() }}</p>
   } @else if (!loadingPorts() && ports().length === 0) {
     <p class="scale-settings__hint">No se ve ningún puerto. Conecta el cable de la báscula (RS-232 o adaptador USB) y toca buscar.</p>
