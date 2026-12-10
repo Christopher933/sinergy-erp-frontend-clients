@@ -1,12 +1,12 @@
 {
-  "version": "0.0.347",
-  "buildId": "0.0.347-1796938638813",
-  "builtAt": "2026-12-10T21:37:18.813Z",
+  "version": "0.0.348",
+  "buildId": "0.0.348-1796945654225",
+  "builtAt": "2026-12-10T23:34:14.225Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Cambios en compras"
+      "message": "Actualización de la plataforma."
     }
   ]
 }
