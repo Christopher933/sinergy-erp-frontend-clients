@@ -1,32 +1,20 @@
 {
-  "version": "0.0.334",
-  "buildId": "0.0.334-1796859768754",
-  "builtAt": "2026-12-09T23:42:48.754Z",
+  "version": "0.0.335",
+  "buildId": "0.0.335-1796860806947",
+  "builtAt": "2026-12-10T00:00:06.947Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "POS Caja: barra de arriba en una fila y panel de cobro más angosto en monitores de 1024–1440px.",
+      "message": "Configuración › Punto de venta: 'Pesar productos' por organización (prendido en La Verdulería). Producto: 'Se puede pesar'. Órdenes de venta y cotizaciones nunca piden peso.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     },
     {
       "scope": "frontend",
-      "message": "POS: báscula conectada con QZ Tray (Rhino BAR-8RS y genéricas). Producto por kilo abre Pesar al agregarlo y las líneas por kilo traen botón Pesar.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
-    },
-    {
-      "scope": "frontend",
-      "message": "POS: todo producto por kilo abre Pesar al agregarlo; sin báscula se capturan los kilos a mano.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
-    },
-    {
-      "scope": "frontend",
-      "message": "Báscula solo para organizaciones con el submódulo (La Verdulería) y productos marcados 'Se pesa en el punto de venta' (nueva pestaña Punto de venta del producto).",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
+      "message": "Catálogo: columna Báscula con switch rápido 'Se pesa' y filtro (Se pesan / En kilo sin pesar), solo con Pesar productos prendido. Huevo blanco ya no se pesa.",
+      "module": "products",
+      "moduleLabel": "Productos"
     }
   ]
 }

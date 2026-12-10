@@ -1,5 +1,13 @@
 # UI — Catálogo de productos (/products)
 
+## 2026-12-09 — Columna y filtro "Báscula"
+
+Solo con Configuración › Punto de venta › "Pesar productos" prendido (La Verdulería).
+- Columna **Báscula**: switch "Se pesa / No se pesa" por producto, sin abrir el detalle (permiso de editar productos). Productos sin unidad de kilo muestran "—": nunca se pesan.
+- Filtro **Báscula**: "Se pesan" o "En kilo sin pesar" (los que tienen kilo y no se pesan: sirve para revisar productos nuevos).
+- Tarjetas (< 1280px): etiqueta "Se pesa".
+- API: `GET /tenant/products?weigh=yes|no`; cada fila trae `has_weight_uom`.
+
 ## 2026-12-02 — Tarjeta móvil unificada
 
 - Tarjetas (< 1280px) con la forma global `.lp-card` (`_list-page.scss`): foto de 40px + nombre + estado; SKU y tipo; categoría · subcategoría · SKU externo. Skeleton de tarjetas al cargar y paginador `.lp-cards__pager`.

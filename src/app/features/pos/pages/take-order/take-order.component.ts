@@ -75,8 +75,8 @@ import {
 import { ProductDetailModalComponent } from '../../../settings/components/product-detail-modal/product-detail-modal.component';
 import { PRODUCT_DETAIL_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 import { POSService } from '../../services/pos.service';
-import { SUBMODULES } from '../../../../core/config/submodules';
 import { PosScaleService, isWeightUom } from '../../services/pos-scale.service';
+import { PosSettingsService } from '../../services/pos-settings.service';
 import { POS_WEIGH_DIALOG_CONFIG, PosWeighDialogComponent, PosWeighDialogData } from '../../components/pos-weigh-dialog/pos-weigh-dialog.component';
 import {
   acceptSlotReprice,
@@ -203,6 +203,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly Scale = Scale;
   /** Báscula de esta caja (Configurar impresora › Báscula). */
   readonly scale = inject(PosScaleService);
+  private readonly posSettings = inject(PosSettingsService);
   readonly ShoppingCart = ShoppingCart;
   readonly Trash2 = Trash2;
   readonly Minus = Minus;
@@ -613,6 +614,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    void this.posSettings.load(true);
     this.sidebar.enterPosWorkbench('ventas');
     this.cartDrawer.setAvailable(true);
     this.watchLayoutQueries();
@@ -2339,11 +2341,11 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /**
-   * Se pesa solo si la organización tiene el submódulo Báscula, el producto está marcado
+   * Se pesa solo si la organización tiene "Pesar productos" (Configuración › Punto de venta), el producto está marcado
    * "Se pesa en el punto de venta" y se vende en su unidad de kilo (la caja o el manojo no se pesan).
    */
   private weighsInPos(sellsByWeight: boolean | undefined, uomName: string | null | undefined): boolean {
-    return !!sellsByWeight && this.authService.hasFeature(SUBMODULES.posScale) && isWeightUom(uomName);
+    return !!sellsByWeight && this.posSettings.weighEnabled() && isWeightUom(uomName);
   }
 
   /** Pesa de nuevo una línea del carrito: el peso reemplaza la cantidad. */

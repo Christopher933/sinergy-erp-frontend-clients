@@ -429,6 +429,14 @@ export class SettingsComponent implements OnInit, OnDestroy {
       permissions: [SALES_ORDER_PERMISSIONS.update, SALES_ORDER_PERMISSIONS.viewMenu],
     },
     {
+      id: 'pos-settings',
+      title: 'Punto de venta',
+      description: 'Pesar productos con báscula',
+      icon: Monitor,
+      route: 'pos',
+      permissions: ['settings:ViewMenu'],
+    },
+    {
       id: 'control-desk-process',
       title: 'Proceso de Mesa de Control',
       description: 'Envíos, inicio de armado, resguardo y tiempo real',

@@ -1,0 +1,56 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <a routerLink="/settings" class="back">Configuración</a>
+      <h1>Punto de venta</h1>
+      <p>Opciones del punto de venta de esta organización. Se guardan al momento.</p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <p class="status">Cargando…</p>
+  } @else {
+    @if (!canEdit()) {
+      <p class="status">Solo lectura: necesitas permiso para editar la configuración del punto de venta.</p>
+    }
+    <div class="list">
+      <article class="card">
+        <div class="card-copy">
+          <h2>Pesar productos</h2>
+          <p>
+            Al agregar en el punto de venta un producto marcado "Se puede pesar", en su unidad de kilo, se abre
+            "Pesar" con el peso de la báscula (o se escriben los kilos). Las órdenes de venta, cotizaciones y
+            pedidos por teléfono no piden peso.
+          </p>
+        </div>
+        <div class="controls">
+          <label class="switch-row">
+            <span>{{ weighEnabled() ? 'Activo' : 'Apagado' }}</span>
+            <input
+              type="checkbox"
+              class="switch"
+              [checked]="weighEnabled()"
+              (change)="toggleWeigh($any($event.target).checked)"
+              [disabled]="!canEdit() || saving()"
+              aria-label="Pesar productos" />
+          </label>
+        </div>
+      </article>
+
+      @if (weighEnabled()) {
+        <article class="card card--info">
+          <div class="card-copy">
+            <h2>Dónde se conecta la báscula</h2>
+            <p>
+              En cada caja: Punto de venta › botón de impresora › pestaña <b>Báscula</b>. Ahí se elige el modelo,
+              el puerto COM y se prueba. Usa el mismo QZ Tray de la impresora.
+            </p>
+            <p>
+              Qué productos se pesan: en cada producto, pestaña <b>Punto de venta</b> › "Se puede pesar".
+            </p>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</div>

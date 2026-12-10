@@ -69,6 +69,16 @@
             }
           </select>
         </div>
+
+        @if (weighEnabled()) {
+          <div class="lp-field product-field">
+            <select aria-label="Báscula" (change)="onWeighChange($any($event.target).value)">
+              @for (opt of weighOptions; track opt.value) {
+                <option [value]="opt.value" [selected]="opt.value === weighFilter()">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+        }
       </div>
 
       @if (activeChips().length) {
@@ -123,7 +133,12 @@
               </span>
               <span class="lp-card__row">
                 <span class="lp-card__code">{{ item.sku || 'Sin SKU' }}</span>
-                <span class="lp-card__side">{{ itemKindLabel(item.item_kind) }}</span>
+                <span class="lp-card__side">
+                  @if (weighEnabled() && item.has_weight_uom && item.sells_by_weight) {
+                    <span class="weigh-tag">Se pesa</span>
+                  }
+                  {{ itemKindLabel(item.item_kind) }}
+                </span>
               </span>
               <span class="lp-card__meta">{{ cardMeta(item) }}</span>
             </button>
@@ -221,11 +236,19 @@
       <span class="lp-cell__sub lp-num">{{ item.updated_at ? (item.updated_at | date: 'MMM d yy') : '—' }}</span>
     </td>
   }
+  @if (showColumn('sells_by_weight')) {
+    <td>
+      <ng-container *ngTemplateOutlet="weighCell; context: { $implicit: item }"></ng-container>
+    </td>
+  }
   <td>
     <div class="lp-cell">
       <span class="lp-status" [attr.data-tone]="item.is_active === false ? 'neutral' : 'good'">
         {{ item.is_active === false ? 'Deshabilitado' : 'Activo' }}
       </span>
+      @if (weighEnabled() && !showColumn('sells_by_weight') && item.has_weight_uom) {
+        <ng-container *ngTemplateOutlet="weighCell; context: { $implicit: item }"></ng-container>
+      }
       @if (canSeeSpecialOrder && item.is_special_order) {
         <span class="lp-status" data-tone="warn" title="Sobre pedido: se compra cuando lo piden; avisa a Compras al cotizarlo">Sobre pedido</span>
       }
@@ -243,4 +266,23 @@
   <td>
     <span class="lp-row-go" aria-hidden="true">›</span>
   </td>
+</ng-template>
+
+<!-- Báscula: switch rápido "Se puede pesar" (solo productos con unidad de kilo). -->
+<ng-template #weighCell let-item>
+  @if (item.has_weight_uom) {
+    <button
+      type="button"
+      class="weigh-pill"
+      [class.is-on]="item.sells_by_weight"
+      [disabled]="!canUpdateCatalog || isSavingWeigh(item.id)"
+      [attr.aria-pressed]="!!item.sells_by_weight"
+      [title]="item.sells_by_weight ? 'Se pesa en el punto de venta · clic para quitar' : 'En kilo sin pesar · clic para que se pese'"
+      (click)="toggleWeigh(item, $event)">
+      <span class="weigh-pill__dot" aria-hidden="true"></span>
+      {{ item.sells_by_weight ? 'Se pesa' : 'No se pesa' }}
+    </button>
+  } @else {
+    <span class="lp-cell__sub lp-muted" title="Sin unidad de kilo: no se pesa">—</span>
+  }
 </ng-template>

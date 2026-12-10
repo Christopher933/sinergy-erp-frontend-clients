@@ -24,6 +24,7 @@ import {
   Upload,
 } from 'lucide-angular';
 import { ProductService } from '../../services/product.service';
+import { PosSettingsService } from '../../../pos/services/pos-settings.service';
 import { Product, ProductCatalogExportFilters } from '../../models/product.model';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import {
@@ -58,6 +59,8 @@ import { ToastService } from '../../../../core/services/toast.service';
 
 type ItemKindFilter = '' | 'goods' | 'service';
 type StatusFilter = '' | 'active' | 'inactive';
+/** Báscula: se puede pesar / en kilo pero no se pesa. */
+type WeighFilter = '' | 'yes' | 'no';
 
 /**
  * Catálogo de productos y servicios (/products).
@@ -92,7 +95,7 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
   readonly Package = Package;
 
   /** Columnas opcionales: se ocultan en este orden cuando la tabla no cabe; su dato pasa a otra celda. */
-  private static readonly COLLAPSE_ORDER = ['updated_at', 'external_sku', 'sat_clave', 'item_kind', 'category'];
+  private static readonly COLLAPSE_ORDER = ['updated_at', 'external_sku', 'sat_clave', 'item_kind', 'sells_by_weight', 'category'];
 
   private static readonly ALL_COLUMNS: IColumn[] = [
     { name: 'Producto', prop: 'name', sortable: true, canAutoResize: true, width: 300 },
@@ -101,6 +104,7 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
     { name: 'Clave SAT', prop: 'sat_clave', sortable: true, canAutoResize: true, width: 105 },
     { name: 'SKU externo', prop: 'external_sku', sortable: true, canAutoResize: true, width: 130 },
     { name: 'Actualizado', prop: 'updated_at', sortable: true, canAutoResize: true, width: 105 },
+    { name: 'Báscula', prop: 'sells_by_weight', sortable: true, canAutoResize: true, width: 110 },
     { name: 'Estado', prop: 'is_active', sortable: true, canAutoResize: true, width: 125 },
     { name: '', prop: 'go', sortable: false, canAutoResize: false, width: 36 },
   ];
@@ -110,7 +114,13 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
 
   private readonly host = inject(ElementRef<HTMLElement>);
   private resizeObserver?: ResizeObserver;
-  readonly hiddenColumns = signal<ReadonlySet<string>>(new Set());
+  readonly hiddenColumns = signal<ReadonlySet<string>>(new Set(['sells_by_weight']));
+  private readonly posSettings = inject(PosSettingsService);
+  /** Columna y filtro Báscula solo si la organización pesa en el POS (Configuración › Punto de venta). */
+  readonly weighEnabled = this.posSettings.weighEnabled;
+  private lastBodyWidth = 0;
+  /** Productos cuyo "se puede pesar" se está guardando desde la lista. */
+  readonly savingWeigh = signal<ReadonlySet<string>>(new Set());
 
   table_config = signal<IDatatableConfig>({
     rows: [],
@@ -129,6 +139,7 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
   readonly search = signal('');
   readonly itemKindFilter = signal<ItemKindFilter>('');
   readonly statusFilter = signal<StatusFilter>('');
+  readonly weighFilter = signal<WeighFilter>('');
   currentSort: ISortEvent | null = null;
 
   readonly itemKindOptions: { value: ItemKindFilter; label: string }[] = [
@@ -141,6 +152,12 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
     { value: '', label: 'Todos los estados' },
     { value: 'active', label: 'Activos' },
     { value: 'inactive', label: 'Deshabilitados' },
+  ];
+
+  readonly weighOptions: { value: WeighFilter; label: string }[] = [
+    { value: '', label: 'Báscula: todos' },
+    { value: 'yes', label: 'Se pesan' },
+    { value: 'no', label: 'En kilo sin pesar' },
   ];
 
   readonly activeChips = computed<FilterChip[]>(() => {
@@ -156,6 +173,8 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
     if (kind) chips.push({ key: 'item_kind', label: kind === 'service' ? 'Servicios' : 'Productos' });
     const status = this.statusFilter();
     if (status) chips.push({ key: 'status', label: status === 'inactive' ? 'Deshabilitados' : 'Activos' });
+    const weigh = this.weighFilter();
+    if (weigh) chips.push({ key: 'weigh', label: weigh === 'yes' ? 'Se pesan' : 'En kilo sin pesar' });
     return chips;
   });
 
@@ -182,6 +201,7 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
     const active = this.activeStatKey();
     const exact =
       !this.search().trim() &&
+      !this.weighFilter() &&
       this.statusFilter() !== 'active' &&
       !(this.statusFilter() === 'inactive' && this.itemKindFilter());
     const countFor = (key: string | null) => (!loading && exact && active === key ? total : null);
@@ -247,6 +267,8 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
         this.itemKindFilter.set(kind === 'goods' || kind === 'service' ? kind : '');
         const status = query?.['status'];
         this.statusFilter.set(status === 'active' || status === 'inactive' ? status : '');
+        const weigh = query?.['weigh'];
+        this.weighFilter.set(weigh === 'yes' || weigh === 'no' ? weigh : '');
 
         const page = query?.['page'] ? Number(query['page']) : 1;
         const limit = query?.['limit'] ? Number(query['limit']) : 20;
@@ -272,6 +294,7 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
     if (!body || typeof ResizeObserver === 'undefined') return;
     this.resizeObserver = new ResizeObserver(() => this.fitColumns(body.clientWidth));
     this.resizeObserver.observe(body);
+    void this.posSettings.load().then(() => this.fitColumns(this.lastBodyWidth || body.clientWidth));
   }
 
   ngOnDestroy() {
@@ -286,7 +309,8 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
 
   private fitColumns(available: number): void {
     if (!available) return;
-    const hidden = new Set<string>();
+    this.lastBodyWidth = available;
+    const hidden = new Set<string>(this.weighEnabled() ? [] : ['sells_by_weight']);
     const widthOf = () =>
       ProductListComponent.ALL_COLUMNS
         .filter((column) => !hidden.has(column.prop))
@@ -342,6 +366,11 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
       params['is_active'] = true;
     } else if (this.statusFilter() === 'inactive') {
       params['is_active'] = false;
+    }
+
+    const weigh = this.weighFilter();
+    if (weigh) {
+      params['weigh'] = weigh;
     }
 
     return params;
@@ -412,6 +441,48 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
   onItemKindChange(value: string): void {
     this.itemKindFilter.set(value === 'goods' || value === 'service' ? value : '');
     this.navigateList(1);
+  }
+
+  onWeighChange(value: string): void {
+    this.weighFilter.set(value === 'yes' || value === 'no' ? value : '');
+    this.navigateList(1);
+  }
+
+  isSavingWeigh(id: string): boolean {
+    return this.savingWeigh().has(id);
+  }
+
+  /** Prende/apaga "Se puede pesar" desde la lista (sin abrir el producto). */
+  toggleWeigh(item: Product, event: Event): void {
+    event.stopPropagation();
+    if (!this.canUpdateCatalog || !item.has_weight_uom || this.isSavingWeigh(item.id)) return;
+    const enabled = !item.sells_by_weight;
+    this.savingWeigh.update((set) => new Set(set).add(item.id));
+    this.productService.updateProduct(item.id, { sells_by_weight: enabled }).subscribe({
+      next: () => {
+        this.setRowWeigh(item.id, enabled);
+        this.weighSaved(item.id);
+      },
+      error: (error) => {
+        this.weighSaved(item.id);
+        this.toast.notify({ message: error?.error?.message || 'No se pudo guardar', type: 'error', duration: 5000 });
+      },
+    });
+  }
+
+  private setRowWeigh(id: string, enabled: boolean): void {
+    this.table_config.update((config) => ({
+      ...config,
+      rows: (config.rows as Product[]).map((row) => (row.id === id ? { ...row, sells_by_weight: enabled } : row)),
+    }));
+  }
+
+  private weighSaved(id: string): void {
+    this.savingWeigh.update((set) => {
+      const next = new Set(set);
+      next.delete(id);
+      return next;
+    });
   }
 
   onStatusChange(value: string): void {
@@ -491,6 +562,7 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
     if (key === 'search') this.search.set('');
     if (key === 'item_kind') this.itemKindFilter.set('');
     if (key === 'status') this.statusFilter.set('');
+    if (key === 'weigh') this.weighFilter.set('');
     this.navigateList(1);
   }
 
@@ -498,6 +570,7 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
     this.search.set('');
     this.itemKindFilter.set('');
     this.statusFilter.set('');
+    this.weighFilter.set('');
     this.navigateList(1);
   }
 
@@ -507,6 +580,7 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
       search: this.search().trim() || null,
       item_kind: this.itemKindFilter() || null,
       status: this.statusFilter() || null,
+      weigh: this.weighFilter() || null,
     };
     if (extra.limit != null) {
       queryParams['limit'] = extra.limit;

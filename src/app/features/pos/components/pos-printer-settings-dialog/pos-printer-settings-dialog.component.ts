@@ -18,8 +18,7 @@ import {
   Scale,
 } from 'lucide-angular';
 import { PosReceiptPrintService } from '../../services/pos-receipt-print.service';
-import { AuthService } from '../../../../core/services/auth.service';
-import { SUBMODULES } from '../../../../core/config/submodules';
+import { PosSettingsService } from '../../services/pos-settings.service';
 import { PrinterInstallGuideComponent } from '../printer-install-guide/printer-install-guide.component';
 import { PosScaleSettingsComponent } from '../pos-scale-settings/pos-scale-settings.component';
 import { PrinterKind, printerKind, singleThermalPrinter } from '../../utils/printer-kind.util';
@@ -51,8 +50,9 @@ const KIND_ORDER: Record<PrinterKind, number> = { thermal: 0, other: 1, virtual:
 export class PosPrinterSettingsDialogComponent implements OnInit {
   private readonly dialogRef = inject(MatDialogRef<PosPrinterSettingsDialogComponent>);
   private readonly printService = inject(PosReceiptPrintService);
-  /** Pestaña Báscula solo con el submódulo (ej. La Verdulería). */
-  readonly showScale = inject(AuthService).hasFeature(SUBMODULES.posScale);
+  private readonly posSettings = inject(PosSettingsService);
+  /** Pestaña Báscula solo si la organización pesa en el POS (Configuración › Punto de venta). */
+  readonly showScale = this.posSettings.weighEnabled;
 
   readonly Printer = Printer;
   readonly Scale = Scale;
@@ -101,6 +101,7 @@ export class PosPrinterSettingsDialogComponent implements OnInit {
   readonly invoiceMissing = computed(() => this.isMissing(this.invoiceName()));
 
   ngOnInit(): void {
+    void this.posSettings.load();
     void this.detectPrinters();
   }
 

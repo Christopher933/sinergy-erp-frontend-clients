@@ -7,6 +7,4 @@ export const SUBMODULES = {
   specialOrders: 'special_orders',
   /** Tamaños (hijo de Productos): venta por tamaño (pestaña Tamaños y selector en el punto de venta). */
   productSizes: 'product_sizes',
-  /** Báscula (hijo de Punto de venta): productos que se pesan, pestaña "Punto de venta" del producto y "Pesar" en el POS. */
-  posScale: 'pos_scale',
 } as const;

@@ -1,5 +1,5 @@
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Component, EventEmitter, Output, Inject, OnInit, ChangeDetectorRef, NgZone, signal, computed } from '@angular/core';
+import { Component, EventEmitter, Output, Inject, OnInit, ChangeDetectorRef, NgZone, signal, computed, inject } from '@angular/core';
 import { forkJoin, of } from 'rxjs';
 import { finalize, catchError } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
@@ -36,6 +36,7 @@ import { ProductMarginResponse } from '../../../inventory/models/inventory-margi
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SUBMODULES } from '../../../../core/config/submodules';
+import { PosSettingsService } from '../../../pos/services/pos-settings.service';
 import { SatKeyInputComponent } from '../../../../core/components/sat-key-input/sat-key-input.component';
 import { canViewInventoryMargin } from '../../../inventory/utils/inventory-margin-access.util';
 
@@ -95,6 +96,7 @@ export class ProductDetailModalComponent implements OnInit {
   readonly savingMeasures = signal(false);
   /** Pestaña Punto de venta (submódulo Báscula): "Se pesa en el punto de venta". */
   readonly weighEnabled = signal(false);
+  private readonly posSettings = inject(PosSettingsService);
   readonly savingWeigh = signal(false);
   /** Medidas comunes para habilitar con un clic. */
   readonly measurePresets = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
@@ -174,7 +176,7 @@ export class ProductDetailModalComponent implements OnInit {
       .subscribe({
         next: () => {
           if (this.product) this.product.sells_by_weight = enabled;
-          this.showNotification(enabled ? 'Se pesará en el punto de venta' : 'Ya no se pesa en el punto de venta');
+          this.showNotification(enabled ? 'Se podrá pesar en el punto de venta' : 'Ya no se pesa en el punto de venta');
           this.productUpdated.emit();
         },
         error: (err) => {
@@ -195,8 +197,8 @@ export class ProductDetailModalComponent implements OnInit {
       ...(this.product?.item_kind !== 'service' && this.auth.hasFeature(SUBMODULES.productSizes)
         ? [{ id: 'medidas', title: 'Tamaños', disabled: productLocked }]
         : []),
-      // Submódulo Báscula: solo organizaciones que pesan en el punto de venta (ej. La Verdulería).
-      ...(this.product?.item_kind !== 'service' && this.auth.hasFeature(SUBMODULES.posScale)
+      // Solo organizaciones con "Pesar productos" (Configuración › Punto de venta), ej. La Verdulería.
+      ...(this.product?.item_kind !== 'service' && this.posSettings.weighEnabled()
         ? [{ id: 'pos', title: 'Punto de venta', disabled: productLocked }]
         : []),
       { id: 'precios', title: 'Precios', disabled: uomLocked },
@@ -625,6 +627,7 @@ export class ProductDetailModalComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    void this.posSettings.load();
     this.loadIepsPolicy();
     console.log('ProductDetailModal ngOnInit - data:', this.data);
     

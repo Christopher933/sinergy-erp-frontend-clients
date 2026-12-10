@@ -1,5 +1,26 @@
 # Báscula en el punto de venta
 
+## 2026-12-09 — Qué productos se pesan (estructura)
+
+- Se pesa = organización con "Pesar productos" + producto "Se puede pesar" + tarjeta en kilo. Las tres.
+- Por defecto quedan marcados todos los productos con unidad de kilo (245 en La Verdulería). Se quitan los que en kilo no se pesan (huevo blanco ya quitado).
+- Productos en pieza, mazo, caja, canasta o saco nunca se pesan (servilletas, bolsas, abarrotes empacados): no hace falta marcarlos.
+- Un producto con kilo y otra unidad (ej. aguacate en caja y kilo) pesa solo al venderlo en kilo.
+- Revisión: Catálogo › filtro Báscula "En kilo sin pesar" / columna Báscula.
+
+## 2026-12-09 — Configuración › Punto de venta (reemplaza el submódulo)
+
+**Dónde se decide**
+1. **Organización:** Configuración › **Punto de venta** › "Pesar productos" (`pos_settings.weigh_enabled`, una fila por organización, permiso `settings:ViewMenu`). La organización lo prende o apaga sin pasar por Admin. Prendido en La Verdulería; Madería y las demás apagado y no ven nada del peso.
+2. **Producto:** pestaña **Punto de venta** › "Se puede pesar" (`products.sells_by_weight`). Solo aparece con la opción 1 prendida. Permite, no obliga.
+3. **Unidad:** solo la tarjeta en kilo abre "Pesar" (caja, manojo o pieza no).
+
+**Dónde no se pesa nunca:** órdenes de venta creadas desde la lista, cotizaciones, pedidos por teléfono (hoteles, restaurantes) y Mesa de Control. Solo el punto de venta.
+
+**Dónde se conecta la báscula:** en cada caja, Punto de venta › botón de impresora › pestaña **Báscula** (solo aparece con la opción 1). Ya no depende de la sesión: se lee de la configuración al abrir.
+
+El submódulo `pos_scale` de Admin se quitó (migración `1799000000000-pos-settings-weigh`).
+
 ## 2026-12-09 — Solo organizaciones con Báscula y productos que se pesan
 
 **Decisión (multi-organización)** — dos llaves, las dos deben estar prendidas:
