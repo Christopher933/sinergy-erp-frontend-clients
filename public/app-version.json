@@ -1,12 +1,18 @@
 {
-  "version": "0.0.337",
-  "buildId": "0.0.337-1796862266257",
-  "builtAt": "2026-12-10T00:24:26.257Z",
+  "version": "0.0.338",
+  "buildId": "0.0.338-1796862919680",
+  "builtAt": "2026-12-10T00:35:19.680Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Impresora y báscula: el programa de QZ se carga desde Pólux (no del CDN), con reintentos para PCs lentas y el error real en pantalla.",
+      "message": "Báscula: botón Detectar automáticamente que prueba velocidades y tipos de lectura hasta recibir el peso.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "Báscula: QZ ya entrega los datos tal cual (antes los descartaba si la báscula no manda el carácter de inicio); la Rhino debe leer el peso.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

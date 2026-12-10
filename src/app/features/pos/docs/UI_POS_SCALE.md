@@ -1,5 +1,17 @@
 # Báscula en el punto de venta
 
+## 2026-12-09 — Causa real: QZ descartaba los datos (rx)
+
+- Sin la opción `rx` en `qz.serial.openPort`, QZ usa el formato antiguo: espera STX (0x02) al inicio y CR al final y descarta lo demás. La Rhino no manda STX: por eso no llegaba nada con ninguna lectura.
+- Ahora se abre con `rx: {}`: QZ entrega los datos tal cual llegan y Pólux los arma y lee el peso.
+
+## 2026-12-09 — Detectar automáticamente
+
+- La Rhino en la caja (USB, COM11) no mandaba nada con 9600 + "P".
+- Botón "Detectar automáticamente": prueba 9600, 4800, 2400, 19200 y 1200 con cada lectura (sola, P, P+Enter, W, W+Enter, ENQ) unos 1.4 s cada una; guarda la que trae peso y deja la prueba corriendo.
+- Si llega texto sin peso reconocible, guarda esa combinación y pide foto del texto. Si no llega nada, avisa revisar puerto y la salida de datos (RS-232 / PC) en el menú de la báscula.
+- Lecturas nuevas: "P" + Enter y "W" + Enter.
+
 ## 2026-12-09 — Script de QZ servido por Pólux y error real
 
 - Caja vieja (Windows 8.1, Chrome 109, QZ 2.2.4 respondiendo en localhost:8181) no conectaba: ni ticket ni báscula, sin aviso de Allow.

@@ -81,6 +81,27 @@ export class PosScaleSettingsComponent implements OnDestroy {
     await this.scale.start();
   }
 
+  /** Ya se corrió "Detectar automáticamente" (para mostrar su resultado). */
+  readonly detectRan = signal(false);
+
+  /** Prueba velocidades y tipos de lectura; si encuentra peso deja la prueba corriendo. */
+  async autoDetect(): Promise<void> {
+    if (this.scale.detecting()) {
+      this.scale.stopDetect();
+      return;
+    }
+    if (this.testing()) {
+      this.testing.set(false);
+      await this.scale.stop();
+    }
+    this.detectRan.set(true);
+    const found = await this.scale.autoDetect();
+    if (found) {
+      this.testing.set(true);
+      await this.scale.start();
+    }
+  }
+
   formatKg(value: number | null): string {
     return value === null ? '—' : value.toFixed(3);
   }

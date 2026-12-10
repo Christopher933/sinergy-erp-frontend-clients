@@ -80,11 +80,21 @@
         <code title="Lo que manda la báscula">{{ scale.lastRaw() }}</code>
       }
     </div>
-    <button type="button" class="scale-settings__btn" (click)="toggleTest()" [disabled]="!scale.settings().port">
-      <lucide-icon [img]="Scale" [size]="15" />
-      {{ testing() ? 'Detener' : 'Probar báscula' }}
-    </button>
+    <div class="scale-settings__actions">
+      <button type="button" class="scale-settings__btn" (click)="toggleTest()" [disabled]="!scale.settings().port || !!scale.detecting()">
+        <lucide-icon [img]="Scale" [size]="15" />
+        {{ testing() ? 'Detener' : 'Probar báscula' }}
+      </button>
+      <button type="button" class="scale-settings__btn scale-settings__btn--ghost" (click)="autoDetect()" [disabled]="!scale.settings().port">
+        {{ scale.detecting() ? 'Cancelar' : 'Detectar automáticamente' }}
+      </button>
+    </div>
   </div>
+  @if (scale.detecting(); as step) {
+    <p class="scale-settings__hint">Buscando el peso con el producto puesto en la báscula… probando {{ step }}</p>
+  } @else if (detectRan() && !testing() && scale.error()) {
+    <p class="scale-settings__error"><lucide-icon [img]="CircleAlert" [size]="15" /> {{ scale.error() }}</p>
+  }
   @if (testing() && scale.error()) {
     <p class="scale-settings__error"><lucide-icon [img]="CircleAlert" [size]="15" /> {{ scale.error() }}</p>
   } @else if (testing() && scale.reading() && scale.weight() === null) {

@@ -5,7 +5,7 @@ import { PosReceiptPrintService } from './pos-receipt-print.service';
 export type PosScaleModel = 'rhino-bar-8rs' | 'generic';
 
 /** Qué se le manda a la báscula para pedir el peso ('none' = la báscula manda sola). */
-export type PosScaleCommand = 'none' | 'P' | 'W' | 'ENQ';
+export type PosScaleCommand = 'none' | 'P' | 'PCR' | 'W' | 'WCR' | 'ENQ';
 
 export interface PosScaleSettings {
   enabled: boolean;
@@ -28,12 +28,18 @@ export const POS_SCALE_BAUD_RATES = [1200, 2400, 4800, 9600, 19200] as const;
 
 export const POS_SCALE_COMMANDS: { id: PosScaleCommand; label: string }[] = [
   { id: 'P', label: 'Pedir peso con "P"' },
+  { id: 'PCR', label: 'Pedir peso con "P" + Enter' },
   { id: 'W', label: 'Pedir peso con "W"' },
+  { id: 'WCR', label: 'Pedir peso con "W" + Enter' },
   { id: 'ENQ', label: 'Pedir peso con ENQ' },
   { id: 'none', label: 'La báscula manda el peso sola' },
 ];
 
 const LS_SCALE = 'pos_scale_settings';
+/** Orden de prueba de "Detectar automáticamente": primero lo más común en básculas de mostrador. */
+const DETECT_BAUDS = [9600, 4800, 2400, 19200, 1200];
+const DETECT_COMMANDS: PosScaleCommand[] = ['none', 'P', 'PCR', 'W', 'WCR', 'ENQ'];
+const DETECT_WAIT_MS = 1400;
 const POLL_MS = 350;
 const STABLE_READINGS = 3;
 
@@ -116,6 +122,9 @@ export class PosScaleService {
   readonly error = signal<string | null>(null);
   /** Último texto crudo recibido (para probar la báscula en configuración). */
   readonly lastRaw = signal('');
+  /** "Detectar automáticamente": texto de avance ("9600 · P…") o null si no está corriendo. */
+  readonly detecting = signal<string | null>(null);
+  private cancelDetect = false;
 
   private openPortName: string | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
@@ -169,6 +178,9 @@ export class PosScaleService {
           stopBits: 1,
           parity: 'NONE',
           flowControl: 'NONE',
+          // rx vacío = QZ entrega los datos tal cual llegan. Sin rx, QZ espera STX (0x02) … CR y
+          // descarta todo lo de básculas que no mandan STX (Rhino): no llegaba nada.
+          rx: {},
         }),
         QZ_TIMEOUT_MS,
         `No se pudo abrir ${s.port}: QZ Tray no respondió. Revisa el puerto y que QZ Tray esté abierto.`,
@@ -204,6 +216,85 @@ export class PosScaleService {
     }
   }
 
+  /**
+   * Prueba velocidades y tipos de lectura en el puerto elegido hasta que llega un peso.
+   * Guarda la combinación que funcionó. Devuelve true si encontró peso.
+   */
+  async autoDetect(): Promise<boolean> {
+    const port = this.settings().port;
+    if (!port) {
+      this.error.set('Elige primero el puerto de la báscula.');
+      return false;
+    }
+    await this.stop();
+    this.cancelDetect = false;
+    this.error.set(null);
+    let rawOnly: Pick<PosScaleSettings, 'baudRate' | 'command'> | null = null;
+    try {
+      const serial = await this.serial();
+      serial.setSerialCallbacks((event) => this.onSerial(event));
+      for (const baudRate of DETECT_BAUDS) {
+        if (this.cancelDetect) break;
+        this.detecting.set(`${baudRate}…`);
+        await withTimeout(
+          serial.openPort(port, { baudRate, dataBits: 8, stopBits: 1, parity: 'NONE', flowControl: 'NONE', rx: {} }),
+          QZ_TIMEOUT_MS,
+          `No se pudo abrir ${port}.`,
+        );
+        this.openPortName = port;
+        try {
+          for (const command of DETECT_COMMANDS) {
+            if (this.cancelDetect) break;
+            this.detecting.set(`${baudRate} · ${POS_SCALE_COMMANDS.find((c) => c.id === command)?.label ?? command}`);
+            this.resetReading();
+            const deadline = Date.now() + DETECT_WAIT_MS;
+            while (Date.now() < deadline && this.weight() === null) {
+              if (command !== 'none') {
+                await serial.sendData(port, this.commandPayload(command)).catch(() => undefined);
+              }
+              await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+            }
+            if (this.weight() !== null) {
+              this.saveSettings({ ...this.settings(), baudRate, command });
+              return true;
+            }
+            if (this.lastRaw() && !rawOnly) rawOnly = { baudRate, command };
+          }
+        } finally {
+          this.openPortName = null;
+          await serial.closePort(port).catch(() => undefined);
+        }
+      }
+      if (rawOnly) {
+        // Llegó texto pero no se entendió el peso: se deja esa combinación para revisar el texto.
+        this.saveSettings({ ...this.settings(), ...rawOnly });
+        this.error.set('La báscula manda datos pero no se reconoce el peso. Toca "Probar báscula" y manda foto del texto.');
+      } else if (!this.cancelDetect) {
+        this.error.set(
+          'No llegó nada del puerto con ninguna velocidad. Revisa que sea el puerto de la báscula y que la báscula tenga activada la salida de datos (RS-232 / PC) en su menú.',
+        );
+      }
+      return false;
+    } catch (err) {
+      this.error.set(this.describeError(err));
+      return false;
+    } finally {
+      this.detecting.set(null);
+    }
+  }
+
+  stopDetect(): void {
+    this.cancelDetect = true;
+  }
+
+  private resetReading(): void {
+    this.weight.set(null);
+    this.stable.set(false);
+    this.lastRaw.set('');
+    this.recent = [];
+    this.buffer = '';
+  }
+
   private onSerial(event: QzSerialEvent): void {
     if (event.type === 'ERROR') {
       this.error.set(event.exception || 'La báscula dejó de responder.');
@@ -227,6 +318,8 @@ export class PosScaleService {
 
   private commandPayload(command: PosScaleCommand): string | { data: string; type: string } {
     if (command === 'ENQ') return { data: '05', type: 'HEX' };
+    if (command === 'PCR') return 'P\r';
+    if (command === 'WCR') return 'W\r';
     return command;
   }
 
