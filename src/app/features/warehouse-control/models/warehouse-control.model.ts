@@ -70,7 +70,14 @@ export interface WarehouseControlTaskLine {
   quantity_base_short?: number | string;
   warehouse_id?: string;
   warehouse_name?: string;
+  /** Unidad de peso (kg): el almacén captura los kilos reales de la báscula. */
+  weighed?: boolean;
+  /** Lo que marcó el verificador al regresarla. */
+  verify_issue?: VerifyIssue | null;
 }
+
+/** Problema visto al verificar la tarima: falta, sobra o cantidad/peso distinto. */
+export type VerifyIssue = 'missing' | 'excess' | 'qty';
 
 export interface WarehouseControlTask {
   id: string;
@@ -83,6 +90,10 @@ export interface WarehouseControlTask {
   lines_total?: number;
   lines_count?: number;
   quantity_requested_total?: number;
+  /** Verificación: nota y veces que se regresó a este almacén. */
+  return_note?: string | null;
+  returned_at?: string | null;
+  return_count?: number;
 }
 
 export interface WarehouseControlPositionRef {

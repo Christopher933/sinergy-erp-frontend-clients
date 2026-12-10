@@ -17,6 +17,7 @@ import {
   DispatchDialogResult,
 } from '../../components/dispatch-dialog/dispatch-dialog.component';
 import { WarehouseControlDetailPanelComponent } from '../../components/warehouse-control-detail-panel/warehouse-control-detail-panel.component';
+import { PalletVerifyDialogComponent, PalletVerifyResult, VERIFY_ISSUE_LABEL } from '../../components/pallet-verify-dialog/pallet-verify-dialog.component';
 import { WarehousePickLinesDialogComponent } from '../../components/warehouse-pick-lines-dialog/warehouse-pick-lines-dialog.component';
 import { WAREHOUSE_CONTROL_PERMISSIONS } from '../../config/permissions.config';
 import {
@@ -53,6 +54,8 @@ import {
   WarehouseControlStats,
   WarehouseControlTask,
   WarehouseControlView,
+  salesQtyToBase,
+  taskLineBaseOrderedQty,
 } from '../../models/warehouse-control.model';
 import { WarehouseControlService } from '../../services/warehouse-control.service';
 
@@ -591,12 +594,23 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
       });
   }
 
+  /** Verificador: revisa la tarima producto por producto antes de dejarla armada. */
   markAssembled(job: WarehouseControlJob, event?: Event): void {
     event?.stopPropagation();
-    this.runAction(
-      () => this.warehouseControlService.corroborate(job.id),
-      'Orden armada. Ya se puede agregar a un viaje en Creado.',
-    );
+    this.dialog
+      .open<PalletVerifyDialogComponent, { job: WarehouseControlJob }, PalletVerifyResult>(PalletVerifyDialogComponent, {
+        width: '860px',
+        maxWidth: 'calc(100vw - 1.5rem)',
+        panelClass: 'wc-pick-lines-panel',
+        autoFocus: false,
+        data: { job },
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result === 'verified') this.toast.success('Tarima verificada: lista para envío');
+        if (result === 'returned') this.toast.success('Regresada al almacén para corregir');
+        if (result) this.loadBoard();
+      });
   }
 
   addToShipping(job: WarehouseControlJob, event?: Event): void {
@@ -645,14 +659,56 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
 
   completeTask(job: WarehouseControlJob, task: WarehouseControlTask, event?: Event): void {
     event?.stopPropagation();
+    const lines = task.lines ?? [];
+    // Con productos pesados se mandan los kilos reales; lo demás sale completo.
+    const payload = lines.some((line) => line.weighed)
+      ? {
+          lines: lines.map((line) => ({
+            id: line.id,
+            quantity_base_picked: line.weighed
+              ? salesQtyToBase(line, this.weightOf(line))
+              : taskLineBaseOrderedQty(line),
+          })),
+        }
+      : undefined;
     this.runAction(
-      () => this.warehouseControlService.completeTask(job.id, task.id),
+      () => this.warehouseControlService.completeTask(job.id, task.id, payload),
       'Almacén surtido'
     );
-    const ids = new Set((task.lines ?? []).map((line) => line.id));
+    const ids = new Set(lines.map((line) => line.id));
     this.checkedLines.update((current) =>
       Object.fromEntries(Object.entries(current).filter(([id]) => !ids.has(id))) as Record<string, true>
     );
+    this.weights.update((current) =>
+      Object.fromEntries(Object.entries(current).filter(([id]) => !ids.has(id)))
+    );
+  }
+
+  /** Kilos reales capturados por el almacén (lo que marcó la báscula). */
+  readonly weights = signal<Record<string, string>>({});
+
+  weightOf(line: WarehouseControlTaskLine): number {
+    const value = Number((this.weights()[line.id] ?? '').replace(',', '.'));
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+
+  weightText(line: WarehouseControlTaskLine): string {
+    return this.weights()[line.id] ?? '';
+  }
+
+  onWeightFocus(task: WarehouseControlTask, job: WarehouseControlJob): void {
+    // Igual que tocar el primer producto: arranca el surtido.
+    if (task.status === 'pending' && !this.acting()) this.startTask(job, task);
+  }
+
+  onWeightInput(line: WarehouseControlTaskLine, event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.weights.update((current) => ({ ...current, [line.id]: value }));
+  }
+
+  verifyIssueLabel(line: WarehouseControlTaskLine): string {
+    const issue = line.verify_issue;
+    return issue ? VERIFY_ISSUE_LABEL[issue] : '';
   }
 
   openPickLines(job: WarehouseControlJob, task: WarehouseControlTask, event?: Event): void {
@@ -719,7 +775,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
 
   checkedCount(task: WarehouseControlTask): number {
     const checked = this.checkedLines();
-    return (task.lines ?? []).filter((line) => checked[line.id]).length;
+    return (task.lines ?? []).filter((line) => (line.weighed ? this.weightOf(line) > 0 : checked[line.id])).length;
   }
 
   allLinesChecked(task: WarehouseControlTask): boolean {

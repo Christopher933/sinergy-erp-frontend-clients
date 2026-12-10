@@ -173,7 +173,7 @@
       }
       @if (canFinishAssembly()) {
         <button type="button" class="page-create-btn" [disabled]="acting()" (click)="corroborate()">
-          {{ acting() ? 'Guardando…' : 'Marcar como armada' }}
+          {{ acting() ? 'Guardando…' : 'Verificar tarima' }}
         </button>
       }
       @if (canAddToShipping()) {

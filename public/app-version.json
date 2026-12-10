@@ -1,7 +1,14 @@
 {
-  "version": "0.0.342",
-  "buildId": "0.0.342-1796926228929",
-  "builtAt": "2026-12-10T18:10:28.929Z",
+  "version": "0.0.343",
+  "buildId": "0.0.343-1796932433881",
+  "builtAt": "2026-12-10T19:53:53.881Z",
   "channel": "frontend",
-  "changes": []
+  "changes": [
+    {
+      "scope": "frontend",
+      "message": "Mesa de Control: el almacén captura el peso real de lo que va en kilos, y nuevo paso Verificar tarima que la deja lista o la regresa a frío/seco.",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
+    }
+  ]
 }

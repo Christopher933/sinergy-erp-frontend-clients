@@ -28,6 +28,7 @@ import {
   DEFAULT_CONTROL_DESK_SETTINGS,
   DispatchPayload,
   PlannedShipment,
+  VerifyIssue,
 } from '../models/warehouse-control.model';
 
 @Injectable({
@@ -89,6 +90,17 @@ export class WarehouseControlService {
   corroborate(jobId: string, payload?: CorroboratePayload): Observable<WarehouseControlJob> {
     return this.http
       .post<unknown>(`${this.baseUrl}/${jobId}/corroborate`, payload ?? {})
+      .pipe(map((raw) => this.normalizeJob(this.unwrapRecord(raw))));
+  }
+
+  /** Verificación de tarima: regresa la tarea a su almacén con los productos marcados. */
+  returnTask(
+    jobId: string,
+    taskId: string,
+    payload: { notes?: string; lines: { id: string; issue: VerifyIssue }[] }
+  ): Observable<WarehouseControlJob> {
+    return this.http
+      .post<unknown>(`${this.baseUrl}/${jobId}/tasks/${taskId}/return`, payload)
       .pipe(map((raw) => this.normalizeJob(this.unwrapRecord(raw))));
   }
 
@@ -476,6 +488,9 @@ export class WarehouseControlService {
       lines_count: row['lines_count'] != null ? Number(row['lines_count']) : undefined,
       quantity_requested_total:
         row['quantity_requested_total'] != null ? Number(row['quantity_requested_total']) : undefined,
+      return_note: row['return_note'] != null ? String(row['return_note']) : null,
+      returned_at: row['returned_at'] != null ? String(row['returned_at']) : null,
+      return_count: row['return_count'] != null ? Number(row['return_count']) : 0,
     };
   }
 
@@ -519,6 +534,8 @@ export class WarehouseControlService {
       ),
       warehouse_id: row['warehouse_id'] != null ? String(row['warehouse_id']) : undefined,
       warehouse_name: row['warehouse_name'] != null ? String(row['warehouse_name']) : undefined,
+      weighed: row['weighed'] === true,
+      verify_issue: (row['verify_issue'] as VerifyIssue | null) ?? null,
     };
   }
 

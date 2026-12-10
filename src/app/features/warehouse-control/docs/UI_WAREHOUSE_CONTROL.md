@@ -8,6 +8,12 @@ Menú: **Mesa de Control** (`WarehouseControl` + `ViewMenu`).
 
 POS no entra. OV sin checkbox siguen `Creada` → fulfill.
 
+## 2026-12-10 — Pesaje real y verificación de tarima
+
+- **Pesaje:** en la vista del almacén, los productos en kilos ya no se palomean: se pesan y se escribe el peso real (pidió 5 kg, salió 4.88). "Listo" manda esos kilos; menos kilos no cuenta como faltante. Se acepta hasta 50% arriba de lo pedido.
+- **Verificación:** "Marcar como armada" ahora es **Verificar**. Se abre un cuadro con todo lo de la tarima por almacén (frío/seco): pedido, surtido y diferencia de peso. Cada producto se marca Bien, Falta, Sobra o Cantidad distinta.
+- Todo bien → **Verificada · lista para envío** (igual que antes al marcarla armada). Algo no coincide → **Regresar a Frío/Seco** con nota: ese almacén la vuelve a ver por surtir, con el aviso "Regresada por verificación" y los productos marcados.
+
 ## 2026-12-09 — Almacén (Frío / Seco): solo tarima → productos
 
 - El almacén ve una tarjeta por tarima del día: la tarima en grande arriba, los productos con cantidad como checklist y un botón **Listo**. Folio y envío quedan chiquitos abajo.

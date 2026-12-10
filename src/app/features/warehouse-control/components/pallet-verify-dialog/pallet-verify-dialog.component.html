@@ -1,0 +1,92 @@
+<div class="pv">
+  <header class="pv__head">
+    <div class="pv__title">
+      <span class="pv__pos">{{ job.position?.code || 'Tarima' }}</span>
+      <div>
+        <h2>Verificar tarima</h2>
+        <p>{{ job.folio }} · {{ customerName() }}</p>
+      </div>
+    </div>
+    <button type="button" class="pv__close" (click)="close()" aria-label="Cerrar">
+      <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <p class="pv__hint">
+    Revisa cada producto en la tarima. Si coincide, "Bien"; si no, marca qué pasa y se regresa a su almacén.
+  </p>
+
+  <div class="pv__body">
+    @for (task of tasks(); track task.id) {
+      <section class="pv-wh" [class]="kindClass(task)" [class.pv-wh--issue]="taskHasIssue(task)">
+        <header class="pv-wh__head">
+          <strong>{{ warehouseLabel(task) }}</strong>
+          @if (task.return_count) {
+            <span class="pv-wh__returned">Regresada {{ task.return_count }}×</span>
+          }
+          <button type="button" class="pv-wh__all" [disabled]="acting()" (click)="markTaskOk(task)">Todo bien</button>
+        </header>
+
+        <div class="pv-wh__cols">
+          <span>Producto</span><span>Pedido</span><span>Surtido</span><span></span>
+        </div>
+        @for (line of task.lines; track line.id) {
+          <div class="pv-line" [class.is-ok]="markOf(line) === 'ok'" [class.is-issue]="markOf(line) && markOf(line) !== 'ok'">
+            <div class="pv-line__name">
+              <strong [title]="line.product_name || 'Producto'">{{ line.product_name || 'Producto' }}</strong>
+              <small>{{ line.uom_name }}@if (line.weighed) { · pesado }</small>
+            </div>
+            <span class="pv-line__qty">{{ ordered(line) }}</span>
+            <span class="pv-line__qty" [class.pv-line__qty--warn]="differs(line)">
+              {{ picked(line) }}
+              @if (weightDiff(line); as diff) {
+                <small class="pv-line__diff">{{ diff }}</small>
+              }
+            </span>
+            <div class="pv-line__marks">
+              <button type="button" class="pv-mark pv-mark--ok" [class.is-on]="markOf(line) === 'ok'" [disabled]="acting()" (click)="setMark(line, 'ok')">Bien</button>
+              @for (issue of issues; track issue) {
+                <button type="button" class="pv-mark" [class.is-on]="markOf(line) === issue" [disabled]="acting()" (click)="setMark(line, issue)">
+                  {{ issueLabels[issue] }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        @if (taskHasIssue(task)) {
+          <textarea
+            class="pv-wh__note"
+            rows="2"
+            maxlength="500"
+            placeholder="Nota para el almacén (opcional): qué corregir"
+            [value]="notes()[task.id] || ''"
+            (input)="setNote(task, $event)"></textarea>
+        }
+      </section>
+    } @empty {
+      <p class="pv__empty">Esta orden no trae productos.</p>
+    }
+  </div>
+
+  <footer class="pv__foot">
+    <span class="pv__count">
+      {{ checkedCount() }} revisados
+      @if (issueCount()) {
+        · <b>{{ issueCount() }} no coinciden</b>
+      }
+    </span>
+    <div class="pv__actions">
+      <button type="button" class="pv-btn pv-btn--ghost" [disabled]="acting()" (click)="close()">Cerrar</button>
+      @if (tasksWithIssues().length) {
+        <button type="button" class="pv-btn pv-btn--warn" [disabled]="acting()" (click)="sendBack()">
+          {{ acting() ? 'Regresando…' : 'Regresar a ' + (tasksWithIssues().length === 1 ? warehouseLabel(tasksWithIssues()[0]) : tasksWithIssues().length + ' almacenes') }}
+        </button>
+      } @else {
+        <button type="button" class="pv-btn pv-btn--primary" [disabled]="acting() || !allChecked()" (click)="approve()">
+          {{ acting() ? 'Guardando…' : 'Verificada · lista para envío' }}
+        </button>
+      }
+    </div>
+  </footer>
+</div>

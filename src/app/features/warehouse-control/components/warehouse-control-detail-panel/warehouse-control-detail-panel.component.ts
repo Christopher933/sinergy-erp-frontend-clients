@@ -24,6 +24,7 @@ import {
 } from '../../models/warehouse-control.model';
 import { WarehouseControlService } from '../../services/warehouse-control.service';
 import { AddToShippingDialogComponent } from '../add-to-shipping-dialog/add-to-shipping-dialog.component';
+import { PalletVerifyDialogComponent, PalletVerifyResult } from '../pallet-verify-dialog/pallet-verify-dialog.component';
 
 export interface WarehouseControlDetailPanelData {
   jobId: string;
@@ -227,12 +228,24 @@ export class WarehouseControlDetailPanelComponent implements OnInit {
     this.run(() => this.warehouseControlService.assemble(this.data.jobId), 'Orden marcada en armado');
   }
 
+  /** Abre la verificación de tarima (producto por producto); de ahí queda armada o se regresa. */
   corroborate(): void {
-    const payload = this.notes.trim() ? { notes: this.notes.trim() } : undefined;
-    this.run(
-      () => this.warehouseControlService.corroborate(this.data.jobId, payload),
-      'Orden armada. Ya se puede agregar a un viaje en Creado.',
-    );
+    const job = this.job();
+    if (!job) return;
+    this.dialog
+      .open<PalletVerifyDialogComponent, { job: typeof job }, PalletVerifyResult>(PalletVerifyDialogComponent, {
+        width: '860px',
+        maxWidth: 'calc(100vw - 1.5rem)',
+        panelClass: 'wc-pick-lines-panel',
+        autoFocus: false,
+        data: { job },
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (!result) return;
+        this.toast.success(result === 'verified' ? 'Tarima verificada: lista para envío' : 'Regresada al almacén para corregir');
+        this.dialogRef.close(true);
+      });
   }
 
   addToShipping(): void {
