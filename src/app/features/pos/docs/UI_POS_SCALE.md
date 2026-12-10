@@ -1,5 +1,9 @@
 # Báscula en el punto de venta
 
+## 2026-12-09 — Íconos centrados en Configurar impresora
+
+- Los íconos de pestañas, botones y enlaces del diálogo (y de la pestaña Báscula) se veían desplazados: el svg conservaba sus 24px dentro de una caja más chica. Ahora el svg llena la caja y queda centrado con su texto.
+
 ## 2026-12-09 — Conexión directa en Chrome (Web Serial)
 
 - Nuevo campo **Conexión**: "QZ Tray" o "Directo en Chrome (sin QZ)". La segunda usa Web Serial (Chrome 89+ en HTTPS): Chrome muestra su lista de puertos, se elige "USB-SERIAL CH340" y Chrome recuerda el permiso.

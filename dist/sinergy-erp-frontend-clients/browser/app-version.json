@@ -1,12 +1,12 @@
 {
-  "version": "0.0.340",
-  "buildId": "0.0.340-1796864061670",
-  "builtAt": "2026-12-10T00:54:21.670Z",
+  "version": "0.0.341",
+  "buildId": "0.0.341-1796869379012",
+  "builtAt": "2026-12-10T02:22:59.012Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Báscula: conexión directa en Chrome (sin QZ Tray) para leer el puerto de la báscula.",
+      "message": "Configurar impresora: íconos centrados con su texto.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }
