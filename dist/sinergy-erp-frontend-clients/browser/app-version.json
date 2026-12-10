@@ -1,14 +1,7 @@
 {
-  "version": "0.0.341",
-  "buildId": "0.0.341-1796869379012",
-  "builtAt": "2026-12-10T02:22:59.012Z",
+  "version": "0.0.342",
+  "buildId": "0.0.342-1796926228929",
+  "builtAt": "2026-12-10T18:10:28.929Z",
   "channel": "frontend",
-  "changes": [
-    {
-      "scope": "frontend",
-      "message": "Configurar impresora: íconos centrados con su texto.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
-    }
-  ]
+  "changes": []
 }

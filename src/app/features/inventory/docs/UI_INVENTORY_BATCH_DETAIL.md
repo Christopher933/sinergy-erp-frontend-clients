@@ -1,5 +1,9 @@
 # UI — Detalle de lote (modal)
 
+## 2026-12-09 — Margen con moneda
+
+- Las tarjetas de la pestaña Margen (`inventory-margin-panel`) dicen "Precio (MXN)" y "Costo (MXN)", y el monto del margen lleva "MXN". Antes solo mostraban "$", y un precio capturado en dólares parecía comparable con el costo en pesos.
+
 ## 2026-12-08 — Pestaña Retenido
 
 - Nueva pestaña con las órdenes que retienen cantidad del lote (reservado PEPS que no ha salido): folio, cliente, estatus, entrega y cantidad.
