@@ -760,41 +760,202 @@
   }
 }
 
-// Pesaje en recepción: kilos reales de la línea.
-.weigh-fields {
+// ── Fila de captura por producto (2026-12-10): todo a 34px, alineado, sin cajas sueltas.
+.rc-row {
   display: flex;
-  align-items: flex-end;
   flex-wrap: wrap;
-  gap: 8px 14px;
-  margin-top: 8px;
-  padding: 8px 10px;
-  border: 1px dashed #cbd5e1;
-  border-radius: 8px;
+  align-items: flex-end;
+  gap: 10px 12px;
+  margin-top: 10px;
 
-  &--on {
-    border-style: solid;
+  &--waste {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed #e2e8f0;
+  }
+}
+
+.rc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+
+  &--qty { flex: 1 1 200px; max-width: 260px; }
+  &--kg { flex: 0 1 170px; }
+  &--waste { flex: 0 1 150px; }
+  &--grow { flex: 1 1 180px; }
+}
+
+.rc-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.rc-seg {
+  display: inline-flex;
+  height: 34px;
+  padding: 2px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+
+  button {
+    padding: 0 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+
+    &.is-active {
+      background: #fff;
+      color: #0f172a;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    }
+  }
+}
+
+.rc-input {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+
+  &:focus-within {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  }
+
+  input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    padding: 0 10px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  &--kg {
     border-color: #a5b4fc;
     background: #eef2ff;
   }
 }
 
-.weigh-fields__toggle {
+.rc-max {
+  height: 24px;
+  margin-right: 4px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  background: #e0e7ff;
+  color: #4338ca;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.4; cursor: default; }
+}
+
+.rc-unit {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 34px;
+  height: 100%;
+  padding: 0 10px;
+  border-left: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
   font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.rc-add-lot {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px dashed #94a3b8;
+  border-radius: 8px;
+  background: #fff;
   color: #334155;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.weigh-fields__qty {
-  max-width: 200px;
+.rc-select,
+.rc-text {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
 }
 
-.weigh-fields__hint {
-  align-self: center;
-  font-size: 11px;
+.rc-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 8px;
+}
+
+.rc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
   color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+
+  input { width: 14px; height: 14px; margin: 0; accent-color: #4f46e5; }
+
+  &.is-on {
+    border-color: #a5b4fc;
+    background: #eef2ff;
+    color: #3730a3;
+  }
+}
+
+.rc-hint {
+  font-size: 11px;
+  color: #64748b;
+
+  &--ok { color: #3730a3; font-weight: 600; }
+}
+
+@media (max-width: 640px) {
+  .rc-field--qty,
+  .rc-field--kg,
+  .rc-field--waste { flex: 1 1 100%; max-width: none; }
+}
+
+.rc-input input::-webkit-outer-spin-button,
+.rc-input input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.rc-input input[type='number'] {
+  -moz-appearance: textfield;
 }

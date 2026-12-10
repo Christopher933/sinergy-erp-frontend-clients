@@ -321,14 +321,20 @@
                       <div class="oc-line-meta">
                         <span>SKU {{ item.product_sku || 'N/A' }}</span>
                         <span>{{ item.currency }}</span>
+                        @if (!isNoteOpen(item)) {
+                          <button type="button" class="oc-note-btn" (click)="openLineNote(item, 'po-note-d-' + i)">+ Nota</button>
+                        }
                       </div>
+                      @if (isNoteOpen(item)) {
                       <textarea
+                        [id]="'po-note-d-' + i"
                         class="oc-line-note"
                         rows="1"
                         maxlength="500"
                         [(ngModel)]="item.notes"
                         [ngModelOptions]="{standalone: true}"
                         placeholder="Nota de la línea"></textarea>
+                      }
                     </td>
                     <td>
                       <select class="cell-input" [(ngModel)]="item.uom_id" [ngModelOptions]="{standalone: true}" (change)="onUomChange(i)" aria-label="Unidad">
@@ -426,13 +432,18 @@
                   }
                 </div>
 
-                <textarea
-                  class="oc-line-note"
-                  rows="1"
-                  maxlength="500"
-                  [(ngModel)]="item.notes"
-                  [ngModelOptions]="{standalone: true}"
-                  placeholder="Nota de la línea"></textarea>
+                @if (isNoteOpen(item)) {
+                  <textarea
+                    [id]="'po-note-m-' + i"
+                    class="oc-line-note"
+                    rows="1"
+                    maxlength="500"
+                    [(ngModel)]="item.notes"
+                    [ngModelOptions]="{standalone: true}"
+                    placeholder="Nota de la línea"></textarea>
+                } @else {
+                  <button type="button" class="oc-note-btn oc-note-btn--card" (click)="openLineNote(item, 'po-note-m-' + i)">+ Nota</button>
+                }
 
                 <div class="line-card__total">
                   <span>Importe</span>

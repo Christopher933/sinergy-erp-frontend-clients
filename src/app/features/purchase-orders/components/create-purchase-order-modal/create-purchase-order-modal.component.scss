@@ -235,3 +235,11 @@
     flex: 1 1 0;
   }
 }
+
+// iPad: las opciones de búsqueda se tocan a la primera.
+::ng-deep .oc-ac-panel .mat-mdc-option {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 44px;
+}

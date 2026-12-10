@@ -77,7 +77,7 @@ import { canShowSettings } from '../../../features/settings/guards/settings-acce
 import { ExchangeRateService } from '../../services/exchange-rate.service';
 import { PolluxBrandTextComponent } from '../pollux-brand-text/pollux-brand-text.component';
 import { Subscription } from 'rxjs';
-import { OversellOrdersService } from '../../../features/purchase-orders/services/oversell-orders.service';
+import { SpecialOrderSalesService } from '../../../features/purchase-orders/services/special-order-sales.service';
 
 interface MenuItem {
   label: string;
@@ -549,9 +549,9 @@ export class Sidebar implements OnInit, OnDestroy {
   private readonly realtime = inject(RealtimeService);
   private readonly toast = inject(ToastService);
   private specialOrderSub: Subscription | null = null;
-  private oversellSub: Subscription | null = null;
-  /** Sobreventa: pendientes de comprar (badge en Compras / Órdenes de Compra). */
-  private readonly oversellOrders = inject(OversellOrdersService);
+  private specialSalesSub: Subscription | null = null;
+  /** OV Sobre pedido por comprar (badge en Compras / Órdenes de Compra). */
+  private readonly specialSales = inject(SpecialOrderSalesService);
 
   async installApp(): Promise<void> {
     if (this.pwa.platform() === 'native') {
@@ -576,7 +576,7 @@ export class Sidebar implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.listenSpecialOrders();
     this.permissionsSubscription = this.auth_service.permissions$.subscribe(() => {
-      this.listenOversell();
+      this.listenSpecialOrderSales();
       this.updateVisibleMenuSections();
       this.syncPrinterConnector();
     });
@@ -748,57 +748,57 @@ export class Sidebar implements OnInit, OnDestroy {
       });
   }
 
-  private canSeeOversell(): boolean {
-    return this.auth_service.hasPermission('purchase_orders:Read') && this.auth_service.hasFeature(SUBMODULES.oversell);
+  private canSeeSpecialSales(): boolean {
+    return this.auth_service.hasPermission('purchase_orders:Read') && this.auth_service.hasFeature(SUBMODULES.specialOrders);
   }
 
-  /** Número en rojo junto a Compras / Órdenes de Compra cuando hay sobreventas por comprar. */
+  /** Número en rojo junto a Compras / Órdenes de Compra cuando hay OV Sobre pedido por comprar. */
   menuBadge(id: string): number {
     if (id !== 'menu-purchase-orders' && id !== 'purchases') return 0;
-    return this.canSeeOversell() ? this.oversellOrders.count() : 0;
+    return this.canSeeSpecialSales() ? this.specialSales.count() : 0;
   }
 
   /**
-   * Sobreventa: se creó una orden con productos sin existencia -> aviso fijo a Compras con "Ver".
+   * Sobre pedido: se vendió una OV con productos Sobre pedido -> aviso fijo a Compras con "Ver".
    * Al entrar, si hay pendientes, el mismo aviso sale una vez por sesión.
    */
-  private listenOversell(): void {
+  private listenSpecialOrderSales(): void {
     // Se llama cada vez que llegan permisos: arranca una sola vez, cuando ya hay acceso.
-    if (this.oversellSub || !this.canSeeOversell()) return;
-    this.oversellOrders.pending().subscribe({
+    if (this.specialSalesSub || !this.canSeeSpecialSales()) return;
+    this.specialSales.pending().subscribe({
       next: (res) => {
         const count = Number(res?.count ?? 0);
-        if (count > 0 && !sessionStorage.getItem('oversell-notice')) {
-          sessionStorage.setItem('oversell-notice', '1');
-          this.showOversellToast(
+        if (count > 0 && !sessionStorage.getItem('special-sales-notice')) {
+          sessionStorage.setItem('special-sales-notice', '1');
+          this.showSpecialSaleToast(
             count === 1
-              ? 'Tienes un pedido de sobreventa. Asegúrate de comprar la mercancía.'
-              : `Tienes ${count} pedidos de sobreventa. Asegúrate de comprar la mercancía.`,
+              ? 'Tienes un pedido sobre pedido. Asegúrate de comprar la mercancía.'
+              : `Tienes ${count} pedidos sobre pedido. Asegúrate de comprar la mercancía.`,
           );
         }
       },
       error: () => undefined,
     });
-    this.oversellSub = this.realtime
-      .on<{ folio: string; products: string[] }>('oversell:created')
+    this.specialSalesSub = this.realtime
+      .on<{ folio: string; products: string[] }>('special-order:sold')
       .subscribe((event) => {
-        if (!this.canSeeOversell()) return;
-        this.oversellOrders.refreshCount();
+        if (!this.canSeeSpecialSales()) return;
+        this.specialSales.refreshCount();
         const names = (event.products ?? []).slice(0, 3).join(', ');
-        this.showOversellToast(`${event.folio} se vendió sin existencia${names ? `: ${names}` : ''}. Asegúrate de comprar la mercancía.`);
+        this.showSpecialSaleToast(`${event.folio} es un pedido sobre pedido${names ? `: ${names}` : ''}. Asegúrate de comprar la mercancía.`);
       });
-    this.oversellSub.add(
-      this.realtime.on('oversell:resolved').subscribe(() => {
-        if (this.canSeeOversell()) this.oversellOrders.refreshCount();
+    this.specialSalesSub.add(
+      this.realtime.on('special-order:purchased').subscribe(() => {
+        if (this.canSeeSpecialSales()) this.specialSales.refreshCount();
       }),
     );
   }
 
-  private showOversellToast(message: string): void {
+  private showSpecialSaleToast(message: string): void {
     this.toast.show(message, 'error', {
-      title: 'Pedido de sobreventa',
+      title: 'Pedido sobre pedido',
       duration: 0,
-      action: { label: 'Ver', handler: () => this.router.navigate(['/purchase-orders'], { queryParams: { tab: 'oversell' } }) },
+      action: { label: 'Ver', handler: () => this.router.navigate(['/purchase-orders'], { queryParams: { tab: 'special-orders' } }) },
     });
   }
 
@@ -819,7 +819,7 @@ export class Sidebar implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.specialOrderSub?.unsubscribe();
-    this.oversellSub?.unsubscribe();
+    this.specialSalesSub?.unsubscribe();
     window.removeEventListener('focus', this.onWindowFocus);
     window.clearTimeout(this.peekOpenTimer);
     window.clearTimeout(this.peekCloseTimer);

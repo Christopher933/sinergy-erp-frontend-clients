@@ -166,3 +166,68 @@
     color: #fff;
   }
 }
+
+// OV Sobre pedido por comprar (arriba de las cotizaciones).
+.sod__section {
+  margin: 0.6rem 0 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #64748b;
+
+  span {
+    margin-left: 4px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #fff;
+  }
+}
+
+.sod-sale {
+  margin-bottom: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #fde68a;
+  border-left: 4px solid #d97706;
+  border-radius: 10px;
+  background: #fffbeb;
+
+  ul {
+    margin: 0.35rem 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+  }
+}
+
+.sod-sale__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sod-sale__folio {
+  font-weight: 700;
+}
+
+.sod-sale__meta {
+  font-size: 0.74rem;
+  color: #64748b;
+}
+
+.sod-sale__name {
+  color: #0f172a;
+}
+
+.sod-sale__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}

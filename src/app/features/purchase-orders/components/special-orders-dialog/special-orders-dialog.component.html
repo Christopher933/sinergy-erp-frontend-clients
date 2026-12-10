@@ -2,7 +2,7 @@
   <header class="sod__head">
     <div>
       <h2>Sobre pedido por conseguir</h2>
-      <p>Productos marcados como Sobre pedido en cotizaciones vigentes.</p>
+      <p>Órdenes de venta sobre pedido por comprar y productos sobre pedido en cotizaciones vigentes.</p>
     </div>
     <button type="button" class="sod__close" (click)="close()" aria-label="Cerrar"><i class="fi fi-rr-cross-small" aria-hidden="true"></i></button>
   </header>
@@ -12,9 +12,39 @@
       <p class="sod__empty">Cargando…</p>
     } @else if (error()) {
       <p class="sod__empty">No se pudo cargar. <button type="button" class="sod__link" (click)="load()">Reintentar</button></p>
-    } @else if (!groups().length) {
-      <p class="sod__empty">No hay productos sobre pedido en cotizaciones vigentes.</p>
     } @else {
+      @if (sales().length) {
+        <h3 class="sod__section">Órdenes de venta por comprar <span>{{ sales().length }}</span></h3>
+        @for (sale of sales(); track sale.id) {
+          <article class="sod-sale">
+            <header class="sod-sale__head">
+              <button type="button" class="sod__link sod-sale__folio" (click)="openSale(sale)" title="Ver la orden de venta">{{ sale.folio }}</button>
+              <span class="sod-sale__meta">
+                {{ sale.customer_name || 'Público en general' }} · {{ sale.created_at | date: 'MMM d yy' }}
+                @if (sale.parent_folio) { · de {{ sale.parent_folio }} }
+              </span>
+            </header>
+            <ul>
+              @for (line of sale.lines; track $index) {
+                <li>
+                  <span class="sod__qty">{{ line.quantity | number: '1.0-3' }} {{ line.uom_name || '' }}</span>
+                  <span class="sod-sale__name">{{ line.product_name }}</span>
+                </li>
+              }
+            </ul>
+            <footer class="sod-sale__foot">
+              <button type="button" class="lp-btn" (click)="openSale(sale)">Ver orden</button>
+              <button type="button" class="lp-btn lp-btn--primary" [disabled]="purchasing() === sale.id" (click)="markPurchased(sale)">
+                {{ purchasing() === sale.id ? 'Guardando…' : 'Ya compré' }}
+              </button>
+            </footer>
+          </article>
+        }
+        <h3 class="sod__section">En cotizaciones vigentes</h3>
+      }
+      @if (!groups().length) {
+        <p class="sod__empty">No hay productos sobre pedido en cotizaciones vigentes.</p>
+      }
       @for (group of groups(); track group.key) {
         <section class="sod__group">
           <div class="sod__product">

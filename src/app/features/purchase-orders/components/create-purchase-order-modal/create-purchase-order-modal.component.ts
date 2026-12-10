@@ -1,11 +1,11 @@
-import { Component, OnInit, OnDestroy, Inject, ChangeDetectorRef, DestroyRef, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, Inject, ChangeDetectorRef, DestroyRef, inject, signal, ViewChildren, QueryList } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { canViewInventoryMargin } from '../../../inventory/utils/inventory-margin-access.util';
-import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatAutocompleteModule, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { LucideAngularModule, ExternalLink, Pencil, Plus, ChevronDown } from 'lucide-angular';
 import { Subject } from 'rxjs';
 import { debounceTime, takeUntil } from 'rxjs/operators';
@@ -23,7 +23,6 @@ import {
   flattenPurchaseOrderWarehouses,
   warehouseLookupLabel,
 } from '../../utils/purchase-order-location.util';
-import { ProductDetailModalComponent } from '../../../../features/settings/components/product-detail-modal/product-detail-modal.component';
 import { PRODUCT_DETAIL_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 import {
   catalogInputNumber,
@@ -571,17 +570,41 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
     this.inlineProductTerm = typeof value === 'string' ? value : '';
   }
 
+  /** Listas de búsqueda (en línea y del modal): se cierran al elegir para que no queden encima en iPad. */
+  @ViewChildren(MatAutocompleteTrigger) private acTriggers?: QueryList<MatAutocompleteTrigger>;
+
+  private closeProductLists(): void {
+    this.acTriggers?.forEach((trigger) => trigger.closePanel());
+    const active = document.activeElement as HTMLElement | null;
+    active?.blur?.();
+  }
+
   /** El input en línea queda vacío al elegir: la captura sigue en el modal de agregar. */
   displayInlineProduct = (): string => '';
 
   /** Elegir en la búsqueda abre la captura (UOM, costo, moneda, impuestos) con el producto ya puesto. */
   onInlineProductPicked(product: VendorCatalogProduct | null): void {
     this.inlineProductTerm = '';
+    this.closeProductLists();
     if (!product) return;
     this.openAddProductModal();
     if (this.addProductModalOpen) {
       this.onProductSelectedForModal(product);
+      // La lista del modal se abre sola al pintarse (foco / toque en iPad): se cierra después.
+      setTimeout(() => this.closeProductLists(), 0);
+      setTimeout(() => this.closeProductLists(), 250);
     }
+  }
+
+  /** "+ Nota" como en orden de venta: la nota de la línea se abre al pedirla. */
+  isNoteOpen(item: LineItem): boolean {
+    return !!(item as LineItem & { note_open?: boolean }).note_open || !!item.notes?.trim();
+  }
+
+  openLineNote(item: LineItem, inputId: string): void {
+    (item as LineItem & { note_open?: boolean }).note_open = true;
+    this.cdr.detectChanges();
+    setTimeout(() => (document.getElementById(inputId) as HTMLTextAreaElement | null)?.focus(), 0);
   }
 
   /** Botones − / + de la tarjeta: suma o resta 1 sin bajar de 1. */
@@ -874,6 +897,7 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
   }
 
   onProductSelectedForModal(product: any): void {
+    this.closeProductLists();
     this.selectedProduct = product;
     this.productSearchTerm = product;
     const firstUom = (product?.uoms || [])[0];
@@ -881,31 +905,30 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
     this.applySelectedUom();
   }
 
+  /** Ver / configurar el producto en otra pestaña; al volver a esta, se recarga su costo. */
   openSelectedProductDetail(): void {
     const productId = this.selectedProduct?.product_id;
     if (!productId) {
       this.toast.warning('Selecciona un producto primero');
       return;
     }
-
-    const productIdToRefresh = productId;
+    this.closeProductLists();
     const uomIdToRestore = this.selectedUomId;
-
-    this.dialog.open(ProductDetailModalComponent, {
-      ...PRODUCT_DETAIL_DIALOG_CONFIG,
-      data: {
-        product: {
-          id: productId,
-          name: this.selectedProduct?.product_name,
-          sku: this.selectedProduct?.product_sku || this.selectedProduct?.sku,
-        },
-        isNew: false,
-        initialTab: this.canViewCost ? 'costos' : 'detalles',
-        iepsEnabled: this.showIeps,
-      },
-    }).afterClosed().subscribe(() => {
-      this.refreshSelectedProductFromVendor(productIdToRefresh, uomIdToRestore);
-    });
+    const tab = this.canViewCost ? 'costos' : 'detalles';
+    const url = `/products?open=${encodeURIComponent(productId)}&tab=${tab}`;
+    window.open(url, '_blank', 'noopener');
+    const onBack = () => {
+      if (document.visibilityState !== 'visible') return;
+      document.removeEventListener('visibilitychange', onBack);
+      window.removeEventListener('focus', onBack);
+      if (this.addProductModalOpen && this.selectedProduct?.product_id === productId) {
+        this.refreshSelectedProductFromVendor(productId, uomIdToRestore);
+      }
+    };
+    setTimeout(() => {
+      document.addEventListener('visibilitychange', onBack);
+      window.addEventListener('focus', onBack);
+    }, 500);
   }
 
   private refreshSelectedProductFromVendor(productId: string, preferredUomId: string): void {

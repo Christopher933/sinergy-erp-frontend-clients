@@ -2,6 +2,11 @@
 
 Componente: `purchase-orders/components/create-purchase-order-modal`. Formulario de página (editar): `pages/purchase-order-form`.
 
+## 2026-12-10 — iPad: lista de productos y "Ver producto" en otra pestaña
+
+- Al tocar un producto de la búsqueda, la lista se cierra (antes quedaba encima del modal Agregar producto en iPad). Opciones de 44px.
+- "Ver producto / Configurar costo" abre el producto en otra pestaña (`/products?open=<id>&tab=costos`); al volver, se recarga su costo.
+
 ## 2026-12-08 — Clonar orden de compra (COM-01)
 
 - Botón **Clonar orden** en el detalle de la OC (permiso `purchase_orders:Create`). Abre este modal con `data.cloneFrom`: proveedor, razón social, sucursal, almacén, renglones (cantidad, costo, moneda, IVA/IEPS, nota) y notas, todo editable. Nada se guarda hasta **Crear orden clonada**.

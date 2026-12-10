@@ -238,9 +238,9 @@ export interface SalesOrder {
     applied?: boolean;
   } | null;
   converted_from_quotation_id?: string | null;
-  /** Sobreventa: productos que no había en inventario (Compras debe conseguirlos). */
-  is_oversell?: boolean | number;
-  oversell_parent_id?: string | null;
+  /** Sobre pedido: OV con productos marcados Sobre pedido (Compras los consigue). */
+  is_special_order?: boolean | number;
+  special_order_parent_id?: string | null;
   can_edit_lines?: boolean;
   payment_status: SalesPaymentStatus;
   payment_method?: string | null;

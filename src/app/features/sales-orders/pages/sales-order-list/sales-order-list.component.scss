@@ -339,16 +339,16 @@
   }
 }
 
-// Sobreventa: orden con productos que no había en inventario.
-.oversell-tag {
+// Sobre pedido: OV con productos que Compras debe conseguir.
+.special-order-tag {
   display: inline-flex;
   align-items: center;
   margin-left: 6px;
   padding: 0 7px;
   height: 18px;
   border-radius: 999px;
-  background: #fee2e2;
-  color: #b91c1c;
+  background: #fef3c7;
+  color: #92400e;
   font-size: 0.66rem;
   font-weight: 700;
   vertical-align: middle;

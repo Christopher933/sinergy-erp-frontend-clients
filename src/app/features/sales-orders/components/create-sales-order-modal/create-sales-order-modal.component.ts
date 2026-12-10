@@ -248,20 +248,13 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
     return this.isEditingQuotation && this.editingQuotationType === 'POS';
   }
 
-  /** Sobreventa: se puede vender sin existencia; lo que falte se separa en otra orden al guardar. */
-  get canOversell(): boolean {
-    return !this.asQuotation && this.auth.hasFeature(SUBMODULES.oversell);
+  /** Sobre pedido al vender: esas líneas se separan en otra OV al guardar (no en cotización). */
+  get splitsSpecialOrders(): boolean {
+    return !this.asQuotation && this.canSeeSpecialOrder;
   }
 
-  /** Cantidad de la línea que no alcanza con el inventario (0 si alcanza o no aplica). */
-  oversellQty(item: LineItem): number {
-    if (!this.canOversell || item.item_kind === 'service') return 0;
-    const extra = Number(item.quantity || 0) - Number(item.available_quantity ?? 0);
-    return extra > 0.0005 ? parseFloat(extra.toFixed(3)) : 0;
-  }
-
-  get oversellLines(): LineItem[] {
-    return this.lineItems.filter((item) => this.oversellQty(item) > 0);
+  get specialOrderLines(): LineItem[] {
+    return this.splitsSpecialOrders ? this.lineItems.filter((item) => !!item.is_special_order) : [];
   }
 
   /** Chip Sobre pedido solo si el módulo está prendido para la organización. */
@@ -1254,7 +1247,9 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
 
     const available = this.getAvailableQty(product);
     const isService = this.isServiceProduct(product);
-    if (!isService && !this.asQuotation && available <= 0 && !this.canOversell) {
+    // Los Sobre pedido se venden sin existencia: Compras los consigue.
+    const specialOrder = this.canSeeSpecialOrder && !!(product?.is_special_order);
+    if (!isService && !this.asQuotation && available <= 0 && !specialOrder) {
       this.selectedProduct = null;
       this.toast.warning('Este producto no tiene stock disponible en la sucursal');
       return;
@@ -1686,16 +1681,16 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
     this.salesOrderService.createOrder(payload).subscribe({
       next: (order) => {
         this.saving = false;
-        const oversell = (order as { oversell_order?: { folio?: string } | null })?.oversell_order;
-        if (oversell?.folio) {
+        const special = (order as { special_order?: { folio?: string } | null })?.special_order;
+        if (special?.folio) {
           this.toast.success(
-            `Se crearon 2 órdenes: ${order?.folio ?? ''} con lo que hay y ${oversell.folio} de sobreventa. Compras ya recibió el aviso.`,
+            `Se crearon 2 órdenes: ${order?.folio ?? ''} y ${special.folio} Sobre pedido. Compras ya recibió el aviso.`,
           );
           this.dialogRef.close(order);
           return;
         }
-        if ((order as { is_oversell?: boolean })?.is_oversell) {
-          this.toast.success(`Orden ${order?.folio ?? ''} creada como sobreventa. Compras ya recibió el aviso.`);
+        if ((order as { is_special_order?: boolean })?.is_special_order) {
+          this.toast.success(`Orden ${order?.folio ?? ''} creada Sobre pedido. Compras ya recibió el aviso.`);
           this.dialogRef.close(order);
           return;
         }

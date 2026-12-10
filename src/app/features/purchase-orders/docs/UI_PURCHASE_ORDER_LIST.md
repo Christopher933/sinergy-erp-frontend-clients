@@ -1,5 +1,9 @@
 # UI — Listado de órdenes de compra
 
+## 2026-12-10 — Sobre pedido (antes Sobreventa)
+
+- Se quitó el botón Sobreventa. El botón **Sobre pedido** trae en rojo el número de órdenes de venta sobre pedido por comprar; el diálogo las muestra arriba de las cotizaciones vigentes.
+
 ## 2026-12-10 — Sobreventa: orden aparte y aviso a Compras
 
 - Submódulo **Sobreventa** (hijo de Productos), por organización desde Admin. Prendido solo en La Verdulería.

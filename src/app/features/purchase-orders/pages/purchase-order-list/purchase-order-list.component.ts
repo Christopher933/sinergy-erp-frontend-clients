@@ -26,8 +26,7 @@ import { IDatatableConfig, IPaginationEvent, ISortEvent } from '../../../../core
 import { OrderDetailDialogComponent } from '../../components/order-detail-dialog/order-detail-dialog.component';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { CreatePurchaseOrderModalComponent } from '../../components/create-purchase-order-modal/create-purchase-order-modal.component';
-import { OversellOrdersDialogComponent } from '../../components/oversell-orders-dialog/oversell-orders-dialog.component';
-import { OversellOrdersService } from '../../services/oversell-orders.service';
+import { SpecialOrderSalesService } from '../../services/special-order-sales.service';
 import { SpecialOrdersDialogComponent } from '../../components/special-orders-dialog/special-orders-dialog.component';
 import { PurchaseOrderExportDialogComponent } from '../../components/purchase-order-export-dialog/purchase-order-export-dialog.component';
 import { TaxCalculatorService } from '../../services/tax-calculator.service';
@@ -232,8 +231,7 @@ export class PurchaseOrderListComponent implements OnInit, AfterViewInit, OnDest
   ) {
     this.canViewStats.set(this.authService.hasPermission(PURCHASE_ORDER_PERMISSIONS.viewStats));
     this.canSpecialOrders.set(this.authService.hasFeature(SUBMODULES.specialOrders));
-    this.canOversell.set(this.authService.hasFeature(SUBMODULES.oversell));
-    if (this.canOversell()) this.oversell.refreshCount();
+    if (this.canSpecialOrders()) this.specialSales.refreshCount();
     this.initialFiscalConfigurationId = this.authService.getDefaultListFiscalConfigurationId() ?? '';
     this.initialBillingBranchId = this.authService.getDefaultListBillingBranchId() ?? '';
     this.filtersState.set({
@@ -248,14 +246,8 @@ export class PurchaseOrderListComponent implements OnInit, AfterViewInit, OnDest
   /** Submódulo Sobre pedido prendido para la organización. */
   readonly canSpecialOrders = signal(false);
 
-  /** Sobreventa: órdenes vendidas sin existencia que Compras debe comprar. */
-  readonly canOversell = signal(false);
-  readonly oversell = inject(OversellOrdersService);
-
-  openOversell(): void {
-    if (this.dialog.openDialogs.some((ref) => ref.componentInstance instanceof OversellOrdersDialogComponent)) return;
-    this.dialog.open(OversellOrdersDialogComponent, { width: '760px', maxWidth: '96vw', autoFocus: false });
-  }
+  /** OV Sobre pedido por comprar: número en el botón Sobre pedido. */
+  readonly specialSales = inject(SpecialOrderSalesService);
 
   openSpecialOrders(): void {
     if (this.dialog.openDialogs.some((ref) => ref.componentInstance instanceof SpecialOrdersDialogComponent)) return;
@@ -281,12 +273,6 @@ export class PurchaseOrderListComponent implements OnInit, AfterViewInit, OnDest
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
         // Aviso "Producto sobre pedido" → Ver: abre la lista.
-        // Aviso de sobreventa -> Ver: abre los pedidos de sobreventa.
-        if (params.get('tab') === 'oversell') {
-          if (this.canOversell()) this.openOversell();
-          this.router.navigate([], { relativeTo: this.route, queryParams: { tab: null }, queryParamsHandling: 'merge', replaceUrl: true });
-          return;
-        }
         if (params.get('tab') === 'special-orders') {
           if (this.canSpecialOrders()) this.openSpecialOrders();
           this.router.navigate([], { relativeTo: this.route, queryParams: { tab: null }, queryParamsHandling: 'merge', replaceUrl: true });

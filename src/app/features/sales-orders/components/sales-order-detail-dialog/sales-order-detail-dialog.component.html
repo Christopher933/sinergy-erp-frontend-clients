@@ -76,7 +76,7 @@
           <span class="order-type-badge">PRODUCTOS Y SERVICIOS</span>
         }
         <h2 class="dialog-header__folio">#{{ order()!.folio || order()!.id.substring(0, 8) }}</h2>
-        @if (order()!.is_oversell) { <span class="oversell-tag" title="Productos que no había en inventario al crear la orden">Sobreventa</span> }
+        @if (order()!.is_special_order) { <span class="special-order-tag" title="Productos Sobre pedido: Compras los consigue">Sobre pedido</span> }
         <app-sales-order-subscription-link [orderId]="order()!.id" />
       </div>
       @if (isCompact()) {

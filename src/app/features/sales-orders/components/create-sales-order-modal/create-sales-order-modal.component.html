@@ -311,10 +311,10 @@
           </div>
         }
 
-        @if (oversellLines.length) {
-          <div class="oversell-banner" role="status">
-            <strong>Agregaste {{ oversellLines.length === 1 ? 'un producto' : oversellLines.length + ' productos' }} de sobreventa</strong>
-            <span>Lo que no hay en inventario se va a otra orden aparte, marcada como Sobreventa, que se crea al guardar. Compras recibe el aviso para conseguir la mercancía.</span>
+        @if (specialOrderLines.length) {
+          <div class="special-split-banner" role="status">
+            <strong>Agregaste {{ specialOrderLines.length === 1 ? 'un producto' : specialOrderLines.length + ' productos' }} sobre pedido</strong>
+            <span>{{ specialOrderLines.length === lineItems.length ? 'La orden se crea marcada Sobre pedido.' : 'Los productos sobre pedido van en otra orden aparte, marcada Sobre pedido, que se crea al guardar.' }} Compras recibe el aviso para conseguir la mercancía.</span>
           </div>
         }
 
@@ -370,7 +370,6 @@
                     <td>
                       <div class="oc-line-name" [title]="item.product_name || ''">{{ item.product_name || '—' }}</div>
                       @if (canSeeSpecialOrder && item.is_special_order) { <span class="special-order-chip" title="Sobre pedido: se compra cuando el cliente lo pide. Al guardar la cotización se avisa a Compras.">Sobre pedido</span> }
-                      @if (oversellQty(item) > 0) { <span class="oversell-chip" title="No hay suficiente inventario: esta cantidad va en la orden de sobreventa">Sobreventa {{ oversellQty(item) }}</span> }
                       <div class="oc-line-meta">
                         <span class="sku-badge">{{ item.product_sku || 'Sin código' }}</span>
                         <span
@@ -492,7 +491,6 @@
                   <div class="line-card__info">
                     <div class="line-card__name">{{ item.product_name || '—' }}</div>
                       @if (canSeeSpecialOrder && item.is_special_order) { <span class="special-order-chip" title="Sobre pedido: se compra cuando el cliente lo pide. Al guardar la cotización se avisa a Compras.">Sobre pedido</span> }
-                      @if (oversellQty(item) > 0) { <span class="oversell-chip" title="No hay suficiente inventario: esta cantidad va en la orden de sobreventa">Sobreventa {{ oversellQty(item) }}</span> }
                     <div class="line-card__sku">
                       <span>{{ item.product_sku || 'Sin código' }}</span>
                       <span

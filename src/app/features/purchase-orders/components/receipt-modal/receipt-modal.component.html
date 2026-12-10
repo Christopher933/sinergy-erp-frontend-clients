@@ -83,164 +83,122 @@
                 }
               </div>
 
-              <div class="item-card__controls">
-                <div class="lot-mode" role="group" aria-label="Modo de lotes">
-                  <button
-                    type="button"
-                    class="lot-mode__btn"
-                    [class.is-active]="getLotMode(lineItem.id) === 'single'"
-                    (click)="onLotModeChange(lineItem.id, 'single')"
-                  >
-                    Un lote
-                  </button>
-                  <button
-                    type="button"
-                    class="lot-mode__btn"
-                    [class.is-active]="getLotMode(lineItem.id) === 'multiple'"
-                    (click)="onLotModeChange(lineItem.id, 'multiple')"
-                  >
-                    Múltiples
-                  </button>
+              <!-- Una sola fila: lotes · cantidad · kilos (si se pesa) · merma. Mismo alto en todo. -->
+              <div class="rc-row">
+                <div class="rc-field rc-field--mode">
+                  <span class="rc-label">Lotes</span>
+                  <div class="rc-seg" role="group" aria-label="Modo de lotes">
+                    <button type="button" [class.is-active]="getLotMode(lineItem.id) === 'single'" (click)="onLotModeChange(lineItem.id, 'single')">Un lote</button>
+                    <button type="button" [class.is-active]="getLotMode(lineItem.id) === 'multiple'" (click)="onLotModeChange(lineItem.id, 'multiple')">Múltiples</button>
+                  </div>
                 </div>
 
                 @if (getLotMode(lineItem.id) === 'single') {
-                  <div class="qty-field">
-                    <label [attr.for]="'qty-' + lineItem.id">Cantidad recibida</label>
-                    <div class="qty-field__control">
-                      <div class="qty-field__input-wrap">
-                        <input
-                          [id]="'qty-' + lineItem.id"
-                          type="number"
-                          class="form-input"
-                          [(ngModel)]="receivedQuantities[lineItem.id]"
-                          [ngModelOptions]="{standalone: true}"
-                          placeholder=""
-                          min="0"
-                          step="0.001"
-                        />
-                        <button
-                          type="button"
-                          class="btn-max"
-                          title="Usar la cantidad pendiente"
-                          [disabled]="getMaxReceivableQty(lineItem) <= 0"
-                          (click)="fillMaxReceivedQty(lineItem)"
-                        >
-                          MAX
-                        </button>
-                      </div>
-                      <span class="qty-field__uom">{{ getLineUomName(lineItem) }}</span>
+                  <div class="rc-field rc-field--qty">
+                    <label class="rc-label" [attr.for]="'qty-' + lineItem.id">Cantidad recibida</label>
+                    <div class="rc-input">
+                      <input
+                        [id]="'qty-' + lineItem.id"
+                        type="number"
+                        inputmode="decimal"
+                        [(ngModel)]="receivedQuantities[lineItem.id]"
+                        [ngModelOptions]="{standalone: true}"
+                        min="0"
+                        step="0.001"
+                      />
+                      <button type="button" class="rc-max" title="Usar la cantidad pendiente" [disabled]="getMaxReceivableQty(lineItem) <= 0" (click)="fillMaxReceivedQty(lineItem)">MAX</button>
+                      <span class="rc-unit">{{ getLineUomName(lineItem) }}</span>
                     </div>
                   </div>
                 } @else {
-                  <button
-                    type="button"
-                    class="btn-add-lot"
-                    (click)="addLot(lineItem.id)"
-                    aria-label="Agregar lote"
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                    Agregar lote
-                  </button>
+                  <div class="rc-field">
+                    <span class="rc-label">&nbsp;</span>
+                    <button type="button" class="rc-add-lot" (click)="addLot(lineItem.id)">+ Agregar lote</button>
+                  </div>
+                }
+
+                @if (isWeighing(lineItem)) {
+                  <div class="rc-field rc-field--kg">
+                    <label class="rc-label" [attr.for]="'kg-' + lineItem.id">Kilos (báscula)</label>
+                    <div class="rc-input rc-input--kg">
+                      <input
+                        [id]="'kg-' + lineItem.id"
+                        type="number"
+                        inputmode="decimal"
+                        [(ngModel)]="weighedKilos[lineItem.id]"
+                        [ngModelOptions]="{standalone: true}"
+                        min="0"
+                        step="0.001"
+                      />
+                      <span class="rc-unit">kg</span>
+                    </div>
+                  </div>
+                }
+
+                @if (canRegisterWaste && getLotMode(lineItem.id) === 'single') {
+                  <div class="rc-field rc-field--waste">
+                    <label class="rc-label" [attr.for]="'waste-' + lineItem.id">Merma</label>
+                    <div class="rc-input">
+                      <input
+                        [id]="'waste-' + lineItem.id"
+                        type="number"
+                        inputmode="decimal"
+                        [(ngModel)]="rejectedQuantities[lineItem.id]"
+                        [ngModelOptions]="{standalone: true}"
+                        min="0"
+                        step="0.001"
+                      />
+                      <span class="rc-unit">{{ getLineUomName(lineItem) }}</span>
+                    </div>
+                  </div>
                 }
               </div>
 
-              @if (canWeigh(lineItem)) {
-                <!-- Pesaje: aunque se pidan 10 cajas, entra al inventario lo que pesó la báscula. -->
-                <div class="weigh-fields" [class.weigh-fields--on]="isWeighing(lineItem)">
-                  <label class="weigh-fields__toggle">
+              <div class="rc-options">
+                @if (canWeigh(lineItem)) {
+                  <label class="rc-chip" [class.is-on]="isWeighing(lineItem)">
                     <input type="checkbox" [checked]="isWeighing(lineItem)" (change)="toggleWeigh(lineItem)" />
-                    <span>Pesar en báscula</span>
+                    Pesar en báscula
                   </label>
-                  @if (isWeighing(lineItem)) {
-                    <div class="qty-field weigh-fields__qty">
-                      <label [attr.for]="'kg-' + lineItem.id">Kilos totales (báscula)</label>
-                      <div class="qty-field__control">
-                        <input
-                          [id]="'kg-' + lineItem.id"
-                          type="number"
-                          class="form-input form-input--num"
-                          [(ngModel)]="weighedKilos[lineItem.id]"
-                          [ngModelOptions]="{standalone: true}"
-                          min="0"
-                          step="0.001"
-                        />
-                        <span class="qty-field__uom">kg</span>
-                      </div>
-                    </div>
-                    @if (kilosPerUnit(lineItem); as perUnit) {
-                      <span class="weigh-fields__hint">{{ perUnit | number: '1.0-3' }} kg por {{ getLineUomName(lineItem) | lowercase }} · entra al inventario en kilos</span>
-                    } @else {
-                      <span class="weigh-fields__hint">Pesa todo lo recibido de este producto y escribe los kilos.</span>
-                    }
+                }
+                <label class="rc-chip" [class.is-on]="isIndicateMeasure(lineItem.id)">
+                  <input
+                    type="checkbox"
+                    [ngModel]="indicateMeasure[lineItem.id]"
+                    (ngModelChange)="onIndicateMeasureChange(lineItem.id, $event)"
+                    [ngModelOptions]="{standalone: true}"
+                  />
+                  Indicar medida
+                </label>
+                @if (isWeighing(lineItem)) {
+                  @if (kilosPerUnit(lineItem); as perUnit) {
+                    <span class="rc-hint rc-hint--ok">{{ perUnit | number: '1.0-3' }} kg por {{ getLineUomName(lineItem) | lowercase }} · entra al inventario en kilos</span>
+                  } @else {
+                    <span class="rc-hint">Pesa todo lo recibido y escribe los kilos</span>
                   }
+                }
+              </div>
+
+              @if (canRegisterWaste && getRejectedQty(lineItem) > 0) {
+                <div class="rc-row rc-row--waste">
+                  <div class="rc-field rc-field--grow">
+                    <label class="rc-label" [attr.for]="'waste-reason-' + lineItem.id">Motivo de merma</label>
+                    <select [id]="'waste-reason-' + lineItem.id" class="rc-select" [(ngModel)]="rejectionReasons[lineItem.id]" [ngModelOptions]="{standalone: true}">
+                      @for (reason of wasteReasons; track reason.value) {
+                        <option [value]="reason.value">{{ reason.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="rc-field rc-field--grow">
+                    <label class="rc-label" [attr.for]="'waste-notes-' + lineItem.id">Nota de merma</label>
+                    <input [id]="'waste-notes-' + lineItem.id" type="text" class="rc-text" maxlength="1000" [(ngModel)]="rejectionNotes[lineItem.id]" [ngModelOptions]="{standalone: true}" placeholder="Opcional" />
+                  </div>
+                  <span class="rc-hint">
+                    Bueno {{ getAcceptedQty(lineItem) | removeTrailingZeros }} · Merma {{ getRejectedQty(lineItem) | removeTrailingZeros }}
+                    {{ getLineUomName(lineItem) }} (no entra a inventario)
+                  </span>
                 </div>
               }
-
-              @if (canRegisterWaste) {
-                <div class="waste-fields">
-                  @if (getLotMode(lineItem.id) === 'single') {
-                    <div class="qty-field waste-fields__qty">
-                      <label [attr.for]="'waste-' + lineItem.id">Merma (de lo recibido)</label>
-                      <div class="qty-field__control">
-                        <input
-                          [id]="'waste-' + lineItem.id"
-                          type="number"
-                          class="form-input form-input--num"
-                          [(ngModel)]="rejectedQuantities[lineItem.id]"
-                          [ngModelOptions]="{standalone: true}"
-                          placeholder=""
-                          min="0"
-                          step="0.001"
-                        />
-                        <span class="qty-field__uom">{{ getLineUomName(lineItem) }}</span>
-                      </div>
-                    </div>
-                  }
-                  @if (getRejectedQty(lineItem) > 0) {
-                    <div class="qty-field waste-fields__reason">
-                      <label [attr.for]="'waste-reason-' + lineItem.id">Motivo de merma</label>
-                      <select
-                        [id]="'waste-reason-' + lineItem.id"
-                        class="form-input"
-                        [(ngModel)]="rejectionReasons[lineItem.id]"
-                        [ngModelOptions]="{standalone: true}"
-                      >
-                        @for (reason of wasteReasons; track reason.value) {
-                          <option [value]="reason.value">{{ reason.label }}</option>
-                        }
-                      </select>
-                    </div>
-                    <div class="qty-field waste-fields__notes">
-                      <label [attr.for]="'waste-notes-' + lineItem.id">Nota de merma</label>
-                      <input
-                        [id]="'waste-notes-' + lineItem.id"
-                        type="text"
-                        class="form-input"
-                        maxlength="1000"
-                        [(ngModel)]="rejectionNotes[lineItem.id]"
-                        [ngModelOptions]="{standalone: true}"
-                        placeholder="Opcional"
-                      />
-                    </div>
-                    <span class="waste-fields__summary">
-                      Bueno {{ getAcceptedQty(lineItem) | removeTrailingZeros }} · Merma {{ getRejectedQty(lineItem) | removeTrailingZeros }}
-                      {{ getLineUomName(lineItem) }} (no entra a inventario)
-                    </span>
-                  }
-                </div>
-              }
-
-              <label class="measure-toggle">
-                <input
-                  type="checkbox"
-                  [ngModel]="indicateMeasure[lineItem.id]"
-                  (ngModelChange)="onIndicateMeasureChange(lineItem.id, $event)"
-                  [ngModelOptions]="{standalone: true}"
-                />
-                Indicar medida
-              </label>
 
               @if (isIndicateMeasure(lineItem.id)) {
                 <div class="measure-fields" [class.measure-fields--multiple]="getLotMode(lineItem.id) === 'multiple'">

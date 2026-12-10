@@ -262,6 +262,12 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
         return true;
       }),
       tap((query) => {
+        const openId = query?.['open'];
+        if (openId && openId !== this.openedFromLink) {
+          this.openedFromLink = String(openId);
+          const tab = query?.['tab'];
+          setTimeout(() => this.openProductFromLink(String(openId), typeof tab === 'string' ? tab : undefined));
+        }
         this.search.set(query?.['search'] ?? '');
         const kind = query?.['item_kind'];
         this.itemKindFilter.set(kind === 'goods' || kind === 'service' ? kind : '');
@@ -646,6 +652,21 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
       if (result) {
         this.loadProducts();
       }
+    });
+  }
+
+  /** Producto abierto por liga (?open=id), p. ej. "Ver producto" desde una orden de compra. */
+  private openedFromLink: string | null = null;
+
+  private openProductFromLink(id: string, tab?: string): void {
+    const dialogRef = this.dialog.open(ProductDetailModalComponent, {
+      ...PRODUCT_DETAIL_DIALOG_CONFIG,
+      disableClose: true,
+      data: { product: { id }, isNew: false, ...(tab ? { initialTab: tab } : {}) },
+    });
+    dialogRef.afterClosed().subscribe((result) => {
+      this.router.navigate([], { relativeTo: this.route, queryParams: { open: null, tab: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      if (result) this.loadProducts();
     });
   }
 

@@ -120,7 +120,7 @@
                       <span class="font-medium whitespace-nowrap">{{ entry.item.label }}</span>
                     }
                     @if (menuBadge(entry.item.id); as badge) {
-                      <span class="nav-badge" [class.nav-badge--dot]="isRailCompact()" [title]="badge + ' pedido(s) de sobreventa por comprar'">{{ isRailCompact() ? '' : badge }}</span>
+                      <span class="nav-badge" [class.nav-badge--dot]="isRailCompact()" [title]="badge + ' pedido(s) sobre pedido por comprar'">{{ isRailCompact() ? '' : badge }}</span>
                     }
                   </a>
                   } @else if (isRailCompact()) {
@@ -149,7 +149,7 @@
                         <lucide-icon [img]="entry.icon" class="w-4 h-4 shrink-0"></lucide-icon>
                         <span class="font-medium whitespace-nowrap">{{ entry.label }}</span>
                         @if (menuBadge(entry.id); as badge) {
-                          <span class="nav-badge" [title]="badge + ' pedido(s) de sobreventa por comprar'">{{ badge }}</span>
+                          <span class="nav-badge" [title]="badge + ' pedido(s) sobre pedido por comprar'">{{ badge }}</span>
                         }
                         <lucide-icon [img]="icons.ChevronDown" class="nav-group__chevron w-3.5 h-3.5 shrink-0"></lucide-icon>
                       </button>
@@ -160,7 +160,7 @@
                                routerLinkActive="nav-subitem--active"
                                [routerLinkActiveOptions]="{ exact: item.exact !== false }"
                                (click)="closeMobileMenu()"
-                               class="nav-subitem">{{ item.subLabel ?? item.label }}@if (menuBadge(item.id); as badge) { <span class="nav-badge" [title]="badge + ' pedido(s) de sobreventa por comprar'">{{ badge }}</span> }</a>
+                               class="nav-subitem">{{ item.subLabel ?? item.label }}@if (menuBadge(item.id); as badge) { <span class="nav-badge" [title]="badge + ' pedido(s) sobre pedido por comprar'">{{ badge }}</span> }</a>
                           }
                         </div>
                       }

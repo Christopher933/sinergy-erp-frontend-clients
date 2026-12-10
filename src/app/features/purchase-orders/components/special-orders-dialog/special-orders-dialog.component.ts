@@ -4,6 +4,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { environment } from '../../../../../environments/environment';
+import { ToastService } from '../../../../core/services/toast.service';
+import { SpecialOrderSale, SpecialOrderSalesService } from '../../services/special-order-sales.service';
 
 export interface SpecialOrderLine {
   quotation_id: string;
@@ -37,6 +39,11 @@ export class SpecialOrdersDialogComponent {
   readonly loading = signal(true);
   readonly error = signal(false);
   readonly lines = signal<SpecialOrderLine[]>([]);
+  /** OV Sobre pedido por comprar (se vendieron; Compras consigue la mercancía). */
+  private readonly salesService = inject(SpecialOrderSalesService);
+  private readonly toast = inject(ToastService);
+  readonly sales = signal<SpecialOrderSale[]>([]);
+  readonly purchasing = signal<string | null>(null);
 
   readonly groups = computed(() => {
     const map = new Map<string, { key: string; name: string; sku: string; uom: string | null; total: number; lines: SpecialOrderLine[] }>();
@@ -57,6 +64,10 @@ export class SpecialOrdersDialogComponent {
   load(): void {
     this.loading.set(true);
     this.error.set(false);
+    this.salesService.pending().subscribe({
+      next: (res) => this.sales.set(res?.data ?? []),
+      error: () => this.sales.set([]),
+    });
     this.http.get<SpecialOrderLine[]>(`${environment.api}/tenant/purchase-orders/special-orders`).subscribe({
       next: (rows) => {
         this.lines.set(rows ?? []);
@@ -77,6 +88,28 @@ export class SpecialOrdersDialogComponent {
   createPurchaseOrder(): void {
     this.ref.close();
     this.router.navigate(['/purchase-orders/create']);
+  }
+
+  openSale(sale: SpecialOrderSale): void {
+    this.ref.close();
+    this.router.navigate(['/sales-orders'], { queryParams: { search: sale.folio } });
+  }
+
+  markPurchased(sale: SpecialOrderSale): void {
+    if (this.purchasing()) return;
+    this.purchasing.set(sale.id);
+    this.salesService.markPurchased(sale.id).subscribe({
+      next: () => {
+        this.purchasing.set(null);
+        this.sales.update((list) => list.filter((item) => item.id !== sale.id));
+        this.salesService.count.set(this.sales().length);
+        this.toast.success(`${sale.folio}: mercancía comprada`);
+      },
+      error: (err) => {
+        this.purchasing.set(null);
+        this.toast.error(err?.error?.message || 'No se pudo marcar como comprada');
+      },
+    });
   }
 
   close(): void {
