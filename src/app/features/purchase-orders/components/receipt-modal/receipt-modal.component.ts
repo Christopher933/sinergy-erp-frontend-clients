@@ -1,4 +1,5 @@
 import { Component, Inject, OnInit, ChangeDetectorRef, inject, signal } from '@angular/core';
+import { PosSettingsService } from '../../../pos/services/pos-settings.service';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -48,6 +49,13 @@ export class ReceiptModalComponent implements OnInit {
   /** Motivo del faltante (obligatorio si la recepción queda parcial). */
   readonly shortageReason = signal('');
   readonly receiptNotes = signal('');
+  /** Pesaje en recepción: solo si la organización tiene "Pesar productos" (Configuración › Punto de venta). */
+  private readonly posSettings = inject(PosSettingsService);
+  /** Línea que se pesa (por defecto sí para productos "Se puede pesar"). */
+  weighLine: Record<string, boolean> = {};
+  /** Kilos reales que marcó la báscula para toda la línea. */
+  weighedKilos: Record<string, number | null> = {};
+
   /** La merma se captura solo si la organización tiene el módulo Mermas. */
   readonly canRegisterWaste = this.authService.hasEntityAccess('waste');
 
@@ -73,14 +81,47 @@ export class ReceiptModalComponent implements OnInit {
         this.rejectedQuantities[item.id] = null;
         this.rejectionReasons[item.id] = 'quality';
         this.rejectionNotes[item.id] = '';
+        this.weighedKilos[item.id] = null;
       });
     }
+    void this.posSettings.load().then(() => {
+      for (const item of this.purchaseOrder?.line_items ?? []) {
+        this.weighLine[item.id] = this.canWeigh(item) && !!(item.product as { sells_by_weight?: boolean } | undefined)?.sells_by_weight;
+      }
+      this.cdr.detectChanges();
+    });
     this.receiptService.getUomCatalog(200).subscribe({
       next: (items) => {
         this.uomCatalog = items ?? [];
         this.cdr.detectChanges();
       }
     });
+  }
+
+  /** La organización pesa y la línea no está ya en kilos (en kilos, la cantidad ya es el peso). */
+  canWeigh(lineItem: LineItem): boolean {
+    if (!this.posSettings.weighEnabled()) return false;
+    const uom = this.getLineUomName(lineItem).trim().toLowerCase();
+    return !['kg', 'kgs', 'kilo', 'kilos', 'kilogramo', 'kilogramos'].includes(uom);
+  }
+
+  isWeighing(lineItem: LineItem): boolean {
+    return this.canWeigh(lineItem) && !!this.weighLine[lineItem.id];
+  }
+
+  toggleWeigh(lineItem: LineItem): void {
+    this.weighLine[lineItem.id] = !this.weighLine[lineItem.id];
+    if (!this.weighLine[lineItem.id]) this.weighedKilos[lineItem.id] = null;
+  }
+
+  /** Kilos por unidad de la línea (187.4 kg / 10 cajas = 18.74 kg por caja). */
+  kilosPerUnit(lineItem: LineItem): number | null {
+    const kg = Number(this.weighedKilos[lineItem.id] || 0);
+    const qty =
+      this.getLotMode(lineItem.id) === 'multiple'
+        ? this.getLots(lineItem.id).reduce((sum, lot) => sum + (Number(lot.quantity) || 0), 0)
+        : Number(this.receivedQuantities[lineItem.id] || 0);
+    return kg > 0 && qty > 0 ? kg / qty : null;
   }
 
   /**
@@ -390,6 +431,15 @@ export class ReceiptModalComponent implements OnInit {
           return;
         }
 
+        if (this.isWeighing(lineItem) && !(Number(this.weighedKilos[lineItem.id]) > 0)) {
+          this.toast.notify({
+            message: `Pesa ${this.getProductName(lineItem)} y escribe los kilos que marcó la báscula`,
+            type: 'error',
+            duration: 4000,
+          });
+          return;
+        }
+
         hasValidItems = true;
         const item: ReceivedItem = {
           line_item_id: lineItem.id,
@@ -407,6 +457,9 @@ export class ReceiptModalComponent implements OnInit {
         if (wantsMeasure) {
           item.measure = this.parseMeasure(this.measureValues[lineItem.id])!;
           item.measure_uom_id = measureUomId;
+        }
+        if (this.isWeighing(lineItem)) {
+          item.received_weight = Number(this.weighedKilos[lineItem.id]);
         }
         this.applyRejection(item, lineItem, rejected);
         receivedItems.push(item);
@@ -462,6 +515,15 @@ export class ReceiptModalComponent implements OnInit {
           return;
         }
 
+        if (this.isWeighing(lineItem) && !(Number(this.weighedKilos[lineItem.id]) > 0)) {
+          this.toast.notify({
+            message: `Pesa ${this.getProductName(lineItem)} y escribe los kilos que marcó la báscula`,
+            type: 'error',
+            duration: 4000,
+          });
+          return;
+        }
+
         hasValidItems = true;
         const payloadLots: ReceivedLot[] = lots.map((lot) => {
           const row: ReceivedLot = {
@@ -493,6 +555,9 @@ export class ReceiptModalComponent implements OnInit {
         };
         if (wantsMeasure) {
           item.measure_uom_id = measureUomId;
+        }
+        if (this.isWeighing(lineItem)) {
+          item.received_weight = Number(this.weighedKilos[lineItem.id]);
         }
         this.applyRejection(item, lineItem, lots.reduce((sum, lot) => sum + lot.rejected_quantity, 0), true);
         receivedItems.push(item);

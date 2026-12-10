@@ -1,20 +1,14 @@
 {
-  "version": "0.0.344",
-  "buildId": "0.0.344-1796934295921",
-  "builtAt": "2026-12-10T20:24:55.921Z",
+  "version": "0.0.345",
+  "buildId": "0.0.345-1796935909657",
+  "builtAt": "2026-12-10T20:51:49.657Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Sobreventa: lo que no hay en inventario se separa en otra orden marcada Sobreventa y Compras recibe aviso con número en el menú y la lista para comprar.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
-    },
-    {
-      "scope": "frontend",
-      "message": "El total de la orden se ajusta al peso real que entregó el almacén (se cobra y factura lo entregado; se ve lo que pidió).",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
+      "message": "Recepción de compras: los productos que se pesan piden los kilos de la báscula y entran al inventario en kilos reales (10 cajas → 187.4 kg).",
+      "module": "purchase-orders",
+      "moduleLabel": "Órdenes de compra"
     }
   ]
 }

@@ -146,6 +146,38 @@
                 }
               </div>
 
+              @if (canWeigh(lineItem)) {
+                <!-- Pesaje: aunque se pidan 10 cajas, entra al inventario lo que pesó la báscula. -->
+                <div class="weigh-fields" [class.weigh-fields--on]="isWeighing(lineItem)">
+                  <label class="weigh-fields__toggle">
+                    <input type="checkbox" [checked]="isWeighing(lineItem)" (change)="toggleWeigh(lineItem)" />
+                    <span>Pesar en báscula</span>
+                  </label>
+                  @if (isWeighing(lineItem)) {
+                    <div class="qty-field weigh-fields__qty">
+                      <label [attr.for]="'kg-' + lineItem.id">Kilos totales (báscula)</label>
+                      <div class="qty-field__control">
+                        <input
+                          [id]="'kg-' + lineItem.id"
+                          type="number"
+                          class="form-input form-input--num"
+                          [(ngModel)]="weighedKilos[lineItem.id]"
+                          [ngModelOptions]="{standalone: true}"
+                          min="0"
+                          step="0.001"
+                        />
+                        <span class="qty-field__uom">kg</span>
+                      </div>
+                    </div>
+                    @if (kilosPerUnit(lineItem); as perUnit) {
+                      <span class="weigh-fields__hint">{{ perUnit | number: '1.0-3' }} kg por {{ getLineUomName(lineItem) | lowercase }} · entra al inventario en kilos</span>
+                    } @else {
+                      <span class="weigh-fields__hint">Pesa todo lo recibido de este producto y escribe los kilos.</span>
+                    }
+                  }
+                </div>
+              }
+
               @if (canRegisterWaste) {
                 <div class="waste-fields">
                   @if (getLotMode(lineItem.id) === 'single') {

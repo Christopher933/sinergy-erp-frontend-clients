@@ -759,3 +759,42 @@
     }
   }
 }
+
+// Pesaje en recepción: kilos reales de la línea.
+.weigh-fields {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+
+  &--on {
+    border-style: solid;
+    border-color: #a5b4fc;
+    background: #eef2ff;
+  }
+}
+
+.weigh-fields__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+}
+
+.weigh-fields__qty {
+  max-width: 200px;
+}
+
+.weigh-fields__hint {
+  align-self: center;
+  font-size: 11px;
+  color: #475569;
+}
