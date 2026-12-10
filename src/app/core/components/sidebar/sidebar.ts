@@ -563,7 +563,7 @@ export class Sidebar implements OnInit, OnDestroy {
     private sidebarService: SidebarService,
     private exchangeRateService: ExchangeRateService,
     private router: Router,
-    private receiptPrint: PosReceiptPrintService,
+    readonly receiptPrint: PosReceiptPrintService,
   ) {
     this.isCollapsed = this.sidebarService.isCollapsed;
     this.isMobileOpen = this.sidebarService.isMobileOpen;

@@ -1,5 +1,12 @@
 # Báscula en el punto de venta
 
+## 2026-12-09 — Script de QZ servido por Pólux y error real
+
+- Caja vieja (Windows 8.1, Chrome 109, QZ 2.2.4 respondiendo en localhost:8181) no conectaba: ni ticket ni báscula, sin aviso de Allow.
+- `qz-tray.js` 2.2.4 ahora se sirve desde Pólux (`public/qz/qz-tray.js`); el CDN queda de respaldo.
+- Conexión con 2 reintentos y espera de 15 s (antes 6 s) para PCs lentas.
+- El aviso de "QZ no responde" del menú muestra el detalle real (`lastQzError`) para saber qué falla.
+
 ## 2026-12-09 — Puerto: límite de 15 s y escribir a mano
 
 - "Elegir…" se quedaba dando vueltas en la caja: QZ Tray no contestaba (cerrado o esperando "Allow" en su ventana). Ahora la búsqueda, la conexión y abrir el puerto se cortan a los 15 s con un mensaje claro.

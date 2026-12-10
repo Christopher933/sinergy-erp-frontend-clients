@@ -1,12 +1,12 @@
 {
-  "version": "0.0.336",
-  "buildId": "0.0.336-1796861310881",
-  "builtAt": "2026-12-10T00:08:30.881Z",
+  "version": "0.0.337",
+  "buildId": "0.0.337-1796862266257",
+  "builtAt": "2026-12-10T00:24:26.257Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Báscula: la búsqueda de puertos ya no se queda dando vueltas (límite de 15 s con aviso) y se puede escribir el puerto a mano (COM3).",
+      "message": "Impresora y báscula: el programa de QZ se carga desde Pólux (no del CDN), con reintentos para PCs lentas y el error real en pantalla.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

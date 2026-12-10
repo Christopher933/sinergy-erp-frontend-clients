@@ -305,6 +305,9 @@
                 }
             </div>
             @if (printerState() === 'missing') {
+                @if (receiptPrint.lastQzError(); as qzError) {
+                    <p class="printer-help__note printer-help__note--error">Detalle: {{ qzError }}</p>
+                }
                 <p class="printer-help__note">
                     Si ya está instalado, ábrelo desde el menú Inicio (QZ Tray) y toca "Ya lo instalé".
                     @if (printerOs !== 'mac') {

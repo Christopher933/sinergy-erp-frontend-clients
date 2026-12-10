@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../../environments/environment';
@@ -11,7 +11,8 @@ const LS_INVOICE_PRINTER = 'pos_invoice_printer_name';
 const LS_AUTO_PRINT = 'pos_auto_print_on_collect';
 const LS_COPIES = 'pos_ticket_copies';
 const LS_INVOICE_COPIES = 'pos_invoice_copies';
-const QZ_SCRIPT = 'https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.js';
+/** Script de QZ servido por Pólux (no depende de que la PC llegue al CDN); el CDN queda de respaldo. */
+const QZ_SCRIPTS = ['/qz/qz-tray.js', 'https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.js'];
 
 export const POS_TICKET_COPY_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 export const POS_TICKET_COPIES_MIN = 1;
@@ -50,6 +51,8 @@ export class PosReceiptPrintService {
    */
   private qzConnectPromise: Promise<void> | null = null;
   private qzReady = false;
+  /** Último error real al cargar o conectar QZ (se muestra en el aviso de "QZ no responde"). */
+  lastQzError = signal<string | null>(null);
 
   constructor(private http: HttpClient) {}
 
@@ -106,16 +109,20 @@ export class PosReceiptPrintService {
    * Revisa si QZ Tray está instalado y abierto en esta computadora, sin imprimir nada.
    * Lo usa el menú para pedir instalarlo. Si no responde a tiempo, cuenta como no instalado.
    */
-  async checkConnector(timeoutMs = 6000): Promise<boolean> {
+  async checkConnector(timeoutMs = 15000): Promise<boolean> {
     try {
       const qz = await this.ensureQz();
       // Si no responde a tiempo, la conexión sigue en curso y la siguiente llamada la espera.
       await Promise.race([
         this.connectQz(qz),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs)),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error(`QZ Tray no contestó en ${timeoutMs / 1000} s`)), timeoutMs),
+        ),
       ]);
+      this.lastQzError.set(null);
       return qz.websocket.isActive();
-    } catch {
+    } catch (error) {
+      this.lastQzError.set(describeQzError(error));
       return false;
     }
   }
@@ -315,15 +322,18 @@ export class PosReceiptPrintService {
     if (this.qzConnectPromise) return this.qzConnectPromise;
 
     this.qzReady = false;
+    // Reintentos: en PCs viejas QZ tarda en contestar el primer saludo.
     this.qzConnectPromise = qz.websocket
-      .connect()
+      .connect({ retries: 2, delay: 1 })
       .catch((error: unknown) => {
         // Ya había una conexión abierta (de antes): se usa esa.
         if (error instanceof Error && /already exists/i.test(error.message)) return;
+        this.lastQzError.set(describeQzError(error));
         throw error;
       })
       .then(() => {
         this.qzReady = true;
+        this.lastQzError.set(null);
       })
       .finally(() => {
         this.qzConnectPromise = null;
@@ -333,23 +343,26 @@ export class PosReceiptPrintService {
 
   private async ensureQz(): Promise<QzApi> {
     if (!this.qzLoadPromise) {
-      // Si el script no carga (sin internet), se vuelve a intentar la próxima vez.
-      this.qzLoadPromise = this.loadQz().catch((error) => {
-        this.qzLoadPromise = null;
-        throw error;
-      });
+      // Primero el script de Pólux; si falla, el del CDN. Si ninguno carga, se reintenta la próxima vez.
+      this.qzLoadPromise = this.loadQz(QZ_SCRIPTS[0])
+        .catch(() => this.loadQz(QZ_SCRIPTS[1]))
+        .catch((error) => {
+          this.qzLoadPromise = null;
+          this.lastQzError.set(describeQzError(error));
+          throw error;
+        });
     }
     return this.qzLoadPromise;
   }
 
-  private loadQz(): Promise<QzApi> {
+  private loadQz(src: string): Promise<QzApi> {
     const win = window as Window & { qz?: QzApi };
     if (win.qz) {
       return Promise.resolve(win.qz);
     }
 
     return new Promise((resolve, reject) => {
-      const existing = document.querySelector(`script[data-qz-tray="true"]`);
+      const existing = document.querySelector(`script[data-qz-tray="true"][src="${src}"]`);
       if (existing) {
         existing.addEventListener('load', () => {
           if (win.qz) {
@@ -365,7 +378,7 @@ export class PosReceiptPrintService {
       }
 
       const script = document.createElement('script');
-      script.src = QZ_SCRIPT;
+      script.src = src;
       script.async = true;
       script.dataset['qzTray'] = 'true';
       script.onload = () => {
@@ -387,4 +400,19 @@ export function clampTicketCopies(value: number): number {
     return POS_TICKET_COPIES_DEFAULT;
   }
   return Math.min(POS_TICKET_COPIES_MAX, Math.max(POS_TICKET_COPIES_MIN, Math.trunc(value)));
+}
+
+/** Error de QZ en palabras para la caja (y el texto técnico al final para soporte). */
+export function describeQzError(error: unknown): string {
+  const raw =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' && error && 'type' in error
+        ? `Evento ${(error as { type: string }).type}`
+        : String(error ?? '');
+  if (/no se pudo cargar/i.test(raw)) return 'No se pudo descargar el programa de QZ en esta PC (revisa internet).';
+  if (/unable to establish|evento error|closed|websocket/i.test(raw)) {
+    return `Chrome no pudo conectarse con QZ Tray en esta PC (${raw}).`;
+  }
+  return raw || 'No se pudo conectar con QZ Tray.';
 }
