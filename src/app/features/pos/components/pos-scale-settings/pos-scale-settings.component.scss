@@ -62,7 +62,8 @@
     color: #64748b;
   }
 
-  select {
+  select,
+  input {
     width: 100%;
     min-width: 0;
     height: 34px;
@@ -208,5 +209,21 @@
 @keyframes scale-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+// Liga "Escribir el puerto a mano".
+.scale-settings__link {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4f46e5;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
   }
 }

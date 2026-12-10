@@ -41,6 +41,14 @@ export class PosScaleSettingsComponent implements OnDestroy {
     if (this.testing()) void this.scale.stop();
   }
 
+  /** Puerto escrito a mano (COM3…), por si QZ no lista los puertos. */
+  readonly manualPort = signal(false);
+
+  setManualPort(value: string): void {
+    const port = (value || '').trim().toUpperCase();
+    this.update({ port: /^\d+$/.test(port) ? `COM${port}` : port });
+  }
+
   async detectPorts(): Promise<void> {
     this.loadingPorts.set(true);
     this.portsError.set(null);

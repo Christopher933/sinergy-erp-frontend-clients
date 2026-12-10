@@ -1,20 +1,14 @@
 {
-  "version": "0.0.335",
-  "buildId": "0.0.335-1796860806947",
-  "builtAt": "2026-12-10T00:00:06.947Z",
+  "version": "0.0.336",
+  "buildId": "0.0.336-1796861310881",
+  "builtAt": "2026-12-10T00:08:30.881Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Configuración › Punto de venta: 'Pesar productos' por organización (prendido en La Verdulería). Producto: 'Se puede pesar'. Órdenes de venta y cotizaciones nunca piden peso.",
+      "message": "Báscula: la búsqueda de puertos ya no se queda dando vueltas (límite de 15 s con aviso) y se puede escribir el puerto a mano (COM3).",
       "module": "pos",
       "moduleLabel": "POS Ventas"
-    },
-    {
-      "scope": "frontend",
-      "message": "Catálogo: columna Báscula con switch rápido 'Se pesa' y filtro (Se pesan / En kilo sin pesar), solo con Pesar productos prendido. Huevo blanco ya no se pesa.",
-      "module": "products",
-      "moduleLabel": "Productos"
     }
   ]
 }

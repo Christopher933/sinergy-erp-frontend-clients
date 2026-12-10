@@ -1,5 +1,10 @@
 # Báscula en el punto de venta
 
+## 2026-12-09 — Puerto: límite de 15 s y escribir a mano
+
+- "Elegir…" se quedaba dando vueltas en la caja: QZ Tray no contestaba (cerrado o esperando "Allow" en su ventana). Ahora la búsqueda, la conexión y abrir el puerto se cortan a los 15 s con un mensaje claro.
+- Liga "Escribir el puerto a mano" (COM3; si escriben 3 queda COM3), por si QZ no lista los puertos.
+
 ## 2026-12-09 — Qué productos se pesan (estructura)
 
 - Se pesa = organización con "Pesar productos" + producto "Se puede pesar" + tarjeta en kilo. Las tres.

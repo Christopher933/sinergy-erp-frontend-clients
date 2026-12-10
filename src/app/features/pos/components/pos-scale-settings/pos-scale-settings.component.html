@@ -20,19 +20,31 @@
     <label class="scale-settings__field">
       <span>Puerto</span>
       <div class="scale-settings__row">
-        <select [ngModel]="scale.settings().port" (ngModelChange)="update({ port: $event })">
-          <option value="">Elegir…</option>
-          @for (port of ports(); track port) {
-            <option [value]="port">{{ port }}</option>
-          }
-          @if (scale.settings().port && !ports().includes(scale.settings().port)) {
-            <option [value]="scale.settings().port">{{ scale.settings().port }} (no conectado)</option>
-          }
-        </select>
+        @if (manualPort()) {
+          <input
+            type="text"
+            placeholder="COM3"
+            [value]="scale.settings().port"
+            (change)="setManualPort($any($event.target).value)"
+            aria-label="Puerto de la báscula" />
+        } @else {
+          <select [ngModel]="scale.settings().port" (ngModelChange)="update({ port: $event })" [disabled]="loadingPorts()">
+            <option value="">{{ loadingPorts() ? 'Buscando…' : 'Elegir…' }}</option>
+            @for (port of ports(); track port) {
+              <option [value]="port">{{ port }}</option>
+            }
+            @if (scale.settings().port && !ports().includes(scale.settings().port)) {
+              <option [value]="scale.settings().port">{{ scale.settings().port }} (no conectado)</option>
+            }
+          </select>
+        }
         <button type="button" class="scale-settings__icon" (click)="detectPorts()" [disabled]="loadingPorts()" title="Buscar puertos">
           <lucide-icon [img]="RefreshCw" [size]="15" [class.spin]="loadingPorts()" />
         </button>
       </div>
+      <button type="button" class="scale-settings__link" (click)="manualPort.set(!manualPort())">
+        {{ manualPort() ? 'Elegir de la lista' : 'Escribir el puerto a mano' }}
+      </button>
     </label>
 
     <label class="scale-settings__field">

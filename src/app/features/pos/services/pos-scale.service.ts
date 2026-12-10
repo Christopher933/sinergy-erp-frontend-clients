@@ -84,6 +84,25 @@ type QzSerial = {
  * Báscula conectada a la PC (puerto COM) leída con QZ Tray, igual que la impresora.
  * La configuración es por computadora: cada caja puede tener su báscula o ninguna.
  */
+/** Espera máxima a QZ Tray (conectar, listar puertos, abrir puerto). */
+const QZ_TIMEOUT_MS = 15000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
 @Injectable({ providedIn: 'root' })
 export class PosScaleService {
   private readonly print = inject(PosReceiptPrintService);
@@ -113,9 +132,16 @@ export class PosScaleService {
     localStorage.setItem(LS_SCALE, JSON.stringify(next));
   }
 
+  /**
+   * Puertos COM de esta PC. Con límite de tiempo: si QZ Tray no contesta (cerrado, o esperando
+   * que alguien pulse "Allow" en su ventana) no se queda dando vueltas.
+   */
   async listPorts(): Promise<string[]> {
-    const serial = await this.serial();
-    return serial.findPorts();
+    return withTimeout(
+      (async () => (await this.serial()).findPorts())(),
+      QZ_TIMEOUT_MS,
+      'QZ Tray no respondió. Revisa que esté abierto (ícono junto al reloj) y, si salió una ventana de QZ pidiendo permiso, pulsa "Allow". También puedes escribir el puerto a mano.',
+    );
   }
 
   /** Abre el puerto y empieza a leer el peso. */
@@ -136,13 +162,17 @@ export class PosScaleService {
     try {
       const serial = await this.serial();
       serial.setSerialCallbacks((event) => this.onSerial(event));
-      await serial.openPort(s.port, {
-        baudRate: s.baudRate,
-        dataBits: 8,
-        stopBits: 1,
-        parity: 'NONE',
-        flowControl: 'NONE',
-      });
+      await withTimeout(
+        serial.openPort(s.port, {
+          baudRate: s.baudRate,
+          dataBits: 8,
+          stopBits: 1,
+          parity: 'NONE',
+          flowControl: 'NONE',
+        }),
+        QZ_TIMEOUT_MS,
+        `No se pudo abrir ${s.port}: QZ Tray no respondió. Revisa el puerto y que QZ Tray esté abierto.`,
+      );
       this.openPortName = s.port;
       if (s.command !== 'none') {
         const payload = this.commandPayload(s.command);
@@ -201,7 +231,11 @@ export class PosScaleService {
   }
 
   private async serial(): Promise<QzSerial> {
-    const qz = (await this.print.connectedQz()) as { serial?: QzSerial };
+    const qz = (await withTimeout(
+      this.print.connectedQz(),
+      QZ_TIMEOUT_MS,
+      'No hay conexión con QZ Tray. Ábrelo en esta PC.',
+    )) as { serial?: QzSerial };
     if (!qz?.serial) throw new Error('Esta versión de QZ Tray no lee básculas. Actualiza QZ Tray.');
     return qz.serial;
   }
@@ -214,6 +248,7 @@ export class PosScaleService {
     if (/not found|no such|does not exist/i.test(message)) {
       return 'No se encontró el puerto. Revisa el cable de la báscula.';
     }
+    if (/no respondió|no hay conexión/i.test(message)) return message;
     if (/connect|websocket|qz/i.test(message)) return 'No hay conexión con QZ Tray. Ábrelo en esta PC.';
     return message || 'No se pudo leer la báscula.';
   }
