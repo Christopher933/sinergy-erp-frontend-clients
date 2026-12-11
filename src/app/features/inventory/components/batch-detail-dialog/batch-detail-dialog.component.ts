@@ -1067,11 +1067,28 @@ export class BatchDetailDialogComponent implements OnInit {
       rows.push({ label: 'T.C. aduana', value: this.formatBatchRate(b.customs_exchange_rate) });
     }
     if (this.canViewMargin) {
-      rows.push({
-        label: 'Precio sugerido',
-        value: this.formatSuggestedPrice(b.suggested_unit_price),
-        currency: b.suggested_price_currency || 'MXN',
-      });
+      if (b.suggested_price_original_currency === 'USD' && b.suggested_price_original != null) {
+        // Precio de lista en dólares: se muestra el original y lo que se cobra en pesos hoy.
+        const rate = b.suggested_price_exchange_rate != null ? this.formatBatchRate(b.suggested_price_exchange_rate) : '—';
+        rows.push({
+          label: 'Precio sugerido',
+          value: this.formatSuggestedPrice(b.suggested_price_original),
+          currency: 'USD',
+          hint: 'Precio de lista en dólares',
+        });
+        rows.push({
+          label: `En pesos (T.C. ${rate})`,
+          value: this.formatSuggestedPrice(b.suggested_unit_price),
+          currency: 'MXN',
+          hint: 'Lo que se cobra hoy: dólares × tipo de cambio del día (Cambio USD/MXN)',
+        });
+      } else {
+        rows.push({
+          label: 'Precio sugerido',
+          value: this.formatSuggestedPrice(b.suggested_unit_price),
+          currency: b.suggested_price_currency || 'MXN',
+        });
+      }
     }
     const cost = this.valuationUnitCost;
     if (cost && this.availableQty > 0) {

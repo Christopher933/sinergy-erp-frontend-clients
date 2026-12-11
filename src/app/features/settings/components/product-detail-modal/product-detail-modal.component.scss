@@ -942,6 +942,14 @@ textarea.pdm-input:not(#pm-none),
   color: #047857;
 }
 
+/* Equivalente en pesos de un precio en USD (T.C. de hoy). */
+.pdm-price-mxn {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 400;
+}
+
 .pdm-loader {
   display: flex;
   justify-content: center;
