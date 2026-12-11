@@ -3,6 +3,11 @@
 Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
 
 
+## 2026-12-10 — Precio en dólares
+
+- En Precios, el formulario tiene **Moneda MXN / USD** (el mismo selector que el costo de proveedor). En USD la nota dice que en caja se cobra en pesos con el T.C. del día y muestra el equivalente.
+- La tabla marca los precios en USD y abajo "≈ $X hoy". Las columnas ya no dicen "(MXN)".
+
 ## 2026-12-09 — Precios en pesos (MXN), dicho en pantalla
 
 - La Maderería capturó un precio en dólares (RSINC20, 11.57) y el margen salió en -770%: las listas de precios son solo MXN y el costo real del lote se convierte a pesos.

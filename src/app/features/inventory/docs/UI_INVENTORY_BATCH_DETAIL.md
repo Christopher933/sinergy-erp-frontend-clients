@@ -1,5 +1,9 @@
 # UI — Detalle de lote (modal)
 
+## 2026-12-10 — Precio sugerido en dólares
+
+- Si el precio de lista está en USD, el lote muestra "Precio sugerido USD …" y "En pesos (T.C. …)". El margen ya compara en pesos y su nota explica la conversión.
+
 ## 2026-12-09 — Margen con moneda
 
 - Las tarjetas de la pestaña Margen (`inventory-margin-panel`) dicen "Precio (MXN)" y "Costo (MXN)", y el monto del margen lleva "MXN". Antes solo mostraban "$", y un precio capturado en dólares parecía comparable con el costo en pesos.

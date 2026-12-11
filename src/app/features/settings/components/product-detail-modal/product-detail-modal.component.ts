@@ -39,6 +39,7 @@ import { SUBMODULES } from '../../../../core/config/submodules';
 import { PosSettingsService } from '../../../pos/services/pos-settings.service';
 import { SatKeyInputComponent } from '../../../../core/components/sat-key-input/sat-key-input.component';
 import { canViewInventoryMargin } from '../../../inventory/utils/inventory-margin-access.util';
+import { ExchangeRateService } from '../../../../core/services/exchange-rate.service';
 
 @Component({
   selector: 'app-product-detail-modal',
@@ -98,6 +99,36 @@ export class ProductDetailModalComponent implements OnInit {
   readonly weighEnabled = signal(false);
   private readonly posSettings = inject(PosSettingsService);
   readonly savingWeigh = signal(false);
+
+  // ── Moneda del precio de venta ──────────────────────────────────────────────
+  private readonly exchangeRates = inject(ExchangeRateService);
+  /** T.C. de venta de hoy (Cambio USD/MXN). Solo para mostrar el equivalente en pesos. */
+  readonly usdSaleRate = signal<number | null>(null);
+  private usdSaleRateRequested = false;
+
+  private loadUsdSaleRate(): void {
+    if (this.usdSaleRateRequested) return;
+    this.usdSaleRateRequested = true;
+    this.exchangeRates
+      .getDailyExchangeRate()
+      .pipe(catchError(() => of(null)))
+      .subscribe((row) => {
+        const rate = Number(row?.exchange_rate);
+        this.usdSaleRate.set(Number.isFinite(rate) && rate > 0 ? rate : null);
+      });
+  }
+
+  isUsdPrice(price: { currency?: string | null } | null | undefined): boolean {
+    return String(price?.currency ?? '').toUpperCase() === 'USD';
+  }
+
+  /** Equivalente en pesos de un monto en USD con el T.C. de hoy (null si no hay T.C.). */
+  usdToMxn(amount: number | string | null | undefined): number | null {
+    const rate = this.usdSaleRate();
+    const value = Number(amount);
+    if (!rate || !Number.isFinite(value)) return null;
+    return Math.round(value * rate * 100) / 100;
+  }
   /** Medidas comunes para habilitar con un clic. */
   readonly measurePresets = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
 
@@ -731,6 +762,7 @@ export class ProductDetailModalComponent implements OnInit {
     this.productService.getProductPrices(this.product!.id).subscribe({
       next: (prices) => {
         this.product!.prices = prices;
+        if (prices.some((price) => this.isUsdPrice(price))) this.loadUsdSaleRate();
         this.loadingPrices = false;
         this.cdr.detectChanges();
       },
@@ -2036,6 +2068,7 @@ export class ProductDetailModalComponent implements OnInit {
         product_id: price.product_id,
         product_uom_id: price.product_uom_id,
         price: price.price,
+        currency: this.isUsdPrice(price) ? 'USD' : 'MXN',
         iva_percentage: (price as any).iva_percentage ?? null,
         ieps_percentage: (price as any).ieps_percentage ?? null
       };
@@ -2045,6 +2078,7 @@ export class ProductDetailModalComponent implements OnInit {
         this.priceForm.product_id = this.product.id;
       }
     }
+    this.loadUsdSaleRate();
     this.priceModalVisible = true;
     this.syncDialogCloseGuard();
     this.cdr.detectChanges();
@@ -2072,6 +2106,7 @@ export class ProductDetailModalComponent implements OnInit {
       price_list_id: this.priceForm.price_list_id,
       product_uom_id: this.priceForm.product_uom_id,
       price: Number(this.priceForm.price),
+      currency: (this.priceForm.currency === 'USD' ? 'USD' : 'MXN') as 'MXN' | 'USD',
       iva_percentage: Number(this.priceForm.iva_percentage) || 0,
       ieps_percentage: this.iepsToSave(this.priceForm.ieps_percentage)
     };
@@ -2477,6 +2512,7 @@ export class ProductDetailModalComponent implements OnInit {
       product_id: '',
       product_uom_id: '',
       price: null,
+      currency: 'MXN',
       iva_percentage: 8,
       ieps_percentage: null
     };

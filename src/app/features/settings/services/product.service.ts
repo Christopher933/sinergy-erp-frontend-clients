@@ -538,11 +538,11 @@ export class ProductService {
     return this.http.get<ProductPrice>(`${this.api}/tenant/products/${productId}/prices/${priceId}`);
   }
 
-  createProductPrice(productId: string, data: { price_list_id: string; product_uom_id: string; price: number; iva_percentage?: number; ieps_percentage?: number }): Observable<ProductPrice> {
+  createProductPrice(productId: string, data: { price_list_id: string; product_uom_id: string; price: number; currency?: 'MXN' | 'USD'; iva_percentage?: number; ieps_percentage?: number }): Observable<ProductPrice> {
     return this.http.post<ProductPrice>(`${this.api}/tenant/products/${productId}/prices`, data);
   }
 
-  updateProductPrice(productId: string, priceId: string, data: { price?: number; iva_percentage?: number; ieps_percentage?: number }): Observable<ProductPrice> {
+  updateProductPrice(productId: string, priceId: string, data: { price?: number; currency?: 'MXN' | 'USD'; iva_percentage?: number; ieps_percentage?: number }): Observable<ProductPrice> {
     return this.http.patch<ProductPrice>(`${this.api}/tenant/products/${productId}/prices/${priceId}`, data);
   }
 

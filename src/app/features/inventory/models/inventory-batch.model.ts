@@ -101,6 +101,10 @@ export interface InventoryBatch {
   customs_exchange_rate?: number | string | null;
   suggested_unit_price?: number | string | null;
   suggested_price_currency?: string | null;
+  /** Precio de lista en USD (antes de pasarlo a pesos). */
+  suggested_price_original_currency?: 'USD' | null;
+  suggested_price_original?: number | string | null;
+  suggested_price_exchange_rate?: number | string | null;
   /** Unidades en las que el producto tiene precio cuando el lote está en otra (vacío si coinciden). */
   price_uom_names?: string[];
   created_by: string;

@@ -126,6 +126,8 @@ export interface ProductPrice {
   product_id: string;
   product_uom_id: string;
   price: number;
+  /** Moneda del precio. USD se cobra en pesos con el T.C. del día. */
+  currency?: 'MXN' | 'USD';
   iva_percentage?: number;
   ieps_percentage?: number;
   subtotal?: number;

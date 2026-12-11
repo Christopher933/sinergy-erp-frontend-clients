@@ -452,7 +452,7 @@
                 <i class="fi fi-rr-plus" aria-hidden="true"></i> Agregar precio
               </button>
             </div>
-            <p class="pdm-hint"><strong>Los precios de venta van en pesos (MXN).</strong> La marca es de la lista, para todo el catálogo. Si este producto no tiene precio en esa lista, el margen usa la lista activa más antigua. No cambia ventas.</p>
+            <p class="pdm-hint"><strong>Los precios van en pesos (MXN) o en dólares (USD).</strong> Un precio en dólares se cobra en pesos con el tipo de cambio del día (Cambio USD/MXN). La marca es de la lista, para todo el catálogo. Si este producto no tiene precio en esa lista, el margen usa la lista activa más antigua. No cambia ventas.</p>
 
             @if (loadingPrices && (!product.prices || product.prices.length === 0)) {
               <div class="pdm-loader"><app-spinner></app-spinner></div>
@@ -468,12 +468,12 @@
                   <tr>
                     <th>UOM</th>
                     <th>Lista de precios</th>
-                    <th class="pdm-col-num">Precio (MXN)</th>
+                    <th class="pdm-col-num">Precio</th>
                     <th class="pdm-col-num">IVA</th>
                     @if (showIeps) {
                       <th class="pdm-col-num">IEPS</th>
                     }
-                    <th class="pdm-col-num">Total (MXN)</th>
+                    <th class="pdm-col-num">Total</th>
                     <th class="pdm-col-actions"><span class="pdm-sr">Acciones</span></th>
                   </tr>
                 </thead>
@@ -484,13 +484,22 @@
                       <td data-label="Lista">
                         {{ price.price_list?.name || '—' }}
                       </td>
-                      <td data-label="Precio" class="pdm-col-num lp-num">${{ formatUnitAmount(price.price) }}</td>
+                      <td data-label="Precio" class="pdm-col-num lp-num">
+                        @if (isUsdPrice(price)) {
+                          <span class="lp-tag pdm-currency pdm-currency--usd">USD</span> {{ formatUnitAmount(price.price) }}
+                          @if (usdToMxn(price.price); as mxn) {
+                            <small class="pdm-price-mxn" [title]="'Con el tipo de cambio de hoy: ' + usdSaleRate()">≈ ${{ mxn | number:'1.2-2' }} hoy</small>
+                          }
+                        } @else {
+                          ${{ formatUnitAmount(price.price) }}
+                        }
+                      </td>
                       <td data-label="IVA" class="pdm-col-num lp-num">{{ price.iva_percentage || 0 }}%</td>
                       @if (showIeps) {
                         <td data-label="IEPS" class="pdm-col-num lp-num">{{ price.ieps_percentage || 0 }}%</td>
                       }
                       <td data-label="Total" class="pdm-col-num lp-num pdm-help" [title]="catalogHint('Precio', price.price, price.iva_unit_total, price.ieps_unit_total)">
-                        ${{ catalogGross(price.price, price.iva_unit_total, price.ieps_unit_total) | number:'1.2-2' }}
+                        {{ isUsdPrice(price) ? 'USD ' : '$' }}{{ catalogGross(price.price, price.iva_unit_total, price.ieps_unit_total) | number:'1.2-2' }}
                       </td>
                       <td class="pdm-col-actions">
                         <div class="pdm-icon-actions">
@@ -1123,9 +1132,37 @@
           </div>
 
           <div class="pdm-field">
-            <label class="pdm-label" for="pdm-price-amount">Precio sin IVA, en pesos (MXN) <span class="pdm-req">*</span></label>
+            <label class="pdm-label" for="pdm-price-amount">Precio sin IVA <span class="pdm-req">*</span></label>
             <input id="pdm-price-amount" type="number" class="pdm-input form-input" [(ngModel)]="priceForm.price" step="any" min="0" aria-describedby="pdm-price-amount-hint">
-            <small class="pdm-hint" id="pdm-price-amount-hint">Si lo compras en dólares, captura el precio ya convertido a pesos.</small>
+            <small class="pdm-hint" id="pdm-price-amount-hint">
+              @if (priceForm.currency === 'USD') {
+                En dólares. En caja se cobra en pesos con el tipo de cambio del día@if (usdSaleRate(); as rate) { (hoy {{ rate | number:'1.2-4' }}@if (usdToMxn(priceForm.price); as mxn) {: ≈ ${{ mxn | number:'1.2-2' }}})}.
+              } @else {
+                En pesos.
+              }
+            </small>
+          </div>
+
+          <div class="pdm-field">
+            <span class="pdm-label">Moneda <span class="pdm-req">*</span></span>
+            <div class="pdm-segment" role="group" aria-label="Moneda del precio">
+              <button
+                type="button"
+                class="pdm-segment__opt"
+                [class.is-on]="priceForm.currency !== 'USD'"
+                [attr.aria-pressed]="priceForm.currency !== 'USD'"
+                (click)="priceForm.currency = 'MXN'">
+                MXN
+              </button>
+              <button
+                type="button"
+                class="pdm-segment__opt"
+                [class.is-on]="priceForm.currency === 'USD'"
+                [attr.aria-pressed]="priceForm.currency === 'USD'"
+                (click)="priceForm.currency = 'USD'">
+                USD
+              </button>
+            </div>
           </div>
 
           <div class="pdm-field">
