@@ -2115,6 +2115,7 @@ export class ProductDetailModalComponent implements OnInit {
       if (!this.beginNestedSave()) return;
       const updateData = {
         price: body.price,
+        currency: body.currency,
         iva_percentage: body.iva_percentage,
         ieps_percentage: body.ieps_percentage
       };
