@@ -3,6 +3,10 @@
 Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
 
 
+## 2026-12-10 — Equivalente con MXN
+
+- Debajo del precio en USD dice "≈ $212.96 MXN hoy" (antes solo "$", se podía leer como dólares). Igual en la nota del formulario. Pedido por la Maderería.
+
 ## 2026-12-10 — Precio en dólares
 
 - En Precios, el formulario tiene **Moneda MXN / USD** (el mismo selector que el costo de proveedor). En USD la nota dice que en caja se cobra en pesos con el T.C. del día y muestra el equivalente.

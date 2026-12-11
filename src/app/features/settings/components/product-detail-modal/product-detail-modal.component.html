@@ -488,7 +488,7 @@
                         @if (isUsdPrice(price)) {
                           <span class="lp-tag pdm-currency pdm-currency--usd">USD</span> {{ formatUnitAmount(price.price) }}
                           @if (usdToMxn(price.price); as mxn) {
-                            <small class="pdm-price-mxn" [title]="'Con el tipo de cambio de hoy: ' + usdSaleRate()">≈ ${{ mxn | number:'1.2-2' }} hoy</small>
+                            <small class="pdm-price-mxn" [title]="'Con el tipo de cambio de hoy: ' + usdSaleRate()">≈ ${{ mxn | number:'1.2-2' }} MXN hoy</small>
                           }
                         } @else {
                           ${{ formatUnitAmount(price.price) }}
@@ -1136,7 +1136,7 @@
             <input id="pdm-price-amount" type="number" class="pdm-input form-input" [(ngModel)]="priceForm.price" step="any" min="0" aria-describedby="pdm-price-amount-hint">
             <small class="pdm-hint" id="pdm-price-amount-hint">
               @if (priceForm.currency === 'USD') {
-                En dólares. En caja se cobra en pesos con el tipo de cambio del día@if (usdSaleRate(); as rate) { (hoy {{ rate | number:'1.2-4' }}@if (usdToMxn(priceForm.price); as mxn) {: ≈ ${{ mxn | number:'1.2-2' }}})}.
+                En dólares. En caja se cobra en pesos con el tipo de cambio del día@if (usdSaleRate(); as rate) { (hoy {{ rate | number:'1.2-4' }}@if (usdToMxn(priceForm.price); as mxn) {: ≈ ${{ mxn | number:'1.2-2' }} MXN})}.
               } @else {
                 En pesos.
               }
