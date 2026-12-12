@@ -1,14 +1,14 @@
 {
-  "version": "0.0.373",
-  "buildId": "0.0.373-1797042584374",
-  "builtAt": "2026-12-12T02:29:44.374Z",
+  "version": "0.0.374",
+  "buildId": "0.0.374-1797113279558",
+  "builtAt": "2026-12-12T22:07:59.558Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "frontend",
-      "message": "Alta de orden de venta: atajos con Ctrl (Ctrl+B buscar cliente, Ctrl+I nuevo cliente, Ctrl+1/Ctrl+2 pestañas); se quitan F2/F4 que en algunas laptops abren funciones de Windows",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
+      "scope": "backend",
+      "message": "Transferencias: solo se reciben con el viaje en ruta; cancelar un viaje ya no se atora si alguna transferencia ya se recibió",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
     }
   ]
 }
