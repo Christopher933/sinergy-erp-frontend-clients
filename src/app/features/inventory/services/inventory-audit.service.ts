@@ -124,6 +124,14 @@ export class InventoryAuditService {
     );
   }
 
+  /** Borrador: quita los lotes sin contar (no se ajustan). */
+  removePendingLines(id: string): Observable<InventoryAudit> {
+    return this.http.delete<unknown>(`${this.baseUrl}/${id}/lines/pending`).pipe(
+      map((res) => unwrapData<InventoryAudit>(res)),
+      catchError((error) => this.handleError(error, 'No se pudieron quitar los lotes'))
+    );
+  }
+
   addLine(id: string, payload: AddAuditLineDto): Observable<InventoryAudit> {
     return this.http.post<unknown>(`${this.baseUrl}/${id}/lines`, payload).pipe(
       map((res) => unwrapData<InventoryAudit>(res)),

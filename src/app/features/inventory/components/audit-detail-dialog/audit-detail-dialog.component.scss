@@ -176,6 +176,11 @@
   margin-left: auto;
 }
 
+// «Quitar sin contar» y «Agregar lote» juntos a la derecha.
+.toolbar__add + .toolbar__add {
+  margin-left: 0;
+}
+
 // ---------- Tabla de líneas ----------
 .lines-table {
   td {

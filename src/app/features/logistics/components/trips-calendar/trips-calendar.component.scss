@@ -481,13 +481,16 @@ $accent: #2563eb;
 }
 
 .tc-row {
-  display: flex;
+  // Unidad + sucursal/folio | chofer + destino | estatus, alineados en columnas.
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.9rem;
   width: 100%;
   min-width: 0;
-  padding: 0.5rem 0.75rem;
+  padding: 0.55rem 0.85rem 0.55rem 0.7rem;
   border: 0;
+  border-left: 3px solid var(--tone);
   border-bottom: 1px solid $soft;
   background: #fff;
   color: $body;
@@ -502,14 +505,6 @@ $accent: #2563eb;
   &:hover {
     background: #f8fafc;
   }
-}
-
-.tc-row__folio {
-  flex-shrink: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: $muted;
-  font-variant-numeric: tabular-nums;
 }
 
 .tc-row__main {
@@ -725,4 +720,52 @@ $accent: #2563eb;
   letter-spacing: 0.02em;
   line-height: 1.5;
   vertical-align: 1px;
+}
+
+// Columna de la unidad en la lista del día.
+.tc-row__unit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tc-row__unit-name {
+  overflow: hidden;
+  color: $ink;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tc-row__meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: $muted;
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  .tc-branch {
+    margin-right: 0;
+  }
+}
+
+.tc-row__trip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@container tc (max-width: 559.98px) {
+  .tc-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .tc-row__main {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }

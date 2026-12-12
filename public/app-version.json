@@ -1,14 +1,14 @@
 {
-  "version": "0.0.376",
-  "buildId": "0.0.376-1797114147053",
-  "builtAt": "2026-12-12T22:22:27.053Z",
+  "version": "0.0.377",
+  "buildId": "0.0.377-1797115020994",
+  "builtAt": "2026-12-12T22:37:00.994Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Viajes: selector de sucursal con «Todas las sucursales» para administradores y usuarios con varias sucursales; cada viaje muestra el código de su sucursal",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "message": "Auditorías: desde un lote se audita solo ese lote; la diferencia neta solo cuenta lotes contados; botón para quitar los lotes sin contar",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
     }
   ]
 }

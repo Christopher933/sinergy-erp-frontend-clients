@@ -116,6 +116,8 @@ export interface InventoryAuditContext {
 export interface CreateInventoryAuditDto {
   warehouse_id: string;
   product_id?: string;
+  /** Auditar solo este lote (desde el detalle del lote). */
+  inventory_batch_id?: string;
   include_empty_lots?: boolean;
   notes?: string;
 }

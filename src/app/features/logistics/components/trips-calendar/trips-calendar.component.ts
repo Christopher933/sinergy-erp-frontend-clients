@@ -42,6 +42,8 @@ interface CalendarEvent {
   hint: string;
   /** Código de la sucursal de origen; se muestra con «Todas las sucursales». */
   branch: string;
+  /** Folio del viaje (DIC1126-VIE-1). */
+  tripFolio: string;
   shipping: ShippingListItem;
 }
 
@@ -254,6 +256,7 @@ export class TripsCalendarComponent {
         .filter(Boolean)
         .join(' · '),
       branch: (trip.origin_billing_branch_name || '').trim(),
+      tripFolio: card.folio,
       shipping: trip,
     };
   }

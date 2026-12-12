@@ -79,7 +79,7 @@
           <strong class="summary__value">
             {{ liveTotals().counted === null ? '—' : (liveTotals().counted | removeTrailingZeros) }}
           </strong>
-          <span class="summary__meta">de {{ liveTotals().system | removeTrailingZeros }} en sistema</span>
+          <span class="summary__meta">de {{ liveTotals().system | removeTrailingZeros }} en sistema (lotes contados)</span>
         </div>
         <div class="summary__cell" [attr.data-tone]="liveTotals().variance === null ? 'none' : liveTotals().variance === 0 ? 'zero' : (liveTotals().variance ?? 0) > 0 ? 'pos' : 'neg'">
           <span class="summary__label">Diferencia neta</span>
@@ -90,7 +90,7 @@
               {{ (liveTotals().variance ?? 0) > 0 ? '+' : '' }}{{ liveTotals().variance | removeTrailingZeros }}
             }
           </strong>
-          <span class="summary__meta">contado − sistema</span>
+          <span class="summary__meta">contado − sistema, solo lotes contados</span>
         </div>
         <div class="summary__cell" [attr.data-tone]="liveTotals().withVariance > 0 ? 'warn' : 'none'">
           <span class="summary__label">Con diferencia</span>
@@ -127,6 +127,16 @@
             <input type="checkbox" [ngModel]="onlyVariance()" (ngModelChange)="onlyVariance.set($event)" />
             Solo diferencias
           </label>
+        }
+        @if (canEditLines && pendingCount() > 0 && liveTotals().countedLines > 0) {
+          <button
+            type="button"
+            class="aud-btn aud-btn--sm toolbar__add"
+            [disabled]="saving()"
+            title="Los lotes sin contar salen de la auditoría y no se ajustan"
+            (click)="removePending()">
+            Quitar {{ pendingCount() }} sin contar
+          </button>
         }
         @if (canEditLines) {
           <button type="button" class="aud-btn aud-btn--sm toolbar__add" (click)="addLine()">
@@ -357,7 +367,7 @@
       <footer class="aud-modal__foot">
         <span class="aud-modal__foot-hint" [class.is-warn]="dirty() && canEditLines">
           @if (dirty() && canEditLines) { Cambios sin guardar }
-          @else if (canEditLines && pendingCount() > 0) { Completa {{ pendingCount() }} lotes para enviar }
+          @else if (canEditLines && pendingCount() > 0) { Cuenta o quita {{ pendingCount() }} lotes sin contar para enviar }
           @else if (canEditLines && varianceWithoutReason()) { Hay diferencias sin motivo }
         </span>
         <div class="aud-modal__foot-actions">

@@ -359,9 +359,9 @@ export class BatchDetailDialogComponent implements OnInit {
           if (openId) return of(openId);
           return this.auditService
             .createAudit({
+              // Solo este lote: el usuario audita lo que tiene enfrente.
               warehouse_id: batch.warehouse_id,
-              product_id: batch.product_id,
-              include_empty_lots: includeEmpty || undefined,
+              inventory_batch_id: batch.id,
             })
             .pipe(
               map((audit) => {

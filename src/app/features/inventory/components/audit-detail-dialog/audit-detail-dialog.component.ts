@@ -142,10 +142,11 @@ export class AuditDetailDialogComponent implements OnInit {
     let counted = 0;
     let countedLines = 0;
     let withVariance = 0;
+    // Diferencia neta = contado − sistema de los lotes contados (los pendientes no cuentan).
     for (const line of lines) {
-      system += parseAuditQty(line.system_quantity) ?? 0;
       const qty = parseAuditQty(this.draftOf(line).countedInput);
       if (qty === null) continue;
+      system += parseAuditQty(line.system_quantity) ?? 0;
       countedLines += 1;
       counted += qty;
       const variance = lineVariance(qty, line.system_quantity);
@@ -396,6 +397,26 @@ export class AuditDetailDialogComponent implements OnInit {
   closeAction(): void {
     this.actionPanel.set(null);
     this.actionNotes.set('');
+  }
+
+  /** Quita los lotes sin contar (guarda antes lo capturado). Esos lotes no se ajustan. */
+  removePending(): void {
+    const audit = this.audit();
+    if (!audit || !this.canEditLines || this.saving()) return;
+    this.save(() => {
+      this.saving.set(true);
+      this.auditService.removePendingLines(audit.id).subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.toast.success('Se quitaron los lotes sin contar');
+          this.reloadAfterAction();
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.toast.error(err?.message || 'No se pudieron quitar los lotes');
+        },
+      });
+    });
   }
 
   addLine(): void {

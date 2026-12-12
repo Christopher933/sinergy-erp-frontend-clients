@@ -118,7 +118,13 @@
         </header>
         @for (ev of day.events; track ev.id) {
           <button type="button" class="tc-row" [attr.data-tone]="ev.tone" [title]="ev.hint" (click)="open(ev)">
-            <span class="tc-row__folio">@if (showBranch() && ev.branch) {<span class="tc-branch">{{ ev.branch }}</span>}{{ ev.folio }}</span>
+            <span class="tc-row__unit">
+              <span class="tc-row__unit-name">{{ ev.folio }}</span>
+              <span class="tc-row__meta">
+                @if (showBranch() && ev.branch) {<span class="tc-branch">{{ ev.branch }}</span>}
+                <span class="tc-row__trip">{{ ev.tripFolio }}</span>
+              </span>
+            </span>
             <span class="tc-row__main">
               <span class="tc-row__title">{{ ev.title }}</span>
               <span class="tc-row__sub">{{ ev.sub }}</span>

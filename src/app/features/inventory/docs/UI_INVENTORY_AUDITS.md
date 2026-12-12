@@ -2,6 +2,12 @@
 
 Ruta `/inventory/audits`. Componentes: `components/audit-list/`, `components/create-audit-dialog/`, `components/audit-detail-dialog/`, `components/add-audit-line-dialog/`. Estilos del modal: `styles/_audit-modal.scss`.
 
+## 2026-12-12 — Auditar un solo lote y diferencia neta real
+
+- Desde el detalle del lote («Auditorías»), la auditoría nace solo con ese lote (`inventory_batch_id`). Antes metía todos los lotes del producto en el almacén y no se podía enviar sin contarlos todos.
+- Diferencia neta = contado − sistema solo de los lotes contados (antes restaba el sistema de los pendientes: −34,665 con un solo lote contado a −18).
+- Botón «Quitar N sin contar» en borrador (`DELETE /tenant/inventory/audits/:id/lines/pending`): guarda lo capturado y saca los lotes pendientes; esos no se ajustan.
+
 ## 2026-12-02 — Tarjeta móvil unificada
 
 - Tarjetas (< 1280px) con `.lp-card`: folio + almacén + estado; contadas + diferencia (roja si es negativa); fecha · sucursal/razón social · producto. Se borró el CSS de `aud-card`.
