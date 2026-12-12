@@ -1,5 +1,9 @@
 # UI — Logística (lista y calendario)
 
+## 2026-12-12 — Lista del día del calendario más clara
+
+Cada viaje del día en columnas: unidad (y abajo sucursal + folio del viaje) | chofer y destino | estatus, con borde izquierdo del color del estatus. En celular el chofer baja a una segunda línea.
+
 ## 2026-12-12 — Viajes: «Todas las sucursales» y código de sucursal
 
 - El selector de sucursal de Viajes sale con el permiso nuevo `Shipping:ViewAllBranches` (todas las sucursales de la empresa) o con más de una sucursal asignada. Antes solo lo veía el rol llamado «Admin», así que un rol administrador con otro nombre (p. ej. Direccion) no lo veía.

@@ -1,14 +1,14 @@
 {
-  "version": "0.0.377",
-  "buildId": "0.0.377-1797115020994",
-  "builtAt": "2026-12-12T22:37:00.994Z",
+  "version": "0.0.378",
+  "buildId": "0.0.378-1797115119175",
+  "builtAt": "2026-12-12T22:38:39.175Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Auditorías: desde un lote se audita solo ese lote; la diferencia neta solo cuenta lotes contados; botón para quitar los lotes sin contar",
-      "module": "inventory",
-      "moduleLabel": "Inventario"
+      "message": "Calendario de viajes: lista del día en columnas (unidad con sucursal y folio, chofer y destino, estatus) con borde de color",
+      "module": "logistics",
+      "moduleLabel": "Logística"
     }
   ]
 }
