@@ -1,14 +1,20 @@
 {
-  "version": "0.0.374",
-  "buildId": "0.0.374-1797113279558",
-  "builtAt": "2026-12-12T22:07:59.558Z",
+  "version": "0.0.375",
+  "buildId": "0.0.375-1797113696059",
+  "builtAt": "2026-12-12T22:14:56.059Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "backend",
-      "message": "Transferencias: solo se reciben con el viaje en ruta; cancelar un viaje ya no se atora si alguna transferencia ya se recibió",
+      "scope": "frontend",
+      "message": "Recibir transferencia: si el viaje no ha iniciado, pregunta «¿Iniciar el viaje ahora y recibir?» y lo hace en un paso",
       "module": "inventory",
       "moduleLabel": "Inventario"
+    },
+    {
+      "scope": "backend",
+      "message": "Iniciar ruta: el aviso de chofer o unidad ya en ruta dice la sucursal y la fecha del otro viaje",
+      "module": "logistics",
+      "moduleLabel": "Logística"
     }
   ]
 }

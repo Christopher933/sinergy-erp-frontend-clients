@@ -206,7 +206,12 @@ export class InventoryTransferService {
         errorMessage = 'Ha ocurrido un error inesperado';
     }
 
-    return throwError(() => new Error(errorMessage));
+    // Conserva el código y el viaje para ofrecer acciones (p. ej. iniciar el viaje y recibir).
+    const failure = new Error(errorMessage) as Error & { code?: string; shipping_id?: string; shipping_folio?: string };
+    failure.code = error.error?.code;
+    failure.shipping_id = error.error?.shipping_id;
+    failure.shipping_folio = error.error?.shipping_folio;
+    return throwError(() => failure);
   }
 
   private extractErrorMessage(error: HttpErrorResponse): string {

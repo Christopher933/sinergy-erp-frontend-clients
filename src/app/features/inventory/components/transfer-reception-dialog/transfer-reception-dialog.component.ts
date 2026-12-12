@@ -1,7 +1,9 @@
 import { Component, Inject, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { ConfirmDialogComponent } from '../../../rbac-tenant-ui/components/confirm-dialog/confirm-dialog.component';
+import { ShippingService } from '../../../logistics/services/shipping.service';
 import { LucideAngularModule, X } from 'lucide-angular';
 import { InventoryTransfer, TransferLine } from '../../models/inventory-transfer.model';
 import { InventoryTransferService } from '../../services/inventory-transfer.service';
@@ -37,6 +39,8 @@ export class TransferReceptionDialogComponent {
   constructor(
     private transferService: InventoryTransferService,
     private toast: ToastService,
+    private dialog: MatDialog,
+    private shippingService: ShippingService,
     private dialogRef: MatDialogRef<TransferReceptionDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: TransferReceptionDialogData,
   ) {
@@ -100,8 +104,42 @@ export class TransferReceptionDialogComponent {
         },
         error: (err) => {
           this.saving.set(false);
+          if (err?.code === 'TRIP_NOT_STARTED' && err?.shipping_id) {
+            this.offerStartTrip(err.shipping_id, err.shipping_folio, err.message);
+            return;
+          }
           this.toast.error(err?.message || 'No se pudo recibir la transferencia');
         },
+      });
+  }
+
+  /** El viaje sigue en «Creado»: ofrece iniciarlo aquí mismo y recibir de una vez. */
+  private offerStartTrip(shippingId: string, folio: string | null | undefined, message: string): void {
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        width: '440px',
+        data: {
+          title: 'El viaje no ha iniciado',
+          message: `${message} ¿Iniciar el viaje${folio ? ' ' + folio : ''} ahora y recibir?`,
+          confirmText: 'Iniciar viaje y recibir',
+          cancelText: 'Volver',
+        },
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.saving.set(true);
+        this.shippingService.updateStatus(shippingId, 'En Ruta').subscribe({
+          next: () => {
+            this.toast.success(`Viaje${folio ? ' ' + folio : ''} iniciado`);
+            this.save();
+          },
+          error: (err) => {
+            this.saving.set(false);
+            const msg = err?.error?.message;
+            this.toast.error((Array.isArray(msg) ? msg[0] : msg) || err?.message || 'No se pudo iniciar el viaje');
+          },
+        });
       });
   }
 
