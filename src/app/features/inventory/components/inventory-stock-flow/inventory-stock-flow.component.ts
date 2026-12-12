@@ -512,10 +512,15 @@ export class InventoryStockFlowComponent implements OnInit {
         });
         return;
       case 'inventory_audit':
-        this.dialog.open(AuditDetailDialogComponent, {
-          ...AUDIT_DETAIL_DIALOG_OPTIONS,
-          data: { auditId: row.reference_id },
-        });
+        this.dialog
+          .open(AuditDetailDialogComponent, {
+            ...AUDIT_DETAIL_DIALOG_OPTIONS,
+            data: { auditId: row.reference_id },
+          })
+          .afterClosed()
+          .subscribe((posted) => {
+            if (posted === true) this.loadReport();
+          });
         return;
       case 'inventory_batch':
         this.dialog

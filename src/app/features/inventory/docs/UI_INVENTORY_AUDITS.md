@@ -2,6 +2,12 @@
 
 Ruta `/inventory/audits`. Componentes: `components/audit-list/`, `components/create-audit-dialog/`, `components/audit-detail-dialog/`, `components/add-audit-line-dialog/`. Estilos del modal: `styles/_audit-modal.scss`.
 
+## 2026-12-12 — Refresco, folio en el lote y almacén sin id
+
+- Al cerrar una auditoría aplicada desde el lote (o desde el flujo de existencias), el inventario de atrás se recarga.
+- Pestaña Auditorías del lote: sale el folio y los nombres de las auditorías aplicadas (el API manda `audit_folio`, `counted_by_name`, `authorized_by_name`).
+- Listado: si el código del almacén es un id interno (UUID) no se muestra; queda solo el nombre.
+
 ## 2026-12-12 — Auditar un solo lote y diferencia neta real
 
 - Desde el detalle del lote («Auditorías»), la auditoría nace solo con ese lote (`inventory_batch_id`). Antes metía todos los lotes del producto en el almacén y no se podía enviar sin contarlos todos.

@@ -1,14 +1,14 @@
 {
-  "version": "0.0.378",
-  "buildId": "0.0.378-1797115119175",
-  "builtAt": "2026-12-12T22:38:39.175Z",
+  "version": "0.0.379",
+  "buildId": "0.0.379-1797115668291",
+  "builtAt": "2026-12-12T22:47:48.291Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Calendario de viajes: lista del día en columnas (unidad con sucursal y folio, chofer y destino, estatus) con borde de color",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "message": "Auditorías: el inventario se refresca al cerrar una auditoría aplicada; el folio sale en la pestaña del lote; se quita el id interno del almacén en el listado",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
     }
   ]
 }

@@ -281,8 +281,20 @@ export class BatchDetailDialogComponent implements OnInit {
     });
   }
 
+  /**
+   * El API del lote manda audit_folio / counted_by_name / authorized_by_name (auditorías aplicadas);
+   * se pasan a la forma de la tabla para que salgan el folio y los nombres.
+   */
   get auditHistory(): BatchAuditHistoryEntry[] {
-    return this.batch()?.audit_history ?? [];
+    const rows = (this.batch()?.audit_history ?? []) as Array<BatchAuditHistoryEntry & Record<string, any>>;
+    return rows.map((row) => ({
+      ...row,
+      folio: row.folio || row['audit_folio'] || '',
+      status: row.status ?? 'posted',
+      counted_by_user: row.counted_by_user ?? (row['counted_by_name'] ? { name: row['counted_by_name'] } : null),
+      authorized_by_user:
+        row.authorized_by_user ?? (row['authorized_by_name'] ? { name: row['authorized_by_name'] } : null),
+    }));
   }
 
   get visibleAuditHistory(): BatchAuditHistoryEntry[] {
@@ -335,7 +347,11 @@ export class BatchDetailDialogComponent implements OnInit {
       this.dialog.open(AuditDetailDialogComponent, {
         ...AUDIT_DETAIL_DIALOG_OPTIONS,
         data: { auditId, focusBatchId },
-      }).afterClosed().subscribe(() => this.reloadBatch());
+      }).afterClosed().subscribe((posted) => {
+        // Auditoría aplicada = cambió la existencia: el inventario de atrás se recarga al cerrar.
+        if (posted === true) this.listChanged = true;
+        this.reloadBatch();
+      });
     });
   }
 

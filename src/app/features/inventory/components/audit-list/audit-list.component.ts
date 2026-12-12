@@ -414,7 +414,10 @@ export class AuditListComponent implements OnInit, AfterViewInit, OnDestroy {
   warehouseName(audit: InventoryAudit): string {
     const wh = audit.warehouse;
     const name = wh?.name?.trim() || '—';
-    return wh?.code?.trim() ? `${name} · ${wh.code.trim()}` : name;
+    const code = wh?.code?.trim() ?? '';
+    // Algunos almacenes traen un id interno (UUID) como código: no se muestra.
+    const usable = code && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(code);
+    return usable ? `${name} · ${code}` : name;
   }
 
   /** Sucursal · razón social, debajo del almacén. */
