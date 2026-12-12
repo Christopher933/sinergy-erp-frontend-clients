@@ -4,6 +4,9 @@ import { catchError, map, tap } from 'rxjs/operators';
 import { AuthService } from '../../../core/services/auth.service';
 import { BranchService } from '../../settings/services/branch.service';
 
+/** Valor del selector de Viajes para ver todas las sucursales permitidas. */
+export const ALL_BRANCHES = 'all';
+
 export interface LogisticsBranchOption {
   id: string;
   label: string;
@@ -23,6 +26,8 @@ export class LogisticsBranchScopeService {
   readonly options = signal<LogisticsBranchOption[]>([]);
   readonly selectedId = signal('');
   readonly ready = signal(false);
+  /** Ve viajes de todas las sucursales (rol Admin o permiso Shipping:ViewAllBranches). */
+  readonly seesAll = signal(false);
 
   private loaded = false;
 
@@ -35,7 +40,9 @@ export class LogisticsBranchScopeService {
   ensureLoaded(): Observable<void> {
     if (this.loaded) return of(undefined);
 
-    const seesAll = this.auth.hasAdminRole();
+    const seesAll =
+      this.auth.hasAdminRole() || this.auth.hasGrantedPermission('Shipping:ViewAllBranches');
+    this.seesAll.set(seesAll);
     const assigned = this.auth.getAssignedBranches().filter((row) => !!row.id);
     if (!seesAll && assigned.length) {
       this.setOptions(assigned);
@@ -64,6 +71,15 @@ export class LogisticsBranchScopeService {
         return of(undefined);
       }),
     );
+  }
+
+  /** Filtro de viajes para una opción del selector (una sucursal o «Todas»). */
+  shippingFilter(value: string): { involved_billing_branch_id?: string; involved_billing_branch_ids?: string } {
+    if (value === ALL_BRANCHES) {
+      // Con permiso: sin filtro (toda la empresa). Sin él: solo sus sucursales.
+      return this.seesAll() ? {} : { involved_billing_branch_ids: this.options().map((row) => row.id).join(',') };
+    }
+    return value ? { involved_billing_branch_id: value } : {};
   }
 
   setSelected(id: string): void {

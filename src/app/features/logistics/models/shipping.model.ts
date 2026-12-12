@@ -184,6 +184,8 @@ export interface ShippingQueryParams {
   truck_id?: string;
   billing_branch_id?: string;
   involved_billing_branch_id?: string;
+  /** Varias sucursales separadas por coma («Todas» con varias asignadas). */
+  involved_billing_branch_ids?: string;
   origin_warehouse_id?: string;
   date_from?: string;
   date_to?: string;

@@ -32,7 +32,7 @@ import { TRIP_STATUS_TONE, TripCardComponent } from '../../components/trip-card/
 import { CalendarMode, TripsCalendarComponent } from '../../components/trips-calendar/trips-calendar.component';
 import { SHIPPING_PERMISSIONS } from '../../config/permissions.config';
 import { ShippingListItem } from '../../models/shipping.model';
-import { LogisticsBranchScopeService } from '../../services/logistics-branch-scope.service';
+import { ALL_BRANCHES, LogisticsBranchScopeService } from '../../services/logistics-branch-scope.service';
 import { ShippingService } from '../../services/shipping.service';
 import { addDays, parseIsoDate, shortDate, toIsoDate } from '../../utils/logistics-date.util';
 import { buildTripCard } from '../../utils/trip-card.util';
@@ -80,6 +80,9 @@ export class LogisticsBoardComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly realtime = inject(RealtimeService);
   readonly branchScope = inject(LogisticsBranchScopeService);
+  readonly allBranches = ALL_BRANCHES;
+  /** Opción del selector de Viajes: una sucursal o «Todas» (solo en esta vista). */
+  readonly branchChoice = signal('');
 
   readonly Plus = Plus;
   readonly ChevronLeft = ChevronLeft;
@@ -217,6 +220,7 @@ export class LogisticsBoardComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.ready = true;
+        this.branchChoice.set(this.branchScope.selectedId());
         this.loadStats();
         this.loadDrivers();
         this.route.queryParams
@@ -279,8 +283,9 @@ export class LogisticsBoardComponent {
 
   // ---------- Filtros ----------
   onBranchChange(id: string): void {
-    if (!id || id === this.branchScope.selectedId()) return;
-    this.branchScope.setSelected(id);
+    if (!id || id === this.branchChoice()) return;
+    if (id !== ALL_BRANCHES) this.branchScope.setSelected(id);
+    this.branchChoice.set(id);
     this.loadStats();
     this.loadDrivers();
     if (this.view() === 'list') this.loadList();
@@ -438,7 +443,7 @@ export class LogisticsBoardComponent {
         date_from: this.dateFrom() || undefined,
         date_to: this.dateTo() || undefined,
         driver_id: this.driverId() || undefined,
-        involved_billing_branch_id: this.branchScope.selectedId() || undefined,
+        ...this.branchScope.shippingFilter(this.branchChoice()),
         page: this.page(),
         limit: this.limit(),
       })
@@ -463,20 +468,20 @@ export class LogisticsBoardComponent {
   /** Números de la tira: abiertos (planeados + en ruta) y entregados del mes. */
   private loadStats(): void {
     const request = ++this.statsRequest;
-    const branch = this.branchScope.selectedId() || undefined;
+    const branch = this.branchScope.shippingFilter(this.branchChoice());
     const now = new Date();
     const from = toIsoDate(new Date(now.getFullYear(), now.getMonth(), 1));
     const to = toIsoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
     this.statsLoading.set(true);
     forkJoin({
-      planned: this.shippingService.getShippings({ status: 'Creado', involved_billing_branch_id: branch, limit: 100, page: 1 }),
-      inRoute: this.shippingService.getShippings({ status: 'En Ruta', involved_billing_branch_id: branch, limit: 100, page: 1 }),
-      month: this.shippingService.getShippings({ date_from: from, date_to: to, involved_billing_branch_id: branch, limit: 1, page: 1 }),
+      planned: this.shippingService.getShippings({ status: 'Creado', ...branch, limit: 100, page: 1 }),
+      inRoute: this.shippingService.getShippings({ status: 'En Ruta', ...branch, limit: 100, page: 1 }),
+      month: this.shippingService.getShippings({ date_from: from, date_to: to, ...branch, limit: 1, page: 1 }),
       completed: this.shippingService.getShippings({
         date_from: from,
         date_to: to,
         status: 'Completado',
-        involved_billing_branch_id: branch,
+        ...branch,
         limit: 1,
         page: 1,
       }),
@@ -507,7 +512,7 @@ export class LogisticsBoardComponent {
 
   private loadDrivers(): void {
     this.shippingService
-      .getDrivers(this.branchScope.selectedId() || undefined)
+      .getDrivers(this.branchChoice() === ALL_BRANCHES ? undefined : this.branchChoice() || undefined)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (list) => this.drivers.set(list ?? []),

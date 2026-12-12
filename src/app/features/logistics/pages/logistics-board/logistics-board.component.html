@@ -32,9 +32,10 @@
       <div class="list-filters__fields">
         @if (branchScope.options().length > 1) {
           <div class="lp-field lb-field lb-field--branch">
-            <select aria-label="Sucursal" [value]="branchScope.selectedId()" (change)="onBranchChange($any($event.target).value)">
+            <select aria-label="Sucursal" [value]="branchChoice()" (change)="onBranchChange($any($event.target).value)">
+              <option [value]="allBranches" [selected]="branchChoice() === allBranches">Todas las sucursales</option>
               @for (option of branchScope.options(); track option.id) {
-                <option [value]="option.id" [selected]="option.id === branchScope.selectedId()">{{ option.label }}</option>
+                <option [value]="option.id" [selected]="option.id === branchChoice()">{{ option.label }}</option>
               }
             </select>
           </div>
@@ -207,7 +208,7 @@
         <app-trips-calendar
           [mode]="calendarMode()"
           [anchor]="calendarAnchor()"
-          [branchId]="branchScope.selectedId()"
+          [branchId]="branchChoice()"
           [status]="status()"
           [driverId]="driverId()"
           (modeChange)="onCalendarMode($event)"

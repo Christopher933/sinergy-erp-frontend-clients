@@ -1,3 +1,4 @@
+import { ALL_BRANCHES, LogisticsBranchScopeService } from '../../services/logistics-branch-scope.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -39,6 +40,8 @@ interface CalendarEvent {
   status: string;
   tone: string;
   hint: string;
+  /** Código de la sucursal de origen; se muestra con «Todas las sucursales». */
+  branch: string;
   shipping: ShippingListItem;
 }
 
@@ -83,6 +86,9 @@ export class TripsCalendarComponent {
   /** Fecha ancla (YYYY-MM-DD). */
   readonly anchor = input<string>(toIsoDate(new Date()));
   readonly branchId = input<string>('');
+  /** «Todas las sucursales»: cada viaje lleva el código de su sucursal al inicio. */
+  readonly showBranch = computed(() => this.branchId() === ALL_BRANCHES);
+  private readonly branchScope = inject(LogisticsBranchScopeService);
   readonly status = input<string>('');
   readonly driverId = input<string>('');
 
@@ -247,6 +253,7 @@ export class TripsCalendarComponent {
       hint: [card.folio, card.goodsLabel && `Mercancía ${card.goodsLabel}`, card.routeLine, card.status, card.metaLine]
         .filter(Boolean)
         .join(' · '),
+      branch: (trip.origin_billing_branch_name || '').trim(),
       shipping: trip,
     };
   }
@@ -260,7 +267,7 @@ export class TripsCalendarComponent {
         date_to: to,
         status: status || undefined,
         driver_id: driverId || undefined,
-        involved_billing_branch_id: branchId || undefined,
+        ...this.branchScope.shippingFilter(branchId),
         limit: 100,
         page: 1,
       })

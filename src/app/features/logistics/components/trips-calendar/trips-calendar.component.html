@@ -48,6 +48,7 @@
             @for (ev of day.events; track ev.id) {
               <button type="button" class="tc-ev" [attr.data-tone]="ev.tone" [title]="ev.hint" (click)="open(ev)">
                 <span class="tc-ev__top">
+                  @if (showBranch() && ev.branch) {<span class="tc-branch">{{ ev.branch }}</span>}
                   <span class="tc-ev__folio">{{ ev.folio }}</span>
                   <span class="tc-ev__status">{{ ev.status }}</span>
                 </span>
@@ -89,7 +90,7 @@
             <span class="tc-cell__chips">
               @for (ev of day.events.slice(0, chipLimit); track ev.id) {
                 <button type="button" class="tc-chip" [attr.data-tone]="ev.tone" [title]="ev.hint" (click)="open(ev, $event)">
-                  <b>{{ ev.folio }}</b> {{ ev.title }}
+                  @if (showBranch() && ev.branch) {<span class="tc-branch">{{ ev.branch }}</span>}<b>{{ ev.folio }}</b> {{ ev.title }}
                 </button>
               }
               @if (day.events.length > chipLimit) {
@@ -117,7 +118,7 @@
         </header>
         @for (ev of day.events; track ev.id) {
           <button type="button" class="tc-row" [attr.data-tone]="ev.tone" [title]="ev.hint" (click)="open(ev)">
-            <span class="tc-row__folio">{{ ev.folio }}</span>
+            <span class="tc-row__folio">@if (showBranch() && ev.branch) {<span class="tc-branch">{{ ev.branch }}</span>}{{ ev.folio }}</span>
             <span class="tc-row__main">
               <span class="tc-row__title">{{ ev.title }}</span>
               <span class="tc-row__sub">{{ ev.sub }}</span>

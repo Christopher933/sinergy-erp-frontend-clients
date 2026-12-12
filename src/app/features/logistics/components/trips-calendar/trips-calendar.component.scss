@@ -711,3 +711,18 @@ $accent: #2563eb;
   user-select: text;
   -webkit-user-select: text;
 }
+
+// Código de sucursal al inicio del viaje (vista «Todas las sucursales»).
+.tc-branch {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  vertical-align: 1px;
+}

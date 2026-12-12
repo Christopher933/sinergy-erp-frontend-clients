@@ -1,5 +1,11 @@
 # UI — Logística (lista y calendario)
 
+## 2026-12-12 — Viajes: «Todas las sucursales» y código de sucursal
+
+- El selector de sucursal de Viajes sale con el permiso nuevo `Shipping:ViewAllBranches` (todas las sucursales de la empresa) o con más de una sucursal asignada. Antes solo lo veía el rol llamado «Admin», así que un rol administrador con otro nombre (p. ej. Direccion) no lo veía.
+- Nueva opción «Todas las sucursales» (solo en Viajes): con el permiso, toda la empresa; sin él, sus sucursales asignadas (`involved_billing_branch_ids`).
+- Con «Todas», cada viaje del calendario lleva al inicio el código de su sucursal (CENTRO, ROSARITO…).
+
 ## 2026-12-08 — Avance por ruta y pestaña Retorno de unidad
 
 - Tabla de viajes con columna **Avance** (barra + `5/10` entregadas) y tira con celda **Entregas** (entregadas / órdenes de los viajes planeados y en ruta de la sucursal; nota "N sin entregar"). Se calcula con `delivery_progress` que ya trae `GET /tenant/shippings` (sin llamadas extra).
