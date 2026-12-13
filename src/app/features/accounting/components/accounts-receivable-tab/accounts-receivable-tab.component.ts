@@ -307,9 +307,9 @@ export class AccountsReceivableTabComponent implements OnInit, OnChanges {
   private columnsFor(view: PayableCurrencyView): IColumn[] {
     // Sin ancho fijo en la razón social: toma el espacio libre; montos a la derecha.
     const account: IColumn = { name: 'Razón social', prop: 'razon_social', sortable: false };
-    const mxn: IColumn = { name: 'Por cobrar MXN', prop: 'amount_pending_mxn', sortable: false, canAutoResize: false, width: 160, headerTitle: 'Por cobrar en pesos' };
-    const usd: IColumn = { name: 'Por cobrar USD', prop: 'amount_pending_usd', sortable: false, canAutoResize: false, width: 160, headerTitle: 'Por cobrar en dólares' };
-    const rate: IColumn = { name: 'TC', prop: 'exchange_rate', sortable: false, canAutoResize: false, width: 90, headerTitle: 'Tipo de cambio del sistema' };
+    const mxn: IColumn = { name: 'Por cobrar MXN', prop: 'amount_pending_mxn', sortable: false, canAutoResize: false, width: 160 };
+    const usd: IColumn = { name: 'Por cobrar USD', prop: 'amount_pending_usd', sortable: false, canAutoResize: false, width: 160 };
+    const rate: IColumn = { name: 'TC', prop: 'exchange_rate', sortable: false, canAutoResize: false, width: 80 };
     const total: IColumn = { name: 'Total en pesos', prop: 'amount_pending_total_mxn', sortable: false, canAutoResize: false, width: 160 };
     const go: IColumn = { name: '', prop: 'go', sortable: false, canAutoResize: false, width: 32 };
 

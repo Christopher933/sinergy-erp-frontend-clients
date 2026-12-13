@@ -106,8 +106,9 @@
   }
 
   // Columnas de montos alineadas a la derecha (todas menos la razón social y la flecha).
+  // !important: el wrapper fija text-align: left con más especificidad (se veían chuecos).
   .datatable-table thead th:not(:first-child):not(:last-child) {
-    text-align: right;
+    text-align: right !important;
   }
 }
 

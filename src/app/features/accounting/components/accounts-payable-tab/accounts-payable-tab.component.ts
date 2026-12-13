@@ -406,10 +406,10 @@ export class AccountsPayableTabComponent implements OnInit, OnChanges, OnDestroy
   private columnsFor(view: PayableCurrencyView): IColumn[] {
     // Sin ancho fijo en la razón social: toma el espacio libre; montos a la derecha.
     const vendor: IColumn = { name: 'Razón social', prop: 'vendor', sortable: false };
-    const mxn: IColumn = { name: 'Adeudado MXN', prop: 'amount_pending_mxn', sortable: false, canAutoResize: false, width: 150, headerTitle: 'Monto adeudado en pesos' };
-    const usd: IColumn = { name: 'Adeudado USD', prop: 'amount_pending_usd', sortable: false, canAutoResize: false, width: 150, headerTitle: 'Monto adeudado en dólares' };
-    const credit: IColumn = { name: 'A favor', prop: 'credit_balance', sortable: false, canAutoResize: false, width: 140, headerTitle: 'Saldo a favor' };
-    const rate: IColumn = { name: 'TC', prop: 'exchange_rate', sortable: false, canAutoResize: false, width: 80, headerTitle: 'Tipo de cambio del sistema' };
+    const mxn: IColumn = { name: 'Adeudado MXN', prop: 'amount_pending_mxn', sortable: false, canAutoResize: false, width: 150 };
+    const usd: IColumn = { name: 'Adeudado USD', prop: 'amount_pending_usd', sortable: false, canAutoResize: false, width: 150 };
+    const credit: IColumn = { name: 'A favor', prop: 'credit_balance', sortable: false, canAutoResize: false, width: 140 };
+    const rate: IColumn = { name: 'TC', prop: 'exchange_rate', sortable: false, canAutoResize: false, width: 80 };
     const total: IColumn = { name: 'Total en pesos', prop: 'amount_pending_total_mxn', sortable: false, canAutoResize: false, width: 150 };
     const progress: IColumn = { name: 'Progreso', prop: 'progress', sortable: false, canAutoResize: false, width: 150 };
     const go: IColumn = { name: '', prop: 'go', sortable: false, canAutoResize: false, width: 32 };

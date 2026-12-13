@@ -153,7 +153,7 @@
 
   // Columnas de montos alineadas a la derecha (todas menos razón social, progreso y flecha).
   .datatable-table thead th:not(:first-child):not(:nth-last-child(-n + 2)) {
-    text-align: right;
+    text-align: right !important;
   }
 }
 

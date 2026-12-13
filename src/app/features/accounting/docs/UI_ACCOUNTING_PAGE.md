@@ -2,6 +2,10 @@
 
 Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Flujo de deuda, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
 
+## 2026-12-12 — Cuentas por cobrar y por pagar: columnas derechas
+- Los encabezados de montos y TC quedaban a la izquierda y los valores a la derecha, así que la tabla se veía chueca. El wrapper fija `text-align: left`; se fuerza a la derecha con `!important`.
+- Se quitó el subrayado punteado (tooltip vacío) de Por cobrar MXN / USD, TC y de las columnas de Cuentas por pagar.
+
 ## 2026-12-12 — Caja del día: corte más claro
 - Cada corte muestra la cuenta (entró − salidas − parciales = debe haber), los movimientos con su saldo, los parciales si hay y, al final, los abonos a crédito, que van aparte y no suman al corte. Detalle en `features/pos/docs/UI_POS_CASH_DIALOGS.md`.
 
