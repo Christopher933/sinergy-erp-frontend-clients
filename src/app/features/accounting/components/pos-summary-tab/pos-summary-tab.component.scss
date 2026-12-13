@@ -112,11 +112,12 @@
       color: #334155;
     }
 
-    // Montos alineados a la derecha (Total, Anticipo, Pendiente).
+    // Montos centrados (Total, Anticipo, Pendiente): encabezado y valor en el mismo eje.
+    // !important porque el wrapper fija text-align:left en los th con más especificidad.
     .datatable-table thead th:nth-child(6),
     .datatable-table thead th:nth-child(7),
     .datatable-table thead th:nth-child(8) {
-      text-align: right;
+      text-align: center !important;
     }
   }
 }
@@ -152,7 +153,7 @@
 }
 
 .ps-money {
-  text-align: right;
+  text-align: center;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 

@@ -81,7 +81,14 @@
             <tr [class.sl-row--count]="r.count">
               <td class="lp-num">{{ time(r.m.at) }}</td>
               <td><span class="lp-status" [attr.data-tone]="tone(r.m)">{{ r.m.title }}</span></td>
-              <td>{{ r.m.folio || '—' }}</td>
+              <td>
+                <span class="sl-folio">
+                  {{ r.m.folio || '—' }}
+                  @if (r.m.sales_order_id) {
+                    <app-order-ticket-button [orderId]="r.m.sales_order_id" [folio]="r.m.folio" />
+                  }
+                </span>
+              </td>
               <td class="sl-ellipsis" [title]="(r.m.customer_name || '') + ' ' + (r.m.detail || '')">
                 {{ r.m.customer_name || r.m.detail || '—' }}
                 @if (r.m.customer_name && r.m.detail) {
@@ -157,7 +164,12 @@
               <ul class="sl-orders">
                 @for (entry of seg.entries; track $index) {
                   <li>
-                    <strong>{{ entry.folio || '—' }}</strong>
+                    <strong class="sl-folio">
+                      {{ entry.folio || '—' }}
+                      @if (entry.sales_order_id) {
+                        <app-order-ticket-button [orderId]="entry.sales_order_id" [folio]="entry.folio" />
+                      }
+                    </strong>
                     <span class="sl-orders__who">{{ entryLabel(entry.kind) }} · {{ entry.customer_name || 'Público en general' }}</span>
                     <span class="sl-orders__amt">{{ mixed(entry.cash_mxn, entry.cash_usd) }}</span>
                   </li>

@@ -1,12 +1,18 @@
 {
-  "version": "0.0.386",
-  "buildId": "0.0.386-1797126630109",
-  "builtAt": "2026-12-13T01:50:30.109Z",
+  "version": "0.0.387",
+  "buildId": "0.0.387-1797127255935",
+  "builtAt": "2026-12-13T02:00:55.935Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Detalle del corte: los pesos llevan MXN igual que los dólares llevan USD",
+      "message": "Caja del día: Total, Anticipo y Pendiente centrados con su encabezado",
+      "module": "accounting",
+      "moduleLabel": "Contabilidad"
+    },
+    {
+      "scope": "frontend",
+      "message": "Detalle del corte: ojito para ver el ticket junto al folio",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

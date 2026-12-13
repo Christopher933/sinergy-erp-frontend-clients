@@ -4,6 +4,9 @@ Diálogos de caja que usan el formato completo de "Crear cliente" en escritorio 
 
 Estilos: `sheet.pos-modal('<host>')` en `styles/_pos-modal.scss`, expuesto desde `styles/_pos-dialog-sheet.scss` (`@forward`). El mixin `pos-dialog-sheet` (solo celular) sigue igual para los demás diálogos.
 
+## 2026-12-12 — Detalle del corte: ojito del ticket
+- En «Movimientos de caja» y en las ventas de cada parcial, el folio lleva el ojito para ver el ticket (como en las demás tablas con órdenes).
+
 ## 2026-12-12 — Detalle del corte: MXN junto a los pesos
 - Donde salen pesos y dólares juntos, los pesos llevan «MXN» («$1,000.00 MXN + USD 100.00»). Los importes grandes de la cuenta llevan «MXN» y las columnas de la tabla de movimientos dicen «(MXN)».
 

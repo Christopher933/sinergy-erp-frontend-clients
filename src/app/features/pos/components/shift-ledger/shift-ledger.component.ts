@@ -9,6 +9,7 @@ import {
   parsePosMoney,
 } from '../../models/pos-daily-shift.model';
 import { parseApiDateTime } from '../../../../core/utils/api-datetime.util';
+import { OrderTicketButtonComponent } from '../../../../core/components/order-ticket-button/order-ticket-button.component';
 
 const MOVEMENT_TONE: Record<string, string> = {
   opening: 'neutral',
@@ -28,6 +29,7 @@ const MOVEMENT_TONE: Record<string, string> = {
 @Component({
   selector: 'app-shift-ledger',
   standalone: true,
+  imports: [OrderTicketButtonComponent],
   templateUrl: './shift-ledger.component.html',
   styleUrl: './shift-ledger.component.scss',
 })

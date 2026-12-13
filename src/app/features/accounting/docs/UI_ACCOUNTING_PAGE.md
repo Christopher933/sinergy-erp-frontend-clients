@@ -2,6 +2,9 @@
 
 Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Flujo de deuda, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
 
+## 2026-12-12 — Caja del día: montos centrados
+- En «Órdenes que entraron», Total, Anticipo y Pendiente van centrados (encabezado y valor). Antes el encabezado quedaba a la izquierda y el monto a la derecha.
+
 ## 2026-12-12 — Caja del día: se puede bajar a Movimientos de caja
 - La tabla «Órdenes que entraron» ajustaba su alto a lo que quedaba de pantalla; al bajar crecía sin fin y no se llegaba a «Movimientos de caja». Ahora tiene alto fijo (máx. 480px / 60vh) con su propio scroll.
 
