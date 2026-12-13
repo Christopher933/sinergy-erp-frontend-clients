@@ -1491,6 +1491,12 @@
   flex: 1 0 auto;
 }
 
+// Tabla Pesos | Dólares de la caja esperada.
+.cobranza-total-card__table {
+  display: grid;
+  padding: 8px 12px 12px;
+}
+
 .cobranza-total-card {
   background: #fff;
   border: 1px solid var(--pos-border);

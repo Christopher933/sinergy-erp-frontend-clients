@@ -147,6 +147,9 @@
             <span class="sl-muted">· {{ segment(partialNumber(partial, i))?.entries?.length ?? 0 }} ventas desde el anterior</span>
             <span class="sl-partial__total">
               Retiró {{ mixed(partial.total_mxn ?? partial.removed_total_mxn, partial.total_usd ?? partial.removed_total_usd) }}
+              @if (partial.total_in_mxn != null && +(partial.total_usd ?? partial.removed_total_usd ?? 0) > 0) {
+                = <b>{{ money(partial.total_in_mxn) }}</b>
+              }
             </span>
           </summary>
           @if (segment(partialNumber(partial, i)); as seg) {

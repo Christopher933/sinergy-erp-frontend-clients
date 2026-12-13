@@ -122,7 +122,7 @@
           <strong>Cierra el corte del {{ currentShift.shift_date }}</strong>
           <span>No se puede abrir el corte de hoy mientras este siga abierto. Sí puedes cobrar pendientes y registrar parciales.</span>
         </div>
-        <button type="button" class="pos-btn pos-btn--accent" (click)="closeDailyShift()">Cerrar corte</button>
+        <button type="button" class="pos-btn pos-btn--accent" (click)="closeDailyShift()">Cerrar corte del día</button>
       </div>
     }
     <div class="cobranza-chrome">
@@ -196,9 +196,9 @@
           </div>
         </dl>
         <div class="cobranza-chrome__actions">
-          <button type="button" class="pos-btn pos-btn--ghost" (click)="openCashOutflow()">Salida de dinero</button>
-          <button type="button" class="pos-btn pos-btn--ghost" (click)="openPartialShift()">Corte parcial</button>
-          <button type="button" class="pos-btn pos-btn--muted" (click)="closeDailyShift()">Cerrar corte</button>
+          <button type="button" class="pos-btn pos-btn--ghost" title="Gasto o vale pagado con dinero de la caja. Resta del saldo." (click)="openCashOutflow()">Salida de dinero</button>
+          <button type="button" class="pos-btn pos-btn--ghost" title="Sacar efectivo a media jornada. El corte del día sigue abierto." (click)="openPartialShift()">Corte parcial (retiro)</button>
+          <button type="button" class="pos-btn pos-btn--accent" title="Corte final: cuenta toda la caja y cierra el día." (click)="closeDailyShift()">Cerrar corte del día</button>
         </div>
       </div>
     </div>
@@ -291,7 +291,7 @@
             @if (loadingShiftDetail()) {
               <p class="cobranza-empty"><app-spinner size="sm"></app-spinner></p>
             } @else if (partialShifts(currentShift).length === 0) {
-              <p class="cobranza-empty">No hay parciales. Usa <strong>Corte parcial</strong> en la barra. El parcial no quita las órdenes cobradas.</p>
+              <p class="cobranza-empty">No hay parciales. Usa <strong>Corte parcial (retiro)</strong> en la barra para sacar efectivo a media jornada; el corte del día sigue abierto.</p>
             } @else {
               <ul class="cobranza-sales">
                 @for (partial of partialShifts(currentShift); track partial.id; let i = $index) {
@@ -363,46 +363,8 @@
                   <span class="cobranza-total-card__folio">Caja esperada</span>
                   <time class="cobranza-total-card__date">{{ currentShift.shift_date }}</time>
                 </div>
-                <div class="cobranza-total-card__breakdown">
-                  <div class="cobranza-total-card__row cobranza-total-card__row--fund">
-                    <span>Fondo de caja (aparte)</span>
-                    <strong>{{ mixedMoney(drawer.openingCashMxn, drawer.openingCashUsd) }}</strong>
-                  </div>
-                  <div class="cobranza-total-card__row">
-                    <span>Efectivo cobrado</span>
-                    <strong>{{ mixedMoney(drawer.collectedCashMxn, drawer.collectedCashUsd) }}</strong>
-                  </div>
-                  <div class="cobranza-total-card__row">
-                    <span>− Retiros (parciales)</span>
-                    <strong>{{ mixedMoney(drawer.removedMxn, drawer.removedUsd) }}</strong>
-                  </div>
-                  @if ((drawer.outflowMxn ?? 0) > 0 || (drawer.outflowUsd ?? 0) > 0) {
-                    <div class="cobranza-total-card__row">
-                      <span>− Salidas de dinero</span>
-                      <strong>{{ mixedMoney(drawer.outflowMxn ?? 0, drawer.outflowUsd ?? 0) }}</strong>
-                    </div>
-                  }
-                  <div class="cobranza-total-card__amount">
-                    <span>Saldo de caja (sin fondo)</span>
-                    <strong>{{ shiftBalanceLabel(currentShift) }}</strong>
-                  </div>
-                  @if (currentShift.cash_balance; as balance) {
-                    <div class="cobranza-total-card__row">
-                      <span>Pesos · Dólares</span>
-                      <strong>{{ formatCurrency(balance.mxn) }} · {{ usdMoney(balance.usd) }}</strong>
-                    </div>
-                  }
-                  <div class="cobranza-total-card__row">
-                    <span>Esperado en caja (con fondo)</span>
-                    <strong>{{ mixedMoney(drawer.expectedCashMxn ?? 0, drawer.expectedCashUsd ?? 0) }}</strong>
-                  </div>
-                  @if (drawer.usdRate) {
-                    <div class="cobranza-total-card__row cobranza-total-card__row--fund">
-                      <span>Tipo de cambio de tienda</span>
-                      <strong>{{ drawer.usdRate }}</strong>
-                    </div>
-                  }
-                </div>
+                <!-- La cuenta de caja en pesos y dólares (fondo aparte) -->
+                <app-cash-balance-table class="cobranza-total-card__table" [data]="drawer"></app-cash-balance-table>
                 <div class="cobranza-total-card__meta">
                   <div>
                     <span>Sucursal</span>

@@ -1,12 +1,12 @@
 {
-  "version": "0.0.380",
-  "buildId": "0.0.380-1797122720415",
-  "builtAt": "2026-12-13T00:45:20.415Z",
+  "version": "0.0.381",
+  "buildId": "0.0.381-1797123099364",
+  "builtAt": "2026-12-13T00:51:39.364Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Cortes: la vista del corte es más clara (cuenta entró − salidas − parciales = debe haber, saldo por movimiento, abonos al final) y los abonos a crédito ya no suman al corte",
+      "message": "Caja: corte parcial y cierre con contador nuevo (monedas, centavos, total en pesos), tabla pesos/dólares en Caja esperada y cierre, salida de dinero arreglada y botones más claros",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

@@ -1,0 +1,74 @@
+<table class="cbt">
+  <thead>
+    <tr>
+      <th></th>
+      <th class="num">Pesos</th>
+      <th class="num">Dólares</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr class="cbt__muted">
+      <td>Fondo de caja <small>aparte, no se entrega</small></td>
+      <td class="num">{{ mxn(fund().mxn) }}</td>
+      <td class="num">{{ usd(fund().usd) }}</td>
+    </tr>
+    <tr>
+      <td>+ Entró en efectivo</td>
+      <td class="num">{{ mxn(collected().mxn) }}</td>
+      <td class="num">{{ usd(collected().usd) }}</td>
+    </tr>
+    <tr>
+      <td>− Retirado en parciales</td>
+      <td class="num">{{ mxn(removed().mxn) }}</td>
+      <td class="num">{{ usd(removed().usd) }}</td>
+    </tr>
+    @if (hasOutflow()) {
+      <tr>
+        <td>− Salidas (gastos y vales)</td>
+        <td class="num">{{ mxn(outflow().mxn) }}</td>
+        <td class="num">{{ usd(outflow().usd) }}</td>
+      </tr>
+    }
+    <tr class="cbt__strong">
+      <td>= Saldo de caja <small>sin fondo</small></td>
+      <td class="num">{{ mxn(balance().mxn) }}</td>
+      <td class="num">{{ usd(balance().usd) }}</td>
+    </tr>
+    <tr class="cbt__muted">
+      <td>Debe haber en caja <small>con fondo</small></td>
+      <td class="num">{{ mxn(expected().mxn) }}</td>
+      <td class="num">{{ usd(expected().usd) }}</td>
+    </tr>
+    @if (counted(); as c) {
+      <tr class="cbt__sep">
+        <td>Contado</td>
+        <td class="num">{{ mxn(c.mxn) }}</td>
+        <td class="num">{{ usd(c.usd) }}</td>
+      </tr>
+      @if (difference(); as d) {
+        <tr>
+          <td>Diferencia</td>
+          <td class="num"><span class="lp-status" [attr.data-tone]="diffTone(d.mxn)">{{ diffLabel(d.mxn, 'MXN') }}</span></td>
+          <td class="num"><span class="lp-status" [attr.data-tone]="diffTone(d.usd)">{{ diffLabel(d.usd, 'USD') }}</span></td>
+        </tr>
+      }
+      @if (delivered(); as e) {
+        <tr class="cbt__strong">
+          <td>Se entrega <small>contado − fondo</small></td>
+          <td class="num">{{ mxn(e.mxn) }}</td>
+          <td class="num">{{ usd(e.usd) }}</td>
+        </tr>
+      }
+    }
+  </tbody>
+</table>
+@if (rate()) {
+  <p class="cbt__total">
+    <span>Total en pesos <small>TC {{ rate() }}</small></span>
+    @if (delivered(); as e) {
+      <b>Se entrega {{ inMxn(e) }}</b>
+    } @else {
+      <b>Saldo {{ inMxn(balance()) }}</b>
+    }
+  </p>
+}

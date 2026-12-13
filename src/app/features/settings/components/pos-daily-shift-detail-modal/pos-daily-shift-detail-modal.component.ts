@@ -146,7 +146,7 @@ export class PosDailyShiftDetailModalComponent {
     const removedUsd = parsePosMoney(drawer?.removed_total_usd);
 
     const dialogRef = this.dialog.open(CloseDailyShiftDialogComponent, {
-      width: '520px',
+      width: '600px',
       maxWidth: '95vw',
       maxHeight: '90vh',
       disableClose: true,

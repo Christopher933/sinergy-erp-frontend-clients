@@ -4,6 +4,17 @@ Diálogos de caja que usan el formato completo de "Crear cliente" en escritorio 
 
 Estilos: `sheet.pos-modal('<host>')` en `styles/_pos-modal.scss`, expuesto desde `styles/_pos-dialog-sheet.scss` (`@forward`). El mixin `pos-dialog-sheet` (solo celular) sigue igual para los demás diálogos.
 
+## 2026-12-12 — Caja según las notas de contabilidad
+- Componentes nuevos:
+  - `cash-count`: contador de efectivo con pestañas Pesos / Dólares y el total en cada pestaña; billetes, monedas MXN ($10, $5, $2, $1), centavos a mano e importe por fila. Sin texto de ayuda.
+  - `cash-balance-table`: tabla Pesos | Dólares con Fondo (aparte) · + Entró · − Parciales · − Salidas = Saldo sin fondo · Debe haber con fondo. Si recibe lo contado agrega Contado, Diferencia por moneda y Se entrega (contado − fondo). Abajo, el total en pesos al TC.
+- **Caja esperada** (POS › Cortes) usa la tabla: ahora salen fondo, cobrado y retiros en USD.
+- **Corte parcial**: formato de modal con espacios, monedas y «Total retirado en pesos» (pesos + USD × TC). Las ventas desde el parcial anterior van plegadas.
+- **Cerrar corte del día (final)**: paso 1, contar toda la caja (con el fondo); paso 2, la tabla compara pesos y dólares por separado. El fondo ya no se entrega ni cuenta en el saldo.
+- **Salida de dinero**: separación entre campos y comentario de 3 renglones.
+- Barra: «Corte parcial (retiro)» y «Cerrar corte del día» (resaltado), con tooltip de qué hace cada uno.
+- Detalle del corte: cada parcial con dólares muestra también su total en pesos.
+
 ## 2026-12-12 — Detalle del corte más claro
 - Petición: la vista confundía. `shift-ledger` ahora va en este orden:
   - El fondo, en una línea gris aparte.

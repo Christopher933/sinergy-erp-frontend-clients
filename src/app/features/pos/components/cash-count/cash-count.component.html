@@ -1,0 +1,49 @@
+<div class="cc-tabs" role="tablist" aria-label="Moneda">
+  <button type="button" role="tab" [attr.aria-selected]="tab() === 'MXN'" [class.is-on]="tab() === 'MXN'" (click)="tab.set('MXN')">
+    <span>Pesos</span>
+    <b>{{ money('MXN', totalMxn()) }}</b>
+  </button>
+  <button type="button" role="tab" [attr.aria-selected]="tab() === 'USD'" [class.is-on]="tab() === 'USD'" (click)="tab.set('USD')">
+    <span>Dólares</span>
+    <b>{{ money('USD', totalUsd()) }}</b>
+  </button>
+</div>
+@if (hint()) {
+  <p class="cc-hint">{{ hint() }}</p>
+}
+
+@for (group of groups(); track group.label) {
+  <p class="cc-group">{{ group.label }}</p>
+  <div class="cc-grid">
+    @for (value of group.values; track value) {
+      <div class="cc-row" [class.cc-row--on]="count(tab(), value) > 0">
+        <span class="cc-row__label">{{ label(tab(), value) }}</span>
+        <div class="cc-stepper">
+          <button type="button" tabindex="-1" [disabled]="count(tab(), value) <= 0" [attr.aria-label]="'Quitar ' + label(tab(), value)" (click)="step(tab(), value, -1)">−</button>
+          <input
+            type="number"
+            min="0"
+            step="1"
+            inputmode="numeric"
+            [attr.aria-label]="'Piezas de ' + label(tab(), value)"
+            [ngModel]="count(tab(), value)"
+            (ngModelChange)="setCount(tab(), value, $event)"
+            (focus)="$any($event.target).select()" />
+          <button type="button" tabindex="-1" [attr.aria-label]="'Agregar ' + label(tab(), value)" (click)="step(tab(), value, 1)">+</button>
+        </div>
+        <span class="cc-row__amount">{{ count(tab(), value) ? money(tab(), value * count(tab(), value)) : '' }}</span>
+      </div>
+    }
+  </div>
+}
+
+<label class="cc-cents">
+  <span>Centavos</span>
+  <input
+    type="text"
+    inputmode="decimal"
+    autocomplete="off"
+    placeholder="0.00"
+    [ngModel]="cents()[tab()]"
+    (ngModelChange)="setCents(tab(), $event)" />
+</label>

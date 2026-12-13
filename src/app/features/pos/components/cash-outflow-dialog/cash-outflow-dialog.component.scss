@@ -3,6 +3,13 @@
 // Salida de dinero: mismo modal chico que el corte parcial.
 @include sheet.pos-modal('app-cash-outflow-dialog');
 
+// Separación entre campos (el cuerpo del modal no la trae).
+.co-body {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
 .co-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -44,7 +51,7 @@
 }
 
 .co-hint {
-  margin: -4px 0 0;
+  margin: -8px 0 0;
   color: #64748b;
   font-size: 12px;
 }
@@ -54,10 +61,10 @@
   font-weight: 600;
 }
 
-.co-comment {
-  height: auto;
-  min-height: 72px;
-  padding: 8px 10px;
+.co-comment:not(#x-none) {
+  height: auto !important;
+  min-height: 76px !important;
+  padding: 8px 10px !important;
   resize: vertical;
 }
 

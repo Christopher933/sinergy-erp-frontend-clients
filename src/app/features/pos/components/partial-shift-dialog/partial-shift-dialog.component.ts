@@ -1,13 +1,13 @@
 import { Component, Inject, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { LucideAngularModule, X } from 'lucide-angular';
-import { PosLedgerEntry, formatPosMixed, formatPosMoney } from '../../models/pos-daily-shift.model';
+import { PosLedgerEntry, formatPosMixed, formatPosMoney, formatPosUsd } from '../../models/pos-daily-shift.model';
+import { CashCountComponent, CashCountValue } from '../cash-count/cash-count.component';
 
 export interface PartialShiftDialogData {
   dailyShiftId: string;
-  /** Órdenes / abonos / anticipos que entraron desde el parcial anterior. */
+  /** Órdenes / anticipos que entraron desde el parcial anterior. */
   entries?: PosLedgerEntry[];
   /** Tipo de cambio de la tienda (USD → pesos). */
   usdRate?: number | null;
@@ -18,80 +18,57 @@ export interface PartialShiftDialogResult {
   notes?: string;
 }
 
-const MXN_DENOMS = [1000, 500, 200, 100, 50, 20];
-const USD_DENOMS = [100, 50, 20, 10, 5, 1];
-
+/** Corte parcial: cuenta lo que se retira (billetes, monedas y centavos) y lo suma en pesos. */
 @Component({
   selector: 'app-partial-shift-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [FormsModule, LucideAngularModule, CashCountComponent],
   templateUrl: './partial-shift-dialog.component.html',
   styleUrl: './partial-shift-dialog.component.scss',
 })
 export class PartialShiftDialogComponent {
   readonly X = X;
-  activeTab = signal<'MXN' | 'USD'>('MXN');
-  notes = signal('');
-  validationError = signal<string | null>(null);
-  counts = signal<Record<string, number>>({});
+  readonly notes = signal('');
+  readonly validationError = signal<string | null>(null);
+  readonly count = signal<CashCountValue>({ mxn: 0, usd: 0, denominations: [] });
 
-  readonly mxnDenoms = MXN_DENOMS;
-  readonly usdDenoms = USD_DENOMS;
-
-  readonly totalMxn = computed(() => this.sumCurrency('MXN', MXN_DENOMS));
-  readonly totalUsd = computed(() => this.sumCurrency('USD', USD_DENOMS));
   readonly rate = computed(() => (Number(this.data?.usdRate ?? 0) > 0 ? Number(this.data.usdRate) : null));
-  /** Total del retiro en pesos: MXN + USD × tipo de cambio. */
-  readonly totalInMxn = computed(() =>
-    Math.round((this.totalMxn() + this.totalUsd() * (this.rate() ?? 0)) * 100) / 100,
+  /** Total del retiro en pesos: MXN + USD × tipo de cambio (como el ticket). */
+  readonly totalInMxn = computed(
+    () => Math.round((this.count().mxn + this.count().usd * (this.rate() ?? 0)) * 100) / 100,
   );
   readonly entries = computed(() => this.data?.entries ?? []);
+  readonly entriesTotal = computed(() =>
+    this.entries().reduce(
+      (acc, e) => ({ mxn: acc.mxn + Number(e.cash_mxn || 0), usd: acc.usd + Number(e.cash_usd || 0) }),
+      { mxn: 0, usd: 0 },
+    ),
+  );
+
+  constructor(
+    @Inject(MAT_DIALOG_DATA) public data: PartialShiftDialogData,
+    private dialogRef: MatDialogRef<PartialShiftDialogComponent>,
+  ) {}
+
+  onCount(value: CashCountValue): void {
+    this.count.set(value);
+    this.validationError.set(null);
+  }
+
+  mxn(value: number): string {
+    return formatPosMoney(value);
+  }
+
+  usd(value: number): string {
+    return formatPosUsd(value);
+  }
 
   mixed(mxn: number, usd: number): string {
     return formatPosMixed(mxn, usd);
   }
 
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public data: PartialShiftDialogData,
-    private dialogRef: MatDialogRef<PartialShiftDialogComponent>
-  ) {}
-
-  key(currency: 'MXN' | 'USD', denomination: number): string {
-    return `${currency}-${denomination}`;
-  }
-
-  getCount(currency: 'MXN' | 'USD', denomination: number): number {
-    return this.counts()[this.key(currency, denomination)] ?? 0;
-  }
-
-  setCount(currency: 'MXN' | 'USD', denomination: number, value: number): void {
-    const k = this.key(currency, denomination);
-    this.counts.update((map) => ({ ...map, [k]: Math.max(0, Math.floor(value || 0)) }));
-  }
-
-  adjustCount(currency: 'MXN' | 'USD', denomination: number, delta: number): void {
-    this.validationError.set(null);
-    this.setCount(currency, denomination, this.getCount(currency, denomination) + delta);
-  }
-
-  onDenomKeydown(event: KeyboardEvent, currency: 'MXN' | 'USD', denomination: number): void {
-    if (event.key === 'ArrowUp' || event.key === 'ArrowRight' || event.key === '+' || event.key === '=') {
-      event.preventDefault();
-      this.adjustCount(currency, denomination, 1);
-      return;
-    }
-    if (event.key === 'ArrowDown' || event.key === 'ArrowLeft' || event.key === '-' || event.key === '_') {
-      event.preventDefault();
-      this.adjustCount(currency, denomination, -1);
-    }
-  }
-
-  private sumCurrency(currency: 'MXN' | 'USD', denoms: number[]): number {
-    return denoms.reduce((sum, d) => sum + d * this.getCount(currency, d), 0);
-  }
-
-  formatMxn(value: number): string {
-    return formatPosMoney(value);
+  entryKind(entry: PosLedgerEntry): string {
+    return entry.kind === 'advance' ? 'Anticipo' : entry.method_label || 'Cobro';
   }
 
   cancel(): void {
@@ -99,21 +76,9 @@ export class PartialShiftDialogComponent {
   }
 
   confirm(): void {
-    const denominations: PartialShiftDialogResult['denominations'] = [];
-    for (const d of MXN_DENOMS) {
-      const count = this.getCount('MXN', d);
-      if (count > 0) {
-        denominations.push({ currency: 'MXN', denomination: d, bill_count: count });
-      }
-    }
-    for (const d of USD_DENOMS) {
-      const count = this.getCount('USD', d);
-      if (count > 0) {
-        denominations.push({ currency: 'USD', denomination: d, bill_count: count });
-      }
-    }
-    if (denominations.length === 0) {
-      this.validationError.set('Indica al menos un billete para registrar el retiro.');
+    const denominations = this.count().denominations;
+    if (!denominations.length) {
+      this.validationError.set('Cuenta al menos un billete o moneda para registrar el retiro.');
       return;
     }
     this.dialogRef.close({

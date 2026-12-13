@@ -1,196 +1,57 @@
-<div class="pos-dialog pos-dialog--wide close-shift-dialog">
-  <div class="close-shift-dialog__body">
-  <h2 class="pos-dialog__title">Cerrar corte del día</h2>
-  <p class="pos-dialog__subtitle">
-    Cuenta el efectivo que queda en caja de {{ data.branchLabel }} ({{ data.shiftDate }}).
-    Tarjeta, transferencia, cheque y crédito no se cuentan aquí.
-  </p>
+<div class="pdm">
+  <div class="pdm__header">
+    <div class="pdm__heading">
+      <h2 class="pdm__title">Cerrar corte del día (final)</h2>
+      <p class="pdm__sub">{{ data.branchLabel }} · {{ data.shiftDate }}</p>
+    </div>
+    <button type="button" class="pdm__close" aria-label="Cerrar" (click)="cancel()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </div>
 
-  @if (data.isHistorical) {
-    <p class="close-shift-summary__warn close-shift-summary__warn--historical">
-      Este corte es de un día anterior. Ciérralo para poder abrir el corte de hoy.
-    </p>
-  }
-
-  <div class="close-shift-summary">
-    <div class="close-shift-summary__row close-shift-summary__row--fund">
-      <span>Fondo de caja (aparte)</span>
-      <strong>{{ formatMxn(data.openingCashMxn) }} · USD {{ data.openingCashUsd | number:'1.2-2' }}</strong>
-    </div>
-    <div class="close-shift-summary__row">
-      <span>+ Cobrado en efectivo</span>
-      <strong>{{ formatMxn(data.collectedCashMxn) }}{{ data.collectedCashUsd > 0 ? ' · USD ' + (data.collectedCashUsd | number:'1.2-2') : '' }}</strong>
-    </div>
-    @if ((data.advanceCashMxn ?? 0) > 0) {
-      <p class="close-shift-summary__aside">
-        Incluye anticipos de cotización por {{ formatMxn(data.advanceCashMxn ?? 0) }}. Ese dinero ya entró al corte.
-      </p>
-    }
-    <div class="close-shift-summary__row">
-      <span>− Retiros ({{ data.partialCount }} parcial{{ data.partialCount === 1 ? '' : 'es' }})</span>
-      <strong>{{ formatMxn(data.removedMxn) }}{{ data.removedUsd > 0 ? ' · USD ' + (data.removedUsd | number:'1.2-2') : '' }}</strong>
-    </div>
-    @if ((data.outflowMxn ?? 0) > 0 || (data.outflowUsd ?? 0) > 0) {
-      <div class="close-shift-summary__row">
-        <span>− Salidas de dinero</span>
-        <strong>{{ formatMxn(data.outflowMxn ?? 0) }}{{ (data.outflowUsd ?? 0) > 0 ? ' · USD ' + ((data.outflowUsd ?? 0) | number:'1.2-2') : '' }}</strong>
-      </div>
-    }
-    <div class="close-shift-summary__row">
-      <span>= Saldo de caja (sin fondo)</span>
-      <strong>{{ formatMxn(balanceMxn()) }}{{ balanceUsd() !== 0 ? ' · USD ' + (balanceUsd() | number:'1.2-2') : '' }}</strong>
-    </div>
-    <div class="close-shift-summary__row close-shift-summary__row--expected">
-      <span>Esperado en caja (con fondo)</span>
-      <strong>{{ formatMxn(expectedMxn()) }}{{ expectedUsd() !== 0 ? ' · USD ' + (expectedUsd() | number:'1.2-2') : '' }}</strong>
-    </div>
-    @if (data.collectedTransferMxn > 0 || data.collectedCardMxn > 0 || data.collectedCheckMxn > 0 || (data.collectedCheckUsd ?? 0) > 0 || data.collectedCreditMxn > 0) {
-      <p class="close-shift-summary__aside">
-        Fuera de caja: transferencia {{ formatMxn(data.collectedTransferMxn) }}
-        · tarjeta {{ formatMxn(data.collectedCardMxn) }}
-        · cheque {{ checkOutsideLabel() }}
-        · crédito {{ formatMxn(data.collectedCreditMxn) }}
-      </p>
+  <div class="pdm__body cd-body">
+    @if (data.isHistorical) {
+      <p class="cd-note cd-note--warn">Este corte es de un día anterior. Ciérralo para poder abrir el corte de hoy.</p>
     }
     @if (data.pendingCount > 0) {
-      <p class="close-shift-summary__warn">
-        Aún hay {{ data.pendingCount }} venta(s) sin cobrar (no a crédito). No se cancelan: al abrir el corte de hoy vuelven a caja.
+      <p class="cd-note cd-note--warn">
+        Hay {{ data.pendingCount }} venta(s) sin cobrar. No se cancelan: vuelven a caja al abrir el corte de hoy.
       </p>
     }
-  </div>
 
-  <h3 class="close-shift-count-title">¿Cuánto queda en caja?</h3>
-  <p class="partial-hint">Cuenta billetes y monedas con <strong>+</strong> / <strong>−</strong>. Los centavos se escriben a mano.</p>
+    <section class="cd-step">
+      <h3 class="cd-step__title"><span>1</span> Cuenta todo el efectivo de la caja</h3>
+      <app-cash-count hint="Incluye el fondo. Solo efectivo: tarjeta, transferencia y cheque no se cuentan." (countChange)="count.set($event)"></app-cash-count>
+    </section>
 
-  <div class="partial-tabs" role="tablist" aria-label="Moneda a contar">
-    <button
-      type="button"
-      role="tab"
-      [attr.aria-selected]="activeTab() === 'MXN'"
-      [class.partial-tabs__btn--active]="activeTab() === 'MXN'"
-      (click)="activeTab.set('MXN')">
-      Pesos
-    </button>
-    <button
-      type="button"
-      role="tab"
-      [attr.aria-selected]="activeTab() === 'USD'"
-      [class.partial-tabs__btn--active]="activeTab() === 'USD'"
-      (click)="activeTab.set('USD')">
-      Dólares
-    </button>
-  </div>
-
-  @if (activeTab() === 'MXN') {
-    <div class="denom-grid">
-      @for (d of mxnDenoms; track d) {
-        <div class="denom-row">
-          <span class="denom-row__label">{{ formatDenomLabel('MXN', d) }}</span>
-          <div
-            class="denom-stepper"
-            tabindex="0"
-            role="spinbutton"
-            [attr.aria-label]="denomAriaLabel('MXN', d)"
-            [attr.aria-valuenow]="getCount('MXN', d)"
-            aria-valuemin="0"
-            (keydown)="onDenomKeydown($event, 'MXN', d)">
-            <button type="button" class="denom-stepper__btn" tabindex="-1" [disabled]="getCount('MXN', d) <= 0" (click)="adjustCount('MXN', d, -1)">−</button>
-            <input
-              type="number"
-              class="denom-stepper__value"
-              min="0"
-              step="1"
-              inputmode="numeric"
-              [ngModel]="getCount('MXN', d)"
-              (ngModelChange)="setCount('MXN', d, $event)" />
-            <button type="button" class="denom-stepper__btn" tabindex="-1" (click)="adjustCount('MXN', d, 1)">+</button>
-          </div>
-        </div>
+    <section class="cd-step">
+      <h3 class="cd-step__title"><span>2</span> Revisa el resultado</h3>
+      <app-cash-balance-table [data]="data" [counted]="counted()"></app-cash-balance-table>
+      @if ((data.advanceCashMxn ?? 0) > 0) {
+        <p class="cd-note">Lo que entró en efectivo incluye {{ mxn(data.advanceCashMxn ?? 0) }} de anticipos.</p>
       }
-    </div>
-    <label class="close-shift-cents" for="close-cents-mxn">
-      <span>Centavos</span>
-      <input
-        id="close-cents-mxn"
-        type="text"
-        inputmode="decimal"
-        autocomplete="off"
-        placeholder="0.00"
-        [ngModel]="centsMxnRaw()"
-        (ngModelChange)="setCentsRaw('MXN', $event)" />
-    </label>
-  } @else {
-    <div class="denom-grid">
-      @for (d of usdDenoms; track d) {
-        <div class="denom-row">
-          <span class="denom-row__label">{{ formatDenomLabel('USD', d) }}</span>
-          <div
-            class="denom-stepper"
-            tabindex="0"
-            role="spinbutton"
-            [attr.aria-label]="denomAriaLabel('USD', d)"
-            [attr.aria-valuenow]="getCount('USD', d)"
-            aria-valuemin="0"
-            (keydown)="onDenomKeydown($event, 'USD', d)">
-            <button type="button" class="denom-stepper__btn" tabindex="-1" [disabled]="getCount('USD', d) <= 0" (click)="adjustCount('USD', d, -1)">−</button>
-            <input
-              type="number"
-              class="denom-stepper__value"
-              min="0"
-              step="1"
-              inputmode="numeric"
-              [ngModel]="getCount('USD', d)"
-              (ngModelChange)="setCount('USD', d, $event)" />
-            <button type="button" class="denom-stepper__btn" tabindex="-1" (click)="adjustCount('USD', d, 1)">+</button>
-          </div>
-        </div>
+      @if (hasOutside()) {
+        <p class="cd-note">
+          Fuera de caja (no se cuenta): transferencia {{ mxn(data.collectedTransferMxn) }} · tarjeta {{ mxn(data.collectedCardMxn) }}
+          · cheque {{ checkLabel() }} · crédito {{ mxn(data.collectedCreditMxn) }}
+        </p>
       }
-    </div>
-    <label class="close-shift-cents" for="close-cents-usd">
-      <span>Centavos</span>
+    </section>
+
+    <div class="pdm-field">
+      <label class="pdm-label" for="close-notes">Notas (opcional)</label>
       <input
-        id="close-cents-usd"
+        id="close-notes"
+        class="pdm-input"
         type="text"
-        inputmode="decimal"
-        autocomplete="off"
-        placeholder="0.00"
-        [ngModel]="centsUsdRaw()"
-        (ngModelChange)="setCentsRaw('USD', $event)" />
-    </label>
-  }
-
-  <div class="close-shift-count-totals">
-    <div class="close-shift-count-totals__row">
-      <span>Contado</span>
-      <strong>{{ formatMoney(activeTab(), activeCounted()) }}</strong>
-    </div>
-    <div
-      class="close-shift-diff"
-      [class.close-shift-diff--exact]="activeDifferenceType() === 'exact'"
-      [class.close-shift-diff--surplus]="activeDifferenceType() === 'surplus'"
-      [class.close-shift-diff--shortage]="activeDifferenceType() === 'shortage'">
-      <span>{{ differenceLabel(activeDifferenceType()) }}</span>
-      <strong>{{ formatMoney(activeTab(), abs(activeDifference())) }}</strong>
-    </div>
-    <div class="close-shift-count-totals__row close-shift-count-totals__row--deliver">
-      <span>Se entrega (contado − fondo)</span>
-      <strong>
-        {{ formatMxn(deliverMxn()) }}{{ deliverUsd() !== 0 ? ' + USD ' + (deliverUsd() | number:'1.2-2') : '' }}
-        @if (rate() && deliverUsd() !== 0) {
-          = {{ formatMxn(deliverInMxn()) }}
-        }
-      </strong>
+        [ngModel]="notes()"
+        (ngModelChange)="notes.set($event)"
+        placeholder="Cierre de turno, faltante, etc." />
     </div>
   </div>
 
-  <label class="pos-dialog__field">
-    <span>Notas (opcional)</span>
-    <input type="text" [ngModel]="notes()" (ngModelChange)="notes.set($event)" placeholder="Cierre turno, faltante, etc." />
-  </label>
-  </div>
-
-  <div class="pos-dialog__actions">
-    <app-button text="Cancelar" custom_class="btn_secondary" (clicked)="cancel()"></app-button>
-    <app-button text="Cerrar corte del día" custom_class="btn_primary" (clicked)="confirm()"></app-button>
+  <div class="pdm__footer">
+    <button type="button" class="pdm__btn pdm__btn--ghost" (click)="cancel()">Cancelar</button>
+    <button type="button" class="pdm__btn pdm__btn--primary" (click)="confirm()">Cerrar corte del día</button>
   </div>
 </div>

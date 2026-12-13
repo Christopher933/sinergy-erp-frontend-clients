@@ -87,6 +87,7 @@ import {
   PartialShiftDialogComponent,
   PartialShiftDialogResult,
 } from '../../components/partial-shift-dialog/partial-shift-dialog.component';
+import { CashBalanceTableComponent } from '../../components/cash-balance-table/cash-balance-table.component';
 import { CloseDailyShiftDialogComponent, CloseDailyShiftDialogData, CloseDailyShiftDialogResult } from '../../components/close-daily-shift-dialog/close-daily-shift-dialog.component';
 import { UnclosedDailyShiftDialogComponent } from '../../components/unclosed-daily-shift-dialog/unclosed-daily-shift-dialog.component';
 import {
@@ -268,7 +269,7 @@ function rememberCajaSale(id: string | null): void {
 @Component({
   selector: 'app-payment',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule, CreditUsageBarComponent, SpinnerComponent, PosOverlayHostDirective],
+  imports: [CommonModule, FormsModule, LucideAngularModule, CreditUsageBarComponent, SpinnerComponent, PosOverlayHostDirective, CashBalanceTableComponent],
   templateUrl: './payment.component.html',
   styleUrls: ['./payment.component.scss'],
 })
@@ -1077,7 +1078,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     const dialogRef = this.dialog.open(PartialShiftDialogComponent, {
-      width: '480px',
+      width: '560px',
       maxWidth: '95vw',
       maxHeight: '90vh',
       disableClose: true,
@@ -1189,7 +1190,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     const dialogRef = this.dialog.open(CloseDailyShiftDialogComponent, {
-      width: '520px',
+      width: '600px',
       maxWidth: '95vw',
       maxHeight: '90vh',
       disableClose: true,
