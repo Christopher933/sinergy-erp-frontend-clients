@@ -2,6 +2,12 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-13 — Impresoras Star TSP100 (imagen automática)
+
+- Las Star TSP100 (TSP143IIIBI/U/LAN, controlador "Star TSP100 Cutter", futurePRNT) no entienden ESC/POS y el ticket salía en blanco. Ahora se detectan solas por nombre o por controlador (`qz.printers.details()`, en memoria) en `utils/printer-capabilities.util.ts`.
+- En esas impresoras el ticket (y la prueba) se decodifica y se manda como HTML de 72 mm (`utils/escpos-ticket-html.util.ts`), con alineación, negritas, tamaños y QR; el controlador corta solo. Las demás siguen en ESC/POS igual que antes.
+- En la lista de impresoras aparece la etiqueta «Star TSP100: se imprime como imagen automáticamente». Sin casilla manual.
+
 ## 2026-12-09 — Caja en monitor de mostrador (1024–1440px)
 
 - Barra de arriba en una sola fila: se ocultan las etiquetas Sucursal/Cajero y el texto "Folios"; la sucursal se corta con "…". Antes, en 1024px exacto la regla compartida la partía en dos filas con alto fijo y se rompía.

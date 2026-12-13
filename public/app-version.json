@@ -1,14 +1,14 @@
 {
-  "version": "0.0.388",
-  "buildId": "0.0.388-1797127861501",
-  "builtAt": "2026-12-13T02:11:01.501Z",
+  "version": "0.0.389",
+  "buildId": "0.0.389-1797204363007",
+  "builtAt": "2026-12-13T23:26:03.007Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Caja del día: la tabla de órdenes muestra la hora del cobro (igual que movimientos) y la hora de la venta abajo si es distinta",
-      "module": "accounting",
-      "moduleLabel": "Contabilidad"
+      "message": "Impresoras Star TSP100 (TSP143IIIBI/U/LAN): se detectan solas y el ticket sale como imagen; las demás siguen en ESC/POS",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     }
   ]
 }

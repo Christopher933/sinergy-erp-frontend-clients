@@ -1,12 +1,31 @@
-import { renderSVG } from 'uqr';
+import { encode, renderSVG } from 'uqr';
 import { PosSaleReceipt } from '../models/pos-receipt.model';
 
 export interface EscPosPreviewLine {
   text: string;
   align: 'left' | 'center' | 'right';
   bold: boolean;
-  kind?: 'text' | 'qr';
+  kind?: 'text' | 'qr' | 'image';
   qrSrc?: string;
+  /** Doble alto/ancho (ESC ! 0x10/0x20 o GS !). Solo lo usa la impresión como imagen. */
+  large?: boolean;
+  /** Fuente B, más chica (ESC ! 0x01 o ESC M 1). Solo lo usa la impresión como imagen. */
+  small?: boolean;
+  /** Ancho en puntos (203 dpi) de una imagen raster (GS v 0), incluido su margen izquierdo. */
+  widthDots?: number;
+}
+
+interface ParseOptions {
+  /** Para imprimir como imagen: imágenes raster (GS v 0) y QR salen como PNG. */
+  forPrint?: boolean;
+}
+
+/**
+ * Líneas del ticket ya listas para imprimir como imagen (impresoras raster, p. ej. Star TSP100).
+ * Recibe los bytes finales (ya con el bloque de autofactura reescrito) y conserva su QR raster.
+ */
+export function buildEscPosPrintLines(bytes: Uint8Array): EscPosPreviewLine[] {
+  return parseEscPosBytesToLines(bytes, undefined, { forPrint: true });
 }
 
 export function hasReceiptPreview(receipt: PosSaleReceipt | null | undefined): boolean {
@@ -55,22 +74,45 @@ export function decodeEscPosBase64(base64: string): Uint8Array {
   return bytes;
 }
 
-function parseEscPosBytesToLines(bytes: Uint8Array, qrFallback?: string): EscPosPreviewLine[] {
+function parseEscPosBytesToLines(
+  bytes: Uint8Array,
+  qrFallback?: string,
+  options: ParseOptions = {}
+): EscPosPreviewLine[] {
   const lines: EscPosPreviewLine[] = [];
   let align: EscPosPreviewLine['align'] = 'left';
   let bold = false;
+  let large = false;
+  let small = false;
   let buffer = '';
   let i = 0;
-  const gsState = { storedQr: '', fallbackQr: qrFallback ?? '' };
+  const gsState: GsState = {
+    storedQr: '',
+    fallbackQr: qrFallback ?? '',
+    setLarge: (value) => {
+      large = value;
+    },
+    onImage: options.forPrint
+      ? (image) => {
+          const src = rasterToPngDataUrl(image);
+          if (src) {
+            lines.push({ text: '', align: 'left', bold: false, kind: 'image', qrSrc: src, widthDots: image.widthBytes * 8 });
+          }
+        }
+      : undefined,
+  };
   let emittedQr = false;
 
   const flushLine = (): void => {
-    lines.push({ text: buffer, align, bold });
+    const line: EscPosPreviewLine = { text: buffer, align, bold };
+    if (large) line.large = true;
+    if (small) line.small = true;
+    lines.push(line);
     buffer = '';
   };
 
   const emitQr = (payload: string): void => {
-    const qrSrc = buildQrDataUrl(payload);
+    const qrSrc = options.forPrint ? buildQrPngDataUrl(payload) : buildQrDataUrl(payload);
     if (!qrSrc) {
       return;
     }
@@ -108,6 +150,12 @@ function parseEscPosBytesToLines(bytes: Uint8Array, qrFallback?: string): EscPos
         },
         setBold: (value) => {
           bold = value;
+        },
+        setLarge: (value) => {
+          large = value;
+        },
+        setSmall: (value) => {
+          small = value;
         },
       });
       continue;
@@ -150,7 +198,7 @@ function parseEscPosBytesToLines(bytes: Uint8Array, qrFallback?: string): EscPos
 
 function trimPreviewLines(lines: EscPosPreviewLine[]): EscPosPreviewLine[] {
   const isVisible = (line: EscPosPreviewLine): boolean =>
-    line.kind === 'qr' || !!line.text.trim();
+    line.kind === 'qr' || line.kind === 'image' || !!line.text.trim();
 
   let start = 0;
   let end = lines.length;
@@ -183,11 +231,27 @@ function readTextChunk(bytes: Uint8Array, start: number): { text: string; nextIn
   return { text, nextIndex: i };
 }
 
-function parseEscSequence(
-  bytes: Uint8Array,
-  start: number,
-  handlers: { setAlign: (align: EscPosPreviewLine['align']) => void; setBold: (bold: boolean) => void }
-): number {
+interface EscHandlers {
+  setAlign: (align: EscPosPreviewLine['align']) => void;
+  setBold: (bold: boolean) => void;
+  setLarge: (large: boolean) => void;
+  setSmall: (small: boolean) => void;
+}
+
+interface RasterImage {
+  widthBytes: number;
+  height: number;
+  data: Uint8Array;
+}
+
+interface GsState {
+  storedQr: string;
+  fallbackQr: string;
+  setLarge?: (large: boolean) => void;
+  onImage?: (image: RasterImage) => void;
+}
+
+function parseEscSequence(bytes: Uint8Array, start: number, handlers: EscHandlers): number {
   let i = start + 1;
   if (i >= bytes.length) {
     return bytes.length;
@@ -200,6 +264,8 @@ function parseEscSequence(
     case 0x40:
       handlers.setAlign('left');
       handlers.setBold(false);
+      handlers.setLarge(false);
+      handlers.setSmall(false);
       return i;
     case 0x61:
       if (i < bytes.length) {
@@ -216,12 +282,20 @@ function parseEscSequence(
       return i;
     case 0x21:
       if (i < bytes.length) {
-        handlers.setBold((bytes[i] & 0x08) !== 0);
+        const mode = bytes[i];
+        handlers.setBold((mode & 0x08) !== 0);
+        handlers.setLarge((mode & 0x30) !== 0);
+        handlers.setSmall((mode & 0x01) !== 0);
+        i++;
+      }
+      return i;
+    case 0x4d:
+      if (i < bytes.length) {
+        handlers.setSmall((bytes[i] & 0x01) !== 0);
         i++;
       }
       return i;
     case 0x2d:
-    case 0x4d:
     case 0x33:
     case 0x64:
       if (i < bytes.length) {
@@ -241,7 +315,7 @@ function parseEscSequence(
 function parseGsSequence(
   bytes: Uint8Array,
   start: number,
-  state: { storedQr: string; fallbackQr: string },
+  state: GsState,
   onQr: (payload: string) => void
 ): number {
   let i = start + 1;
@@ -254,6 +328,12 @@ function parseGsSequence(
 
   switch (cmd) {
     case 0x21:
+      // GS ! n: ancho (bits 4-6) y alto (bits 0-2) del carácter.
+      if (i < bytes.length) {
+        state.setLarge?.((bytes[i] & 0x77) !== 0);
+        i++;
+      }
+      return i;
     case 0x42:
     case 0x48:
     case 0x68:
@@ -274,7 +354,7 @@ function parseGsSequence(
       }
       return i;
     case 0x76:
-      return parseGsRaster(bytes, i);
+      return parseGsRaster(bytes, i, state.onImage);
     case 0x6b:
       if (i >= bytes.length) {
         return i;
@@ -303,7 +383,11 @@ function parseGsSequence(
 }
 
 /** GS v 0 m xL xH yL yH datos — imagen raster (QR). */
-function parseGsRaster(bytes: Uint8Array, startAfterV: number): number {
+function parseGsRaster(
+  bytes: Uint8Array,
+  startAfterV: number,
+  onImage?: (image: RasterImage) => void
+): number {
   let i = startAfterV;
   if (i >= bytes.length) {
     return i;
@@ -318,14 +402,18 @@ function parseGsRaster(bytes: Uint8Array, startAfterV: number): number {
   const widthBytes = bytes[i + 1] + (bytes[i + 2] << 8);
   const height = bytes[i + 3] + (bytes[i + 4] << 8);
   i += 5;
-  return Math.min(bytes.length, i + widthBytes * height);
+  const end = Math.min(bytes.length, i + widthBytes * height);
+  if (onImage && widthBytes > 0 && height > 0 && end - i === widthBytes * height) {
+    onImage({ widthBytes, height, data: bytes.subarray(i, end) });
+  }
+  return end;
 }
 
 /** GS ( n pL pH [datos]. Bixolon/Epson QR: GS ( k */
 function parseGsParenthesis(
   bytes: Uint8Array,
   startAfterParen: number,
-  state: { storedQr: string; fallbackQr: string },
+  state: GsState,
   onQr: (payload: string) => void
 ): number {
   let i = startAfterParen;
@@ -377,6 +465,68 @@ function buildQrDataUrl(value: string): string | null {
   try {
     const svg = renderSVG(payload, { border: 2, pixelSize: 4, ecc: 'M' });
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  } catch {
+    return null;
+  }
+}
+
+/** QR como PNG (el motor HTML de QZ Tray no siempre pinta SVG). */
+function buildQrPngDataUrl(value: string): string | null {
+  const payload = value.trim();
+  if (!payload) {
+    return null;
+  }
+  try {
+    const { data, size } = encode(payload, { ecc: 'M', border: 2 });
+    const scale = 6;
+    const canvas = document.createElement('canvas');
+    canvas.width = size * scale;
+    canvas.height = size * scale;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      return null;
+    }
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#000';
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (data[y]?.[x]) {
+          ctx.fillRect(x * scale, y * scale, scale, scale);
+        }
+      }
+    }
+    return canvas.toDataURL('image/png');
+  } catch {
+    return null;
+  }
+}
+
+/** Imagen raster ESC/POS (1 bit por punto, MSB a la izquierda) convertida a PNG. */
+function rasterToPngDataUrl(image: RasterImage): string | null {
+  try {
+    const width = image.widthBytes * 8;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      return null;
+    }
+    const pixels = ctx.createImageData(width, image.height);
+    for (let y = 0; y < image.height; y++) {
+      for (let x = 0; x < width; x++) {
+        const on = (image.data[y * image.widthBytes + (x >> 3)] & (0x80 >> (x & 7))) !== 0;
+        const at = (y * width + x) * 4;
+        const shade = on ? 0 : 255;
+        pixels.data[at] = shade;
+        pixels.data[at + 1] = shade;
+        pixels.data[at + 2] = shade;
+        pixels.data[at + 3] = 255;
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
+    return canvas.toDataURL('image/png');
   } catch {
     return null;
   }

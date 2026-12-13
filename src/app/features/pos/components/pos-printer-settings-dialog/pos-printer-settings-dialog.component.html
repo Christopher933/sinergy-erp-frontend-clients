@@ -131,6 +131,11 @@
                   } @else {
                     <span class="tag">Hoja carta</span>
                   }
+                  @if (row.raster) {
+                    <span class="tag tag--thermal" title="No usa comandos ESC/POS: Pólux manda el ticket como imagen">
+                      Star TSP100: se imprime como imagen automáticamente
+                    </span>
+                  }
                   @if (row.name === suggested()) {
                     <span class="tag tag--suggested">Sugerida</span>
                   }

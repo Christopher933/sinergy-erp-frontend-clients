@@ -3,8 +3,15 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { PosSaleReceipt } from '../models/pos-receipt.model';
-import { decodeEscPosBase64 } from '../utils/escpos-preview.util';
+import { buildEscPosPrintLines, decodeEscPosBase64 } from '../utils/escpos-preview.util';
 import { rewriteSelfInvoiceEscPos, uint8ToBase64 } from '../utils/self-invoice-escpos.util';
+import { buildEscPosTicketHtml, TICKET_PRINT_WIDTH_MM } from '../utils/escpos-ticket-html.util';
+import {
+  PrinterDetails,
+  PrinterPrintMode,
+  printerMode,
+  printerModeFromName,
+} from '../utils/printer-capabilities.util';
 
 const LS_PRINTER = 'pos_printer_name';
 const LS_INVOICE_PRINTER = 'pos_invoice_printer_name';
@@ -13,6 +20,9 @@ const LS_COPIES = 'pos_ticket_copies';
 const LS_INVOICE_COPIES = 'pos_invoice_copies';
 /** Script de QZ servido por Pólux (no depende de que la PC llegue al CDN); el CDN queda de respaldo. */
 const QZ_SCRIPTS = ['/qz/qz-tray.js', 'https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.js'];
+
+/** Tiempo máximo para esperar los controladores de QZ antes de imprimir (luego decide por nombre). */
+const PRINTER_DETAILS_TIMEOUT_MS = 4000;
 
 export const POS_TICKET_COPY_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 export const POS_TICKET_COPIES_MIN = 1;
@@ -29,13 +39,22 @@ type QzSecurityApi = {
   ) => void;
 };
 
+type QzConfigOptions = {
+  jobName?: string;
+  units?: 'in' | 'cm' | 'mm';
+  margins?: number;
+  scaleContent?: boolean;
+  colorType?: 'color' | 'grayscale' | 'blackwhite' | 'default';
+  interpolation?: 'bicubic' | 'bilinear' | 'nearest-neighbor';
+};
+
 type QzApi = {
   websocket: {
     isActive: () => boolean;
     connect: (options?: { retries?: number; delay?: number }) => Promise<void>;
   };
-  configs: { create: (printer: string, options?: { jobName?: string }) => unknown };
-  printers: { find: () => Promise<string[]> };
+  configs: { create: (printer: string, options?: QzConfigOptions) => unknown };
+  printers: { find: () => Promise<string[]>; details?: () => Promise<PrinterDetails[] | PrinterDetails> };
   print: (config: unknown, data: unknown[]) => Promise<void>;
   security?: QzSecurityApi;
 };
@@ -53,6 +72,12 @@ export class PosReceiptPrintService {
   private qzReady = false;
   /** Último error real al cargar o conectar QZ (se muestra en el aviso de "QZ no responde"). */
   lastQzError = signal<string | null>(null);
+  /** Modo de impresión por nombre de impresora (de `qz.printers.details()`), para no preguntar en cada ticket. */
+  private readonly printerModes = new Map<string, PrinterPrintMode>();
+  private printerDetailsPromise: Promise<void> | null = null;
+  private printerDetailsFailed = false;
+  /** Impresoras que se imprimen como imagen (Star TSP100), detectadas por nombre o controlador. */
+  readonly rasterPrinters = signal<ReadonlySet<string>>(new Set());
 
   constructor(private http: HttpClient) {}
 
@@ -140,7 +165,16 @@ export class PosReceiptPrintService {
   async listPrinters(): Promise<string[]> {
     const qz = await this.ensureQz();
     await this.connectQz(qz);
-    return qz.printers.find();
+    const list = await qz.printers.find();
+    // Controladores en segundo plano (para detectar Star TSP100 renombradas); no frena la lista.
+    void this.loadPrinterDetails(qz, true);
+    return list;
+  }
+
+  /** Modo con el que se imprimirá el ticket en esa impresora ('raster' = como imagen). */
+  isRasterPrinter(name: string): boolean {
+    const value = name?.trim() ?? '';
+    return !!value && (this.rasterPrinters().has(value) || printerModeFromName(value) === 'raster');
   }
 
   async printReceipt(receipt: PosSaleReceipt, copies = 1): Promise<void> {
@@ -156,19 +190,25 @@ export class PosReceiptPrintService {
 
     const qz = await this.ensureQz();
     await this.connectQz(qz);
-    const config = qz.configs.create(printerName);
     const rewritten = rewriteSelfInvoiceEscPos(decodeEscPosBase64(base64), {
       url: receipt.self_invoice_url?.trim() || undefined,
       folio: receipt.public_invoice_code?.trim() || undefined,
     });
-    const payload = [
-      {
-        type: 'raw',
-        format: 'command',
-        flavor: 'base64',
-        data: uint8ToBase64(rewritten),
-      },
-    ];
+    const raster = (await this.resolvePrinterMode(qz, printerName)) === 'raster';
+    // Star TSP100 y similares no entienden ESC/POS: el mismo ticket va como imagen (HTML).
+    const config = raster
+      ? qz.configs.create(printerName, rasterTicketConfig('Ticket'))
+      : qz.configs.create(printerName);
+    const payload = raster
+      ? [rasterTicketData(rewritten)]
+      : [
+          {
+            type: 'raw',
+            format: 'command',
+            flavor: 'base64',
+            data: uint8ToBase64(rewritten),
+          },
+        ];
 
     const count = clampTicketCopies(copies);
     this.setTicketCopies(count);
@@ -177,7 +217,7 @@ export class PosReceiptPrintService {
     }
   }
 
-  /** Ticket corto de prueba (ESC/POS) en la impresora indicada; no guarda nada. */
+  /** Ticket corto de prueba (ESC/POS, o imagen en Star TSP100) en la impresora indicada; no guarda nada. */
   async printTestTicket(printerName: string): Promise<void> {
     const name = printerName?.trim();
     if (!name) throw new Error('Elige primero la impresora del ticket');
@@ -195,6 +235,12 @@ export class PosReceiptPrintService {
       'Si lees esto, el ticket esta listo.\n' +
       '\n\n\n\n' +
       '\x1dV\x41\x03'; // corte parcial
+    if ((await this.resolvePrinterMode(qz, name)) === 'raster') {
+      await qz.print(qz.configs.create(name, rasterTicketConfig('Prueba ticket')), [
+        rasterTicketData(new TextEncoder().encode(text)),
+      ]);
+      return;
+    }
     await qz.print(qz.configs.create(name, { jobName: 'Prueba ticket' }), [
       { type: 'raw', format: 'command', flavor: 'plain', data: text },
     ]);
@@ -244,6 +290,54 @@ export class PosReceiptPrintService {
     for (let i = 0; i < count; i += 1) {
       await qz.print(config, payload);
     }
+  }
+
+  /**
+   * 'raster' si la impresora es Star TSP100 (por nombre o por controlador), si no 'escpos'.
+   * El controlador se pide a QZ una sola vez y queda en memoria; si QZ no lo da, se decide por nombre.
+   */
+  private async resolvePrinterMode(qz: QzApi, name: string): Promise<PrinterPrintMode> {
+    if (printerModeFromName(name) === 'raster') return 'raster';
+    const cached = this.printerModes.get(name);
+    if (cached) return cached;
+    try {
+      await Promise.race([
+        this.loadPrinterDetails(qz, false),
+        new Promise<void>((resolve) => setTimeout(resolve, PRINTER_DETAILS_TIMEOUT_MS)),
+      ]);
+    } catch {
+      // Sin detalles: se queda con el nombre.
+    }
+    return this.printerModes.get(name) ?? 'escpos';
+  }
+
+  private loadPrinterDetails(qz: QzApi, force: boolean): Promise<void> {
+    if (this.printerDetailsPromise) return this.printerDetailsPromise;
+    if (!force && (this.printerModes.size > 0 || this.printerDetailsFailed)) return Promise.resolve();
+    const details = qz.printers.details;
+    if (!details) return Promise.resolve();
+
+    this.printerDetailsPromise = details()
+      .then((result) => {
+        const list = (Array.isArray(result) ? result : [result]).filter(
+          (item): item is PrinterDetails => !!item?.name,
+        );
+        const raster = new Set<string>();
+        for (const item of list) {
+          const mode = printerMode(item);
+          this.printerModes.set(item.name, mode);
+          if (mode === 'raster') raster.add(item.name);
+        }
+        this.rasterPrinters.set(raster);
+      })
+      .catch(() => {
+        // QZ viejo o sin permiso: no se vuelve a preguntar en cada ticket (se decide por nombre).
+        this.printerDetailsFailed = true;
+      })
+      .finally(() => {
+        this.printerDetailsPromise = null;
+      });
+    return this.printerDetailsPromise;
   }
 
   private writeStoredName(key: string, name: string): void {
@@ -393,6 +487,32 @@ export class PosReceiptPrintService {
       document.head.appendChild(script);
     });
   }
+}
+
+/**
+ * Trabajo de imagen para impresoras raster: ancho imprimible de 72 mm, sin márgenes ni
+ * reescalar (el alto sale del contenido) y en blanco y negro puro para el cabezal térmico.
+ */
+function rasterTicketConfig(jobName: string): QzConfigOptions {
+  return {
+    jobName,
+    units: 'mm',
+    margins: 0,
+    scaleContent: false,
+    colorType: 'blackwhite',
+    interpolation: 'nearest-neighbor',
+  };
+}
+
+/** El ticket ESC/POS ya decodificado, pasado a HTML de 72 mm. */
+function rasterTicketData(bytes: Uint8Array): Record<string, unknown> {
+  return {
+    type: 'pixel',
+    format: 'html',
+    flavor: 'plain',
+    data: buildEscPosTicketHtml(buildEscPosPrintLines(bytes)),
+    options: { pageWidth: TICKET_PRINT_WIDTH_MM },
+  };
 }
 
 export function clampTicketCopies(value: number): number {

@@ -36,6 +36,8 @@ type PrinterTarget = 'ticket' | 'invoice';
 interface PrinterRow {
   name: string;
   kind: PrinterKind;
+  /** Star TSP100: el ticket sale como imagen (lo decide el servicio por nombre o controlador). */
+  raster: boolean;
 }
 
 const KIND_ORDER: Record<PrinterKind, number> = { thermal: 0, other: 1, virtual: 2 };
@@ -85,7 +87,11 @@ export class PosPrinterSettingsDialogComponent implements OnInit {
   /** Impresoras ordenadas: térmicas primero, virtuales (PDF/XPS) al final. */
   readonly rows = computed<PrinterRow[]>(() =>
     this.printers()
-      .map((name) => ({ name, kind: printerKind(name) }))
+      .map((name) => {
+        const raster = this.printService.isRasterPrinter(name);
+        // Una Star renombrada (detectada por controlador) también es de ticket.
+        return { name, kind: raster ? 'thermal' : printerKind(name), raster } satisfies PrinterRow;
+      })
       .sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.name.localeCompare(b.name)),
   );
 
