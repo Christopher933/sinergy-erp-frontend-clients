@@ -1,14 +1,12 @@
 {
-  "version": "0.0.384",
-  "buildId": "0.0.384-1797125386800",
-  "builtAt": "2026-12-13T01:29:46.800Z",
+  "version": "0.0.385",
+  "buildId": "0.0.385-1797125470449",
+  "builtAt": "2026-12-13T01:31:10.449Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Cuentas por pagar: opción Año en el periodo",
-      "module": "accounting",
-      "moduleLabel": "Contabilidad"
+      "message": "Actualización de la plataforma."
     }
   ]
 }
