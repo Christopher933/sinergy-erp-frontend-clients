@@ -1,12 +1,12 @@
 {
-  "version": "0.0.391",
-  "buildId": "0.0.391-1797205146419",
-  "builtAt": "2026-12-13T23:39:06.419Z",
+  "version": "0.0.392",
+  "buildId": "0.0.392-1797205598485",
+  "builtAt": "2026-12-13T23:46:38.485Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Impresoras: instalador para Mac (QZ Tray + certificado de Pólux) en la ventana de impresoras",
+      "message": "Instalador Mac: cierra QZ por completo, verifica que el certificado quedó copiado y explica el permiso «Gestión de apps» si macOS lo bloquea",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

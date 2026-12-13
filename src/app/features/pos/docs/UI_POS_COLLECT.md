@@ -6,6 +6,7 @@ Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_F
 - `public/qz/Instalar-Impresora-Polux-Mac.zip` trae un `.command` (doble clic): instala QZ Tray 2.2.4 si falta (arm64 o Intel) y copia el certificado de Pólux a `/Applications/QZ Tray.app/Contents/Resources/override.crt` con la contraseña de la Mac; luego reinicia QZ.
 - La ventana de impresoras y la guía de instalación ofrecen el instalador según el sistema (Windows `.bat`, Mac `.zip`). En Mac se abre con clic derecho → Abrir la primera vez.
 - Si cambia el certificado, regenerar también el zip (lleva el certificado adentro).
+- v2 (mismo día): cierra QZ por completo antes de copiar, comprueba que `override.crt` quedó igual al de Pólux y, si macOS bloquea la escritura, pide activar Terminal en Privacidad y seguridad → Gestión de apps.
 
 ## 2026-12-13 — Vendedor y cajero por organización
 - El vendedor/cajero identificado con código se guardaba en la pestaña y sobrevivía al cerrar sesión o cambiar de organización; el POS mandaba un vendedor de otra organización («Vendedor no válido para venta POS»).
