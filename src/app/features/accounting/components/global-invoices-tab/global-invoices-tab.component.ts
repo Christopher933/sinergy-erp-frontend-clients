@@ -19,11 +19,14 @@ import {
 import { sharedBranchIdFromParams } from '../../utils/branch-query.util';
 import { monthFromQuery, replaceQuery } from '../../utils/accounting-view-query.util';
 import { openInvoicePdfViewer } from '../invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { PosReceiptPreviewDialogComponent } from '../../../pos/components/pos-receipt-preview-dialog/pos-receipt-preview-dialog.component';
+import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
 
 @Component({
   selector: 'app-global-invoices-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule, StatStripComponent],
+  imports: [CommonModule, FormsModule, StatStripComponent, MatTooltipModule],
   templateUrl: './global-invoices-tab.component.html',
   styleUrl: './global-invoices-tab.component.scss',
 })
@@ -41,6 +44,22 @@ export class GlobalInvoicesTabComponent implements OnInit, OnChanges {
   readonly infoOpen = signal(false);
   readonly selected = signal<Set<string>>(new Set());
   private calendarAligned = false;
+  /** Paginación local: la lista llega completa del API. */
+  readonly pageSize = 25;
+  readonly pageIndex = signal(1);
+  readonly openingPdfId = signal<string | null>(null);
+  readonly totalPages = computed(() => Math.max(1, Math.ceil((this.page()?.orders?.length ?? 0) / this.pageSize)));
+  readonly pagedOrders = computed(() => {
+    const orders = this.page()?.orders ?? [];
+    const start = (Math.min(this.pageIndex(), this.totalPages()) - 1) * this.pageSize;
+    return orders.slice(start, start + this.pageSize);
+  });
+  readonly rangeLabel = computed(() => {
+    const total = this.page()?.orders?.length ?? 0;
+    if (!total) return '';
+    const start = (Math.min(this.pageIndex(), this.totalPages()) - 1) * this.pageSize;
+    return `${start + 1}–${Math.min(start + this.pageSize, total)} de ${total}`;
+  });
 
   readonly allSelected = computed(() => {
     const orders = this.page()?.orders ?? [];
@@ -98,6 +117,7 @@ export class GlobalInvoicesTabComponent implements OnInit, OnChanges {
     private route: ActivatedRoute,
     private router: Router,
     private dialog: MatDialog,
+    private salesOrders: SalesOrderService,
   ) {
     const month = monthFromQuery(this.route.snapshot.queryParamMap.get('month'));
     if (month) this.month.set(month);
@@ -383,6 +403,39 @@ export class GlobalInvoicesTabComponent implements OnInit, OnChanges {
     this.infoOpen.set(false);
   }
 
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages()) return;
+    this.pageIndex.set(page);
+  }
+
+  /** Vista previa del ticket de la orden. */
+  openTicket(order: { id: string; folio?: string | null }): void {
+    this.dialog.open(PosReceiptPreviewDialogComponent, {
+      width: '480px',
+      maxWidth: '95vw',
+      panelClass: 'pos-dialog-panel',
+      autoFocus: false,
+      data: { salesOrderId: order.id, useSalesOrderTicketApi: true, title: `Ticket ${order.folio || ''}`.trim() },
+    });
+  }
+
+  /** PDF del ticket de la orden (80 mm). */
+  openTicketPdf(order: { id: string; folio?: string | null }): void {
+    if (this.openingPdfId()) return;
+    this.openingPdfId.set(order.id);
+    const folio = order.folio || 'ticket';
+    this.salesOrders.downloadTicketPdf(order.id).subscribe({
+      next: (blob) => {
+        this.openingPdfId.set(null);
+        openInvoicePdfViewer(this.dialog, URL.createObjectURL(blob), `TICKET-${folio}`, `TICKET-${folio}.pdf`, 'ticket');
+      },
+      error: () => {
+        this.openingPdfId.set(null);
+        this.toast.error('No se pudo abrir el PDF de la orden');
+      },
+    });
+  }
+
   openOrder(orderId: string): void {
     if (!orderId) return;
     this.dialog.open(SalesOrderDetailDialogComponent, {
@@ -493,6 +546,7 @@ export class GlobalInvoicesTabComponent implements OnInit, OnChanges {
     }
     if (calendar) this.calendarAligned = true;
     this.page.set(page);
+    this.pageIndex.set(1);
     const next = page.billing_branch_id ?? '';
     if (next !== this.branchId()) this.branchId.set(next);
     if (next && next !== this.billingBranchId) this.billingBranchChange.emit(next);

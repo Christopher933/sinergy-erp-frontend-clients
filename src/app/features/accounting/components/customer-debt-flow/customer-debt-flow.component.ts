@@ -1,3 +1,4 @@
+import { OrderTicketButtonComponent } from '../../../../core/components/order-ticket-button/order-ticket-button.component';
 import { Component, Input, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -87,7 +88,7 @@ const DEBT_HELP =
 @Component({
   selector: 'app-customer-debt-flow',
   standalone: true,
-  imports: [
+  imports: [OrderTicketButtonComponent, 
     CommonModule,
     FormsModule,
     ReportPeriodSelectorComponent,

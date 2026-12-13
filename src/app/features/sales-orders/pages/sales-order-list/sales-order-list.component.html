@@ -207,7 +207,7 @@
 <ng-template #tableTemplate let-item="$implicit">
   <td>
     <div class="lp-cell">
-      <span class="lp-cell__main lp-num">{{ item.folio || item.id.substring(0, 8) }}@if (item.is_special_order) { <span class="special-order-tag" title="Productos Sobre pedido: Compras los consigue">Sobre pedido</span> }</span>
+      <span class="lp-cell__main lp-num">{{ item.folio || item.id.substring(0, 8) }} <app-order-ticket-button [orderId]="item.id" [folio]="item.folio"></app-order-ticket-button>@if (item.is_special_order) { <span class="special-order-tag" title="Productos Sobre pedido: Compras los consigue">Sobre pedido</span> }</span>
       @if (!showColumn('sale_scope') || !showColumn('created_at')) {
         <span class="lp-cell__sub">
           @if (!showColumn('sale_scope')) { {{ getSaleScopeLabel(item) }} }

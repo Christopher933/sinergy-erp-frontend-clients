@@ -303,6 +303,7 @@
                         {{ row.currency === 'USD' ? 'USD' : 'MXN' }}
                       </span>
                     </button>
+                    <app-order-ticket-button [orderId]="row.sales_order_id" [folio]="row.folio"></app-order-ticket-button>
                   } @else {
                     <span class="lp-muted">—</span>
                   }

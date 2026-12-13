@@ -23,6 +23,7 @@
     <button type="button" class="folio-link" (click)="openSalesOrder(item)">
       {{ item.folio || item.id?.substring(0, 8) }}
     </button>
+    <app-order-ticket-button [orderId]="item.id" [folio]="item.folio"></app-order-ticket-button>
   </td>
   <td class="px-2 py-2">{{ formatDate(item.created_at) }}</td>
   <td class="px-2 py-2">

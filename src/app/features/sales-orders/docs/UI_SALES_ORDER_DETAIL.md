@@ -2,6 +2,9 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-12 — Botón Editar notas
+- Unas reglas globales de botón dejaban el lápiz afuera y el texto en una cajita. Ahora el botón tiene su propio estilo forzado: lápiz y «Editar» dentro del mismo botón.
+
 ## 2026-12-11 — Orden por faltante: Ventas pone la fecha
 
 - Orden por faltante sin fecha: etiqueta roja «Fecha por definir» y, en Entrega estimada, selector de fecha + «Guardar» (permiso de editar OV). Al guardar deja de estar pendiente.

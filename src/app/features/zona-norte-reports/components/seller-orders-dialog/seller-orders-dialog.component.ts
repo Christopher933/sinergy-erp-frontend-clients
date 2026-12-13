@@ -1,3 +1,4 @@
+import { OrderTicketButtonComponent } from '../../../../core/components/order-ticket-button/order-ticket-button.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -40,7 +41,7 @@ export interface SellerOrdersDialogData {
 @Component({
   selector: 'app-seller-orders-dialog',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, LucideAngularModule],
+  imports: [OrderTicketButtonComponent, CommonModule, MatDialogModule, LucideAngularModule],
   templateUrl: './seller-orders-dialog.component.html',
   styleUrl: './seller-orders-dialog.component.scss',
   // Sin encapsulación para poder ajustar el panel de Material (clases con prefijo `sod`).

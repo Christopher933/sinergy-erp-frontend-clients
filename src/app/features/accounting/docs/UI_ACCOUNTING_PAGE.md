@@ -2,6 +2,14 @@
 
 Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Flujo de deuda, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
 
+## 2026-12-12 — Factura público en general, ticket en cada orden y paginador
+- Factura público en general:
+  - Casillas de 16px con el color de la app (antes rojas) y la fila marcada resaltada.
+  - Junto al folio: ojo (ticket) y PDF de la orden. El folio abre el detalle.
+  - Paginación local de 25 por página. Se quitó el alto fijo para que la tabla llegue hasta abajo (un solo scroll).
+- Ojo de ticket (`core/components/order-ticket-button`) junto al folio en Flujo de deuda y en Ventas por terminal.
+- `app-pagination` (lo usa Flujo de deuda, entre otras): compacto a 28px y en español («1–22 de 22 · Por página · ‹ 1 / 1 ›»).
+
 ## 2026-12-12 — Cuentas por cobrar y por pagar: columnas derechas
 - Los encabezados de montos y TC quedaban a la izquierda y los valores a la derecha, así que la tabla se veía chueca. El wrapper fija `text-align: left`; se fuerza a la derecha con `!important`.
 - Se quitó el subrayado punteado (tooltip vacío) de Por cobrar MXN / USD, TC y de las columnas de Cuentas por pagar.

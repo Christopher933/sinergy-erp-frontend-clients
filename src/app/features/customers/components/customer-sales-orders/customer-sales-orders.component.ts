@@ -1,3 +1,4 @@
+import { OrderTicketButtonComponent } from '../../../../core/components/order-ticket-button/order-ticket-button.component';
 import { Component, Input, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
@@ -26,7 +27,7 @@ import { SpinnerComponent } from '../../../../core/components/spinner/spinner.co
 @Component({
   selector: 'app-customer-sales-orders',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, HasPermissionDirective, SpinnerComponent],
+  imports: [OrderTicketButtonComponent, CommonModule, LucideAngularModule, HasPermissionDirective, SpinnerComponent],
   templateUrl: './customer-sales-orders.component.html',
   styleUrl: './customer-sales-orders.component.scss'
 })

@@ -1,3 +1,4 @@
+import { OrderTicketButtonComponent } from '../../../../core/components/order-ticket-button/order-ticket-button.component';
 import { Component, Inject, OnInit, TemplateRef, ViewChild, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -26,7 +27,7 @@ export interface PosTerminalSalesDialogData {
 @Component({
   selector: 'app-pos-terminal-sales-dialog',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, LucideAngularModule, DatatableWrapperComponent],
+  imports: [OrderTicketButtonComponent, CommonModule, MatDialogModule, LucideAngularModule, DatatableWrapperComponent],
   templateUrl: './pos-terminal-sales-dialog.component.html',
   styleUrl: './pos-terminal-sales-dialog.component.scss',
 })

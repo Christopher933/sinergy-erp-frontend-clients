@@ -1,3 +1,4 @@
+import { OrderTicketButtonComponent } from '../../../../core/components/order-ticket-button/order-ticket-button.component';
 import {
   AfterViewInit,
   Component,
@@ -120,7 +121,7 @@ const EMPTY_FILTERS: ListFilterState = {
 @Component({
   selector: 'app-sales-order-list',
   standalone: true,
-  imports: [
+  imports: [OrderTicketButtonComponent, 
     CommonModule,
     DatatableWrapperComponent,
     EmptyStageComponent,

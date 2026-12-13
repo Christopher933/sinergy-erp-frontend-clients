@@ -3203,6 +3203,29 @@ button.ship-flag {
   &:hover { background: #eef2ff; border-color: #c7d2fe; color: #4338ca; }
 }
 
+// Reglas globales de botón (ancho fijo / fondo del texto) rompían el botón: ícono afuera y el texto en una cajita.
+.section-card .notes-edit-btn:not(#x-none) {
+  flex-shrink: 0;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 26px !important;
+  padding: 0 10px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+
+  &:hover { background: #eef2ff !important; }
+
+  i,
+  span {
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+}
+
 // Peso real: lo que pidió el cliente, debajo de lo entregado (que es lo que se cobra).
 .qty-cell__weighed {
   display: block;

@@ -49,6 +49,7 @@
                     (click)="openSalesOrder(item); $event.stopPropagation()">
                     {{ item.folio || item.id?.substring(0, 8) }}
                   </button>
+                  <app-order-ticket-button [orderId]="item.id" [folio]="item.folio"></app-order-ticket-button>
                 </td>
                 <td class="lp-num">{{ formatDate(orderDate(item)) }}</td>
                 <td class="sod-customer">

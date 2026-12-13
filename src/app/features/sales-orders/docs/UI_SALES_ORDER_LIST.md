@@ -1,5 +1,8 @@
 # UI — Listado de órdenes de venta
 
+## 2026-12-12 — Ojo de ticket junto al folio
+- En la tabla, junto al folio va el ojo que abre la vista previa del ticket (`app-order-ticket-button`) sin abrir la orden. También se agregó en Órdenes del cliente y en Órdenes por vendedor (Zona Norte).
+
 ## 2026-12-05 — Buscar por UUID
 
 El buscador del listado acepta el UUID de la factura (completo o un pedazo); placeholder "Buscar folio, cliente o UUID…". La búsqueda la hace el backend.

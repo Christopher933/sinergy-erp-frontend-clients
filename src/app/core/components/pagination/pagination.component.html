@@ -1,25 +1,29 @@
-<div class="pagination" [formGroup]="form" #content [class.mobile]="width_mobile">
-  <div class="pagination__left">
-    <p class="pagination__text">Showing</p>
-    <select name="" id="" class="pagination__input" formControlName="limit" (change)="changeLimit()" readonly>
-      @for (value of limit_array; track value) {
-        <option [ngValue]="value">{{ value }}</option>
-      }
-    </select>
-    <p class="pagination__text">of {{ total_results }} results</p>
-  </div>
-  <div class="pagination__right">
-    <div class="pagination__action" [class.disabled]="page == 1" (click)="goPrevious()">
-      <i class="fi fi-sr-angle-left"></i>
-      <span> Previous </span>
-    </div>
-    <div class="pagination__action--input">
-      <input type="number" class="pagination__input" #input_number formControlName="page" />
-      <p class="pagination__text">/ {{ total_pages }}</p>
-    </div>
-    <div class="pagination__action" [class.disabled]="page == total_pages" (click)="goNext()">
-      <span class="pagination__action__next">Next </span>
-      <i class="icon fi fi-sr-angle-right"></i>
+<!-- Paginador compacto (mismo estilo que el pie de las tablas): rango · por página · ‹ n / total › -->
+<div class="pg" [formGroup]="form" #content [class.pg--mobile]="width_mobile">
+  <span class="pg__summary">
+    <strong>{{ total_results ? (page - 1) * limit + 1 : 0 }}–{{ page * limit < total_results ? page * limit : total_results }}</strong>
+    de {{ total_results }}
+  </span>
+  <div class="pg__actions">
+    <label class="pg__per-page">
+      <span>Por página</span>
+      <select formControlName="limit" (change)="changeLimit()">
+        @for (value of limit_array; track value) {
+          <option [ngValue]="value">{{ value }}</option>
+        }
+      </select>
+    </label>
+    <div class="pg__nav" role="group" aria-label="Paginación">
+      <button type="button" class="pg__btn" aria-label="Página anterior" [disabled]="page == 1" (click)="goPrevious()">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <span class="pg__page">
+        <input type="number" #input_number formControlName="page" aria-label="Página" />
+        <span>/ {{ total_pages }}</span>
+      </span>
+      <button type="button" class="pg__btn" aria-label="Página siguiente" [disabled]="page == total_pages" (click)="goNext()">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
     </div>
   </div>
 </div>

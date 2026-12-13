@@ -39,6 +39,7 @@
             <tr (click)="openOrderDetail(order)">
               <td class="so-nowrap">
                 <span class="so-folio">{{ order.folio || order.id.substring(0, 8) }}</span>
+                <app-order-ticket-button [orderId]="order.id" [folio]="order.folio"></app-order-ticket-button>
               </td>
               <td>
                 <span class="order-place" [title]="branchLabel(order) + ' · ' + fiscalLabel(order)">
@@ -86,6 +87,7 @@
           (keydown.enter)="openOrderDetail(order)">
           <span class="lp-card__row">
             <span class="lp-card__code">{{ order.folio || order.id.substring(0, 8) }}</span>
+            <app-order-ticket-button [orderId]="order.id" [folio]="order.folio"></app-order-ticket-button>
             <span class="lp-card__title">{{ branchLabel(order) }}</span>
             <span class="lp-status" [attr.data-tone]="statusTone(getOrderStatus(order))">{{ getOrderStatus(order) }}</span>
           </span>
