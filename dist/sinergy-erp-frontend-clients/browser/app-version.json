@@ -1,12 +1,12 @@
 {
-  "version": "0.0.390",
-  "buildId": "0.0.390-1797204763499",
-  "builtAt": "2026-12-13T23:32:43.499Z",
+  "version": "0.0.391",
+  "buildId": "0.0.391-1797205146419",
+  "builtAt": "2026-12-13T23:39:06.419Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "POS: el vendedor y cajero con código se olvidan al cerrar sesión o cambiar de organización (error «Vendedor no válido para venta POS»)",
+      "message": "Impresoras: instalador para Mac (QZ Tray + certificado de Pólux) en la ventana de impresoras",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

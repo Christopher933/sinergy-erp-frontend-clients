@@ -300,17 +300,10 @@
                     <button type="button" class="printer-help__btn" [disabled]="printerState() === 'checking'" (click)="checkPrinterConnector()">
                         {{ printerState() === 'checking' ? 'Revisando…' : 'Ya lo instalé' }}
                     </button>
-                    @if (printerOs === 'mac') {
-                        <a class="printer-help__btn printer-help__btn--primary" [href]="printerDownloadUrl" target="_blank" rel="noopener">
-                            <lucide-icon [img]="icons.Download" class="w-4 h-4"></lucide-icon>
-                            Descargar QZ Tray
-                        </a>
-                    } @else {
-                        <a class="printer-help__btn printer-help__btn--primary" [href]="printerInstallerUrl" download="Instalar-Impresora-Polux.bat">
-                            <lucide-icon [img]="icons.Download" class="w-4 h-4"></lucide-icon>
-                            Descargar instalador
-                        </a>
-                    }
+                    <a class="printer-help__btn printer-help__btn--primary" [href]="printerInstallerUrl" [attr.download]="printerInstallerFileName">
+                        <lucide-icon [img]="icons.Download" class="w-4 h-4"></lucide-icon>
+                        Descargar instalador
+                    </a>
                 }
             </div>
             @if (printerState() === 'missing') {
@@ -318,8 +311,10 @@
                     <p class="printer-help__note printer-help__note--error">Detalle: {{ qzError }}</p>
                 }
                 <p class="printer-help__note">
-                    Si ya está instalado, ábrelo desde el menú Inicio (QZ Tray) y toca "Ya lo instalé".
-                    @if (printerOs !== 'mac') {
+                    @if (printerOs === 'mac') {
+                        En Mac abre el instalador con clic derecho → Abrir. Si QZ Tray ya está, ábrelo desde Aplicaciones y toca "Ya lo instalé".
+                    } @else {
+                        Si ya está instalado, ábrelo desde el menú Inicio (QZ Tray) y toca "Ya lo instalé".
                         Sin permisos de administrador: <a [href]="printerDownloadUrl" target="_blank" rel="noopener">descargar solo QZ Tray</a>.
                     }
                 </p>

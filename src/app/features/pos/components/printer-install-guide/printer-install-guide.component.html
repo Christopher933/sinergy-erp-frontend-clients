@@ -1,8 +1,11 @@
 @if (!installed()) {
   @if (os === 'mac') {
     <ol class="guide-steps">
-      <li><strong>Descarga</strong> el instalador para Mac.</li>
-      <li><strong>Ábrelo e instala</strong> con las opciones que trae. Puede pedir la contraseña de administrador.</li>
+      <li><strong>Descarga</strong> el instalador de Pólux para Mac (un .zip; Safari lo abre solo).</li>
+      <li>
+        <strong>Ábrelo con clic derecho → Abrir</strong> (la primera vez macOS avisa que es de internet; elige <em>Abrir</em>).
+        Pide la contraseña de la Mac. Instala QZ Tray y el certificado de Pólux solo.
+      </li>
       <li><strong>Regresa a Pólux</strong> y elige la impresora del ticket.</li>
     </ol>
   } @else {
@@ -20,12 +23,15 @@
 @if (showDownloads()) {
   <div class="guide-downloads">
     @if (os === 'mac') {
-      <a class="guide-btn guide-btn--primary" [href]="downloadUrl" target="_blank" rel="noopener">
+      <a class="guide-btn guide-btn--primary" [href]="installerUrl" [attr.download]="installerFileName">
         <lucide-icon [img]="Download" [size]="16" />
-        Descargar QZ Tray
+        Descargar instalador (QZ Tray + certificado)
       </a>
+      <span class="guide-downloads__alt">
+        O <a [href]="downloadUrl" target="_blank" rel="noopener">descargar solo QZ Tray</a>.
+      </span>
     } @else {
-      <a class="guide-btn guide-btn--primary" [href]="installerUrl" download="Instalar-Impresora-Polux.bat">
+      <a class="guide-btn guide-btn--primary" [href]="installerUrl" [attr.download]="installerFileName">
         <lucide-icon [img]="Download" [size]="16" />
         Descargar instalador (QZ Tray + certificado)
       </a>
@@ -74,13 +80,14 @@
     <li><span class="qz-guide__num">2</span>Da clic en <strong>Allow</strong>.</li>
   </ol>
   <p class="qz-guide__note">Listo: esa computadora ya no vuelve a preguntar.</p>
-  @if (os !== 'mac') {
+  @if (os) {
     <div class="qz-guide__fix">
       <p>
         ¿<strong>Allow</strong> se pone gris al marcar la casilla, o dice <em>"Untrusted website"</em>? A esta computadora le falta
-        el certificado de Pólux. Descarga y abre el instalador (da <em>Sí</em> al permiso) y vuelve a imprimir.
+        el certificado de Pólux. Descarga y abre el instalador
+        ({{ os === 'mac' ? 'clic derecho → Abrir y la contraseña de la Mac' : 'da Sí al permiso' }}) y vuelve a imprimir.
       </p>
-      <a class="guide-btn" [href]="installerUrl" download="Instalar-Impresora-Polux.bat">
+      <a class="guide-btn" [href]="installerUrl" [attr.download]="installerFileName">
         <lucide-icon [img]="Download" [size]="16" />
         Instalar certificado de Pólux
       </a>

@@ -8,6 +8,19 @@ export const QZ_DOWNLOADS = {
 /** Windows: instala QZ Tray (si falta) + certificado de Pólux (override.crt) en un paso. */
 export const QZ_INSTALLER_URL = '/qz/Instalar-Impresora-Polux.bat';
 
+/** Mac: zip con un .command (doble clic) que instala QZ Tray (si falta) + certificado de Pólux. */
+export const QZ_MAC_INSTALLER_URL = '/qz/Instalar-Impresora-Polux-Mac.zip';
+
+/** Instalador de Pólux para el sistema de esta computadora. */
+export function poluxInstallerUrl(os: DesktopOs | null): string {
+  return os === 'mac' ? QZ_MAC_INSTALLER_URL : QZ_INSTALLER_URL;
+}
+
+/** Nombre con que se descarga el instalador de Pólux. */
+export function poluxInstallerFileName(os: DesktopOs | null): string {
+  return os === 'mac' ? 'Instalar-Impresora-Polux-Mac.zip' : 'Instalar-Impresora-Polux.bat';
+}
+
 export type DesktopOs = 'windows' | 'mac';
 
 /** Windows o Mac de escritorio (QZ Tray no existe para iPad ni celular). */

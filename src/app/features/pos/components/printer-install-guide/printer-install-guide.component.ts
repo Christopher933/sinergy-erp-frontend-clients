@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 import { Download, LucideAngularModule } from 'lucide-angular';
-import { detectDesktopOs, qzDownloadUrl, QZ_INSTALLER_URL } from '../../utils/qz-install.util';
+import { detectDesktopOs, qzDownloadUrl, poluxInstallerFileName, poluxInstallerUrl } from '../../utils/qz-install.util';
 
 /**
  * Guía para instalar la impresora de tickets (QZ Tray + certificado de Pólux)
@@ -21,6 +21,7 @@ export class PrinterInstallGuideComponent {
 
   readonly Download = Download;
   readonly os = detectDesktopOs();
-  readonly installerUrl = QZ_INSTALLER_URL;
+  readonly installerUrl = poluxInstallerUrl(this.os);
+  readonly installerFileName = poluxInstallerFileName(this.os);
   readonly downloadUrl = qzDownloadUrl(this.os);
 }

@@ -71,7 +71,7 @@ import {
   PosPrinterSettingsDialogComponent,
 } from '../../../features/pos/components/pos-printer-settings-dialog/pos-printer-settings-dialog.component';
 import { PrinterInstallGuideComponent } from '../../../features/pos/components/printer-install-guide/printer-install-guide.component';
-import { detectDesktopOs, qzDownloadUrl, QZ_INSTALLER_URL } from '../../../features/pos/utils/qz-install.util';
+import { detectDesktopOs, poluxInstallerFileName, poluxInstallerUrl, qzDownloadUrl } from '../../../features/pos/utils/qz-install.util';
 
 import { canShowSettings } from '../../../features/settings/guards/settings-access.guard';
 import { ExchangeRateService } from '../../services/exchange-rate.service';
@@ -725,7 +725,8 @@ export class Sidebar implements OnInit, OnDestroy {
   }
 
   readonly printerDownloadUrl = qzDownloadUrl(this.printerOs);
-  readonly printerInstallerUrl = QZ_INSTALLER_URL;
+  readonly printerInstallerUrl = poluxInstallerUrl(this.printerOs);
+  readonly printerInstallerFileName = poluxInstallerFileName(this.printerOs);
 
   /** Abriendo la configuración (revisando QZ Tray). */
   readonly printerOpening = signal(false);
