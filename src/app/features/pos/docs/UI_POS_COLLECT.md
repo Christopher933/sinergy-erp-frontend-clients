@@ -2,6 +2,10 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-13 — Vendedor y cajero por organización
+- El vendedor/cajero identificado con código se guardaba en la pestaña y sobrevivía al cerrar sesión o cambiar de organización; el POS mandaba un vendedor de otra organización («Vendedor no válido para venta POS»).
+- Ahora se guarda con su organización (`PosStateService.bindOrganization`, llamado desde `AuthService` al iniciar, al cambiar token y al cerrar sesión) y se olvida si no coincide.
+
 ## 2026-12-13 — Impresoras Star TSP100 (imagen automática)
 
 - Las Star TSP100 (TSP143IIIBI/U/LAN, controlador "Star TSP100 Cutter", futurePRNT) no entienden ESC/POS y el ticket salía en blanco. Ahora se detectan solas por nombre o por controlador (`qz.printers.details()`, en memoria) en `utils/printer-capabilities.util.ts`.

@@ -20,10 +20,18 @@ export interface PosSellerUser {
 const SELLER_STORAGE_KEY = 'pos_active_seller';
 const CASHIER_STORAGE_KEY = 'pos_active_cashier';
 
+/** Vendedor/cajero guardado en la pestaña junto con la organización a la que pertenece. */
+interface StoredPosPerson {
+  organization_id: string | null;
+  person: PosSellerUser;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PosStateService {
   dailyShift = signal<PosDailyShiftDetail | null>(null);
   unclosedShiftAlert = signal<UnclosedShiftAlert | null>(null);
+  /** Organización de la sesión; el vendedor/cajero guardado solo vale para ella. */
+  private organizationId: string | null = null;
   seller = signal<PosSellerUser | null>(this.readStoredSeller());
   cashier = signal<PosSellerUser | null>(this.readStoredCashier());
   fiscalConfigurationId = signal<string | null>(null);
@@ -82,10 +90,34 @@ export class PosStateService {
     this.unclosedShiftAlert.set(alert);
   }
 
+  /**
+   * Fija la organización de la sesión (login, cambio de organización o cierre de sesión).
+   * Si el vendedor o cajero guardado es de otra organización se olvida: si no, el POS mandaría
+   * un vendedor ajeno y el servidor responde «Vendedor no válido para venta POS».
+   */
+  bindOrganization(organizationId: string | null): void {
+    const next = organizationId || null;
+    const sellerOrg = this.readStoredEntry(SELLER_STORAGE_KEY)?.organization_id ?? null;
+    const cashierOrg = this.readStoredEntry(CASHIER_STORAGE_KEY)?.organization_id ?? null;
+    const changed = this.organizationId !== null && this.organizationId !== next;
+    this.organizationId = next;
+    if (changed || !next || (this.seller() && sellerOrg !== next)) {
+      this.clearSeller();
+    }
+    if (changed || !next || (this.cashier() && cashierOrg !== next)) {
+      this.clearCashier();
+    }
+    if (changed || !next) {
+      this.dailyShift.set(null);
+      this.unclosedShiftAlert.set(null);
+      this.fiscalConfigurationId.set(null);
+    }
+  }
+
   setSeller(seller: PosSellerUser | null): void {
     this.seller.set(seller);
     if (seller) {
-      sessionStorage.setItem(SELLER_STORAGE_KEY, JSON.stringify(seller));
+      sessionStorage.setItem(SELLER_STORAGE_KEY, this.serializePerson(seller));
     } else {
       sessionStorage.removeItem(SELLER_STORAGE_KEY);
     }
@@ -98,7 +130,7 @@ export class PosStateService {
   setCashier(cashier: PosSellerUser | null): void {
     this.cashier.set(cashier);
     if (cashier) {
-      sessionStorage.setItem(CASHIER_STORAGE_KEY, JSON.stringify(cashier));
+      sessionStorage.setItem(CASHIER_STORAGE_KEY, this.serializePerson(cashier));
     } else {
       sessionStorage.removeItem(CASHIER_STORAGE_KEY);
     }
@@ -160,9 +192,24 @@ export class PosStateService {
   }
 
   private readStoredPerson(key: string): PosSellerUser | null {
+    return this.readStoredEntry(key)?.person ?? null;
+  }
+
+  private serializePerson(person: PosSellerUser): string {
+    const entry: StoredPosPerson = { organization_id: this.organizationId, person };
+    return JSON.stringify(entry);
+  }
+
+  /** Lee lo guardado; el formato viejo (sin organización) cuenta como de organización desconocida. */
+  private readStoredEntry(key: string): StoredPosPerson | null {
     try {
       const raw = sessionStorage.getItem(key);
-      return raw ? (JSON.parse(raw) as PosSellerUser) : null;
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Partial<StoredPosPerson> & PosSellerUser;
+      if (parsed && typeof parsed === 'object' && 'person' in parsed && parsed.person) {
+        return { organization_id: parsed.organization_id ?? null, person: parsed.person as PosSellerUser };
+      }
+      return parsed?.id ? { organization_id: null, person: parsed as PosSellerUser } : null;
     } catch {
       return null;
     }

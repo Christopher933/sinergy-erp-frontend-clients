@@ -1,4 +1,4 @@
-  import { Injectable } from '@angular/core';
+  import { Injectable, inject } from '@angular/core';
   import { HttpClient } from '@angular/common/http';
   import { Observable, BehaviorSubject, of } from 'rxjs';
   import { map, tap } from 'rxjs/operators';
@@ -8,6 +8,7 @@
   import { isCostaCampestreDivino, isMadereriaZonaNorte, isVerduleria } from '../config/organizations.constants';
   import { SETTINGS_PERMISSIONS } from '../config/permissions.config';
   import { defaultListLocation } from '../utils/default-list-fiscal.util';
+  import { PosStateService } from '../../features/pos/services/pos-state.service';
 
 
   @Injectable({
@@ -31,8 +32,12 @@
 
 
 
+    /** Estado del POS (vendedor/cajero de la pestaña); se limpia al cambiar de organización. */
+    private readonly posState = inject(PosStateService);
+
     constructor(private router: Router, public http: HttpClient, public activated_route: ActivatedRoute) {
       this.BuildTokensToInit();
+      this.posState.bindOrganization(this.user_info?.tenant_id ?? null);
     }
 
 
@@ -82,6 +87,7 @@
       sessionStorage.removeItem('pos_branch_session_confirmed');
       this.permissions$.next(new Set());
       this.resetPosProfileCache();
+      this.posState.bindOrganization(null);
     }
 
     /** True right after login — avoid calling /auth/refresh over the new token. */
@@ -171,6 +177,7 @@
       localStorage.setItem(this.name_token, token);
       this.token = token;
       this.user_info = jwtDecode(token);
+      this.posState.bindOrganization(this.user_info?.tenant_id ?? null);
       
       if (fromLogin) {
         this.freshLoginUntil = Date.now() + this.freshLoginGraceMs;
