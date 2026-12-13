@@ -5,53 +5,89 @@
   color: #0f172a;
 }
 
-// Resumen en celdas compactas (fondo aparte en gris).
-.sl-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 1px;
-  margin: 0;
-  overflow: hidden;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #e5e7eb;
+// Fondo: una línea gris arriba, aparte de la cuenta.
+.sl-fund {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  color: #334155;
+  font-size: 12px;
+
+  b {
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__rate {
+    margin-left: auto;
+    color: #64748b;
+  }
+}
+
+// La cuenta del corte: celdas con − y = entre ellas.
+.sl-calc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
 
   &__cell {
     display: grid;
+    flex: 1 1 140px;
+    align-content: start;
     gap: 2px;
     padding: 8px 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
     background: #fff;
-
-    dt {
-      color: #64748b;
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
-    }
-
-    dd {
-      margin: 0;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-    }
 
     small {
       color: #64748b;
       font-size: 11px;
     }
+
+    .lp-status {
+      justify-self: start;
+    }
   }
 
-  &__cell--muted dd {
-    color: #64748b;
-  }
-
-  &__cell--strong {
+  &__cell--result {
+    border-color: #c7d2fe;
     background: #eef2ff;
 
-    dd {
+    .sl-calc__value {
       color: #3730a3;
-      font-size: 15px;
+      font-size: 16px;
+    }
+  }
+
+  &__label {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  &__value {
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__op {
+    align-self: center;
+    color: #94a3b8;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  &__sep {
+    flex-basis: 12px;
+  }
+
+  @media (max-width: 639px) {
+    &__op,
+    &__sep {
+      display: none;
     }
   }
 }
@@ -70,7 +106,14 @@
     font-size: 13px;
     font-weight: 600;
 
-    span {
+    em {
+      color: #94a3b8;
+      font-size: 11px;
+      font-style: normal;
+      font-weight: 400;
+    }
+
+    > span {
       padding: 0 6px;
       border-radius: 999px;
       background: #f1f5f9;
@@ -78,6 +121,23 @@
       font-size: 11px;
     }
   }
+}
+
+.sl-section__total {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+// Abonos: caja punteada para que se vea que es dinero aparte.
+.sl-section--apart {
+  padding: 8px 12px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.sl-neg {
+  color: #b91c1c;
 }
 
 .sl-partial {
@@ -91,6 +151,7 @@
   }
 
   &__head {
+    cursor: pointer;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;

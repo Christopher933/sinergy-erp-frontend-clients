@@ -1,14 +1,14 @@
 {
-  "version": "0.0.379",
-  "buildId": "0.0.379-1797115668291",
-  "builtAt": "2026-12-12T22:47:48.291Z",
+  "version": "0.0.380",
+  "buildId": "0.0.380-1797122720415",
+  "builtAt": "2026-12-13T00:45:20.415Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Auditorías: el inventario se refresca al cerrar una auditoría aplicada; el folio sale en la pestaña del lote; se quita el id interno del almacén en el listado",
-      "module": "inventory",
-      "moduleLabel": "Inventario"
+      "message": "Cortes: la vista del corte es más clara (cuenta entró − salidas − parciales = debe haber, saldo por movimiento, abonos al final) y los abonos a crédito ya no suman al corte",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     }
   ]
 }

@@ -1,153 +1,66 @@
-<!-- Resumen: el fondo va aparte; el saldo es sin fondo. -->
-<dl class="sl-summary">
-  <div class="sl-summary__cell sl-summary__cell--muted">
-    <dt>Fondo de caja (aparte)</dt>
-    <dd>{{ mixed(fund().mxn, fund().usd) }}</dd>
-  </div>
-  @if (balance(); as b) {
-    <div class="sl-summary__cell">
-      <dt>Efectivo cobrado</dt>
-      <dd>{{ mixed(b.collected_mxn, b.collected_usd) }}</dd>
-      @if (b.collected_usd && rate()) {
-        <small>= {{ money(b.collected_in_mxn) }}</small>
-      }
-    </div>
-    <div class="sl-summary__cell">
-      <dt>Retirado (parciales)</dt>
-      <dd>{{ mixed(b.removed_mxn, b.removed_usd) }}</dd>
-      @if (b.removed_usd && rate()) {
-        <small>= {{ money(b.removed_in_mxn) }}</small>
-      }
-    </div>
-    <div class="sl-summary__cell">
-      <dt>Salidas de dinero</dt>
-      <dd>{{ mixed(b.outflow_mxn, b.outflow_usd) }}</dd>
-    </div>
-    <div class="sl-summary__cell sl-summary__cell--strong">
-      <dt>Saldo de caja (sin fondo)</dt>
-      <dd>{{ money(b.total_in_mxn) }}</dd>
-      <small>{{ money(b.mxn) }} · {{ usd(b.usd) }}</small>
-    </div>
-  }
-  @if (closing(); as c) {
-    <div class="sl-summary__cell">
-      <dt>Contado al cierre</dt>
-      <dd>{{ mixed(c.counted_mxn, c.counted_usd) }}</dd>
-      <small>Se entrega (− fondo): {{ mixed(c.delivered_mxn, c.delivered_usd) }}</small>
-    </div>
-    <div class="sl-summary__cell">
-      <dt>Diferencia</dt>
-      <dd><span class="lp-status" [attr.data-tone]="differenceTone(drawer()?.cash_difference_mxn)">{{ differenceLabel(drawer()?.cash_difference_mxn) }}</span></dd>
-      @if (drawer()?.cash_difference_usd && +(drawer()?.cash_difference_usd ?? 0) !== 0) {
-        <small>USD {{ drawer()?.cash_difference_usd }}</small>
-      }
-    </div>
-  }
+<!-- 1. La cuenta del corte: fondo aparte; entra − sale = debe haber (sin fondo). -->
+<div class="sl-fund">
+  <span>Fondo de caja <b>{{ mixed(fund().mxn, fund().usd) }}</b></span>
+  <span class="sl-muted">se queda en caja y no cuenta en el saldo</span>
   @if (rate()) {
-    <div class="sl-summary__cell sl-summary__cell--muted">
-      <dt>Tipo de cambio</dt>
-      <dd>{{ rate() }}</dd>
-    </div>
+    <span class="sl-fund__rate">TC {{ rate() }}</span>
   }
-</dl>
+</div>
 
-@if (mode() === 'full') {
-  <!-- Cortes parciales con las órdenes que recogió cada uno -->
-  <section class="sl-section">
-    <h4 class="sl-section__title">Cortes parciales <span>{{ partials().length }}</span></h4>
-    @if (!partials().length) {
-      <p class="sl-empty">Sin cortes parciales.</p>
-    }
-    @for (partial of partials(); track partial.id; let i = $index) {
-      <article class="sl-partial">
-        <header class="sl-partial__head">
-          <strong>Parcial #{{ partialNumber(partial, i) }}</strong>
-          <span class="sl-partial__time">{{ time(partial.created_at) }}</span>
-          <span class="sl-partial__total">
-            {{ mixed(partial.total_mxn ?? partial.removed_total_mxn, partial.total_usd ?? partial.removed_total_usd) }}
-            @if (partial.total_in_mxn != null && +(partial.total_usd ?? 0) > 0) {
-              = <b>{{ money(partial.total_in_mxn) }}</b>
-            }
-          </span>
-        </header>
-        @if (segment(partialNumber(partial, i)); as seg) {
-          @if (seg.entries.length) {
-            <ul class="sl-orders">
-              @for (entry of seg.entries; track $index) {
-                <li>
-                  <strong>{{ entry.folio || '—' }}</strong>
-                  <span class="sl-orders__who">{{ entryLabel(entry.kind) }} · {{ entry.customer_name || 'Público en general' }}</span>
-                  <span class="sl-orders__amt">{{ mixed(entry.cash_mxn, entry.cash_usd) }}</span>
-                </li>
-              }
-            </ul>
-          } @else {
-            <p class="sl-empty">Sin órdenes en efectivo en este tramo.</p>
-          }
-        }
-        @if (partial.notes) {
-          <p class="sl-note">{{ partial.notes }}</p>
-        }
-      </article>
-    }
-    @if (pendingSegment(); as seg) {
-      @if (seg.entries.length) {
-        <article class="sl-partial sl-partial--pending">
-          <header class="sl-partial__head">
-            <strong>Después del último parcial</strong>
-            <span class="sl-partial__total">{{ mixed(seg.cash_in_mxn, seg.cash_in_usd) }}</span>
-          </header>
-          <ul class="sl-orders">
-            @for (entry of seg.entries; track $index) {
-              <li>
-                <strong>{{ entry.folio || '—' }}</strong>
-                <span class="sl-orders__who">{{ entryLabel(entry.kind) }} · {{ entry.customer_name || 'Público en general' }}</span>
-                <span class="sl-orders__amt">{{ mixed(entry.cash_mxn, entry.cash_usd) }}</span>
-              </li>
-            }
-          </ul>
-        </article>
+@if (balance(); as b) {
+  <div class="sl-calc">
+    <div class="sl-calc__cell">
+      <span class="sl-calc__label">Entró en efectivo</span>
+      <span class="sl-calc__value">{{ money(b.collected_in_mxn) }}</span>
+      @if (b.collected_usd) {
+        <small>{{ mixed(b.collected_mxn, b.collected_usd) }}</small>
       }
-    }
-  </section>
-
-  @if (shift().outflows?.length) {
-    <section class="sl-section">
-      <h4 class="sl-section__title">Salidas de dinero <span>{{ shift().outflows?.length }}</span></h4>
-      <ul class="sl-orders">
-        @for (outflow of shift().outflows; track outflow.id) {
-          <li>
-            <span class="lp-tag">{{ outflow.reason_label }}</span>
-            <span class="sl-orders__who">{{ time(outflow.at) }} · {{ outflow.comment }}</span>
-            <span class="sl-orders__amt">{{ outflow.currency === 'USD' ? usd(outflow.amount) : money(outflow.amount) }}</span>
-          </li>
+    </div>
+    <span class="sl-calc__op">−</span>
+    <div class="sl-calc__cell">
+      <span class="sl-calc__label">Salidas (gastos y vales)</span>
+      <span class="sl-calc__value">{{ money(b.outflow_in_mxn) }}</span>
+    </div>
+    <span class="sl-calc__op">−</span>
+    <div class="sl-calc__cell">
+      <span class="sl-calc__label">Retirado en parciales</span>
+      <span class="sl-calc__value">{{ money(b.removed_in_mxn) }}</span>
+    </div>
+    <span class="sl-calc__op">=</span>
+    <div class="sl-calc__cell sl-calc__cell--result">
+      <span class="sl-calc__label">Debe haber en caja</span>
+      <span class="sl-calc__value">{{ money(b.total_in_mxn) }}</span>
+      @if (b.usd) {
+        <small>{{ money(b.mxn) }} · {{ usd(b.usd) }}</small>
+      } @else {
+        <small>sin contar el fondo</small>
+      }
+    </div>
+    @if (closing(); as c) {
+      <span class="sl-calc__sep"></span>
+      <div class="sl-calc__cell">
+        <span class="sl-calc__label">Se entregó</span>
+        <span class="sl-calc__value">{{ mixed(c.delivered_mxn, c.delivered_usd) }}</span>
+        <small>contado {{ mixed(c.counted_mxn, c.counted_usd) }} − fondo</small>
+      </div>
+      <div class="sl-calc__cell">
+        <span class="sl-calc__label">Diferencia</span>
+        <span class="lp-status" [attr.data-tone]="differenceTone(drawer()?.cash_difference_mxn)">{{ differenceLabel(drawer()?.cash_difference_mxn) }}</span>
+        @if (drawer()?.cash_difference_usd && +(drawer()?.cash_difference_usd ?? 0) !== 0) {
+          <small>USD {{ drawer()?.cash_difference_usd }}</small>
         }
-      </ul>
-    </section>
-  }
-
-  <section class="sl-section">
-    <h4 class="sl-section__title">Abonos a créditos de clientes <span>{{ shift().abonos?.length ?? 0 }}</span></h4>
-    @if (shift().abonos?.length) {
-      <ul class="sl-orders">
-        @for (abono of shift().abonos; track $index) {
-          <li>
-            <strong>{{ abono.folio || '—' }}</strong>
-            <span class="sl-orders__who">{{ abono.customer_name || '—' }} · {{ abono.method_label || '' }}</span>
-            <span class="sl-orders__amt">{{ money(abono.total_mxn) }}</span>
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="sl-empty">Sin abonos en este corte.</p>
+      </div>
     }
-  </section>
+  </div>
 }
 
-<!-- Movimientos de caja en orden de hora -->
+<!-- 2. Movimientos de caja en orden de hora, con el saldo después de cada uno. -->
 <section class="sl-section">
-  <h4 class="sl-section__title">Movimientos de caja <span>{{ movements().length }}</span></h4>
-  @if (!movements().length) {
+  <h4 class="sl-section__title">
+    Movimientos de caja <span>{{ rows().length }}</span>
+    <em>Todo lo que entró y salió del cajón, en orden de hora</em>
+  </h4>
+  @if (!rows().length) {
     <p class="sl-empty">Sin movimientos.</p>
   } @else {
     <div class="sl-table lp-desktop-only">
@@ -158,28 +71,35 @@
             <th>Movimiento</th>
             <th>Folio</th>
             <th>Cliente / detalle</th>
-            <th class="num">Pesos</th>
-            <th class="num">Dólares</th>
-            <th class="num">Total MXN</th>
-            <th class="num">Otros (no efectivo)</th>
+            <th class="num">Efectivo</th>
+            <th class="num">Saldo en caja</th>
+            <th class="num">Tarjeta / transf.</th>
           </tr>
         </thead>
         <tbody>
-          @for (m of movements(); track $index) {
-            <tr [class.sl-row--count]="isCount(m)">
-              <td class="lp-num">{{ time(m.at) }}</td>
-              <td><span class="lp-status" [attr.data-tone]="tone(m)">{{ m.title }}</span></td>
-              <td>{{ m.folio || '—' }}</td>
-              <td class="sl-ellipsis" [title]="(m.customer_name || '') + ' ' + (m.detail || '')">
-                {{ m.customer_name || m.detail || '—' }}
-                @if (m.customer_name && m.detail) {
-                  <small>· {{ m.detail }}</small>
+          @for (r of rows(); track $index) {
+            <tr [class.sl-row--count]="r.count">
+              <td class="lp-num">{{ time(r.m.at) }}</td>
+              <td><span class="lp-status" [attr.data-tone]="tone(r.m)">{{ r.m.title }}</span></td>
+              <td>{{ r.m.folio || '—' }}</td>
+              <td class="sl-ellipsis" [title]="(r.m.customer_name || '') + ' ' + (r.m.detail || '')">
+                {{ r.m.customer_name || r.m.detail || '—' }}
+                @if (r.m.customer_name && r.m.detail) {
+                  <small>· {{ r.m.detail }}</small>
                 }
               </td>
-              <td class="num">{{ signed(m.cash_mxn, 'MXN') }}</td>
-              <td class="num">{{ signed(m.cash_usd, 'USD') }}</td>
-              <td class="num"><b>{{ signed(inMxn(m.cash_mxn, m.cash_usd), 'MXN') }}</b></td>
-              <td class="num sl-muted">{{ m.other_mxn ? money(m.other_mxn) : '—' }}</td>
+              <td class="num">
+                @if (r.count) {
+                  <span class="sl-muted">{{ mixed(r.m.cash_mxn, r.m.cash_usd) }}</span>
+                } @else {
+                  <b [class.sl-neg]="r.amount < 0">{{ signed(r.amount, 'MXN') }}</b>
+                  @if (r.m.cash_usd) {
+                    <small class="sl-muted"> ({{ signed(r.m.cash_usd, 'USD') }})</small>
+                  }
+                }
+              </td>
+              <td class="num">{{ r.count ? '—' : money(r.balance) }}</td>
+              <td class="num sl-muted">{{ r.m.other_mxn ? money(r.m.other_mxn) : '—' }}</td>
             </tr>
           }
         </tbody>
@@ -187,21 +107,21 @@
     </div>
     <div class="lp-mobile-only">
       <div class="lp-cards">
-        @for (m of movements(); track $index) {
+        @for (r of rows(); track $index) {
           <div class="lp-card">
             <span class="lp-card__row">
-              <span class="lp-card__title">{{ m.title }}</span>
-              <span class="lp-card__side">{{ time(m.at) }}</span>
+              <span class="lp-card__title">{{ r.m.title }}</span>
+              <span class="lp-card__side">{{ time(r.m.at) }}</span>
             </span>
             <span class="lp-card__row">
-              <span class="lp-card__amount">{{ signed(inMxn(m.cash_mxn, m.cash_usd), 'MXN') }}</span>
-              @if (m.cash_usd) {
-                <span class="lp-card__side">{{ signed(m.cash_usd, 'USD') }}</span>
+              <span class="lp-card__amount">{{ r.count ? mixed(r.m.cash_mxn, r.m.cash_usd) : signed(r.amount, 'MXN') }}</span>
+              @if (!r.count) {
+                <span class="lp-card__side">Saldo {{ money(r.balance) }}</span>
               }
             </span>
-            @if (m.folio || m.customer_name || m.detail) {
+            @if (r.m.folio || r.m.customer_name || r.m.detail) {
               <span class="lp-card__row">
-                <span class="lp-card__meta">{{ m.folio || '' }} {{ m.customer_name || m.detail || '' }}</span>
+                <span class="lp-card__meta">{{ r.m.folio || '' }} {{ r.m.customer_name || r.m.detail || '' }}</span>
               </span>
             }
           </div>
@@ -210,3 +130,69 @@
     </div>
   }
 </section>
+
+@if (mode() === 'full') {
+  <!-- 3. Cortes parciales: cuánto se retiró y qué ventas cubría cada uno. -->
+  @if (partials().length) {
+    <section class="sl-section">
+      <h4 class="sl-section__title">
+        Cortes parciales <span>{{ partials().length }}</span>
+        <em>Retiros de efectivo a media jornada</em>
+      </h4>
+      @for (partial of partials(); track partial.id; let i = $index) {
+        <details class="sl-partial">
+          <summary class="sl-partial__head">
+            <strong>Parcial #{{ partialNumber(partial, i) }}</strong>
+            <span class="sl-muted">{{ time(partial.created_at) }}</span>
+            <span class="sl-muted">· {{ segment(partialNumber(partial, i))?.entries?.length ?? 0 }} ventas desde el anterior</span>
+            <span class="sl-partial__total">
+              Retiró {{ mixed(partial.total_mxn ?? partial.removed_total_mxn, partial.total_usd ?? partial.removed_total_usd) }}
+            </span>
+          </summary>
+          @if (segment(partialNumber(partial, i)); as seg) {
+            @if (seg.entries.length) {
+              <ul class="sl-orders">
+                @for (entry of seg.entries; track $index) {
+                  <li>
+                    <strong>{{ entry.folio || '—' }}</strong>
+                    <span class="sl-orders__who">{{ entryLabel(entry.kind) }} · {{ entry.customer_name || 'Público en general' }}</span>
+                    <span class="sl-orders__amt">{{ mixed(entry.cash_mxn, entry.cash_usd) }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="sl-empty">Sin ventas en efectivo desde el parcial anterior.</p>
+            }
+          }
+          @if (partial.notes) {
+            <p class="sl-note">{{ partial.notes }}</p>
+          }
+        </details>
+      }
+    </section>
+  }
+
+  <!-- 4. Abonos a crédito: dinero aparte, no entra en la cuenta del corte. -->
+  <section class="sl-section sl-section--apart">
+    <h4 class="sl-section__title">
+      Abonos a crédito <span>{{ shift().abonos?.length ?? 0 }}</span>
+      <em>Aparte · no suman al corte</em>
+      @if (shift().abonos?.length) {
+        <b class="sl-section__total">{{ money(abonosTotal()) }}</b>
+      }
+    </h4>
+    @if (shift().abonos?.length) {
+      <ul class="sl-orders">
+        @for (abono of shift().abonos; track $index) {
+          <li>
+            <strong>{{ abono.folio || '—' }}</strong>
+            <span class="sl-orders__who">{{ time(abono.at) }} · {{ abono.customer_name || '—' }} · {{ abono.method_label || '' }}</span>
+            <span class="sl-orders__amt">{{ money(abono.total_mxn) }}</span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="sl-empty">Sin abonos en este corte.</p>
+    }
+  </section>
+}

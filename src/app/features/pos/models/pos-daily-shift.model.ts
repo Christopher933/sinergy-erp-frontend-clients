@@ -227,6 +227,8 @@ export interface PosDailyShiftDetail extends PosDailyShiftListItem {
   } | null;
   segments?: PosLedgerSegment[];
   abonos?: PosLedgerEntry[];
+  /** Abonos a crédito: aparte, no suman al saldo de caja. */
+  abonos_totals?: { cash_mxn: number; other_mxn: number; total_mxn: number } | null;
   outflows?: PosLedgerOutflow[];
   movements?: PosCashMovement[];
   advance_payments?: Array<{

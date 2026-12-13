@@ -22,8 +22,8 @@ const MOVEMENT_TONE: Record<string, string> = {
 };
 
 /**
- * Corte de caja: resumen (fondo aparte, saldo sin fondo), cada parcial con sus órdenes,
- * salidas de dinero, abonos a crédito y todos los movimientos en orden de hora.
+ * Corte de caja: la cuenta (entró − salidas − parciales = debe haber), los movimientos con
+ * saldo corrido, los parciales con sus ventas y, aparte, los abonos a crédito (no suman al corte).
  * Se usa en "Detalle del corte" y en Contabilidad · Caja del día.
  */
 @Component({
@@ -54,7 +54,26 @@ export class ShiftLedgerComponent {
       (a, b) => Number(a.partial_number ?? 0) - Number(b.partial_number ?? 0),
     ),
   );
-  readonly pendingSegment = computed(() => this.segment(null));
+  /**
+   * Movimientos con el saldo (sin fondo) después de cada uno. Los abonos van aparte:
+   * no entran aquí aunque un corte viejo los traiga.
+   */
+  readonly rows = computed(() => {
+    let balance = 0;
+    return this.movements()
+      .filter((m) => m.kind !== 'abono')
+      .map((m) => {
+        const count = this.isCount(m);
+        const amount = count ? 0 : this.inMxn(m.cash_mxn, m.cash_usd);
+        balance += amount;
+        return { m, count, amount, balance };
+      });
+  });
+  readonly abonosTotal = computed(
+    () =>
+      this.shift().abonos_totals?.total_mxn ??
+      (this.shift().abonos ?? []).reduce((sum, a) => sum + parsePosMoney(a.total_mxn), 0),
+  );
 
   segment(partialNumber: number | null): PosLedgerSegment | null {
     return this.shift().segments?.find((item) => item.partial_number === partialNumber) ?? null;
