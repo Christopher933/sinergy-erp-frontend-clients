@@ -66,7 +66,7 @@ export class PosSummaryTabComponent implements OnChanges {
     rows: [],
     columns: [
       { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: false, width: 190 },
-      { name: 'Hora', prop: 'created_at', sortable: false, canAutoResize: false, width: 84 },
+      { name: 'Hora cobro', prop: 'collected_at', sortable: false, canAutoResize: false, width: 96 },
       { name: 'Cliente', prop: 'customer_display_name', sortable: false, canAutoResize: true, width: 200 },
       { name: 'Origen', prop: 'channel', sortable: false, canAutoResize: false, width: 92 },
       { name: 'Terminal', prop: 'terminal_name', sortable: false, canAutoResize: false, width: 150 },
@@ -435,12 +435,23 @@ export class PosSummaryTabComponent implements OnChanges {
       });
   }
 
+  /** La venta se capturó en otro minuto que el cobro (ej. antes de abrir el corte). */
+  saleTimeDiffers(item: PosEnteredOrder): boolean {
+    return !!item.collected_at && this.formatTime(item.collected_at) !== this.formatTime(item.created_at);
+  }
+
+  timeTitle(item: PosEnteredOrder): string {
+    const sale = `Venta capturada ${this.formatTime(item.created_at)}`;
+    return item.collected_at ? `Cobrada en caja ${this.formatTime(item.collected_at)} · ${sale}` : `Sin cobro · ${sale}`;
+  }
+
   private collectionAsEntered(row: PosCollectionRow): PosEnteredOrder {
     const total = Number(row.total ?? 0);
     return {
       id: row.id,
       folio: row.folio ?? null,
       created_at: row.created_at,
+      collected_at: row.collected_at ?? null,
       total: Number.isFinite(total) ? total : 0,
       payment_status: row.payment_status ?? 'Pagado',
       channel: 'caja',

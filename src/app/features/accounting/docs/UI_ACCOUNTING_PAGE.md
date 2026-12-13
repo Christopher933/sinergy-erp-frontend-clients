@@ -2,6 +2,10 @@
 
 Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Flujo de deuda, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
 
+## 2026-12-12 — Caja del día: hora de cobro
+- «Órdenes que entraron» mostraba la hora de captura en POS Ventas y «Movimientos de caja» la del cobro, por eso no cuadraban (ej. venta 3:45, cobro 4:40 al abrir el corte).
+- Ahora la columna es «Hora cobro» (igual que movimientos) y, si la venta se capturó en otro minuto, abajo dice «venta 3:45 p.m.». El backend manda `collected_at` en `entered_orders`.
+
 ## 2026-12-12 — Caja del día: montos centrados
 - En «Órdenes que entraron», Total, Anticipo y Pendiente van centrados (encabezado y valor). Antes el encabezado quedaba a la izquierda y el monto a la derecha.
 

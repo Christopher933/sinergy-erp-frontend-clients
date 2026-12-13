@@ -82,6 +82,8 @@ export interface PosEnteredOrder {
   terminal_name?: string | null;
   customer_display_name?: string | null;
   amount_collected: number;
+  /** Hora del cobro en caja; vacía si aún no se cobra. */
+  collected_at?: string | null;
   for_shipping?: boolean | number | string | null;
   /** Factura timbrada vigente de la orden, si existe. */
   invoice_id?: string | null;
