@@ -87,6 +87,12 @@
   min-width: 0;
 
   ::ng-deep {
+    // Alto fijo: el wrapper ajusta el alto a lo que queda de pantalla y, al bajar, la tabla
+    // crecía sin fin y nunca se llegaba a «Movimientos de caja» (está debajo).
+    .datatable-scroll {
+      max-height: min(480px, 60vh) !important;
+    }
+
     .datatable-row {
       cursor: pointer;
     }

@@ -80,7 +80,7 @@
             [period]="selectorPeriod()"
             [dateFrom]="dateFrom()"
             [dateTo]="dateTo()"
-            [includeYear]="false"
+            [includeYear]="activeTab() === 'payable'"
             [dayOnly]="posDayOnlyFilters()"
             [monthAndRange]="monthAndRangeFilters()"
             dateFromId="accounting-date-from"

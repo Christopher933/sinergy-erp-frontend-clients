@@ -305,6 +305,11 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
 
   onPeriodChange(preset: ReportPeriod): void {
     if (preset === 'year') {
+      // Cuentas por pagar: «Año» = rango del 1 de enero al 31 de diciembre del año en curso.
+      if (this.activeTab() === 'payable') {
+        const year = new Date().getFullYear();
+        this.onRangeChange({ dateFrom: `${year}-01-01`, dateTo: `${year}-12-31` });
+      }
       return;
     }
     this.period.set(preset);

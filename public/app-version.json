@@ -1,20 +1,14 @@
 {
-  "version": "0.0.383",
-  "buildId": "0.0.383-1797123505302",
-  "builtAt": "2026-12-13T00:58:25.302Z",
+  "version": "0.0.384",
+  "buildId": "0.0.384-1797125386800",
+  "builtAt": "2026-12-13T01:29:46.800Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Factura público en general: checks, ticket y PDF por orden y paginación; ojo de ticket en tablas con órdenes; paginador compacto en español",
+      "message": "Cuentas por pagar: opción Año en el periodo",
       "module": "accounting",
       "moduleLabel": "Contabilidad"
-    },
-    {
-      "scope": "frontend",
-      "message": "Ojo de ticket junto al folio en el listado y botón Editar notas arreglado",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
     }
   ]
 }

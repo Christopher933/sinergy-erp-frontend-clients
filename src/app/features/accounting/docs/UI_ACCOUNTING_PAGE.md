@@ -2,6 +2,12 @@
 
 Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Flujo de deuda, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
 
+## 2026-12-12 — Caja del día: se puede bajar a Movimientos de caja
+- La tabla «Órdenes que entraron» ajustaba su alto a lo que quedaba de pantalla; al bajar crecía sin fin y no se llegaba a «Movimientos de caja». Ahora tiene alto fijo (máx. 480px / 60vh) con su propio scroll.
+
+## 2026-12-12 — Cuentas por pagar: periodo Año
+- El selector de periodo tiene **Año** además de Mes y Rango (el default sigue en Mes). Año = rango del 1 de enero al 31 de diciembre del año en curso. `report-period-selector` muestra Año en modo `monthAndRange` solo si recibe `includeYear`.
+
 ## 2026-12-12 — Factura público en general, ticket en cada orden y paginador
 - Factura público en general:
   - Casillas de 16px con el color de la app (antes rojas) y la fila marcada resaltada.

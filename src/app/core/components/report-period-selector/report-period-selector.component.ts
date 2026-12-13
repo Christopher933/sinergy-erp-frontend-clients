@@ -499,7 +499,10 @@ export class ReportPeriodSelectorComponent {
       return [{ label: 'Hoy', value: 'today' }];
     }
     if (this.monthAndRange) {
-      return [{ label: 'Mes', value: 'month' }];
+      // Con includeYear agrega Año (cuentas por pagar: el padre lo convierte en rango 1 ene – 31 dic).
+      return this.includeYear
+        ? [{ label: 'Mes', value: 'month' }, { label: 'Año', value: 'year' }]
+        : [{ label: 'Mes', value: 'month' }];
     }
     if (this.includeYear) {
       return [...this.baseOptions, { label: 'Año', value: 'year' }];
