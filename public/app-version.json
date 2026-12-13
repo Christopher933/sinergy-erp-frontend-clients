@@ -1,12 +1,14 @@
 {
-  "version": "0.0.385",
-  "buildId": "0.0.385-1797125470449",
-  "builtAt": "2026-12-13T01:31:10.449Z",
+  "version": "0.0.386",
+  "buildId": "0.0.386-1797126630109",
+  "builtAt": "2026-12-13T01:50:30.109Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Actualización de la plataforma."
+      "message": "Detalle del corte: los pesos llevan MXN igual que los dólares llevan USD",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     }
   ]
 }

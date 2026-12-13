@@ -4,7 +4,6 @@ import {
   PosDailyShiftDetail,
   PosDailyShiftPartial,
   PosLedgerSegment,
-  formatPosMixed,
   formatPosMoney,
   formatPosUsd,
   parsePosMoney,
@@ -91,8 +90,10 @@ export class ShiftLedgerComponent {
     return formatPosUsd(value);
   }
 
+  /** Pesos y dólares con su moneda: «$1,000.00 MXN + USD 100.00». */
   mixed(mxn: unknown, usd: unknown): string {
-    return formatPosMixed(mxn, usd);
+    const pesos = `${formatPosMoney(mxn)} MXN`;
+    return parsePosMoney(usd) ? `${pesos} + ${formatPosUsd(usd)}` : pesos;
   }
 
   /** MXN + USD × tipo de cambio. */

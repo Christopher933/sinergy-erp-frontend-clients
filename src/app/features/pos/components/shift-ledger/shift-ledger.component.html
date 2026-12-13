@@ -11,7 +11,7 @@
   <div class="sl-calc">
     <div class="sl-calc__cell">
       <span class="sl-calc__label">Entró en efectivo</span>
-      <span class="sl-calc__value">{{ money(b.collected_in_mxn) }}</span>
+      <span class="sl-calc__value">{{ money(b.collected_in_mxn) }} <small class="sl-cur">MXN</small></span>
       @if (b.collected_usd) {
         <small>{{ mixed(b.collected_mxn, b.collected_usd) }}</small>
       }
@@ -19,19 +19,19 @@
     <span class="sl-calc__op">−</span>
     <div class="sl-calc__cell">
       <span class="sl-calc__label">Salidas (gastos y vales)</span>
-      <span class="sl-calc__value">{{ money(b.outflow_in_mxn) }}</span>
+      <span class="sl-calc__value">{{ money(b.outflow_in_mxn) }} <small class="sl-cur">MXN</small></span>
     </div>
     <span class="sl-calc__op">−</span>
     <div class="sl-calc__cell">
       <span class="sl-calc__label">Retirado en parciales</span>
-      <span class="sl-calc__value">{{ money(b.removed_in_mxn) }}</span>
+      <span class="sl-calc__value">{{ money(b.removed_in_mxn) }} <small class="sl-cur">MXN</small></span>
     </div>
     <span class="sl-calc__op">=</span>
     <div class="sl-calc__cell sl-calc__cell--result">
       <span class="sl-calc__label">Debe haber en caja</span>
-      <span class="sl-calc__value">{{ money(b.total_in_mxn) }}</span>
+      <span class="sl-calc__value">{{ money(b.total_in_mxn) }} <small class="sl-cur">MXN</small></span>
       @if (b.usd) {
-        <small>{{ money(b.mxn) }} · {{ usd(b.usd) }}</small>
+        <small>{{ mixed(b.mxn, b.usd) }}</small>
       } @else {
         <small>sin contar el fondo</small>
       }
@@ -71,9 +71,9 @@
             <th>Movimiento</th>
             <th>Folio</th>
             <th>Cliente / detalle</th>
-            <th class="num">Efectivo</th>
-            <th class="num">Saldo en caja</th>
-            <th class="num">Tarjeta / transf.</th>
+            <th class="num">Efectivo (MXN)</th>
+            <th class="num">Saldo en caja (MXN)</th>
+            <th class="num">Tarjeta / transf. (MXN)</th>
           </tr>
         </thead>
         <tbody>

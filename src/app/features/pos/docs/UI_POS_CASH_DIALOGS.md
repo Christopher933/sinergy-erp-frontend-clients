@@ -4,6 +4,9 @@ Diálogos de caja que usan el formato completo de "Crear cliente" en escritorio 
 
 Estilos: `sheet.pos-modal('<host>')` en `styles/_pos-modal.scss`, expuesto desde `styles/_pos-dialog-sheet.scss` (`@forward`). El mixin `pos-dialog-sheet` (solo celular) sigue igual para los demás diálogos.
 
+## 2026-12-12 — Detalle del corte: MXN junto a los pesos
+- Donde salen pesos y dólares juntos, los pesos llevan «MXN» («$1,000.00 MXN + USD 100.00»). Los importes grandes de la cuenta llevan «MXN» y las columnas de la tabla de movimientos dicen «(MXN)».
+
 ## 2026-12-12 — Caja según las notas de contabilidad
 - Componentes nuevos:
   - `cash-count`: contador de efectivo con pestañas Pesos / Dólares y el total en cada pestaña; billetes, monedas MXN ($10, $5, $2, $1), centavos a mano e importe por fila. Sin texto de ayuda.
