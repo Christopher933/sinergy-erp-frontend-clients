@@ -13,7 +13,8 @@ export interface PrinterDetails {
 }
 
 // Familia Star TSP100 (TSP100, TSP113, TSP143IIIBI/U/LAN, TSP143IV…): solo raster.
-const STAR_RASTER_MODEL_RE = /\bTSP\s?-?1\d\d(?!\d)|\bTSP100\b|futureprnt/i;
+// En Mac la cola de CUPS usa guion bajo («Star_TSP143IIIBI»), por eso no basta \b.
+const STAR_RASTER_MODEL_RE = /(?:^|[^a-z0-9])TSP[\s_-]?1\d\d(?!\d)|(?:^|[^a-z0-9])TSP100(?![a-z0-9])|futureprnt/i;
 
 /** Modo de impresión deducido solo del nombre de la impresora en Windows. */
 export function printerModeFromName(name: string | null | undefined): PrinterPrintMode {
