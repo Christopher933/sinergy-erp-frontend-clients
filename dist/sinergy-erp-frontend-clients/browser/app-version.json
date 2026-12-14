@@ -1,12 +1,12 @@
 {
-  "version": "0.0.399",
-  "buildId": "0.0.399-1797280844155",
-  "builtAt": "2026-12-14T20:40:44.155Z",
+  "version": "0.0.400",
+  "buildId": "0.0.400-1797281503546",
+  "builtAt": "2026-12-14T20:51:43.546Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "backend",
-      "message": "Carta porte: el año del vehículo se manda como AnioModeloVM (CP 3.1); antes daba XML mal formado",
+      "message": "Carta porte: corrige el error 401 «fecha fuera de rango»; la fecha del CFDI usa la hora de Tijuana.",
       "module": "logistics",
       "moduleLabel": "Logística"
     }
