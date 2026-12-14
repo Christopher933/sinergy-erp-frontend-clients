@@ -1,5 +1,9 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-14 — Sin contador de productos
+
+Se quitó el texto «N productos» junto a Filtros en el catálogo: no aportaba al vendedor y ocupaba espacio en la barra.
+
 ## 2026-12-03 — El folio abierto ya no se pierde
 
 Antes, con un folio en el carrito (ticket regresado de caja o anticipo), el carrito no se guardaba (`if (editing) return`): al salir de la vista, recargar o llegar una actualización se perdían el folio y los cambios. Ahora se guarda aparte en `localStorage` (`pos.editingTicket.v1:<usuario>:<sucursal>:<razón social>`): estado del folio, cliente y líneas con los precios del documento (sin reprecio). Al entrar se recupera con el aviso "Se recuperó el folio…". Se borra al terminar (enviar a caja, registrar, cancelar). Vence a los 3 días. C1/C2/C3 siguen guardando lo estacionado como antes.

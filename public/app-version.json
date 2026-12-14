@@ -1,12 +1,12 @@
 {
-  "version": "0.0.394",
-  "buildId": "0.0.394-1797210109714",
-  "builtAt": "2026-12-14T01:01:49.714Z",
+  "version": "0.0.395",
+  "buildId": "0.0.395-1797222473299",
+  "builtAt": "2026-12-14T04:27:53.299Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Impresión en Android/iPad con Star PassPRNT: el ticket se manda a la app de Star por Bluetooth, sin QZ Tray",
+      "message": "Se quitó el contador «N productos» junto a Filtros",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }
