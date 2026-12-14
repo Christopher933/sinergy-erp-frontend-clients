@@ -22,6 +22,7 @@ import { PosSettingsService } from '../../services/pos-settings.service';
 import { PrinterInstallGuideComponent } from '../printer-install-guide/printer-install-guide.component';
 import { PosScaleSettingsComponent } from '../pos-scale-settings/pos-scale-settings.component';
 import { PrinterKind, printerKind, singleThermalPrinter } from '../../utils/printer-kind.util';
+import { PASSPRNT_PRINTER, passPrntStoreUrl } from '../../utils/passprnt.util';
 
 /** Config común para abrir el diálogo (caja, punto de venta, pedidos). */
 export const POS_PRINTER_DIALOG_CONFIG: MatDialogConfig = {
@@ -71,6 +72,11 @@ export class PosPrinterSettingsDialogComponent implements OnInit {
   readonly CircleAlert = CircleAlert;
   readonly CircleCheck = CircleCheck;
 
+  /** Celular o tableta: el ticket sale por Star PassPRNT (sin QZ Tray ni lista de impresoras). */
+  readonly passPrnt = this.printService.isPassPrntMode();
+  readonly passPrntPrinter = PASSPRNT_PRINTER;
+  readonly passPrntStoreUrl = passPrntStoreUrl();
+
   readonly ticketName = signal(this.printService.getPrinterName());
   readonly invoiceName = signal(this.printService.getInvoicePrinterName());
   readonly printers = signal<string[]>([]);
@@ -108,6 +114,10 @@ export class PosPrinterSettingsDialogComponent implements OnInit {
 
   ngOnInit(): void {
     void this.posSettings.load();
+    if (this.passPrnt) {
+      this.ticketName.set(PASSPRNT_PRINTER);
+      return;
+    }
     void this.detectPrinters();
   }
 
@@ -180,6 +190,11 @@ export class PosPrinterSettingsDialogComponent implements OnInit {
 
   save(): void {
     this.printService.setPrinterName(this.ticketName().trim());
+    if (this.passPrnt) {
+      // La factura PDF no se imprime desde celular/tableta: se deja como estaba.
+      this.dialogRef.close(true);
+      return;
+    }
     this.printService.setInvoicePrinterName(this.invoiceName().trim());
     this.dialogRef.close(true);
   }

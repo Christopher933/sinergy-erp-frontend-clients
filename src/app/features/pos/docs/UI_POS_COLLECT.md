@@ -2,6 +2,12 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-13 — Impresión en Android/iPad con Star PassPRNT
+- En celular o tableta (Android, iPhone, iPad; `utils/passprnt.util.ts`) QZ Tray no existe: el ticket se imprime con la app Star PassPRNT y nunca se intenta conectar QZ. La impresora es fija («Star PassPRNT (Bluetooth)»), no hay que elegirla.
+- El ticket ESC/POS se pasa a HTML de 576 px (`buildEscPosTicketHtml(..., { target: 'passprnt' })`) y se abre `starpassprnt://v1/print/nopreview?back=…&size=576&cut=partial&popup=disable&html=…`. Las copias van seguidas en un solo trabajo (máx. 3) separadas por una línea; sin cajón (el ticket no lo abre).
+- Si Chrome bloquea abrir PassPRNT (sin toque reciente), a los 1.5 s sale un aviso con «Imprimir ticket». Al regresar, `App` lee `passprnt_code`: distinto de 0 muestra el error en español.
+- El diálogo Impresoras y la guía muestran PassPRNT (Google Play / App Store); la factura PDF no se imprime desde celular o tableta.
+
 ## 2026-12-13 — Instalador de impresora para Mac
 - `public/qz/Instalar-Impresora-Polux-Mac.zip` trae un `.command` (doble clic): instala QZ Tray 2.2.4 si falta (arm64 o Intel) y copia el certificado de Pólux a `/Applications/QZ Tray.app/Contents/Resources/override.crt` con la contraseña de la Mac; luego reinicia QZ.
 - La ventana de impresoras y la guía de instalación ofrecen el instalador según el sistema (Windows `.bat`, Mac `.zip`). En Mac se abre con clic derecho → Abrir la primera vez.

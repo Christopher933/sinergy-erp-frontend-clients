@@ -1,12 +1,12 @@
 {
-  "version": "0.0.393",
-  "buildId": "0.0.393-1797205999778",
-  "builtAt": "2026-12-13T23:53:19.778Z",
+  "version": "0.0.394",
+  "buildId": "0.0.394-1797210109714",
+  "builtAt": "2026-12-14T01:01:49.714Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Star TSP100 en Mac: se detecta también con el nombre de CUPS (Star_TSP143IIIBI) para imprimir como imagen",
+      "message": "Impresión en Android/iPad con Star PassPRNT: el ticket se manda a la app de Star por Bluetooth, sin QZ Tray",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

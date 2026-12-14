@@ -1,6 +1,7 @@
 import { Component, input } from '@angular/core';
 import { Download, LucideAngularModule } from 'lucide-angular';
 import { detectDesktopOs, qzDownloadUrl, poluxInstallerFileName, poluxInstallerUrl } from '../../utils/qz-install.util';
+import { PASSPRNT_STORE_URLS, isPassPrntDevice, passPrntPlatform } from '../../utils/passprnt.util';
 
 /**
  * Guía para instalar la impresora de tickets (QZ Tray + certificado de Pólux)
@@ -24,4 +25,9 @@ export class PrinterInstallGuideComponent {
   readonly installerUrl = poluxInstallerUrl(this.os);
   readonly installerFileName = poluxInstallerFileName(this.os);
   readonly downloadUrl = qzDownloadUrl(this.os);
+
+  /** Celular o tableta: en lugar de QZ Tray se usa la app Star PassPRNT. */
+  readonly passPrnt = isPassPrntDevice();
+  readonly passPrntPlatform = passPrntPlatform();
+  readonly passPrntUrls = PASSPRNT_STORE_URLS;
 }

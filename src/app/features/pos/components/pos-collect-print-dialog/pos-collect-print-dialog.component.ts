@@ -234,7 +234,8 @@ export class PosCollectPrintDialogComponent implements OnInit, OnDestroy {
   }
 
   async loadPrinters(): Promise<void> {
-    if (this.printersLoading()) return;
+    // Celular o tableta: la factura PDF no se imprime aquí (solo el ticket por PassPRNT).
+    if (this.printersLoading() || this.printService.isPassPrntMode()) return;
     this.printersLoading.set(true);
     this.actionError.set(null);
     try {
@@ -392,6 +393,10 @@ export class PosCollectPrintDialogComponent implements OnInit, OnDestroy {
   async printInvoice(): Promise<void> {
     const url = this.pdfUrl();
     if (!url || this.printing()) return;
+    if (this.printService.isPassPrntMode()) {
+      this.actionError.set('En celular o tableta la factura PDF no se imprime desde aquí: ábrela o imprímela desde una computadora.');
+      return;
+    }
     if (!this.invoicePrinter().trim()) {
       this.actionError.set('Elige la impresora del PDF. No es la térmica del ticket.');
       return;

@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../../environments/environment';
@@ -6,6 +6,8 @@ import { PosSaleReceipt } from '../models/pos-receipt.model';
 import { buildEscPosPrintLines, decodeEscPosBase64 } from '../utils/escpos-preview.util';
 import { rewriteSelfInvoiceEscPos, uint8ToBase64 } from '../utils/self-invoice-escpos.util';
 import { buildEscPosTicketHtml, TICKET_PRINT_WIDTH_MM } from '../utils/escpos-ticket-html.util';
+import { ToastService } from '../../../core/services/toast.service';
+import { PASSPRNT_PRINTER, buildPassPrntUrl, isPassPrntDevice } from '../utils/passprnt.util';
 import {
   PrinterDetails,
   PrinterPrintMode,
@@ -23,6 +25,10 @@ const QZ_SCRIPTS = ['/qz/qz-tray.js', 'https://cdn.jsdelivr.net/npm/qz-tray@2.2.
 
 /** Tiempo máximo para esperar los controladores de QZ antes de imprimir (luego decide por nombre). */
 const PRINTER_DETAILS_TIMEOUT_MS = 4000;
+/** Si la página sigue visible este tiempo después de abrir PassPRNT, el navegador lo bloqueó. */
+const PASSPRNT_BLOCKED_CHECK_MS = 1500;
+/** PassPRNT imprime un solo trabajo (≈ 8000 px de alto): más copias no caben. */
+const PASSPRNT_MAX_COPIES = 3;
 
 export const POS_TICKET_COPY_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 export const POS_TICKET_COPIES_MIN = 1;
@@ -79,9 +85,21 @@ export class PosReceiptPrintService {
   /** Impresoras que se imprimen como imagen (Star TSP100), detectadas por nombre o controlador. */
   readonly rasterPrinters = signal<ReadonlySet<string>>(new Set());
 
+  private readonly toast = inject(ToastService);
+
   constructor(private http: HttpClient) {}
 
+  /**
+   * Celular o tableta (Android, iPhone, iPad): el ticket sale por Star PassPRNT y nunca se
+   * intenta conectar QZ Tray (ahí no existe).
+   */
+  isPassPrntMode(): boolean {
+    return isPassPrntDevice();
+  }
+
   getPrinterName(): string {
+    // En celular/tableta la única impresora es PassPRNT (no hace falta elegirla).
+    if (this.isPassPrntMode()) return PASSPRNT_PRINTER;
     return localStorage.getItem(LS_PRINTER)?.trim() ?? '';
   }
 
@@ -135,6 +153,7 @@ export class PosReceiptPrintService {
    * Lo usa el menú para pedir instalarlo. Si no responde a tiempo, cuenta como no instalado.
    */
   async checkConnector(timeoutMs = 15000): Promise<boolean> {
+    if (this.isPassPrntMode()) return true;
     try {
       const qz = await this.ensureQz();
       // Si no responde a tiempo, la conexión sigue en curso y la siguiente llamada la espera.
@@ -157,12 +176,14 @@ export class PosReceiptPrintService {
    * el puerto COM: así no se instala nada aparte.
    */
   async connectedQz(): Promise<unknown> {
+    this.assertQzDevice();
     const qz = await this.ensureQz();
     await this.connectQz(qz);
     return qz;
   }
 
   async listPrinters(): Promise<string[]> {
+    if (this.isPassPrntMode()) return [PASSPRNT_PRINTER];
     const qz = await this.ensureQz();
     await this.connectQz(qz);
     const list = await qz.printers.find();
@@ -188,12 +209,24 @@ export class PosReceiptPrintService {
       throw new Error('Elige la impresora térmica: en POS Caja, botón de impresora arriba.');
     }
 
-    const qz = await this.ensureQz();
-    await this.connectQz(qz);
     const rewritten = rewriteSelfInvoiceEscPos(decodeEscPosBase64(base64), {
       url: receipt.self_invoice_url?.trim() || undefined,
       folio: receipt.public_invoice_code?.trim() || undefined,
     });
+
+    if (this.isPassPrntMode()) {
+      // Las copias van seguidas en un solo trabajo (PassPRNT corta solo al final).
+      const count = Math.min(clampTicketCopies(copies), PASSPRNT_MAX_COPIES);
+      this.setTicketCopies(clampTicketCopies(copies));
+      // El ticket del backend no abre cajón (no trae ESC p), así que drawer queda apagado.
+      this.openPassPrnt(
+        buildEscPosTicketHtml(buildEscPosPrintLines(rewritten), { target: 'passprnt', copies: count }),
+      );
+      return;
+    }
+
+    const qz = await this.ensureQz();
+    await this.connectQz(qz);
     const raster = (await this.resolvePrinterMode(qz, printerName)) === 'raster';
     // Star TSP100 y similares no entienden ESC/POS: el mismo ticket va como imagen (HTML).
     const config = raster
@@ -221,8 +254,6 @@ export class PosReceiptPrintService {
   async printTestTicket(printerName: string): Promise<void> {
     const name = printerName?.trim();
     if (!name) throw new Error('Elige primero la impresora del ticket');
-    const qz = await this.ensureQz();
-    await this.connectQz(qz);
     const stamp = new Date().toLocaleString('es-MX');
     const text =
       '\x1b@' + // reinicia
@@ -235,6 +266,14 @@ export class PosReceiptPrintService {
       'Si lees esto, el ticket esta listo.\n' +
       '\n\n\n\n' +
       '\x1dV\x41\x03'; // corte parcial
+    if (this.isPassPrntMode()) {
+      this.openPassPrnt(
+        buildEscPosTicketHtml(buildEscPosPrintLines(new TextEncoder().encode(text)), { target: 'passprnt' }),
+      );
+      return;
+    }
+    const qz = await this.ensureQz();
+    await this.connectQz(qz);
     if ((await this.resolvePrinterMode(qz, name)) === 'raster') {
       await qz.print(qz.configs.create(name, rasterTicketConfig('Prueba ticket')), [
         rasterTicketData(new TextEncoder().encode(text)),
@@ -250,6 +289,7 @@ export class PosReceiptPrintService {
   async printTestPage(printerName: string): Promise<void> {
     const name = printerName?.trim();
     if (!name) throw new Error('Elige primero la impresora de la factura');
+    this.assertQzDevice();
     const qz = await this.ensureQz();
     await this.connectQz(qz);
     const stamp = new Date().toLocaleString('es-MX');
@@ -273,6 +313,7 @@ export class PosReceiptPrintService {
     if (!printerName) {
       throw new Error('Elige la impresora del PDF. No es la térmica del ticket.');
     }
+    this.assertQzDevice();
 
     const qz = await this.ensureQz();
     await this.connectQz(qz);
@@ -289,6 +330,36 @@ export class PosReceiptPrintService {
     this.setInvoiceCopies(count);
     for (let i = 0; i < count; i += 1) {
       await qz.print(config, payload);
+    }
+  }
+
+  /**
+   * Abre Star PassPRNT con el ticket. Chrome puede bloquear abrir otra app si el toque del
+   * usuario fue hace rato (se imprime después de cobrar): si la página sigue visible, un aviso
+   * con «Imprimir ticket» lo vuelve a abrir con un toque.
+   */
+  private openPassPrnt(html: string): void {
+    const url = buildPassPrntUrl(html);
+    window.location.href = url;
+    setTimeout(() => {
+      if (document.visibilityState !== 'visible') return;
+      this.toast.warning('Toca «Imprimir ticket» para abrir Star PassPRNT.', {
+        title: 'Falta abrir la impresora',
+        duration: 0,
+        action: {
+          label: 'Imprimir ticket',
+          handler: () => {
+            window.location.href = url;
+          },
+        },
+      });
+    }, PASSPRNT_BLOCKED_CHECK_MS);
+  }
+
+  /** QZ Tray (factura PDF, báscula) solo existe en Windows/Mac. */
+  private assertQzDevice(): void {
+    if (this.isPassPrntMode()) {
+      throw new Error('En celular o tableta solo se imprime el ticket (Star PassPRNT). La factura PDF se imprime desde una computadora.');
     }
   }
 

@@ -72,6 +72,7 @@ import {
 } from '../../../features/pos/components/pos-printer-settings-dialog/pos-printer-settings-dialog.component';
 import { PrinterInstallGuideComponent } from '../../../features/pos/components/printer-install-guide/printer-install-guide.component';
 import { detectDesktopOs, poluxInstallerFileName, poluxInstallerUrl, qzDownloadUrl } from '../../../features/pos/utils/qz-install.util';
+import { isPassPrntDevice } from '../../../features/pos/utils/passprnt.util';
 
 import { canShowSettings } from '../../../features/settings/guards/settings-access.guard';
 import { ExchangeRateService } from '../../services/exchange-rate.service';
@@ -210,6 +211,8 @@ export class Sidebar implements OnInit, OnDestroy {
   readonly printerState = signal<'checking' | 'ready' | 'missing'>('checking');
   readonly printerHelpOpen = signal(false);
   readonly printerOs = detectDesktopOs();
+  /** Celular o tableta: el ticket sale por Star PassPRNT (sin QZ Tray). */
+  readonly printerPassPrnt = isPassPrntDevice();
   visibleMenuSections = signal<VisibleMenuSection[]>([]);
   /** Grupos abiertos; el de la página actual se abre solo. */
   readonly openGroups = signal<ReadonlySet<string>>(new Set());
@@ -714,7 +717,7 @@ export class Sidebar implements OnInit, OnDestroy {
       ) ||
       this.auth_service.canPosSell() ||
       this.auth_service.canPosCollect();
-    this.showPrinterConnector.set(canPrint && this.printerOs !== null);
+    this.showPrinterConnector.set(canPrint && (this.printerOs !== null || this.printerPassPrnt));
   }
 
   async checkPrinterConnector(): Promise<void> {
@@ -883,6 +886,11 @@ export class Sidebar implements OnInit, OnDestroy {
 
   async onPrinterChipClick(): Promise<void> {
     if (this.printerOpening()) return;
+    // Celular o tableta: no hay QZ que revisar; el diálogo muestra Star PassPRNT y cómo instalarlo.
+    if (this.printerPassPrnt) {
+      this.dialog.open(PosPrinterSettingsDialogComponent, POS_PRINTER_DIALOG_CONFIG);
+      return;
+    }
     this.printerOpening.set(true);
     try {
       await this.checkPrinterConnector();

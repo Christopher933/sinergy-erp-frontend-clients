@@ -6,7 +6,7 @@
       </span>
       <div class="modal-header__text">
         <h2>Impresoras</h2>
-        <p>Elige por dónde sale el ticket y la factura en esta computadora.</p>
+        <p>{{ passPrnt ? 'El ticket sale por Star PassPRNT en este dispositivo.' : 'Elige por dónde sale el ticket y la factura en esta computadora.' }}</p>
       </div>
     </div>
     <button type="button" class="close-btn" (click)="cancel()" aria-label="Cerrar">
@@ -42,6 +42,58 @@
   } @else if (tab() === 'install') {
     <div class="modal-body">
       <app-printer-install-guide [installed]="printers().length > 0" [showDownloads]="true" />
+    </div>
+  } @else if (passPrnt) {
+    <!-- Celular o tableta: una sola opción, Star PassPRNT (Bluetooth) -->
+    <div class="modal-body">
+      <div class="assign-grid">
+        <ng-container
+          *ngTemplateOutlet="slot; context: { target: 'ticket', name: ticketName(), missing: false }" />
+        <div class="slot slot--empty">
+          <div class="slot__head">
+            <span class="slot__icon" aria-hidden="true">
+              <lucide-icon [img]="FileText" />
+            </span>
+            <span class="slot__label">Factura (PDF)</span>
+          </div>
+          <span class="slot__name">No disponible en celular o tableta · imprímela desde una computadora</span>
+        </div>
+      </div>
+
+      @if (testResult(); as result) {
+        <p class="notice" [class.notice--ok]="result.ok" [class.notice--error]="!result.ok">
+          <lucide-icon [img]="result.ok ? CircleCheck : CircleAlert" />
+          <span>{{ result.text }}</span>
+        </p>
+      }
+
+      <section class="list">
+        <div class="list__items">
+          <div class="printer-row printer-row--active">
+            <span class="printer-row__icon" aria-hidden="true">
+              <lucide-icon [img]="Receipt" />
+            </span>
+            <div class="printer-row__info">
+              <span class="printer-row__name">{{ passPrntPrinter }}</span>
+              <span class="printer-row__tags">
+                <span class="tag tag--thermal">Ticket / térmica</span>
+                <span class="tag">Instala Star PassPRNT y empareja la impresora dentro de esa app.</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="help-links">
+        <a class="manual-toggle" [href]="passPrntStoreUrl" target="_blank" rel="noopener">
+          <lucide-icon [img]="Download" />
+          Descargar Star PassPRNT
+        </a>
+        <button type="button" class="manual-toggle" (click)="tab.set('install')">
+          <lucide-icon [img]="Download" />
+          Cómo instalar
+        </button>
+      </div>
     </div>
   } @else {
   <div class="modal-body">
@@ -209,7 +261,7 @@
   }
 
   <div class="modal-footer">
-    <span class="modal-footer__hint">Se guarda solo en esta computadora.</span>
+    <span class="modal-footer__hint">{{ passPrnt ? 'Se guarda solo en este dispositivo.' : 'Se guarda solo en esta computadora.' }}</span>
     <button type="button" class="btn btn--ghost" (click)="cancel()">Cancelar</button>
     <button type="button" class="btn btn--primary" (click)="save()">Guardar</button>
   </div>
@@ -222,7 +274,7 @@
         <lucide-icon [img]="target === 'ticket' ? Receipt : FileText" />
       </span>
       <span class="slot__label">{{ target === 'ticket' ? 'Ticket' : 'Factura (PDF)' }}</span>
-      @if (name) {
+      @if (name && !passPrnt) {
         <button type="button" class="slot__clear" (click)="clear(target)" aria-label="Quitar impresora">
           <lucide-icon [img]="X" />
         </button>
