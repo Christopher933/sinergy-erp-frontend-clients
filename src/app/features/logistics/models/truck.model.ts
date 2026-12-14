@@ -49,8 +49,8 @@ export interface CreateTruckDto {
   aseguradora_rc?: string;
   poliza_rc?: string;
   peso_bruto_vehicular?: number;
-  subtipo_remolque1?: string;
-  placa_remolque1?: string;
+  subtipo_remolque1?: string | null;
+  placa_remolque1?: string | null;
   gps_unit_uid?: string | null;
   gps_unit_name?: string | null;
   default_billing_branch_id?: string | null;

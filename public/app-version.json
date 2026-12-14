@@ -1,12 +1,12 @@
 {
-  "version": "0.0.396",
-  "buildId": "0.0.396-1797277433610",
-  "builtAt": "2026-12-14T19:43:53.610Z",
+  "version": "0.0.397",
+  "buildId": "0.0.397-1797279880152",
+  "builtAt": "2026-12-14T20:24:40.152Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Carta porte: corrige el error CP109 al generar; los conceptos del traslado ahora son las mercancías del viaje.",
+      "message": "Carta porte: avisa y evita el error CP184 (C2/C3 sin remolque); «Sin remolque» ya borra el remolque del camión.",
       "module": "logistics",
       "moduleLabel": "Logística"
     }

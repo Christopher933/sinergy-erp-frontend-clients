@@ -70,6 +70,8 @@ export class TruckFormModalComponent implements OnInit {
   readonly truckId = signal<string | null>(null);
   readonly photoUrl = signal<string | null>(null);
   readonly cartaPorteMissing = signal<string[]>([]);
+  /** C2/C3 (camión unitario): el SAT no admite remolque (CP184). */
+  readonly configNoTrailer = signal(false);
   readonly branches = signal<Branch[]>([]);
   gpsUnits = signal<GpsCatalogUnit[]>([]);
   gpsHint = signal<string | null>(null);
@@ -111,6 +113,9 @@ export class TruckFormModalComponent implements OnInit {
       gps_unit_uid: [''],
       default_billing_branch_id: [''],
     });
+    this.form.get('tipo_auto_transporte')!.valueChanges.subscribe((value) =>
+      this.configNoTrailer.set(['C2', 'C3'].includes(String(value ?? '').trim().toUpperCase()))
+    );
   }
 
   ngOnInit(): void {
@@ -320,6 +325,16 @@ export class TruckFormModalComponent implements OnInit {
       if (value !== undefined && value !== null && String(value).trim() !== '') {
         payload[key] = String(value).trim();
       }
+    }
+    // El remolque se manda en null al quitarlo; si no, el backend conserva el anterior.
+    // C2/C3 (camión unitario) no llevan remolque (SAT CP184).
+    const config = String(raw.tipo_auto_transporte ?? '').trim().toUpperCase();
+    if (['C2', 'C3'].includes(config)) {
+      payload.subtipo_remolque1 = null;
+      payload.placa_remolque1 = null;
+    } else {
+      payload.subtipo_remolque1 ??= null;
+      payload.placa_remolque1 ??= null;
     }
     const peso = Number(raw.peso_bruto_vehicular);
     if (Number.isFinite(peso) && peso > 0) {

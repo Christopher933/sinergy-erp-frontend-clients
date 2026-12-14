@@ -2,6 +2,11 @@
 
 Vistas de catálogo de Control logístico: `pages/trucks-list/` (`app-trucks-list`, ruta `/logistics/trucks`) y `pages/drivers-list/` (`app-drivers-list`, ruta `/logistics/drivers`). Ficha de camión: `components/truck-form-modal/`. Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`; referencia visual: Logística › Viajes (`pages/logistics-board/`). Modales: `UI_MODALS.md`.
 
+## 2026-12-14 — Remolque y configuración C2/C3
+
+- Con configuración C2 o C3 se oculta la sección Remolque y se quita al guardar (el SAT rechaza con CP184).
+- Elegir «Sin remolque» ahora sí borra el remolque guardado (antes se conservaba el anterior).
+
 ## 2026-12-08 — Importar y enlazar con 3D Tracking
 
 - El botón ahora abre una ventana que pregunta si también se enlazan los camiones que ya existen: un camión sin GPS con el mismo nombre o placa que la unidad se enlaza en lugar de duplicarse.

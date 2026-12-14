@@ -175,6 +175,9 @@
         </div>
 
         <div class="lgm-grid__full tm-section">Remolque</div>
+        @if (configNoTrailer()) {
+          <p class="lgm-grid__full tm-hint">Un camión unitario (C2 o C3) no lleva remolque para el SAT. Al guardar se quita.</p>
+        } @else {
         <div>
           <label class="lgm-label" for="tm-remolque">Subtipo de remolque</label>
           <select id="tm-remolque" formControlName="subtipo_remolque1">
@@ -191,6 +194,7 @@
           <label class="lgm-label" for="tm-placa-rem">Placa del remolque</label>
           <input id="tm-placa-rem" type="text" formControlName="placa_remolque1" class="tm-upper" placeholder="Solo si hay remolque" />
         </div>
+        }
       </form>
     }
 
