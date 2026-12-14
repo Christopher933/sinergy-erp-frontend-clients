@@ -1,12 +1,12 @@
 {
-  "version": "0.0.397",
-  "buildId": "0.0.397-1797279880152",
-  "builtAt": "2026-12-14T20:24:40.152Z",
+  "version": "0.0.398",
+  "buildId": "0.0.398-1797280592578",
+  "builtAt": "2026-12-14T20:36:32.578Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "frontend",
-      "message": "Carta porte: avisa y evita el error CP184 (C2/C3 sin remolque); «Sin remolque» ya borra el remolque del camión.",
+      "scope": "backend",
+      "message": "Carta porte: valida placa de 5 a 7 caracteres y muestra el detalle del rechazo del SAT",
       "module": "logistics",
       "moduleLabel": "Logística"
     }
