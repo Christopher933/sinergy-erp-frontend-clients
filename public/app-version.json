@@ -1,12 +1,12 @@
 {
-  "version": "0.0.398",
-  "buildId": "0.0.398-1797280592578",
-  "builtAt": "2026-12-14T20:36:32.578Z",
+  "version": "0.0.399",
+  "buildId": "0.0.399-1797280844155",
+  "builtAt": "2026-12-14T20:40:44.155Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "backend",
-      "message": "Carta porte: valida placa de 5 a 7 caracteres y muestra el detalle del rechazo del SAT",
+      "message": "Carta porte: el año del vehículo se manda como AnioModeloVM (CP 3.1); antes daba XML mal formado",
       "module": "logistics",
       "moduleLabel": "Logística"
     }
