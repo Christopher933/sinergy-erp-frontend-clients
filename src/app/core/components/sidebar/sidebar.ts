@@ -1034,7 +1034,9 @@ export class Sidebar implements OnInit, OnDestroy {
     const posType = this.auth_service.getPosUserType();
     const canSell = this.auth_service.canPosSell();
     const canCollect = this.auth_service.canPosCollect();
-    const showBothPosApps = posType === 'AMBOS' || (canSell && canCollect);
+    // Venta directa (submódulo): no hay caja; solo POS Ventas.
+    const directSale = canSell && this.auth_service.hasFeature(SUBMODULES.posDirectSale);
+    const showBothPosApps = !directSale && (posType === 'AMBOS' || (canSell && canCollect));
     const items: MenuItem[] = [];
 
     for (const item of this.menu) {
@@ -1063,7 +1065,7 @@ export class Sidebar implements OnInit, OnDestroy {
         continue;
       }
 
-      if (canCollect) {
+      if (canCollect && !directSale) {
         items.push({
           ...item,
           label: 'POS Caja',

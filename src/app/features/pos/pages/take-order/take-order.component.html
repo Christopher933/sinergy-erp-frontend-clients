@@ -37,7 +37,7 @@
           (click)="sessionMenuOpen.set(!sessionMenuOpen())">
           <span
             class="pos-session-toggle__dot"
-            [class.pos-session-toggle__dot--ok]="posState.shiftOpen() && !posState.requiresPreviousClose()"
+            [class.pos-session-toggle__dot--ok]="posState.shiftOpen()"
             aria-hidden="true"></span>
           <span class="pos-session-toggle__text">
             <span class="pos-session-toggle__main">{{ posState.seller() ? posState.sellerDisplayName() : 'Vendedor' }}</span>
@@ -55,6 +55,7 @@
         [class.pos-session-bar__meta--open]="sessionMenuOpen()"
         aria-label="Sesión POS"
         (click)="tabletMode && sessionMenuOpen.set(false)">
+        @if (!posState.isDirectSale()) {
         <div class="pos-meta pos-meta--shift">
           @if (posState.checkingShift()) {
             <span class="pos-meta__v">Verificando corte…</span>
@@ -70,6 +71,7 @@
             <span class="pos-meta__v">{{ terminalLabel() }}</span>
           </span>
         </div>
+        }
 
         @if (canSwitchBranch()) {
           <button type="button" class="pos-meta pos-meta--action" (click)="changeBranch()" title="Cambiar sucursal">
@@ -121,6 +123,7 @@
           aria-label="Actualizar">
           <lucide-icon [img]="RefreshCw" class="pos-ic pos-ic--btn" />
         </button>
+        @if (!posState.isDirectSale()) {
         <button
           type="button"
           class="pos-session-bar__icon-btn pos-tickets-btn"
@@ -134,6 +137,7 @@
             <span class="pos-tickets-btn__badge">{{ cajaQueue().length }}</span>
           }
         </button>
+        }
         <button
           type="button"
           class="pos-session-bar__icon-btn pos-fullscreen-btn"
@@ -481,6 +485,29 @@
         </p>
       }
 
+      @if (categoryChipsOn && posCategories().length && catalogView() !== 'branches') {
+        <!-- Botones de categoría: fila deslizable; Todos quita el filtro -->
+        <nav class="pos-cat-chips" aria-label="Categorías">
+          <button
+            type="button"
+            class="pos-cat-chip"
+            [class.is-on]="!selectedCategoryId()"
+            [attr.aria-pressed]="!selectedCategoryId()"
+            (click)="selectCategory('')">
+            Todos
+          </button>
+          @for (category of posCategories(); track category.id) {
+            <button
+              type="button"
+              class="pos-cat-chip"
+              [class.is-on]="selectedCategoryId() === category.id"
+              [attr.aria-pressed]="selectedCategoryId() === category.id"
+              (click)="selectCategory(category.id)">
+              {{ category.name }}
+            </button>
+          }
+        </nav>
+      }
       <div class="pos-catalog__results">
       @if (catalogView() === 'branches') {
         <div class="pos-branch-table-wrap">
@@ -1007,7 +1034,7 @@
               </div>
             </div>
           }
-          <article class="pos-line" [class.pos-line--off]="hasPriceDiscount(item)" [class.pos-line--measure]="!!item.measure">
+          <article class="pos-line" posSwipeDelete (swipeDelete)="removeItem(i)" [class.pos-line--off]="hasPriceDiscount(item)" [class.pos-line--measure]="!!item.measure">
             <div class="pos-line__top">
               <div class="pos-line__info">
                 @if (item.measure) {

@@ -1,26 +1,32 @@
 {
-  "version": "0.0.409",
-  "buildId": "0.0.409-1797376894956",
-  "builtAt": "2026-12-15T23:21:34.956Z",
+  "version": "0.0.410",
+  "buildId": "0.0.410-1797378415900",
+  "builtAt": "2026-12-15T23:46:55.900Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Logística › Choferes: nuevo botón Agregar chofer. Crea al chofer solo con acceso a su portal (sin administrador) y pide licencia y RFC para la carta porte. Los choferes que no tenían rol ya pueden entrar a su portal.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
-    },
-    {
-      "scope": "frontend",
-      "message": "Punto de venta en tableta (iPad, Samsung, Android): botones y letra más grandes, carrito más cómodo y la sucursal/vendedor en un solo botón arriba. En computadora se ve igual.",
+      "message": "POS en tableta: el menú de sucursal y vendedor se ve ordenado (etiqueta arriba, valor abajo, botón Cambiar) y vuelve a mostrar la terminal.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     },
     {
       "scope": "frontend",
-      "message": "Anticipos ahora es un submódulo que se prende por organización (además de la casilla en cada razón social). Solo Madería lo tiene prendido; a nadie le cambia nada.",
-      "module": "quotations",
-      "moduleLabel": "Cotizaciones"
+      "message": "POS en tableta: se quitó el botón + de las tarjetas; se agrega el producto tocando la tarjeta.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "Venta directa sin caja (configurable por organización): Registrar venta la cobra en efectivo e imprime el ticket; sin cortes ni caja. También se puede configurar si el POS abre en cuadrícula o en lista. Activado para La Góndola de la Veneci",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "POS: botones de categoría arriba de los productos (configurable por organización), el texto ya no se selecciona y en el carrito se puede deslizar a la izquierda para quitar un producto. La Góndola ya tiene sus bebidas por categoría y se qui",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     }
   ]
 }

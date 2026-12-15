@@ -152,6 +152,9 @@ import {
 import { CustomerEditModalComponent } from '../../../customers/components/customer-edit-modal/customer-edit-modal.component';
 import { CUSTOMER_FORM_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 import { isTabletDevice } from '../../../../core/utils/tablet-device.util';
+import { PosReceiptPrintService } from '../../services/pos-receipt-print.service';
+import { PosSwipeDeleteDirective } from '../../directives/pos-swipe-delete.directive';
+import { printTicketWithPrinterFallback } from '../../utils/ensure-ticket-printer.util';
 
 
 /** Folio abierto en el carrito, guardado aparte de C1/C2/C3 (que guardan lo estacionado). */
@@ -186,6 +189,7 @@ interface PosEditingTicketSnapshot {
   selector: 'app-take-order',
   standalone: true,
   imports: [
+    PosSwipeDeleteDirective,
     CommonModule,
     FormsModule,
     LucideAngularModule,
@@ -230,7 +234,10 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly Hash = Hash;
 
   // Cada vez que se entra al POS el catálogo arranca en lista; el cambio a tarjetas dura solo mientras la pantalla está abierta.
-  catalogView = signal<'cards' | 'list' | 'branches'>('list');
+  // Vista inicial: lista; cuadrícula si la organización tiene el submódulo pos_catalog_cards.
+  catalogView = signal<'cards' | 'list' | 'branches'>(
+    inject(AuthService).hasFeature(SUBMODULES.posCatalogCards) ? 'cards' : 'list',
+  );
   /** Existencia baja (sin mínimo por producto en el catálogo POS): se pinta en ámbar. */
   private static readonly LOW_STOCK_THRESHOLD = 5;
   branchStock = signal<PosBranchStockResponse | null>(null);
@@ -321,6 +328,13 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly tabletMode = isTabletDevice();
   /** Tableta: menú de sesión (corte, terminal, sucursal, vendedor) abierto. */
   readonly sessionMenuOpen = signal(false);
+  private readonly receiptPrint = inject(PosReceiptPrintService);
+  /** Botones de categoría arriba del catálogo (submódulo pos_category_chips). */
+  readonly categoryChipsOn = inject(AuthService).hasFeature(SUBMODULES.posCategoryChips);
+  readonly posCategories = signal<{ id: string; name: string; products: number }[]>([]);
+  /** '' = Todos. Con texto en el buscador se busca en todas las categorías. */
+  readonly selectedCategoryId = signal('');
+  private categoriesRequested = false;
   /** El siguiente Esc sale de pantalla completa. El primero solo limpia la búsqueda. */
   private escExitArmed = false;
   /** El navegador suelta pantalla completa con Esc; hay que volver a entrar si ese Esc era para la búsqueda. */
@@ -2890,6 +2904,12 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
+    // Venta directa: sin confirmación, notas ni caja. Se registra, se cobra en efectivo y se imprime.
+    if (this.posState.isDirectSale() && !this.editingSaleId()) {
+      this.registerDirectSale(cart, ctx, seller.id);
+      return;
+    }
+
     this.confirmCheckout({
       kind: 'sale',
       title: this.isEditingReturnedTicket() ? 'Enviar a caja' : 'Registrar venta',
@@ -3001,6 +3021,66 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
           }
         },
       });
+    });
+  }
+
+  /** Venta directa (submódulo pos_direct_sale): crear, marcar pagada en efectivo e imprimir el ticket. */
+  private registerDirectSale(
+    cart: ReturnType<typeof this.posService.cart>,
+    ctx: NonNullable<ReturnType<typeof this.resolvePosSaleContext>>,
+    sellerId: string,
+  ): void {
+    const payload = buildVentasPosOrderPayload(cart, {
+      warehouseId: ctx.warehouseId,
+      fiscalConfigurationId: ctx.fiscalConfigurationId,
+      sellerUserId: sellerId,
+      terminalLabel: this.terminalLabel(),
+      customerId: this.selectedOrderCustomerId() ?? undefined,
+      walkInName: this.walkInName(),
+      walkInRfc: normalizeWalkInRfc(this.walkInRfc()),
+      forShipping: false,
+    });
+    this.saving.set(true);
+    this.posService.createPosSalesOrder(payload).subscribe({
+      next: (order) => {
+        const folio = order.folio || 'sin folio';
+        this.posService.clearCart();
+        this.resetCustomerSelection();
+        this.posService.directCollectSale(order.id).subscribe({
+          next: async (response) => {
+            this.saving.set(false);
+            this.notifyFlowDone(`Venta ${folio} cobrada`, 3000);
+            this.loadProducts(this.searchTerm());
+            const receipt = response.receipt;
+            if (!receipt) {
+              this.notifyError(`Venta ${folio} cobrada, pero no llegó el ticket. Reimprímelo desde Folios.`, 6000);
+              return;
+            }
+            try {
+              const printed = await printTicketWithPrinterFallback(this.dialog, this.receiptPrint, () =>
+                this.receiptPrint.printReceipt(receipt, 1),
+              );
+              if (!printed) this.notifyError('Elige la impresora de tickets para imprimir.', 5000);
+            } catch (err) {
+              this.notifyError(err instanceof Error ? err.message : 'No se pudo imprimir el ticket', 6000);
+            }
+          },
+          error: (error) => {
+            this.saving.set(false);
+            const msg = error?.error?.message;
+            this.notifyError(
+              `Venta ${folio} registrada, pero no se pudo cobrar: ${Array.isArray(msg) ? msg[0] : msg || 'error'}`,
+              8000,
+            );
+            this.loadProducts(this.searchTerm());
+          },
+        });
+      },
+      error: (error) => {
+        this.saving.set(false);
+        const backendMessage = error?.error?.message;
+        this.notifyError(this.mapPosError(backendMessage, cart.items) || 'Error al registrar la venta', 6000);
+      },
     });
   }
 
@@ -4020,10 +4100,26 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  selectCategory(categoryId: string): void {
+    if (this.selectedCategoryId() === categoryId) return;
+    this.selectedCategoryId.set(categoryId);
+    this.loadProducts(this.searchTerm());
+  }
+
+  private loadCategoriesOnce(): void {
+    if (!this.categoryChipsOn || this.categoriesRequested) return;
+    this.categoriesRequested = true;
+    this.posService.getPosCategories().subscribe({
+      next: (rows) => this.posCategories.set(rows),
+      error: () => (this.categoriesRequested = false),
+    });
+  }
+
   private loadProducts(search = ''): void {
     if (!this.posState.seller()) {
       return;
     }
+    this.loadCategoriesOnce();
 
     this.loading.set(true);
     this.posService
@@ -4031,6 +4127,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
         search: search.trim() || undefined,
         warehouse_id: this.catalogWarehouseId() || undefined,
         billing_branch_id: this.catalogBranchId() || undefined,
+        category_id: (this.categoryChipsOn && !search.trim() && this.selectedCategoryId()) || undefined,
         limit: 200,
       })
       .subscribe({

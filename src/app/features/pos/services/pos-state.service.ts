@@ -1,4 +1,6 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../../core/services/auth.service';
+import { SUBMODULES } from '../../../core/config/submodules';
 import {
   CurrentDailyShiftResponse,
   PosDailyShiftDetail,
@@ -37,10 +39,17 @@ export class PosStateService {
   fiscalConfigurationId = signal<string | null>(null);
   checkingShift = signal(false);
 
+  private readonly auth = inject(AuthService);
+  /** Venta directa (submódulo): sin caja ni cortes; Registrar venta cobra en efectivo e imprime. */
+  isDirectSale(): boolean {
+    return this.auth.hasFeature(SUBMODULES.posDirectSale);
+  }
+
   readonly hasOpenShiftRecord = computed(() => dailyShiftIsOpen(this.dailyShift()));
-  readonly requiresPreviousClose = computed(() => !!this.unclosedShiftAlert());
+  readonly requiresPreviousClose = computed(() => !this.isDirectSale() && !!this.unclosedShiftAlert());
+  // Venta directa: el corte se maneja solo en el servidor; para la pantalla siempre está abierto.
   readonly shiftOpen = computed(
-    () => this.hasOpenShiftRecord() && !this.requiresPreviousClose()
+    () => this.isDirectSale() || (this.hasOpenShiftRecord() && !this.requiresPreviousClose())
   );
   readonly canCaptureSales = computed(() => !!this.seller());
   readonly needsSellerCode = computed(() => !this.seller());

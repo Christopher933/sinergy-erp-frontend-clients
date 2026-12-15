@@ -17,6 +17,12 @@ export const SUBMODULES = {
   userDriver: 'user_driver',
   /** Vender sin inventario (hijo de Punto de venta): el POS no revisa existencias y el menú oculta Almacén. */
   posNoInventory: 'pos_no_inventory',
+  /** Venta directa (hijo de Punto de venta): sin caja ni cortes; Registrar venta cobra en efectivo e imprime. */
+  posDirectSale: 'pos_direct_sale',
+  /** Catálogo en cuadrícula (hijo de Punto de venta): el POS abre en tarjetas con foto en lugar de lista. */
+  posCatalogCards: 'pos_catalog_cards',
+  /** Botones de categoría (hijo de Punto de venta): fila deslizable de categorías arriba del catálogo. */
+  posCategoryChips: 'pos_category_chips',
   /** Anticipos (hijo de Cotizaciones): además, cada razón social debe tener "Permitir factura de anticipo". */
   advancePayments: 'advance_payments',
 } as const;

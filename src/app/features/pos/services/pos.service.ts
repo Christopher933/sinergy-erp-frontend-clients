@@ -1178,6 +1178,21 @@ export class POSService {
     );
   }
 
+  /** Categorías para los botones del catálogo (submódulo pos_category_chips). */
+  getPosCategories(): Observable<{ id: string; name: string; products: number }[]> {
+    return this.http
+      .get<{ data?: { id: string; name: string; products: number }[] }>(`${this.INVENTORY_URL}/pos/categories`)
+      .pipe(map((res) => (Array.isArray(res?.data) ? res.data : [])));
+  }
+
+  /** Venta directa (submódulo): marca la venta pagada en efectivo por el total, sin caja. */
+  directCollectSale(salesOrderId: string): Observable<CollectSaleResponse> {
+    const branchId = this.auth.getBillingBranchId();
+    return this.http
+      .post(`${this.API_URL}/sales/${salesOrderId}/direct-collect`, branchId ? { billing_branch_id: branchId } : {})
+      .pipe(map((res: unknown) => normalizeCollectSaleResponse(this.extractPayload(res) ?? res)));
+  }
+
   collectSale(salesOrderId: string, data?: CollectSalePayload): Observable<CollectSaleResponse> {
     const branchId = this.auth.getBillingBranchId();
     return this.http.post(`${this.API_URL}/sales/${salesOrderId}/collect`, {
@@ -1218,6 +1233,7 @@ export class POSService {
     product_id?: string;
     warehouse_id?: string;
     billing_branch_id?: string;
+    category_id?: string;
     page?: number;
     limit?: number;
   }): Observable<PosInventorySummaryResponse> {
@@ -1230,6 +1246,9 @@ export class POSService {
     }
     if (params?.product_id?.trim()) {
       httpParams = httpParams.set('product_id', params.product_id.trim());
+    }
+    if (params?.category_id?.trim()) {
+      httpParams = httpParams.set('category_id', params.category_id.trim());
     }
     if (params?.page != null) {
       httpParams = httpParams.set('page', String(params.page));

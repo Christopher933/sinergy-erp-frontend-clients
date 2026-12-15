@@ -1,5 +1,20 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-15 — Botones de categoría, sin selección de texto y deslizar para quitar
+
+- Submódulo `pos_category_chips` (Botones de categoría): fila deslizable arriba del catálogo con "Todos" y las categorías activas con productos (`GET inventory/pos/categories`, orden por `display_order`). El filtro va en `pos/summary?category_id=`; con texto en el buscador se busca en todas.
+- La Góndola: 9 categorías (Americanos, Lattes, Chai y matcha, De olla, Especiales, Frappés, Tés y tónicos, Extras, Tienda); donas y pan dulce de prueba desactivados (no borrados) y categorías viejas apagadas. Migración `1799200000002`.
+- Todo el POS: el texto no se selecciona (solo campos de captura).
+- Carrito: deslizar una línea a la izquierda la quita (`directives/pos-swipe-delete.directive.ts`, solo dedo/lápiz); el botón de borrar sigue.
+
+## 2026-12-15 — Venta directa (sin caja) y vista inicial del catálogo
+
+- Submódulo `pos_direct_sale` (Venta directa, hijo de Punto de venta): Registrar venta no pide confirmación, notas ni envío; crea la venta, la marca pagada en efectivo por el total (`POST pos-shifts/sales/:id/direct-collect`) e imprime el ticket con la configuración de tickets. Se ocultan "En caja", el estado del corte y el menú POS Caja.
+- Cortes en venta directa: el servidor usa el corte abierto (aunque sea de otro día) o abre uno solo; nunca pide cerrar el anterior ni deja ventas en cola.
+- Submódulo `pos_catalog_cards` (Catálogo en cuadrícula): el POS abre en tarjetas; apagado abre en lista.
+- En tableta se quitó el botón + de las tarjetas: se agrega tocando la tarjeta. El menú de sesión ahora muestra etiqueta arriba y valor abajo.
+- Prendidos solo para La Góndola de la Venecia. Por qué: ahí no hay caja ni cortes; solo venta y ticket.
+
 ## 2026-12-15 — Diseño para tableta
 
 - En tableta (iPad, Samsung, Android; detección por navegador en `core/utils/tablet-device.util.ts`) el POS usa `pos-take-root--tablet` y los estilos de `pages/take-order/_pos-tablet.scss`. En computadora no cambia nada.
