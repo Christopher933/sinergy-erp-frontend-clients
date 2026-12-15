@@ -1,4 +1,5 @@
 import { Component, OnInit, signal, TemplateRef, ViewChild } from '@angular/core';
+import { PosTicketSettingsComponent } from '../pos-ticket-settings/pos-ticket-settings.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -27,13 +28,15 @@ import { ToastService } from '../../../../core/services/toast.service';
 @Component({
   selector: 'app-pos-equipment-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatatableWrapperComponent, FilterClearButtonComponent],
+  imports: [CommonModule, FormsModule, DatatableWrapperComponent, FilterClearButtonComponent, PosTicketSettingsComponent],
   templateUrl: './pos-equipment-list.component.html',
   styleUrl: './pos-equipment-list.component.scss',
 })
 export class PosEquipmentListComponent implements OnInit {
   @ViewChild('shiftsTableTemplate') shiftsTableTemplate: TemplateRef<unknown>;
 
+  /** Pestaña activa: cortes globales o configuración del ticket. */
+  readonly tab = signal<'cortes' | 'ticket'>('cortes');
   selectedBranchId = '';
   shiftDate = '';
   statusFilter = '';

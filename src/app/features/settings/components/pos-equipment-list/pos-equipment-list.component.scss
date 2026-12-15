@@ -1,6 +1,27 @@
 @use '../../styles/settings-list-table';
 @use '../../../../../base/filter-bar';
 
+.pos-tab {
+  padding: 1rem 0.25rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #6b7280;
+  cursor: pointer;
+
+  &:hover {
+    color: #374151;
+  }
+
+  &--active {
+    border-bottom-color: #3b82f6;
+    color: #2563eb;
+  }
+}
+
 .filter-bar {
   margin-bottom: 0;
 

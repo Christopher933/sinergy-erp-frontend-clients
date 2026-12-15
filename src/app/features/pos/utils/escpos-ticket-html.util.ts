@@ -47,9 +47,12 @@ export function buildEscPosTicketHtml(lines: EscPosPreviewLine[], options: Ticke
   return (
     `<!DOCTYPE html><html><head><meta charset="utf-8">${meta}<style>` +
     `html,body{margin:0;padding:0;background:#fff;color:#000;width:${u(TICKET_PRINT_WIDTH_MM)}}` +
-    `body{font-family:"Courier New",Consolas,"Lucida Console",monospace;font-size:${u(FONT_A_MM)};line-height:1.25}` +
+    // Negrita de base: en impresión como imagen (Star) la letra normal sale muy delgada.
+    `body{font-family:Consolas,"Courier New","Lucida Console",monospace;font-size:${u(FONT_A_MM)};line-height:1.25;font-weight:700}` +
     '.l{white-space:pre-wrap;word-break:break-all;margin:0}' +
-    '.c{text-align:center}.r{text-align:right}.b{font-weight:700}' +
+    '.c{text-align:center}.r{text-align:right}.b{font-weight:900}' +
+    // Letra alta: doble alto con el mismo ancho (como GS ! 0x01 en ESC/POS).
+    '.t{transform:scaleY(1.8);transform-origin:top left;margin-bottom:1em}' +
     `.s{font-size:${u(FONT_B_MM)}}.g{font-size:${u(FONT_LARGE_MM)};line-height:1.15}` +
     `.img{display:block;margin:${u(1)} 0;image-rendering:pixelated}` +
     `.qr{display:block;margin:${u(1.5)} auto;width:${u(QR_WIDTH_MM)};height:${u(QR_WIDTH_MM)};image-rendering:pixelated}` +
@@ -81,6 +84,7 @@ function renderLine(line: EscPosPreviewLine, target: TicketHtmlTarget): string {
   if (line.bold) classes.push('b');
   if (line.large) classes.push('g');
   else if (line.small) classes.push('s');
+  if (line.tall) classes.push('t');
   const text = line.text ? escapeHtml(line.text) : '&nbsp;';
   return `<p class="${classes.join(' ')}">${text}</p>`;
 }

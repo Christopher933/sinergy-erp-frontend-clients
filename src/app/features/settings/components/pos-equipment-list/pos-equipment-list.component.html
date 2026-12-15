@@ -3,11 +3,27 @@
     <div>
       <h2 class="text-lg font-semibold text-gray-800">Configuración POS</h2>
       <p class="text-sm text-gray-500 mt-1">
-        Consulta los cortes globales por sucursal. Las terminales se configuran en Gestión de Usuarios.
+        Consulta los cortes globales por sucursal y configura qué lleva el ticket. Las terminales se configuran en Gestión de Usuarios.
       </p>
     </div>
   </div>
 
+  <div class="mb-4">
+    <div class="border-b border-gray-200">
+      <nav class="-mb-px flex space-x-8" aria-label="Secciones configuración POS">
+        <button type="button" class="pos-tab" [class.pos-tab--active]="tab() === 'cortes'" (click)="tab.set('cortes')">
+          Cortes
+        </button>
+        <button type="button" class="pos-tab" [class.pos-tab--active]="tab() === 'ticket'" (click)="tab.set('ticket')">
+          Ticket
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  @if (tab() === 'ticket') {
+    <app-pos-ticket-settings></app-pos-ticket-settings>
+  } @else {
   <div class="mb-4">
     <div class="filter-bar" role="search" aria-label="Filtros de cortes POS">
       <div class="filter-bar__container filter-bar__container--cortes">
@@ -53,16 +69,6 @@
     </div>
   </div>
 
-  <div class="mb-4">
-    <div class="border-b border-gray-200">
-      <nav class="-mb-px flex space-x-8" aria-label="Secciones configuración POS">
-        <span class="border-b-2 border-blue-500 py-4 px-1 text-sm font-medium text-blue-600">
-          Cortes
-        </span>
-      </nav>
-    </div>
-  </div>
-
   <app-datatable-wrapper
     variant="settings"
     [config]="table_config()"
@@ -70,6 +76,7 @@
     (rowClick)="viewDetail($event.data)"
     (pageChange)="onPageChange($event)">
   </app-datatable-wrapper>
+  }
 </div>
 
 <ng-template #shiftsTableTemplate let-item="$implicit">

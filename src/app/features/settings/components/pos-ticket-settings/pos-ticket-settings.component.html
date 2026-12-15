@@ -1,0 +1,117 @@
+@if (loading()) {
+  <p class="tk-muted">Cargando configuración del ticket…</p>
+} @else if (form(); as f) {
+  <div class="tk">
+    <!-- Niveles: organización → razón social → sucursal -->
+    <aside class="tk-scopes" aria-label="Dónde aplica">
+      <p class="tk-label">Aplica a</p>
+      <ul>
+        @for (s of scopes(); track s.key) {
+          <li>
+            <button
+              type="button"
+              class="tk-scope"
+              [class.tk-scope--active]="isSelected(s.key)"
+              [style.padding-left.px]="8 + s.depth * 14"
+              (click)="selectScope(s.scope)">
+              <span class="tk-scope__name">{{ s.label }}</span>
+              @if (savedKeys().has(s.key)) {
+                <span class="tk-chip">Propio</span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+      <p class="tk-muted tk-scopes__hint">
+        Cada sucursal usa lo de su razón social, y la razón social lo de toda la organización, salvo lo que cambies aquí.
+      </p>
+    </aside>
+
+    <!-- Opciones -->
+    <section class="tk-form" [attr.aria-label]="'Ticket de ' + scopeLabel()">
+      <div class="tk-form__head">
+        <div>
+          <h3>{{ scopeLabel() }}</h3>
+          <p class="tk-muted">
+            @if (hasOwnConfig()) {
+              Tiene configuración propia. Lo que no cambies se toma de {{ inheritedFrom() }}.
+            } @else {
+              Usa la configuración de {{ inheritedFrom() }}.
+            }
+          </p>
+        </div>
+        <div class="tk-presets">
+          <button type="button" class="tk-btn" (click)="applyPreset('short')">Ticket corto</button>
+          <button type="button" class="tk-btn" (click)="applyPreset('full')">Ticket completo</button>
+        </div>
+      </div>
+
+      <label class="tk-field">
+        <span>Nombre en el encabezado</span>
+        <input
+          type="text"
+          maxlength="60"
+          [placeholder]="'Razón social (' + sampleNameLabel() + ')'"
+          [ngModel]="f.header_text"
+          (ngModelChange)="setOption('header_text', $event)" />
+      </label>
+
+      <div class="tk-groups">
+        @for (g of groups; track g.title) {
+          <fieldset class="tk-group">
+            <legend>{{ g.title }}</legend>
+            @for (item of g.items; track item.key) {
+              <label class="tk-toggle">
+                <input
+                  type="checkbox"
+                  [checked]="f[item.key]"
+                  (change)="setOption(item.key, $any($event.target).checked)" />
+                <span>
+                  {{ item.label }}
+                  @if (item.hint) {
+                    <small>{{ item.hint }}</small>
+                  }
+                </span>
+              </label>
+            }
+          </fieldset>
+        }
+      </div>
+
+      <label class="tk-field">
+        <span>Mensaje al final (un renglón por línea; vacío = sin mensaje)</span>
+        <textarea
+          rows="3"
+          maxlength="400"
+          [ngModel]="f.footer_text"
+          (ngModelChange)="setOption('footer_text', $event)"></textarea>
+      </label>
+
+      <div class="tk-actions">
+        @if (hasOwnConfig()) {
+          <button type="button" class="tk-btn tk-btn--ghost" [disabled]="saving()" (click)="resetScope()">
+            Usar la de {{ inheritedFrom() }}
+          </button>
+        }
+        <span class="tk-actions__spacer"></span>
+        @if (dirty()) {
+          <button type="button" class="tk-btn" [disabled]="saving()" (click)="discard()">Descartar</button>
+        }
+        <button type="button" class="tk-btn tk-btn--primary" [disabled]="saving() || !dirty()" (click)="save()">
+          {{ saving() ? 'Guardando…' : 'Guardar' }}
+        </button>
+      </div>
+    </section>
+
+    <!-- Vista previa -->
+    <section class="tk-preview" aria-label="Vista previa del ticket">
+      <p class="tk-label">Vista previa</p>
+      <div class="tk-paper" [class.tk-paper--bold]="f.text_bold" [class.tk-paper--tall]="f.text_tall">
+        @for (l of preview(); track $index) {
+          <div class="tk-line" [attr.data-style]="l.style">{{ l.text || ' ' }}</div>
+        }
+      </div>
+      <p class="tk-muted">Productos de ejemplo. Aplica a los tickets que se impriman desde que guardes.</p>
+    </section>
+  </div>
+}

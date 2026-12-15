@@ -1,12 +1,18 @@
 {
-  "version": "0.0.407",
-  "buildId": "0.0.407-1797361899810",
-  "builtAt": "2026-12-15T19:11:39.810Z",
+  "version": "0.0.408",
+  "buildId": "0.0.408-1797362909893",
+  "builtAt": "2026-12-15T19:28:29.893Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Nueva opción Vender sin inventario: el punto de venta vende sin revisar ni descontar existencias y el menú oculta Almacén. Activada para La Góndola de la Venecia.",
+      "message": "Nueva configuración del ticket en Configuración POS › Ticket: se elige qué lleva (nombre, fecha, dirección, productos, pagos, QR, mensaje) por organización, razón social o sucursal, con vista previa. La Góndola de la Venecia queda con ticke",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "Ticket: los nombres largos ya no rompen el ticket (el nombre se acomoda a la izquierda y el precio queda alineado a la derecha) y se puede elegir letra en negrita o alta. En impresoras Star la letra sale más gruesa.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

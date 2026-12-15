@@ -11,6 +11,8 @@ export interface EscPosPreviewLine {
   large?: boolean;
   /** Fuente B, más chica (ESC ! 0x01 o ESC M 1). Solo lo usa la impresión como imagen. */
   small?: boolean;
+  /** Doble alto con ancho normal (GS ! 0x01): letra alta sin perder columnas. */
+  tall?: boolean;
   /** Ancho en puntos (203 dpi) de una imagen raster (GS v 0), incluido su margen izquierdo. */
   widthDots?: number;
 }
@@ -84,6 +86,7 @@ function parseEscPosBytesToLines(
   let bold = false;
   let large = false;
   let small = false;
+  let tall = false;
   let buffer = '';
   let i = 0;
   const gsState: GsState = {
@@ -91,6 +94,9 @@ function parseEscPosBytesToLines(
     fallbackQr: qrFallback ?? '',
     setLarge: (value) => {
       large = value;
+    },
+    setTall: (value) => {
+      tall = value;
     },
     onImage: options.forPrint
       ? (image) => {
@@ -107,6 +113,7 @@ function parseEscPosBytesToLines(
     const line: EscPosPreviewLine = { text: buffer, align, bold };
     if (large) line.large = true;
     if (small) line.small = true;
+    if (tall && !large) line.tall = true;
     lines.push(line);
     buffer = '';
   };
@@ -248,6 +255,7 @@ interface GsState {
   storedQr: string;
   fallbackQr: string;
   setLarge?: (large: boolean) => void;
+  setTall?: (tall: boolean) => void;
   onImage?: (image: RasterImage) => void;
 }
 
@@ -330,7 +338,9 @@ function parseGsSequence(
     case 0x21:
       // GS ! n: ancho (bits 4-6) y alto (bits 0-2) del carácter.
       if (i < bytes.length) {
-        state.setLarge?.((bytes[i] & 0x77) !== 0);
+        // Con ancho doble es letra grande; solo alto doble es letra alta (mismas columnas).
+        state.setLarge?.((bytes[i] & 0x70) !== 0);
+        state.setTall?.((bytes[i] & 0x70) === 0 && (bytes[i] & 0x07) !== 0);
         i++;
       }
       return i;
