@@ -12,6 +12,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { EMPLOYEE_PERMISSIONS } from '../../config/permissions.config';
 import { AttendanceService } from '../../services/attendance.service';
+import { time12h } from '../../utils/attendance.util';
 import { AttendanceDay, AttendanceDailyResponse, AttendanceDevice } from '../../models/attendance.model';
 
 type RangeKey = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
@@ -243,9 +244,8 @@ export class AttendanceComponent implements OnInit {
     return y ? new Date(y, m - 1, d) : null;
   }
 
-  hhmm(value: string | null): string {
-    return value ? value.slice(11, 16) : '—';
-  }
+  /** Hora de 12 horas ("8:05 a. m."), no militar. */
+  readonly time12h = time12h;
 
   /** Tiempo entre la primera y la última checada del día. */
   worked(row: AttendanceDay): string {

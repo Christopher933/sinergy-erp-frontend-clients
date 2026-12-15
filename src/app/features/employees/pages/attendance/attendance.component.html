@@ -131,13 +131,13 @@
                   <span class="lp-cell__sub">ID {{ row.device_pin }} en el reloj</span>
                 }
               </td>
-              <td class="lp-num">{{ hhmm(row.first_punch) }}</td>
-              <td class="lp-num">{{ row.punch_count > 1 ? hhmm(row.last_punch) : '—' }}</td>
+              <td class="lp-num">{{ time12h(row.first_punch) }}</td>
+              <td class="lp-num">{{ row.punch_count > 1 ? time12h(row.last_punch) : '—' }}</td>
               <td class="lp-num">{{ worked(row) }}</td>
               <td>
                 <span class="att-times">
                   @for (t of row.times; track $index) {
-                    <span class="lp-tag">{{ t }}</span>
+                    <span class="lp-tag">{{ time12h(t) }}</span>
                   }
                 </span>
               </td>
@@ -164,10 +164,15 @@
               <span class="lp-muted">{{ localDate(row.punch_date) | date: 'EEE MMM d yy' }}</span>
             </span>
             <span class="lp-card__row">
-              <span class="lp-num">{{ hhmm(row.first_punch) }} → {{ row.punch_count > 1 ? hhmm(row.last_punch) : '—' }}</span>
+              <span class="lp-num">{{ time12h(row.first_punch) }} → {{ row.punch_count > 1 ? time12h(row.last_punch) : '—' }}</span>
               <span class="lp-num lp-muted">{{ worked(row) }}</span>
             </span>
-            <span class="lp-card__meta">{{ row.times.join(' · ') }}@if (row.devices) { · {{ row.devices }} }</span>
+            <span class="lp-card__meta">
+              @for (t of row.times; track $index) {
+                <span>{{ $index ? ' · ' : '' }}{{ time12h(t) }}</span>
+              }
+              @if (row.devices) { <span> · {{ row.devices }}</span> }
+            </span>
           </button>
         } @empty {
           <p class="lp-muted att-empty">{{ loading() ? 'Cargando checadas…' : 'No hay checadas en este periodo.' }}</p>

@@ -1,12 +1,12 @@
 {
-  "version": "0.0.404",
-  "buildId": "0.0.404-1797314153625",
-  "builtAt": "2026-12-15T05:55:53.625Z",
+  "version": "0.0.405",
+  "buildId": "0.0.405-1797314376588",
+  "builtAt": "2026-12-15T05:59:36.588Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Checadas: se corrigió la lista de relojes que no aparecía después de registrar uno, y la ayuda ahora indica configurar el reloj con IP 3.13.89.156 y puerto 80.",
+      "message": "Cada empleado ve sus últimas checadas en su ficha y en su portal (fecha, entrada, salida y horas). Las horas de checadas ahora se muestran en formato de 12 horas (a. m. / p. m.).",
       "module": "employees",
       "moduleLabel": "Empleados"
     }

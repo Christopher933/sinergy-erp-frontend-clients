@@ -1,5 +1,10 @@
 # Checadas (reloj ZKTeco)
 
+## 2026-12-14 — Checadas en la ficha y el portal, hora de 12 horas
+
+- Nuevo `components/attendance-section/` (`app-attendance-section`): últimos 30 días por día (fecha, entrada → salida, tiempo y todas las horas), 7 días visibles con "Ver los N días". En la ficha del empleado (`source='employee'`, liga "Ver todas" si ve a todos) y en el portal (`source='portal'`, `GET /tenant/employee-portal/me/attendance`).
+- Todas las horas de checadas en formato de 12 horas ("8:05 a. m."), no militar: `utils/attendance.util.ts` (`time12h`). Pedido del cliente.
+
 ## 2026-12-14 — Ayuda del reloj con IP y puerto 80
 
 El texto de Relojes decía `sapi.sinergydigital.mx` · 443 · HTTPS; el MB160 solo acepta IP y HTTP. Ahora indica dominio OFF, servidor `3.13.89.156` (`serverHost`) y puerto 80.

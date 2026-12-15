@@ -1,0 +1,41 @@
+<section class="att" aria-labelledby="att-title">
+  <header class="att__band">
+    <h3 id="att-title">Checadas</h3>
+    <span class="att__meta">Últimos {{ rangeDays }} días</span>
+    @if (showAllLink) {
+      <a class="att__link" routerLink="/employees/attendance">Ver todas</a>
+    }
+  </header>
+
+  @if (loading() && !days().length) {
+    <p class="att__empty">Cargando checadas…</p>
+  } @else if (error()) {
+    <p class="att__empty">No se pudieron cargar las checadas.</p>
+  } @else if (!days().length) {
+    <p class="att__empty">Sin checadas en los últimos {{ rangeDays }} días.</p>
+  } @else {
+    <ul class="att__list">
+      @for (day of visibleDays(); track day.punch_date) {
+        <li class="att-row">
+          <span class="att-row__date">{{ localDate(day.punch_date) | date: 'EEE MMM d yy' }}</span>
+          <span class="att-row__range">
+            <b>{{ time12h(day.first_punch) }}</b>
+            <span class="att-row__sep">→</span>
+            <b>{{ day.punch_count > 1 ? time12h(day.last_punch) : '—' }}</b>
+          </span>
+          <span class="att-row__worked">{{ worked(day) }}</span>
+          <span class="att-row__times">
+            @for (t of day.times; track $index) {
+              <span class="att-row__tag">{{ time12h(t) }}</span>
+            }
+          </span>
+        </li>
+      }
+    </ul>
+    @if (days().length > 7) {
+      <button type="button" class="att__more" (click)="toggle()">
+        {{ expanded() ? 'Ver menos' : 'Ver los ' + days().length + ' días' }}
+      </button>
+    }
+  }
+</section>

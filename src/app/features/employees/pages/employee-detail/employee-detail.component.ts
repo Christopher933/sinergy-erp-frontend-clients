@@ -1,3 +1,4 @@
+import { AttendanceSectionComponent } from '../../components/attendance-section/attendance-section.component';
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -27,7 +28,7 @@ type InfoTab = 'personal' | 'payroll' | 'schedule';
 @Component({
   selector: 'app-employee-detail',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, SickLeaveSectionComponent, OvertimeSectionComponent, WorkScheduleSectionComponent],
+  imports: [CommonModule, LucideAngularModule, SickLeaveSectionComponent, OvertimeSectionComponent, WorkScheduleSectionComponent, AttendanceSectionComponent],
   templateUrl: './employee-detail.component.html',
   styleUrls: ['./employee-detail.component.scss'],
 })

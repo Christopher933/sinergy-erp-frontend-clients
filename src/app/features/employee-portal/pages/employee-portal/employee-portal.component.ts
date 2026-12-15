@@ -1,3 +1,4 @@
+import { AttendanceSectionComponent } from '../../../employees/components/attendance-section/attendance-section.component';
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -21,7 +22,7 @@ import { WorkScheduleSectionComponent } from '../../../employees/components/work
 @Component({
   selector: 'app-employee-portal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, SickLeaveSectionComponent, OvertimeSectionComponent, WorkScheduleSectionComponent],
+  imports: [CommonModule, ReactiveFormsModule, SickLeaveSectionComponent, OvertimeSectionComponent, WorkScheduleSectionComponent, AttendanceSectionComponent],
   templateUrl: './employee-portal.component.html',
   styleUrls: ['./employee-portal.component.scss'],
 })

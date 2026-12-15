@@ -189,6 +189,13 @@
         }
       </section>
 
+      <!-- CHECADAS DEL RELOJ -->
+      <app-attendance-section
+        [source]="'employee'"
+        [employeeId]="emp.id"
+        [showAllLink]="canSeeAll">
+      </app-attendance-section>
+
       <!-- VACACIONES Y PERMISOS | HORAS EXTRA -->
       <div class="cd-pair">
         <section class="cd-card">

@@ -51,6 +51,7 @@ export interface AttendanceFilters {
   to: string;
   search?: string;
   device_id?: string;
+  employee_id?: string;
   unlinked?: boolean;
   page: number;
   limit: number;

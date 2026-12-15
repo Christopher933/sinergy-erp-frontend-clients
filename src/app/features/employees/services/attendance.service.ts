@@ -23,8 +23,22 @@ export class AttendanceService {
       .set('limit', String(filters.limit));
     if (filters.search?.trim()) params = params.set('search', filters.search.trim());
     if (filters.device_id) params = params.set('device_id', filters.device_id);
+    if (filters.employee_id) params = params.set('employee_id', filters.employee_id);
     if (filters.unlinked) params = params.set('unlinked', 'true');
     return this.http.get<AttendanceDailyResponse>(`${this.baseUrl}/punches/daily`, { params });
+  }
+
+  /** Checadas por día de un empleado en los últimos `days` días (ficha del empleado). */
+  getEmployeeAttendance(employeeId: string, days: number): Observable<AttendanceDailyResponse> {
+    const { from, to } = lastDays(days);
+    return this.getDaily({ from, to, page: 1, limit: days + 1, employee_id: employeeId });
+  }
+
+  /** Mis checadas por día (portal de empleado). */
+  getMyAttendance(days: number): Observable<AttendanceDailyResponse> {
+    const { from, to } = lastDays(days);
+    const params = new HttpParams().set('from', from).set('to', to).set('page', '1').set('limit', String(days + 1));
+    return this.http.get<AttendanceDailyResponse>(`${environment.api}/tenant/employee-portal/me/attendance`, { params });
   }
 
   getDevices(): Observable<AttendanceDevice[]> {
@@ -42,4 +56,14 @@ export class AttendanceService {
   deleteDevice(id: string): Observable<{ success: boolean }> {
     return this.http.delete<{ success: boolean }>(`${this.baseUrl}/devices/${id}`);
   }
+}
+
+/** Rango local de los últimos `days` días (YYYY-MM-DD), hoy incluido. */
+function lastDays(days: number): { from: string; to: string } {
+  const iso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = new Date();
+  const start = new Date(today);
+  start.setDate(start.getDate() - (days - 1));
+  return { from: iso(start), to: iso(today) };
 }
