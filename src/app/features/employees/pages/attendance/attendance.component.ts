@@ -13,6 +13,7 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { EMPLOYEE_PERMISSIONS } from '../../config/permissions.config';
 import { AttendanceService } from '../../services/attendance.service';
 import { time12h } from '../../utils/attendance.util';
+import { ATTENDANCE_TIMEZONES, DEFAULT_ATTENDANCE_TIMEZONE, timezoneLabel } from '../../utils/attendance-timezones';
 import { AttendanceDay, AttendanceDailyResponse, AttendanceDevice } from '../../models/attendance.model';
 
 type RangeKey = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
@@ -80,6 +81,9 @@ export class AttendanceComponent implements OnInit {
   readonly newSerial = signal('');
   readonly newName = signal('');
   readonly newLocation = signal('');
+  readonly newTimezone = signal(DEFAULT_ATTENDANCE_TIMEZONE);
+  readonly timezones = ATTENDANCE_TIMEZONES;
+  readonly timezoneLabel = timezoneLabel;
 
   private readonly search$ = new Subject<string>();
 
@@ -293,7 +297,7 @@ export class AttendanceComponent implements OnInit {
     }
     this.savingDevice.set(true);
     this.api
-      .createDevice({ serial_number, name, location: this.newLocation().trim() || null })
+      .createDevice({ serial_number, name, location: this.newLocation().trim() || null, timezone: this.newTimezone() })
       .subscribe({
         next: () => {
           this.savingDevice.set(false);
@@ -308,6 +312,21 @@ export class AttendanceComponent implements OnInit {
           this.toast.error(firstMessage(err) || 'No se pudo registrar el reloj');
         },
       });
+  }
+
+  /** Cambia la zona del reloj; el reloj la toma solo en su siguiente conexión (sin apagarlo). */
+  changeTimezone(d: AttendanceDevice, timezone: string): void {
+    if (!timezone || timezone === d.timezone) return;
+    this.api.updateDevice(d.id, { timezone }).subscribe({
+      next: () => {
+        this.toast.success(`Zona horaria: ${timezoneLabel(timezone)}. El reloj ajusta su hora en unos minutos.`);
+        this.loadDevices();
+      },
+      error: (err) => {
+        this.toast.error(firstMessage(err) || 'No se pudo cambiar la zona horaria');
+        this.loadDevices();
+      },
+    });
   }
 
   toggleActive(d: AttendanceDevice): void {

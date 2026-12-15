@@ -31,7 +31,8 @@
           <h3>Relojes checadores</h3>
           <span class="lp-muted">
             En el reloj: Comunicación › Servidor en la nube › ADMS · nombre de dominio OFF · servidor <b>{{ serverHost }}</b> · puerto <b>80</b>.
-            El ID de usuario del reloj debe ser igual al Número de empleado.
+            El ID de usuario del reloj debe ser igual al Número de empleado. La hora la pone el ERP según la zona del reloj
+            (horario de verano incluido); en el reloj deja "Cambio de horario" en OFF.
           </span>
         </div>
 
@@ -48,6 +49,16 @@
                   </span>
                 </div>
                 <span class="lp-status" [attr.data-tone]="deviceStatus(d).tone">{{ deviceStatus(d).label }}</span>
+                @if (canManageDevices) {
+                  <select class="att-input att-device__tz" aria-label="Zona horaria del reloj"
+                    [ngModel]="d.timezone" (ngModelChange)="changeTimezone(d, $event)">
+                    @for (z of timezones; track z.value) {
+                      <option [value]="z.value">{{ z.label }}</option>
+                    }
+                  </select>
+                } @else {
+                  <span class="att-device__count lp-muted">{{ timezoneLabel(d.timezone) }}</span>
+                }
                 <span class="att-device__count lp-muted">{{ d.total_punches }} checadas</span>
                 @if (canManageDevices) {
                   <button type="button" class="lp-btn" (click)="toggleActive(d)">{{ d.is_active ? 'Desactivar' : 'Activar' }}</button>
@@ -70,6 +81,12 @@
               [ngModel]="newName()" (ngModelChange)="newName.set($event)" name="name">
             <input class="att-input" type="text" placeholder="Ubicación (opcional)" aria-label="Ubicación"
               [ngModel]="newLocation()" (ngModelChange)="newLocation.set($event)" name="location">
+            <select class="att-input" aria-label="Zona horaria" title="Zona horaria del reloj"
+              [ngModel]="newTimezone()" (ngModelChange)="newTimezone.set($event)" name="timezone">
+              @for (z of timezones; track z.value) {
+                <option [value]="z.value">{{ z.label }}</option>
+              }
+            </select>
             <button type="submit" class="lp-btn lp-btn--primary" [disabled]="savingDevice()">Registrar reloj</button>
           </form>
         }

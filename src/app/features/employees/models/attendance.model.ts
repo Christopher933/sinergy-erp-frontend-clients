@@ -4,6 +4,8 @@ export interface AttendanceDevice {
   serial_number: string;
   name: string;
   location: string | null;
+  /** Zona horaria IANA del reloj (ej. America/Tijuana). */
+  timezone: string;
   timezone_offset: number;
   is_active: boolean;
   last_seen_at: string | null;
@@ -19,7 +21,7 @@ export interface SaveAttendanceDeviceDto {
   serial_number?: string;
   name?: string;
   location?: string | null;
-  timezone_offset?: number;
+  timezone?: string;
   is_active?: boolean;
 }
 

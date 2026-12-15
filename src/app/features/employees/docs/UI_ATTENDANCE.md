@@ -1,5 +1,10 @@
 # Checadas (reloj ZKTeco)
 
+## 2026-12-14 — Zona horaria por reloj
+
+- Relojes: selector de zona horaria al registrar y en cada reloj (Tijuana, Sonora, Sinaloa/BCS, Ciudad Juárez, Centro, Quintana Roo; por defecto Tijuana). Lista en `utils/attendance-timezones.ts`.
+- Por qué: el reloj toma su hora del ERP y antes todos quedaban en el centro (UTC−6), y en Tijuana marcaba 2 horas más. La zona es solo del reloj; no cambia la zona del sistema ni de otros módulos.
+
 ## 2026-12-14 — Checadas en la ficha y el portal, hora de 12 horas
 
 - Nuevo `components/attendance-section/` (`app-attendance-section`): últimos 30 días por día (fecha, entrada → salida, tiempo y todas las horas), 7 días visibles con "Ver los N días". En la ficha del empleado (`source='employee'`, liga "Ver todas" si ve a todos) y en el portal (`source='portal'`, `GET /tenant/employee-portal/me/attendance`).
