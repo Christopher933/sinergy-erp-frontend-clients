@@ -55,7 +55,7 @@
       </div>
     </div>
   } @else {
-    @if (data.mode === 'ventas') {
+    @if (data.mode === 'ventas' && advancesOn) {
       <nav class="pos-folios__intent" aria-label="Qué buscar">
         <button type="button" [class.is-on]="intent() === 'advance'" (click)="setIntent('advance')">
           Anticipos

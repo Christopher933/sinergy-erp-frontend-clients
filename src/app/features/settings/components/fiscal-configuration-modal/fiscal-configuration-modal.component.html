@@ -368,11 +368,13 @@
               }
             </div>
           </div>
-          <label class="fd-check">
-            <input type="checkbox" formControlName="advance_invoicing_enabled" />
-            <span class="fd-check__title">Permitir factura de anticipo</span>
-            <span class="fd-check__hint">Activa el CFDI de anticipo en cotizaciones y órdenes de esta razón social.</span>
-          </label>
+          @if (advancesOn) {
+            <label class="fd-check">
+              <input type="checkbox" formControlName="advance_invoicing_enabled" />
+              <span class="fd-check__title">Permitir factura de anticipo</span>
+              <span class="fd-check__hint">Activa el CFDI de anticipo en cotizaciones y órdenes de esta razón social.</span>
+            </label>
+          }
         </section>
       }
 

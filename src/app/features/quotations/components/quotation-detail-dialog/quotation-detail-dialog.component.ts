@@ -923,7 +923,14 @@ export class QuotationDetailDialogComponent implements OnInit {
 
   canAskAdvance(): boolean {
     const q = this.header();
-    return !!q && q.general_status === 'Creada' && !q.advance_invoice && !(Number(q.advance_requested_total ?? 0) > 0);
+    // advance_invoicing_enabled: submódulo Anticipos + casilla de la razón social (lo calcula la API).
+    return (
+      !!q &&
+      q.advance_invoicing_enabled !== false &&
+      q.general_status === 'Creada' &&
+      !q.advance_invoice &&
+      !(Number(q.advance_requested_total ?? 0) > 0)
+    );
   }
 
   askAdvance(): void {

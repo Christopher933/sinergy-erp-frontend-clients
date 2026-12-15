@@ -1,0 +1,109 @@
+<!-- Agregar chofer con el formato de modal de Logística: styles/_logistics-modal.scss -->
+<div class="lgm dfm">
+  <div class="lgm__header">
+    <div class="lgm__heading">
+      <h2 class="lgm__title">Agregar chofer</h2>
+      <p class="lgm__sub">Entra al portal del chofer con su correo y contraseña. No tiene acceso a nada más.</p>
+    </div>
+    <button type="button" class="lgm__close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </div>
+
+  <div class="lgm__body">
+    <form [formGroup]="form" class="lgm-grid" (ngSubmit)="save()">
+      <div>
+        <label class="lgm-label" for="dfm-first">Nombre <span class="dfm-req">*</span></label>
+        <input id="dfm-first" type="text" formControlName="first_name" autocomplete="off" />
+        @if (invalid('first_name')) {
+          <p class="dfm-error">Nombre requerido</p>
+        }
+      </div>
+      <div>
+        <label class="lgm-label" for="dfm-last">Apellidos</label>
+        <input id="dfm-last" type="text" formControlName="last_name" autocomplete="off" />
+      </div>
+
+      <div>
+        <label class="lgm-label" for="dfm-phone">Teléfono</label>
+        <input id="dfm-phone" type="tel" formControlName="phone" placeholder="664 000 0000" autocomplete="off" />
+        @if (invalid('phone')) {
+          <p class="dfm-error">Teléfono inválido</p>
+        }
+      </div>
+      <div>
+        <label class="lgm-label" for="dfm-branch">Sucursal</label>
+        <select id="dfm-branch" formControlName="billing_branch_id">
+          @if (data.branches.length !== 1) {
+            <option value="">Sin sucursal</option>
+          }
+          @for (branch of data.branches; track branch.id) {
+            <option [value]="branch.id">{{ branch.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="lgm-grid__full dfm-section">Acceso al portal del chofer</div>
+      <div>
+        <label class="lgm-label" for="dfm-email">Correo <span class="dfm-req">*</span></label>
+        <input id="dfm-email" type="email" formControlName="email" autocomplete="off" />
+        @if (invalid('email')) {
+          <p class="dfm-error">Correo inválido</p>
+        }
+      </div>
+      <div>
+        <label class="lgm-label" for="dfm-pass">Contraseña <span class="dfm-req">*</span></label>
+        <div class="dfm-pass">
+          <input
+            id="dfm-pass"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="new-password" />
+          <button type="button" class="dfm-pass__toggle" (click)="showPassword.set(!showPassword())">
+            {{ showPassword() ? 'Ocultar' : 'Ver' }}
+          </button>
+        </div>
+        @if (invalid('password')) {
+          <p class="dfm-error">Mínimo 6 caracteres</p>
+        }
+      </div>
+
+      <div class="lgm-grid__full dfm-section">Carta porte</div>
+      <div>
+        <label class="lgm-label" for="dfm-license">Licencia federal <span class="dfm-req">*</span></label>
+        <input id="dfm-license" type="text" formControlName="driver_license_number" class="dfm-upper" autocomplete="off" />
+        @if (invalid('driver_license_number')) {
+          <p class="dfm-error">Licencia requerida</p>
+        }
+      </div>
+      <div>
+        <label class="lgm-label" for="dfm-rfc">RFC <span class="dfm-req">*</span></label>
+        <input
+          id="dfm-rfc"
+          type="text"
+          formControlName="driver_rfc"
+          class="dfm-upper"
+          maxlength="13"
+          placeholder="13 caracteres"
+          autocomplete="off"
+          (input)="onRfcInput($event)" />
+        @if (invalid('driver_rfc')) {
+          <p class="dfm-error">RFC de persona física (13 caracteres)</p>
+        }
+      </div>
+      <p class="lgm-grid__full dfm-hint">
+        El RFC debe ser el real del chofer (constancia de situación fiscal): el SAT lo valida al timbrar la carta porte.
+      </p>
+    </form>
+  </div>
+
+  <div class="lgm__footer">
+    <button type="button" class="lgm__btn lgm__btn--ghost" (click)="close()">Cancelar</button>
+    <button type="button" class="lgm__btn lgm__btn--primary" [disabled]="saving()" (click)="save()">
+      @if (saving()) {
+        <span class="lgm__spinner" aria-hidden="true"></span>
+      }
+      Agregar chofer
+    </button>
+  </div>
+</div>

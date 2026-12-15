@@ -1,4 +1,5 @@
 @use 'pos-shell';
+@use 'pos-tablet';
 
 /* ——— Cuerpo ——— */
 .pos-take-layout {
@@ -4004,3 +4005,6 @@
     background: #e0e7ff;
   }
 }
+
+// Tableta: al final para ganar sobre las reglas de computadora (ver _pos-tablet.scss).
+@include pos-tablet.styles;

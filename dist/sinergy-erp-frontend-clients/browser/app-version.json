@@ -1,20 +1,26 @@
 {
-  "version": "0.0.408",
-  "buildId": "0.0.408-1797362909893",
-  "builtAt": "2026-12-15T19:28:29.893Z",
+  "version": "0.0.409",
+  "buildId": "0.0.409-1797376894956",
+  "builtAt": "2026-12-15T23:21:34.956Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Nueva configuración del ticket en Configuración POS › Ticket: se elige qué lleva (nombre, fecha, dirección, productos, pagos, QR, mensaje) por organización, razón social o sucursal, con vista previa. La Góndola de la Venecia queda con ticke",
+      "message": "Logística › Choferes: nuevo botón Agregar chofer. Crea al chofer solo con acceso a su portal (sin administrador) y pide licencia y RFC para la carta porte. Los choferes que no tenían rol ya pueden entrar a su portal.",
+      "module": "logistics",
+      "moduleLabel": "Logística"
+    },
+    {
+      "scope": "frontend",
+      "message": "Punto de venta en tableta (iPad, Samsung, Android): botones y letra más grandes, carrito más cómodo y la sucursal/vendedor en un solo botón arriba. En computadora se ve igual.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     },
     {
       "scope": "frontend",
-      "message": "Ticket: los nombres largos ya no rompen el ticket (el nombre se acomoda a la izquierda y el precio queda alineado a la derecha) y se puede elegir letra en negrita o alta. En impresoras Star la letra sale más gruesa.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
+      "message": "Anticipos ahora es un submódulo que se prende por organización (además de la casilla en cada razón social). Solo Madería lo tiene prendido; a nadie le cambia nada.",
+      "module": "quotations",
+      "moduleLabel": "Cotizaciones"
     }
   ]
 }

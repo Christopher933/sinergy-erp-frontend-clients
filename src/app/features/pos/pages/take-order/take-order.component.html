@@ -1,4 +1,4 @@
-<div #posRoot class="pos-take-root notranslate" translate="no" posOverlayHost [class.pos-take-root--fullscreen]="isFullscreen()">
+<div #posRoot class="pos-take-root notranslate" translate="no" posOverlayHost [class.pos-take-root--fullscreen]="isFullscreen()" [class.pos-take-root--tablet]="tabletMode">
   <div class="pos-take-layout" [class.pos-take-layout--locked]="!isCobranzaTerminal() && !canSell()">
     @if (!isCobranzaTerminal() && !canSell()) {
       <div class="pos-lock-overlay">
@@ -26,7 +26,35 @@
         </button>
       </div>
 
-      <nav class="pos-session-bar__meta" aria-label="Sesión POS">
+      @if (tabletMode) {
+        <!-- Tableta: corte, terminal, sucursal y vendedor en un solo botón -->
+        <button
+          type="button"
+          class="pos-session-toggle"
+          [class.pos-session-toggle--open]="sessionMenuOpen()"
+          [attr.aria-expanded]="sessionMenuOpen()"
+          aria-label="Sesión: sucursal y vendedor"
+          (click)="sessionMenuOpen.set(!sessionMenuOpen())">
+          <span
+            class="pos-session-toggle__dot"
+            [class.pos-session-toggle__dot--ok]="posState.shiftOpen() && !posState.requiresPreviousClose()"
+            aria-hidden="true"></span>
+          <span class="pos-session-toggle__text">
+            <span class="pos-session-toggle__main">{{ posState.seller() ? posState.sellerDisplayName() : 'Vendedor' }}</span>
+            <span class="pos-session-toggle__sub">{{ branchLabel() }}</span>
+          </span>
+          <lucide-icon [img]="ChevronDown" class="pos-ic pos-ic--sm pos-session-toggle__chev" />
+        </button>
+        @if (sessionMenuOpen()) {
+          <div class="pos-session-menu-backdrop" (click)="sessionMenuOpen.set(false)"></div>
+        }
+      }
+
+      <nav
+        class="pos-session-bar__meta"
+        [class.pos-session-bar__meta--open]="sessionMenuOpen()"
+        aria-label="Sesión POS"
+        (click)="tabletMode && sessionMenuOpen.set(false)">
         <div class="pos-meta pos-meta--shift">
           @if (posState.checkingShift()) {
             <span class="pos-meta__v">Verificando corte…</span>

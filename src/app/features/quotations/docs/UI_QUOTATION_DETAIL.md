@@ -2,6 +2,11 @@
 
 Contrato: `sinergy-erp-backend-clients/src/api/quotations/docs/UI_QUOTATIONS.md` y `UI_QUOTATION_ADVANCE_AND_COLLECTION.md`.
 
+## 2026-12-15 — Anticipos por submódulo
+
+- El botón de anticipo de la cotización solo aparece si la API manda `advance_invoicing_enabled` (submódulo Anticipos + casilla de la razón social).
+- Configuración › Razón social: la casilla "Permitir factura de anticipo" solo se ve con el submódulo prendido. POS › Folios en Ventas: sin el submódulo no sale la pestaña Anticipos y abre en Copiar orden.
+
 ## 2026-12-08 — Observación por línea y botón Clonar
 
 - La observación de cada línea (`notes`) se ve en amarillo bajo el producto (tabla y tarjetas).

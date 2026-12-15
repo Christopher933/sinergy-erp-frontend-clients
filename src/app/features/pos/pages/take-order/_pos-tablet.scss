@@ -1,0 +1,275 @@
+// Tableta (iPad, Samsung, Android): solo cuando .pos-take-root--tablet (detección por navegador,
+// core/utils/tablet-device.util.ts). En computadora no cambia nada.
+// Objetivo: dedos, no mouse. Controles de 40–48px, letra más grande, barra superior compacta
+// (sesión en un solo botón) y carrito más ancho.
+
+@mixin styles {
+  .pos-take-root--tablet {
+    --pos-panel-head-h: 56px;
+    --pos-panel-x: 1.1rem;
+
+    // ——— Cuerpo: carrito más ancho para que las líneas respiren ———
+    .pos-take-layout {
+      grid-template-columns: minmax(0, 1fr) clamp(420px, 45vw, 620px);
+    }
+
+    // ——— Barra superior: un botón de sesión en lugar de 3 bloques ———
+    .pos-session-bar__meta {
+      display: none;
+    }
+
+    .pos-session-bar__meta--open {
+      position: absolute;
+      top: calc(var(--pos-panel-head-h) + 6px);
+      left: 0.75rem;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      width: min(340px, calc(100vw - 1.5rem));
+      max-height: none;
+      height: auto;
+      margin: 0;
+      padding: 0.35rem;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      background: var(--pos-session-bar, #0f172a);
+      box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.55);
+
+      .pos-meta {
+        min-height: 52px;
+        padding: 0.55rem 0.85rem;
+        border-right: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        justify-content: space-between;
+        text-align: left;
+
+        &:last-child {
+          border-bottom: none;
+        }
+      }
+
+      .pos-meta--shift {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .pos-meta--action:active {
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .pos-meta > .pos-meta__k {
+        display: inline;
+        font-size: 0.72rem;
+      }
+
+      .pos-meta__v {
+        font-size: 0.95rem;
+        white-space: normal;
+      }
+    }
+
+    .pos-session-menu-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: transparent;
+    }
+
+    .pos-session-toggle {
+      position: relative;
+      z-index: 41;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 0;
+      max-width: 340px;
+      margin: 0.4rem 0 0.4rem 0.5rem;
+      padding: 0 0.85rem;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #f8fafc;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+
+      &--open {
+        background: rgba(255, 255, 255, 0.14);
+      }
+    }
+
+    .pos-session-toggle__dot {
+      flex-shrink: 0;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #f59e0b;
+
+      &--ok {
+        background: #34d399;
+      }
+    }
+
+    .pos-session-toggle__text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      line-height: 1.15;
+    }
+
+    .pos-session-toggle__main,
+    .pos-session-toggle__sub {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .pos-session-toggle__main {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .pos-session-toggle__sub {
+      font-size: 0.75rem;
+      color: rgba(226, 232, 240, 0.65);
+    }
+
+    .pos-session-toggle__chev {
+      flex-shrink: 0;
+      opacity: 0.7;
+    }
+
+    // Atajos de teclado: no aplican en tableta.
+    .pos-shortcuts-btn {
+      display: none;
+    }
+
+    .pos-session-bar__icon-btn {
+      width: 52px;
+      min-width: 52px;
+    }
+
+    .pos-tickets-btn {
+      width: auto;
+      padding: 0 0.9rem;
+    }
+
+    .pos-tickets-btn__label {
+      font-size: 0.9rem;
+    }
+
+    // ——— Catálogo ———
+    .pos-catalog__toolbar {
+      --pos-tool-h: 42px;
+    }
+
+    .pos-search__input {
+      font-size: 1rem;
+    }
+
+    .pos-product-grid {
+      --pos-card-gap: 0.75rem;
+      padding: 0.85rem;
+    }
+
+    .pos-card__name {
+      font-size: 1rem;
+    }
+
+    .pos-card__price {
+      font-size: 1.2rem;
+    }
+
+    .pos-card__add {
+      height: 2.75rem;
+      font-size: 0.95rem;
+    }
+
+    // ——— Carrito ———
+    .pos-cart__slot {
+      min-width: 2.75rem;
+      height: 2.1rem;
+      font-size: 0.85rem;
+    }
+
+    .pos-cart__close {
+      width: 44px;
+      height: 44px;
+    }
+
+    .pos-line {
+      padding-top: 1rem;
+      padding-bottom: 1rem;
+    }
+
+    .pos-line__name {
+      font-size: 1rem;
+    }
+
+    .pos-line__meta {
+      font-size: 0.8rem;
+    }
+
+    .pos-line__price {
+      font-size: 0.95rem;
+    }
+
+    .pos-line__total {
+      font-size: 1.1rem;
+    }
+
+    .pos-line__controls {
+      gap: 0.5rem;
+    }
+
+    .pos-qty {
+      height: 42px;
+      border-radius: 8px;
+    }
+
+    .pos-qty__btn {
+      width: 42px;
+      min-width: 42px;
+    }
+
+    .pos-qty__input {
+      width: 54px;
+      min-width: 54px;
+      font-size: 1.05rem;
+    }
+
+    .pos-line__remove {
+      width: 40px;
+      height: 40px;
+    }
+
+    .pos-line__pricing-select,
+    .pos-line__discount-btn {
+      height: 40px;
+      min-height: 40px;
+      font-size: 0.875rem;
+    }
+
+    .pos-weigh-btn {
+      height: 40px;
+      padding: 0 12px;
+      font-size: 0.85rem;
+    }
+
+    .pos-customer button {
+      min-height: 56px;
+    }
+
+    .pos-cart__summary {
+      font-size: 0.95rem;
+    }
+
+    .pos-cart__actions .pos-btn {
+      min-height: 54px;
+      font-size: 1rem;
+      border-radius: 12px;
+    }
+  }
+}

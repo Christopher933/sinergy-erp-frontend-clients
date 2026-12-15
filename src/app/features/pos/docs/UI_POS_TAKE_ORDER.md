@@ -1,5 +1,13 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-15 — Diseño para tableta
+
+- En tableta (iPad, Samsung, Android; detección por navegador en `core/utils/tablet-device.util.ts`) el POS usa `pos-take-root--tablet` y los estilos de `pages/take-order/_pos-tablet.scss`. En computadora no cambia nada.
+- Barra superior: corte, terminal, sucursal y vendedor van en un solo botón (vendedor + sucursal) que abre un menú; se ocultan los atajos de teclado.
+- Controles para dedo: cantidad, quitar, precio y descuento de 40–42px; botones Cancelar/Cotizar/Registrar de 54px; letra más grande en tarjetas y líneas; carrito más ancho (hasta 45% de la pantalla).
+- Probar en computadora: `?tablet=1` en la URL (se recuerda; `?tablet=0` regresa) o el modo dispositivo de Chrome con un iPad o Galaxy Tab.
+- Por qué: en tableta todo se sentía chico y apretado, sobre todo el carrito.
+
 ## 2026-12-15 — Vender sin inventario
 
 - Con el submódulo `pos_no_inventory` (`SUBMODULES.posNoInventory`) todo producto con precio se agrega y se cobra sin importar la existencia; no salen las etiquetas de stock ni el botón "Sin inventario".

@@ -17,4 +17,6 @@ export const SUBMODULES = {
   userDriver: 'user_driver',
   /** Vender sin inventario (hijo de Punto de venta): el POS no revisa existencias y el menú oculta Almacén. */
   posNoInventory: 'pos_no_inventory',
+  /** Anticipos (hijo de Cotizaciones): además, cada razón social debe tener "Permitir factura de anticipo". */
+  advancePayments: 'advance_payments',
 } as const;

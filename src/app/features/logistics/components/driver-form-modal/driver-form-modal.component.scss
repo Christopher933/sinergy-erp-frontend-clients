@@ -1,0 +1,57 @@
+@use '../../styles/logistics-modal' as lgm;
+
+// Agregar chofer con el formato de modal de Logística (mismo que Nuevo camión).
+@include lgm.modal('app-driver-form-modal');
+
+.dfm-req {
+  color: #e11d48;
+}
+
+.dfm-error {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #e11d48;
+}
+
+.dfm-hint {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.dfm-section {
+  padding-top: 6px;
+  border-top: 1px solid #f1f5f9;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.dfm-upper {
+  text-transform: uppercase;
+}
+
+.dfm-pass {
+  position: relative;
+
+  input {
+    padding-right: 64px;
+  }
+
+  &__toggle {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    height: 24px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 4px;
+    background: #f1f5f9;
+    color: #334155;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}

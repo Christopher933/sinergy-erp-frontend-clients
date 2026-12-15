@@ -2,6 +2,11 @@
 
 Vistas de catálogo de Control logístico: `pages/trucks-list/` (`app-trucks-list`, ruta `/logistics/trucks`) y `pages/drivers-list/` (`app-drivers-list`, ruta `/logistics/drivers`). Ficha de camión: `components/truck-form-modal/`. Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`; referencia visual: Logística › Viajes (`pages/logistics-board/`). Modales: `UI_MODALS.md`.
 
+## 2026-12-15 — Agregar chofer desde Logística
+
+- Botón **Agregar chofer** en Logística › Choferes (`components/driver-form-modal/`): nombre, apellidos, teléfono, sucursal, correo y contraseña del portal, licencia y RFC (13 caracteres, en mayúsculas). Sin opciones de administrador, POS, gerente ni empleado.
+- Por qué: los choferes se daban de alta desde Usuarios sin rol y no podían entrar a su portal; ahora quien ve Logística los agrega con el rol "Chofer".
+
 ## 2026-12-14 — Remolque y configuración C2/C3
 
 - Con configuración C2 o C3 se oculta la sección Remolque y se quita al guardar (el SAT rechaza con CP184).

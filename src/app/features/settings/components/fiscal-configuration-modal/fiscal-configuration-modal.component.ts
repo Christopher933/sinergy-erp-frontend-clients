@@ -7,6 +7,7 @@ import { finalize } from 'rxjs/operators';
 import { FiscalConfigurationService } from '../../services/fiscal-configuration.service';
 import { BranchService } from '../../services/branch.service';
 import { AuthService } from '../../../../core/services/auth.service';
+import { SUBMODULES } from '../../../../core/config/submodules';
 import { FiscalConfiguration, CreateFiscalConfigurationDto, fiscalRegimesForPersona } from '../../models/fiscal-configuration.model';
 import {
   FinkokEnvironment,
@@ -142,6 +143,8 @@ export class FiscalConfigurationModalComponent implements OnInit {
   finkokRegisterMode: 'add' | 'link_only' | null = null;
   finkokStatusResult: FinkokStatusResponse | null = null;
   readonly canUpdateFinkok: boolean;
+  /** Submódulo Anticipos prendido: solo así se muestra la casilla de factura de anticipo. */
+  readonly advancesOn: boolean;
   readonly Eye = Eye;
   readonly EyeOff = EyeOff;
   readonly prefixMaxLength = DOCUMENT_PREFIX_MAX_LENGTH;
@@ -200,6 +203,7 @@ export class FiscalConfigurationModalComponent implements OnInit {
     this.dialogRef.addPanelClass('fd-dialog-panel');
     this.form = this.createForm();
     this.canUpdateFinkok = this.authService.hasEntityPermission('FiscalConfiguration', 'Update');
+    this.advancesOn = this.authService.hasFeature(SUBMODULES.advancePayments);
   }
 
   get editedRazonSocial(): string {

@@ -151,6 +151,7 @@ import {
 } from '../../components/pos-checkout-confirm-dialog/pos-checkout-confirm-dialog.component';
 import { CustomerEditModalComponent } from '../../../customers/components/customer-edit-modal/customer-edit-modal.component';
 import { CUSTOMER_FORM_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
+import { isTabletDevice } from '../../../../core/utils/tablet-device.util';
 
 
 /** Folio abierto en el carrito, guardado aparte de C1/C2/C3 (que guardan lo estacionado). */
@@ -316,6 +317,10 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   priceListError = signal<boolean>(false);
   isFullscreen = signal<boolean>(false);
+  /** Tableta (iPad, Samsung, Android): controles más grandes y sesión en un solo botón. No aplica en computadora. */
+  readonly tabletMode = isTabletDevice();
+  /** Tableta: menú de sesión (corte, terminal, sucursal, vendedor) abierto. */
+  readonly sessionMenuOpen = signal(false);
   /** El siguiente Esc sale de pantalla completa. El primero solo limpia la búsqueda. */
   private escExitArmed = false;
   /** El navegador suelta pantalla completa con Esc; hay que volver a entrar si ese Esc era para la búsqueda. */

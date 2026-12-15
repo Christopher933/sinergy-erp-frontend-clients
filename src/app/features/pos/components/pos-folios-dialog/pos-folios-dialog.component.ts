@@ -18,6 +18,8 @@ import {
 } from '../../../quotations/components/advance-wizard-dialog/advance-wizard-dialog.component';
 import { PosCartSlotId, PosCartSlotLine } from '../../services/pos-cart-slots.service';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
+import { AuthService } from '../../../../core/services/auth.service';
+import { SUBMODULES } from '../../../../core/config/submodules';
 
 export interface PosFoliosSlotChoice {
   id: PosCartSlotId;
@@ -122,6 +124,8 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
   abonoReference = '';
 
   private readonly posState = inject(PosStateService);
+  /** Submódulo Anticipos: sin él, en Ventas solo se ofrece Copiar orden. */
+  readonly advancesOn = inject(AuthService).hasFeature(SUBMODULES.advancePayments);
   private readonly search$ = new Subject<string>();
   private readonly destroy$ = new Subject<void>();
   private loadSeq = 0;
@@ -137,9 +141,11 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    if (this.data.mode === 'ventas') {
+    if (this.data.mode === 'ventas' && this.advancesOn) {
       this.listKind.set('quotation');
       this.withAdvance.set(true);
+    } else if (this.data.mode === 'ventas') {
+      this.intent.set('copy');
     }
     this.fiscalConfigs.getFiscalConfiguration(this.data.fiscalConfigurationId).subscribe({
       next: (config) => this.noteCompany(config?.razon_social),

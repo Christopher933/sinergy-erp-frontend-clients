@@ -115,6 +115,20 @@ export class ShippingService {
     );
   }
 
+  /** Agregar chofer desde Logística: usuario solo chofer (rol "Chofer", Portal del chofer). */
+  createDriver(dto: {
+    first_name: string;
+    last_name?: string;
+    phone?: string;
+    email: string;
+    password: string;
+    billing_branch_id?: string;
+    driver_license_number: string;
+    driver_rfc: string;
+  }): Observable<User> {
+    return this.http.post<User>(`${this.baseUrl}/drivers`, dto);
+  }
+
   /** Choferes activos. Usa permiso de envíos, no el listado de usuarios. */
   getDrivers(billingBranchId?: string): Observable<User[]> {
     const params: Record<string, string> = {};

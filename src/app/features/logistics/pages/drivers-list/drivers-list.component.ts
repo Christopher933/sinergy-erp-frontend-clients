@@ -2,7 +2,8 @@ import { LogisticsTabsComponent } from '../../components/logistics-tabs/logistic
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { CircleUserRound, ExternalLink, LucideAngularModule } from 'lucide-angular';
+import { CircleUserRound, ExternalLink, LucideAngularModule, Plus } from 'lucide-angular';
+import { DriverFormModalComponent, DriverFormModalData } from '../../components/driver-form-modal/driver-form-modal.component';
 import {
   FilterChip,
   FilterChipsComponent,
@@ -53,6 +54,7 @@ export class DriversListComponent {
 
   readonly ExternalLink = ExternalLink;
   readonly CircleUserRound = CircleUserRound;
+  readonly Plus = Plus;
   readonly skeletonRows = [0, 1, 2, 3, 4, 5];
 
   readonly drivers = signal<DriverRow[]>([]);
@@ -258,6 +260,24 @@ export class DriversListComponent {
         .filter(Boolean)
         .join(' · ') || 'Sin correo'
     );
+  }
+
+  /** Agregar chofer: usuario solo chofer, con la sucursal elegida en la lista por defecto. */
+  openCreate(): void {
+    const data: DriverFormModalData = {
+      branches: this.branchScope.options(),
+      defaultBranchId: this.branchScope.selectedId(),
+    };
+    const ref = this.dialog.open(DriverFormModalComponent, {
+      width: '640px',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
+      disableClose: true,
+      data,
+    });
+    ref.afterClosed().subscribe((created) => {
+      if (created) this.load();
+    });
   }
 
   openShipping(driver: DriverRow, event?: Event): void {
