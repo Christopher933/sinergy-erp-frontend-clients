@@ -7,4 +7,12 @@ export const SUBMODULES = {
   specialOrders: 'special_orders',
   /** Tamaños (hijo de Productos): venta por tamaño (pestaña Tamaños y selector en el punto de venta). */
   productSizes: 'product_sizes',
+  /** Pestaña POS en Editar usuario (hijo de Usuarios). Apagado en inmobiliarias. */
+  userPos: 'user_pos',
+  /** Pestaña Gerente (usuarios a cargo) en Editar usuario (hijo de Usuarios). */
+  userManager: 'user_manager',
+  /** Pestaña Sucursales asignadas en Editar usuario (hijo de Usuarios). */
+  userBranches: 'user_branches',
+  /** Función "Es chofer" (licencia y RFC para carta porte) en Editar usuario (hijo de Usuarios). */
+  userDriver: 'user_driver',
 } as const;

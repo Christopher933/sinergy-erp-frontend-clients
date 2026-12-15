@@ -16,6 +16,7 @@ import { InterceptorService } from '../../../../core/services/interceptor.servic
 import { PAYMENT_FREQUENCY_OPTIONS, UpsertWorkScheduleDto, WorkSchedule } from '../../../employees/models/employee.model';
 import { WorkScheduleSectionComponent } from '../../../employees/components/work-schedule-section/work-schedule-section.component';
 import { EmployeeService } from '../../../employees/services/employee.service';
+import { SUBMODULES } from '../../../../core/config/submodules';
 import {
   calculatePayroll,
   getEntitledVacationDays,
@@ -214,11 +215,27 @@ export class UserDetailModalComponent implements OnInit {
     return this.isOwnProfile ? 'Cambiar contraseña' : 'Restablecer contraseña';
   }
 
+  /** Pestañas que dependen de un submódulo de Usuarios prendido para la organización. */
+  private static readonly TAB_SUBMODULE: Record<string, string> = {
+    pos: SUBMODULES.userPos,
+    manager: SUBMODULES.userManager,
+    branches: SUBMODULES.userBranches,
+  };
+
+  /** "Es chofer" solo si la organización tiene el submódulo (o el usuario ya es chofer). */
+  get showDriverOption(): boolean {
+    return this.authService.hasFeature(SUBMODULES.userDriver) || !!this.data.user?.is_driver;
+  }
+
   get tabs(): TabItem[] {
+    const base = this.baseTabs.filter((tab) => {
+      const code = UserDetailModalComponent.TAB_SUBMODULE[tab.id];
+      return !code || this.authService.hasFeature(code);
+    });
     if (!this.showSecurityTab) {
-      return this.baseTabs;
+      return base;
     }
-    return [...this.baseTabs, { id: 'security', title: 'Seguridad' }];
+    return [...base, { id: 'security', title: 'Seguridad' }];
   }
 
   get selectableStatuses(): CatalogStatus[] {
@@ -594,6 +611,7 @@ export class UserDetailModalComponent implements OnInit {
     this.userService.getUserById(this.data.user.id).subscribe({
       next: (user) => {
         this.employeeProfileLoaded = true;
+        this.applyBaseFields(user);
         this.applyEmployeeProfile(user);
         this.setHeaderUser(user);
         this.applyAssignedWarehouses(user);
@@ -615,6 +633,42 @@ export class UserDetailModalComponent implements OnInit {
         this.employeeProfileLoaded = true;
       },
     });
+  }
+
+  /**
+   * Llena los datos generales con el usuario completo. Desde el expediente de empleado el modal
+   * se abre solo con `{ id }`, así que el formulario nacía vacío y obligaba a recapturar todo.
+   * Solo toca campos que el usuario no ha editado.
+   */
+  private applyBaseFields(user: User): void {
+    this.data.user = { ...(this.data.user ?? {}), ...user } as User;
+    const values: Record<string, unknown> = {
+      first_name: user.first_name ?? '',
+      last_name: user.last_name ?? '',
+      email: user.email ?? '',
+      phone: user.phone ?? '',
+      is_pos_user: user.is_pos_user ?? false,
+      pos_user_type: user.pos_user_type ?? null,
+      pos_user_code: user.pos_user_code ?? null,
+      is_driver: !!user.is_driver,
+      driver_license_number: user.driver_license_number ?? '',
+      driver_rfc: user.driver_rfc ?? user.employee?.rfc ?? '',
+    };
+    for (const [key, value] of Object.entries(values)) {
+      const control = this.form.get(key);
+      if (control && control.pristine) {
+        control.setValue(value, { emitEvent: key === 'is_pos_user' || key === 'is_driver' });
+      }
+    }
+    if (user.billing_branch_id && !this.form.get('billing_branch_id')?.value) {
+      this.form.get('billing_branch_id')?.setValue(user.billing_branch_id, { emitEvent: false });
+    }
+    this.originalIsPosUser = user.is_pos_user ?? false;
+    this.originalPosUserType = user.pos_user_type ?? null;
+    this.originalBillingBranchId = user.billing_branch_id ?? this.originalBillingBranchId;
+    this.savedIsManager = !!user.is_manager;
+    this.hasOpenGlobalCut.set(userHasOpenGlobalCut(user));
+    this.applyOpenCutEditLock();
   }
 
   private applyEmployeeProfile(user: User | null): void {

@@ -1,5 +1,10 @@
 # UI — Ficha de usuario (modal crear / editar)
 
+## 2026-12-14 — Pestañas por submódulo y datos al editar desde el expediente
+
+- POS, Gerente, Sucursales asignadas y "Es chofer" dependen de submódulos de Usuarios (`user_pos`, `user_manager`, `user_branches`, `user_driver`; `core/config/submodules.ts`, `auth.hasFeature`). Apagados en inmobiliarias (Divino, Inmobiliaria Demo) para que no vean opciones que no usan; se prenden en Synergy ERP Admin. "Es chofer" sigue visible si el usuario ya es chofer.
+- Editar desde el expediente de empleado abría el modal solo con `{ id }` y nombre, correo y teléfono salían vacíos. Ahora, al cargar el usuario, `applyBaseFields` llena los campos que no se han tocado.
+
 Ubicación: `src/app/features/rbac-tenant-ui/components/user-detail-modal/`.
 Se abre desde Usuarios (crear y editar), la ficha de empleado, Logística (choferes) y Transferencias.
 El diálogo de confirmación del módulo (`components/confirm-dialog/`) sigue el mismo lenguaje.
