@@ -1,5 +1,9 @@
 # Checadas (reloj ZKTeco)
 
+## 2026-12-14 — Ayuda del reloj con IP y puerto 80
+
+El texto de Relojes decía `sapi.sinergydigital.mx` · 443 · HTTPS; el MB160 solo acepta IP y HTTP. Ahora indica dominio OFF, servidor `3.13.89.156` (`serverHost`) y puerto 80.
+
 ## 2026-12-14 — Vista nueva
 
 Pestaña **Checadas** en Empleados (`/employees/attendance`, `pages/attendance/`). Muestra las checadas del reloj agrupadas por empleado y día: entrada (primera), salida (última), tiempo entre ambas y todas las horas. Pedido del cliente para ver las checadas del reloj ZKTeco MB160 ligadas a los empleados de nómina.

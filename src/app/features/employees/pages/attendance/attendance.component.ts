@@ -47,8 +47,11 @@ export class AttendanceComponent implements OnInit {
     { key: 'custom', label: 'Personalizado' },
   ];
   readonly pageSize = 50;
-  /** Dirección que se captura en el reloj (Servidor en la nube). */
-  readonly serverHost = 'sapi.sinergydigital.mx';
+  /**
+   * Dirección que se captura en el reloj (Servidor en la nube). El MB160 solo acepta IP y HTTP:
+   * nginx atiende /iclock por el puerto 80 en esta IP (bloque default_server).
+   */
+  readonly serverHost = '3.13.89.156';
 
   readonly canSeeAll = this.auth.hasPermission(EMPLOYEE_PERMISSIONS.viewList) || this.auth.hasAdminRole();
   readonly canManageDevices = this.auth.hasPermission(EMPLOYEE_PERMISSIONS.update) || this.auth.hasAdminRole();
