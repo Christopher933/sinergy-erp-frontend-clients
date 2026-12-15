@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
 import { SUBMODULES } from '../../../core/config/submodules';
 import {
@@ -39,10 +39,11 @@ export class PosStateService {
   fiscalConfigurationId = signal<string | null>(null);
   checkingShift = signal(false);
 
-  private readonly auth = inject(AuthService);
+  // AuthService depende de este servicio: se pide al usarlo (no en el constructor) para no hacer un ciclo.
+  private readonly injector = inject(Injector);
   /** Venta directa (submódulo): sin caja ni cortes; Registrar venta cobra en efectivo e imprime. */
   isDirectSale(): boolean {
-    return this.auth.hasFeature(SUBMODULES.posDirectSale);
+    return this.injector.get(AuthService).hasFeature(SUBMODULES.posDirectSale);
   }
 
   readonly hasOpenShiftRecord = computed(() => dailyShiftIsOpen(this.dailyShift()));

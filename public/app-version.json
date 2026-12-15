@@ -1,30 +1,12 @@
 {
-  "version": "0.0.410",
-  "buildId": "0.0.410-1797378415900",
-  "builtAt": "2026-12-15T23:46:55.900Z",
+  "version": "0.0.411",
+  "buildId": "0.0.411-1797378713471",
+  "builtAt": "2026-12-15T23:51:53.471Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "POS en tableta: el menú de sucursal y vendedor se ve ordenado (etiqueta arriba, valor abajo, botón Cambiar) y vuelve a mostrar la terminal.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
-    },
-    {
-      "scope": "frontend",
-      "message": "POS en tableta: se quitó el botón + de las tarjetas; se agrega el producto tocando la tarjeta.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
-    },
-    {
-      "scope": "frontend",
-      "message": "Venta directa sin caja (configurable por organización): Registrar venta la cobra en efectivo e imprime el ticket; sin cortes ni caja. También se puede configurar si el POS abre en cuadrícula o en lista. Activado para La Góndola de la Veneci",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
-    },
-    {
-      "scope": "frontend",
-      "message": "POS: botones de categoría arriba de los productos (configurable por organización), el texto ya no se selecciona y en el carrito se puede deslizar a la izquierda para quitar un producto. La Góndola ya tiene sus bebidas por categoría y se qui",
+      "message": "Corrección: la app se quedaba en blanco al abrir después de la actualización.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }
