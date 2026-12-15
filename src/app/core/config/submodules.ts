@@ -15,4 +15,6 @@ export const SUBMODULES = {
   userBranches: 'user_branches',
   /** Función "Es chofer" (licencia y RFC para carta porte) en Editar usuario (hijo de Usuarios). */
   userDriver: 'user_driver',
+  /** Vender sin inventario (hijo de Punto de venta): el POS no revisa existencias y el menú oculta Almacén. */
+  posNoInventory: 'pos_no_inventory',
 } as const;

@@ -95,6 +95,8 @@ interface MenuItem {
   tenantId?: string | readonly string[];
   /** Organizaciones que no deben ver este ítem. */
   hiddenForOrganizationIds?: readonly string[];
+  /** Se oculta si la organización tiene prendido este submódulo (ej. Vender sin inventario oculta Almacén). */
+  hiddenWithFeature?: string;
   /** false = activo en rutas hijas (p. ej. /inventory/lotes). Default true. */
   exact?: boolean;
   /** Nombre corto dentro de su grupo (p. ej. Inventario → "Existencias"). */
@@ -441,6 +443,7 @@ export class Sidebar implements OnInit, OnDestroy {
       permission: PERMISSIONS.inventory.viewMenu,
       exact: false,
       hiddenForOrganizationIds: DIVINO_SUITE_ORGANIZATION_IDS,
+      hiddenWithFeature: SUBMODULES.posNoInventory,
     },
     {
       label: 'Mermas',
@@ -462,6 +465,7 @@ export class Sidebar implements OnInit, OnDestroy {
         PERMISSIONS.inventory.transfer,
       ],
       hiddenForOrganizationIds: DIVINO_SUITE_ORGANIZATION_IDS,
+      hiddenWithFeature: SUBMODULES.posNoInventory,
     },
     {
       label: 'Punto de Venta',
@@ -1091,6 +1095,9 @@ export class Sidebar implements OnInit, OnDestroy {
         return false;
       }
       if (tenantId && item.hiddenForOrganizationIds?.includes(tenantId)) {
+        return false;
+      }
+      if (item.hiddenWithFeature && this.auth_service.hasFeature(item.hiddenWithFeature)) {
         return false;
       }
       if (item.id === 'menu-settings') {

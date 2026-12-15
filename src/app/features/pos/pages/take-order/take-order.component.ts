@@ -1,3 +1,4 @@
+import { SUBMODULES } from '../../../../core/config/submodules';
 import {
   AfterViewInit,
   Component,
@@ -1869,7 +1870,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
           price_discount_percentage: priceDiscount > 0 ? priceDiscount : 0,
           product_discount_id: priceDiscount > 0 ? null : discount?.id ?? null,
           selected_discount: priceDiscount > 0 ? null : discount,
-          without_inventory: product.total_available_quantity <= 0,
+          without_inventory: product.total_available_quantity <= 0 && !this.noInventory,
         });
         items.push(item);
       });
@@ -2577,7 +2578,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       suggested_iva_percentage: Number(product.suggested_iva_percentage ?? 8),
       suggested_ieps_percentage: Number(product.suggested_ieps_percentage ?? 0),
       applicable_discounts: Array.isArray(product.applicable_discounts) ? product.applicable_discounts : [],
-      without_inventory: Number(product.total_available_quantity ?? 0) <= 0,
+      without_inventory: Number(product.total_available_quantity ?? 0) <= 0 && !this.noInventory,
     };
 
     return this.posService.recalculateItem(base);
@@ -3803,6 +3804,11 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.photoLoadingStates.set(loadingStates);
   }
 
+  /** Vender sin inventario (submódulo): todo producto con precio se vende, sin revisar existencias. */
+  get noInventory(): boolean {
+    return this.authService.hasFeature(SUBMODULES.posNoInventory);
+  }
+
   toggleAllowWithoutInventory(): void {
     this.allowWithoutInventory.update((on) => !on);
   }
@@ -3819,7 +3825,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       return false;
     }
     const stock = Number(product.total_available_quantity ?? 0);
-    return stock > 0 || this.allowWithoutInventory();
+    return stock > 0 || this.allowWithoutInventory() || this.noInventory;
   }
 
   getDisabledTooltip(product: any): string {
@@ -3832,7 +3838,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     if (product.suggested_unit_price == null && product.cost == null) {
       return 'Producto sin precio configurado';
     }
-    if (Number(product.total_available_quantity ?? 0) <= 0 && !this.allowWithoutInventory()) {
+    if (Number(product.total_available_quantity ?? 0) <= 0 && !this.allowWithoutInventory() && !this.noInventory) {
       return 'Sin inventario. Activa el botón para cotizarlo';
     }
     return '';

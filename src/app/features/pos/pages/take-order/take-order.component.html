@@ -429,6 +429,7 @@
                   }
                 </select>
               </label>
+              @if (!noInventory) {
               <button
                 type="button"
                 class="pos-no-stock-toggle"
@@ -439,6 +440,7 @@
                 (click)="toggleAllowWithoutInventory()">
                 Sin inventario
               </button>
+              }
             </div>
           }
         </div>
@@ -561,9 +563,11 @@
               <span class="lp-card__row">
                 <span class="lp-card__code">{{ product.sku || '—' }}</span>
                 <span class="lp-card__title">{{ product.name }}</span>
-                <span class="lp-status" [attr.data-tone]="catalogStockTone(product.total_available_quantity)">
-                  {{ product.total_available_quantity > 0 ? formatStock(product.total_available_quantity) : 'Sin stock' }}
-                </span>
+                @if (!noInventory) {
+                  <span class="lp-status" [attr.data-tone]="catalogStockTone(product.total_available_quantity)">
+                    {{ product.total_available_quantity > 0 ? formatStock(product.total_available_quantity) : 'Sin stock' }}
+                  </span>
+                }
               </span>
               <span class="lp-card__row">
                 @if (product.has_price) {
@@ -597,8 +601,8 @@
               <span class="pos-product-row__sku">{{ product.sku || '—' }}</span>
               <span
                 class="pos-product-row__stock"
-                [class.pos-product-row__stock--empty]="!(product.total_available_quantity > 0)">
-                {{ formatStock(product.total_available_quantity) }}
+                [class.pos-product-row__stock--empty]="!noInventory && !(product.total_available_quantity > 0)">
+                {{ noInventory ? '' : formatStock(product.total_available_quantity) }}
               </span>
               <span class="pos-product-row__uom">{{ catalogUomLabel(product) }}</span>
               <span
@@ -658,12 +662,14 @@
               <h3 class="pos-card__name" [attr.title]="product.name">{{ product.name }}</h3>
               <p class="pos-card__sku" [attr.title]="product.sku || null">{{ product.sku || 'Sin Nº de pieza' }}</p>
               <p class="pos-card__meta">
-                <span
-                  class="pos-card__stock"
-                  [class.pos-card__stock--empty]="!(product.total_available_quantity > 0)">
-                  {{ product.total_available_quantity > 0 ? (product.total_available_quantity + ' en stock') : 'Sin stock' }}
-                </span>
-                <span class="pos-card__dot" aria-hidden="true">·</span>
+                @if (!noInventory) {
+                  <span
+                    class="pos-card__stock"
+                    [class.pos-card__stock--empty]="!(product.total_available_quantity > 0)">
+                    {{ product.total_available_quantity > 0 ? (product.total_available_quantity + ' en stock') : 'Sin stock' }}
+                  </span>
+                  <span class="pos-card__dot" aria-hidden="true">·</span>
+                }
                 <span class="pos-card__uom" [attr.title]="catalogUomLabel(product)">{{ catalogUomLabel(product) }}</span>
                 @if (stockWarehouseLabel(product); as warehouse) {
                   <span class="pos-card__dot" aria-hidden="true">·</span>

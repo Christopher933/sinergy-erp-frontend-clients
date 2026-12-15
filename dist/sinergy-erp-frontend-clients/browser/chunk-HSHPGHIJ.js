@@ -1,0 +1,1 @@
+var r={specialOrders:"special_orders",productSizes:"product_sizes",userPos:"user_pos",userManager:"user_manager",userBranches:"user_branches",userDriver:"user_driver",posNoInventory:"pos_no_inventory"};export{r as a};

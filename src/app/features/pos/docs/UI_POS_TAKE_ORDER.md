@@ -1,5 +1,11 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-15 — Vender sin inventario
+
+- Con el submódulo `pos_no_inventory` (`SUBMODULES.posNoInventory`) todo producto con precio se agrega y se cobra sin importar la existencia; no salen las etiquetas de stock ni el botón "Sin inventario".
+- El menú oculta Inventario y Transferencias (`hiddenWithFeature` en el sidebar). Pedido para La Góndola de la Venecia, que solo usa el punto de venta.
+
+
 ## 2026-12-14 — Sin contador de productos
 
 Se quitó el texto «N productos» junto a Filtros en el catálogo: no aportaba al vendedor y ocupaba espacio en la barra.

@@ -1,14 +1,14 @@
 {
-  "version": "0.0.406",
-  "buildId": "0.0.406-1797317627844",
-  "builtAt": "2026-12-15T06:53:47.844Z",
+  "version": "0.0.407",
+  "buildId": "0.0.407-1797361899810",
+  "builtAt": "2026-12-15T19:11:39.810Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Relojes checadores: ahora cada reloj tiene su zona horaria (Tijuana, Sonora, Centro, etc.) y el cambio de horario de verano se aplica solo. No cambia la zona horaria del resto del sistema.",
-      "module": "employees",
-      "moduleLabel": "Empleados"
+      "message": "Nueva opción Vender sin inventario: el punto de venta vende sin revisar ni descontar existencias y el menú oculta Almacén. Activada para La Góndola de la Venecia.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     }
   ]
 }
