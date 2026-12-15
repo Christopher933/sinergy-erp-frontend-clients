@@ -1,0 +1,205 @@
+// Checadas: sigue core/docs/UI_LIST_PAGE_STANDARD.md (un solo scroll: el de la tabla en escritorio).
+:host {
+  display: block;
+}
+
+$border: #e5e7eb;
+$muted: #6b7280;
+$ink: #111827;
+
+// Escritorio: la página llena el alto libre y solo la tabla desplaza.
+@media (min-width: 1280px) {
+  :host,
+  .att-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .att-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .att-table-wrap {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .lp-cards__pager {
+    flex: none;
+  }
+}
+
+// Controles de filtro de 28px (34px en táctil).
+.att-input:not(#lp-none) {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 0.5rem;
+  border: 1px solid $border;
+  border-radius: 6px;
+  background: #fff;
+  color: $ink;
+  font-size: 0.75rem;
+  line-height: 26px;
+  width: 170px;
+  max-width: 100%;
+}
+
+.att-input--search:not(#lp-none) {
+  width: 220px;
+}
+
+.att-input--date:not(#lp-none) {
+  width: 140px;
+}
+
+@media (max-width: 1023px) {
+  .att-input:not(#lp-none) {
+    height: 34px;
+    min-height: 34px;
+  }
+
+  .att-input--search:not(#lp-none) {
+    flex: 1 1 200px;
+  }
+}
+
+@media (max-width: 720px) {
+  .att-input:not(#lp-none) {
+    width: 100%;
+  }
+}
+
+// Tabla
+.att-table-wrap {
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.att-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 6px 10px;
+    border-bottom: 1px solid $border;
+    background: #f9fafb;
+    color: $muted;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 5px 10px;
+    border-bottom: 1px solid #f3f4f6;
+    vertical-align: middle;
+    color: $ink;
+  }
+
+  td .lp-cell__main,
+  td .lp-cell__sub {
+    display: block;
+  }
+
+  tr.is-link {
+    cursor: pointer;
+
+    &:hover td {
+      background: #f9fafb;
+    }
+  }
+}
+
+.att-times {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.att-empty {
+  padding: 1.25rem 0.75rem !important;
+  color: $muted;
+  text-align: center;
+}
+
+// Relojes
+.att-devices {
+  margin-bottom: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+
+  h3 {
+    margin: 0;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+}
+
+.att-devices__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.75rem;
+}
+
+.att-devices__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.att-device {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid #f3f4f6;
+
+  &__main {
+    display: flex;
+    flex: 1 1 240px;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__count {
+    font-size: 0.75rem;
+  }
+}
+
+.att-devices__empty {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.78rem;
+}
+
+.att-devices__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #f3f4f6;
+}
+
+.att-btn-danger {
+  color: #e11d48;
+}

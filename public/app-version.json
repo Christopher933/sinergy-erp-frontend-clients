@@ -1,14 +1,14 @@
 {
-  "version": "0.0.400",
-  "buildId": "0.0.400-1797281503546",
-  "builtAt": "2026-12-14T20:51:43.546Z",
+  "version": "0.0.401",
+  "buildId": "0.0.401-1797308409067",
+  "builtAt": "2026-12-15T04:20:09.067Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "backend",
-      "message": "Carta porte: corrige el error 401 «fecha fuera de rango»; la fecha del CFDI usa la hora de Tijuana.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "scope": "frontend",
+      "message": "Nueva pestaña Checadas en Empleados: el reloj checador ZKTeco manda las checadas al sistema y se ligan al empleado por su número. Ves entrada, salida y horas por día, y das de alta los relojes.",
+      "module": "employees",
+      "moduleLabel": "Empleados"
     }
   ]
 }

@@ -38,6 +38,18 @@ export const EMPLOYEES_ROUTES: Routes = [
     },
   },
   {
+    // Checadas del reloj ZKTeco (cada quien ve las suyas con ViewOwn).
+    path: 'attendance',
+    loadComponent: () =>
+      import('./pages/attendance/attendance.component').then((m) => m.AttendanceComponent),
+    canActivate: [permissionGuard],
+    data: {
+      permissions: [EMPLOYEE_PERMISSIONS.viewList, EMPLOYEE_PERMISSIONS.viewOwn],
+      permissionMode: 'any',
+      title: 'Checadas',
+    },
+  },
+  {
     path: ':id',
     loadComponent: () =>
       import('./pages/employee-detail/employee-detail.component').then(

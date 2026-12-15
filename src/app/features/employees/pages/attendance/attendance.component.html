@@ -1,0 +1,186 @@
+<div class="list-page att-page">
+  <app-page-header title="Empleados" subtitle="Checadas del reloj por empleado y día">
+    <nav pageTabs class="list-tabs" aria-label="Secciones de empleados">
+      @for (tab of tabs; track tab.id) {
+        <button
+          type="button"
+          [class.is-on]="tab.id === 'attendance'"
+          [attr.aria-current]="tab.id === 'attendance' ? 'page' : null"
+          (click)="onTab(tab.id)">
+          {{ tab.title }}
+        </button>
+      }
+    </nav>
+    @if (canSeeAll) {
+      <button pageActions type="button" class="lp-btn" [class.lp-btn--primary]="showDevices()" (click)="toggleDevices()">
+        Relojes ({{ devices().length }})
+      </button>
+    }
+  </app-page-header>
+
+  <app-stat-strip
+    [items]="stats()"
+    [activeKey]="unlinked() ? 'unlinked' : null"
+    [loading]="loading() && !result()"
+    (select)="onStat($event)"></app-stat-strip>
+
+  <div class="list-body att-body">
+    @if (showDevices()) {
+      <section class="att-devices" aria-label="Relojes checadores">
+        <div class="att-devices__head">
+          <h3>Relojes checadores</h3>
+          <span class="lp-muted">
+            En el reloj: Comunicación › Servidor en la nube › ADMS · servidor <b>{{ serverHost }}</b> · puerto 443 · HTTPS.
+            El ID de usuario del reloj debe ser igual al Número de empleado.
+          </span>
+        </div>
+
+        @if (devices().length) {
+          <ul class="att-devices__list">
+            @for (d of devices(); track d.id) {
+              <li class="att-device">
+                <div class="att-device__main">
+                  <span class="lp-cell__main">{{ d.name }}</span>
+                  <span class="lp-cell__sub">
+                    S/N {{ d.serial_number }}@if (d.location) { · {{ d.location }} }
+                    @if (d.device_info?.['firmware']) { · {{ d.device_info?.['firmware'] }} }
+                    @if (d.device_info?.['users']) { · {{ d.device_info?.['users'] }} usuarios }
+                  </span>
+                </div>
+                <span class="lp-status" [attr.data-tone]="deviceStatus(d).tone">{{ deviceStatus(d).label }}</span>
+                <span class="att-device__count lp-muted">{{ d.total_punches }} checadas</span>
+                @if (canManageDevices) {
+                  <button type="button" class="lp-btn" (click)="toggleActive(d)">{{ d.is_active ? 'Desactivar' : 'Activar' }}</button>
+                }
+                @if (canDeleteDevices && d.total_punches === 0) {
+                  <button type="button" class="lp-btn att-btn-danger" (click)="removeDevice(d)">Eliminar</button>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="lp-muted att-devices__empty">Aún no hay relojes. Registra el número de serie que aparece en el reloj (Info. del sistema › Info. del dispositivo).</p>
+        }
+
+        @if (canManageDevices) {
+          <form class="att-devices__form" (submit)="$event.preventDefault(); addDevice()">
+            <input class="att-input" type="text" placeholder="Número de serie" aria-label="Número de serie"
+              autocomplete="off" [ngModel]="newSerial()" (ngModelChange)="newSerial.set($event)" name="serial">
+            <input class="att-input" type="text" placeholder="Nombre (ej. Reloj entrada)" aria-label="Nombre del reloj"
+              [ngModel]="newName()" (ngModelChange)="newName.set($event)" name="name">
+            <input class="att-input" type="text" placeholder="Ubicación (opcional)" aria-label="Ubicación"
+              [ngModel]="newLocation()" (ngModelChange)="newLocation.set($event)" name="location">
+            <button type="submit" class="lp-btn lp-btn--primary" [disabled]="savingDevice()">Registrar reloj</button>
+          </form>
+        }
+      </section>
+    }
+
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        @if (canSeeAll) {
+          <input class="att-input att-input--search" type="search" placeholder="Buscar empleado o ID" aria-label="Buscar empleado o ID"
+            autocomplete="off" [ngModel]="search()" (ngModelChange)="onSearch($event)">
+        }
+        <select class="att-input" aria-label="Periodo" [ngModel]="range()" (ngModelChange)="setRange($event)">
+          @for (r of ranges; track r.key) {
+            <option [value]="r.key">{{ r.label }}</option>
+          }
+        </select>
+        <input class="att-input att-input--date" type="date" aria-label="Desde" [ngModel]="from()" (ngModelChange)="onDateChange('from', $event)">
+        <input class="att-input att-input--date" type="date" aria-label="Hasta" [ngModel]="to()" (ngModelChange)="onDateChange('to', $event)">
+        @if (canSeeAll && devices().length > 1) {
+          <select class="att-input" aria-label="Reloj" [ngModel]="deviceId()" (ngModelChange)="onDevice($event)">
+            <option value="">Todos los relojes</option>
+            @for (d of devices(); track d.id) {
+              <option [value]="d.id">{{ d.name }}</option>
+            }
+          </select>
+        }
+      </div>
+      @if (chips().length) {
+        <app-filter-clear-button [active]="true" (clear)="clearAll()"></app-filter-clear-button>
+      }
+    </div>
+    <app-filter-chips [chips]="chips()" (remove)="clearFilter($event)"></app-filter-chips>
+
+    <!-- Escritorio (≥1280px): tabla con scroll propio -->
+    <div class="att-table-wrap lp-desktop-only">
+      <table class="att-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Empleado</th>
+            <th>Entrada</th>
+            <th>Salida</th>
+            <th>Tiempo</th>
+            <th>Checadas</th>
+            <th>Reloj</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.punch_date + (row.employee_id ?? row.device_pin)) {
+            <tr [class.is-link]="!!row.employee_id" (click)="openEmployee(row)">
+              <td class="lp-num">{{ localDate(row.punch_date) | date: 'EEE MMM d yy' }}</td>
+              <td>
+                @if (row.employee_id) {
+                  <span class="lp-cell__main">{{ row.employee_name || 'Empleado' }}</span>
+                  <span class="lp-cell__sub">#{{ row.employee_code }}</span>
+                } @else {
+                  <span class="lp-status" data-tone="bad">Sin empleado</span>
+                  <span class="lp-cell__sub">ID {{ row.device_pin }} en el reloj</span>
+                }
+              </td>
+              <td class="lp-num">{{ hhmm(row.first_punch) }}</td>
+              <td class="lp-num">{{ row.punch_count > 1 ? hhmm(row.last_punch) : '—' }}</td>
+              <td class="lp-num">{{ worked(row) }}</td>
+              <td>
+                <span class="att-times">
+                  @for (t of row.times; track $index) {
+                    <span class="lp-tag">{{ t }}</span>
+                  }
+                </span>
+              </td>
+              <td class="lp-muted">{{ row.devices || '—' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="att-empty">
+                {{ loading() ? 'Cargando checadas…' : 'No hay checadas en este periodo.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Tablet y celular: tarjetas -->
+    <div class="lp-mobile-only">
+      <div class="lp-cards">
+        @for (row of rows(); track row.punch_date + (row.employee_id ?? row.device_pin)) {
+          <button type="button" class="lp-card" [class.lp-card--static]="!row.employee_id" [class.lp-card--alert]="!row.employee_id" (click)="openEmployee(row)">
+            <span class="lp-card__row">
+              <span class="lp-card__title">{{ row.employee_id ? (row.employee_name || 'Empleado') : 'Sin empleado · ID ' + row.device_pin }}</span>
+              <span class="lp-muted">{{ localDate(row.punch_date) | date: 'EEE MMM d yy' }}</span>
+            </span>
+            <span class="lp-card__row">
+              <span class="lp-num">{{ hhmm(row.first_punch) }} → {{ row.punch_count > 1 ? hhmm(row.last_punch) : '—' }}</span>
+              <span class="lp-num lp-muted">{{ worked(row) }}</span>
+            </span>
+            <span class="lp-card__meta">{{ row.times.join(' · ') }}@if (row.devices) { · {{ row.devices }} }</span>
+          </button>
+        } @empty {
+          <p class="lp-muted att-empty">{{ loading() ? 'Cargando checadas…' : 'No hay checadas en este periodo.' }}</p>
+        }
+      </div>
+    </div>
+
+    @if (totalPages() > 1) {
+      <div class="lp-cards__pager">
+        <button type="button" class="lp-btn" [disabled]="page() <= 1" (click)="goPage(-1)">‹ Anterior</button>
+        <span>{{ page() }} / {{ totalPages() }}</span>
+        <button type="button" class="lp-btn" [disabled]="page() >= totalPages()" (click)="goPage(1)">Siguiente ›</button>
+      </div>
+    }
+  </div>
+</div>

@@ -135,6 +135,8 @@ export class EmployeeListComponent implements OnInit, AfterViewInit, OnDestroy {
     { id: 'employees', title: 'Empleados' },
     { id: 'requests', title: 'Solicitudes' },
     { id: 'overtime', title: 'Horas extras' },
+    // Checadas vive en su propia ruta (/employees/attendance).
+    { id: 'attendance', title: 'Checadas' },
   ];
   activeTab: EmployeeTabId = 'employees';
 
@@ -200,6 +202,11 @@ export class EmployeeListComponent implements OnInit, AfterViewInit, OnDestroy {
         this.loadEmployees();
       });
     this.loadEmployees();
+    // Regreso desde Checadas: /employees?tab=requests abre esa pestaña.
+    const tab = this.router.parseUrl(this.router.url).queryParams['tab'];
+    if (tab === 'requests' || tab === 'overtime') {
+      this.onTabChange(tab);
+    }
   }
 
   get canSeeAll(): boolean {
@@ -246,6 +253,10 @@ export class EmployeeListComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onTabChange(tabId: string): void {
+    if (tabId === 'attendance') {
+      this.router.navigate(['/employees/attendance']);
+      return;
+    }
     this.activeTab = tabId as EmployeeTabId;
     this.fitColumns();
     if (tabId === 'requests' && this.leaveRequests().length === 0) {
