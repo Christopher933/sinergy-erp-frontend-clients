@@ -362,8 +362,13 @@
                   </div>
 
                   <div class="ud-field">
-                    <label class="ud-label" for="ud-emp-code">Código de empleado</label>
-                    <input id="ud-emp-code" type="text" class="ud-input" formControlName="employee_code" placeholder="EMP-001">
+                    <label class="ud-label" for="ud-emp-code">Número de empleado</label>
+                    <input id="ud-emp-code" type="text" inputmode="numeric" class="ud-input" formControlName="employee_code" placeholder="101" maxlength="10" autocomplete="off" (input)="onEmployeeCodeInput($event)">
+                    @if (form.get('employee.employee_code')?.invalid) {
+                      <p class="ud-error">Solo números, sin 0 al inicio (ej. 101)</p>
+                    } @else {
+                      <p class="ud-hint">El mismo ID que se le da en el reloj checador.</p>
+                    }
                   </div>
 
                   <div class="ud-field">
@@ -392,7 +397,7 @@
                 </div>
               </section>
 
-              <section class="ud-section">
+              <section class="ud-section ud-section--schedule">
                 <h3 class="ud-section__title">Horario laboral</h3>
                 <p class="ud-hint">Lunes a domingo. Marca descanso o pon entrada y salida.</p>
                 <app-work-schedule-section

@@ -1,12 +1,12 @@
 {
-  "version": "0.0.401",
-  "buildId": "0.0.401-1797308409067",
-  "builtAt": "2026-12-15T04:20:09.067Z",
+  "version": "0.0.402",
+  "buildId": "0.0.402-1797312080000",
+  "builtAt": "2026-12-15T05:21:20.000Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Nueva pestaña Checadas en Empleados: el reloj checador ZKTeco manda las checadas al sistema y se ligan al empleado por su número. Ves entrada, salida y horas por día, y das de alta los relojes.",
+      "message": "Número de empleado: ahora solo acepta números sin 0 al inicio (ej. 101), igual que el ID del reloj checador. El horario laboral en Editar usuario se ve más compacto.",
       "module": "employees",
       "moduleLabel": "Empleados"
     }

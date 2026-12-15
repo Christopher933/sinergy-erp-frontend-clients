@@ -2,6 +2,10 @@
 
 Ubicación: `src/app/features/rbac-tenant-ui/components/user-detail-modal/`.
 
+## 2026-12-14 — Número de empleado para el checador
+
+"Código de empleado" pasa a **Número de empleado**: placeholder `101`, solo dígitos y sin 0 al inicio (se limpia al escribir y se valida con `^[1-9]\d{0,9}$`). Es el mismo ID que se le da a la persona en el reloj ZKTeco, así sus checadas se ligan solas. El horario laboral del modal se ve compacto (filas de ~34px, horas de 28px, total en la línea del título).
+
 El modal de usuario ya tenía pestañas (Información general, POS, Sucursales). Se
 agregó una pestaña **Empleado** que sigue el mismo patrón que la de POS.
 

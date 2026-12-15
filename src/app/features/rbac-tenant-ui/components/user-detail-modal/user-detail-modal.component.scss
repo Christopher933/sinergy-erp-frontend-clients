@@ -930,7 +930,21 @@ $ud-phone: 639.98px;
 /* Horario (componente de empleados): sin marco propio dentro de la ficha. */
 .ud-schedule {
   display: block;
+  position: relative; // el total semanal se acomoda arriba a la derecha
   margin: 0;
+}
+
+// Título y total del horario en la misma línea, más compacto.
+.ud-section--schedule {
+  position: relative;
+
+  .ud-hint {
+    margin-bottom: 0.5rem;
+  }
+
+  .ud-schedule {
+    position: static;
+  }
 }
 
 /* ── Botones 34px ── */

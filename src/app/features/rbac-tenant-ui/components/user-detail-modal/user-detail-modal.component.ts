@@ -318,7 +318,8 @@ export class UserDetailModalComponent implements OnInit {
       driver_license_number: [user?.driver_license_number ?? ''],
       driver_rfc: [user?.driver_rfc ?? employee?.rfc ?? ''],
       employee: this.fb.group({
-        employee_code: [employee?.employee_code ?? ''],
+        // Mismo número que el ID de usuario del reloj checador: solo dígitos, sin 0 al inicio.
+        employee_code: [employee?.employee_code ?? '', Validators.pattern(/^[1-9]\d{0,9}$/)],
         rfc: [employee?.rfc ?? ''],
         curp: [employee?.curp ?? ''],
         nss: [employee?.nss ?? ''],
@@ -1466,6 +1467,16 @@ export class UserDetailModalComponent implements OnInit {
     return payload;
   }
 
+  /** Deja solo dígitos y quita ceros a la izquierda mientras se escribe el número de empleado. */
+  onEmployeeCodeInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const clean = input.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 10);
+    if (clean !== input.value) {
+      input.value = clean;
+      this.form.get('employee.employee_code')?.setValue(clean);
+    }
+  }
+
   onScheduleDraft(draft: UpsertWorkScheduleDto): void {
     this.scheduleDraft = draft;
   }
@@ -1488,6 +1499,7 @@ export class UserDetailModalComponent implements OnInit {
       clabe: 'CLABE (18 dígitos)',
       nss: 'NSS (11 dígitos)',
       rfc: 'RFC (12 o 13 caracteres)',
+      employee_code: 'número de empleado (solo números, sin 0 al inicio)',
     };
 
     const issues: string[] = [];
