@@ -6,6 +6,7 @@ import {
   Bell,
   Sparkles,
   ClipboardList,
+  Workflow,
   ChevronRight,
   Contact,
   FileDown,
@@ -428,6 +429,14 @@ export class SettingsComponent implements OnInit, OnDestroy {
       icon: ClipboardList,
       route: 'sales-order-creation',
       permissions: [SALES_ORDER_PERMISSIONS.update, SALES_ORDER_PERMISSIONS.viewMenu],
+    },
+    {
+      id: 'background-processes',
+      title: 'Procesos en segundo plano',
+      description: 'Lo que el sistema hace solo (surtir órdenes en espera) y su bitácora',
+      icon: Workflow,
+      route: 'background-processes',
+      permissions: [SALES_ORDER_PERMISSIONS.viewList, SALES_ORDER_PERMISSIONS.update],
     },
     {
       id: 'pos-settings',

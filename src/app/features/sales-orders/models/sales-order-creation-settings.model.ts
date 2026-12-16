@@ -49,6 +49,8 @@ export interface SalesOrderCreationSettings {
   routes_enabled: boolean;
   routes: LogisticsRouteOption[];
   manual_caja?: ManualCajaSetting[];
+  /** Se pueden crear órdenes sin stock: quedan «Creada» y se surten solas al llegar inventario. */
+  allow_out_of_stock?: boolean;
 }
 
 export function defaultSalesOrderCreationSettings(): SalesOrderCreationSettings {

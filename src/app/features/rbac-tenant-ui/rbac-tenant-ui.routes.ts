@@ -18,6 +18,7 @@ import { SalesOrderCreationSettingsComponent } from '../settings/pages/sales-ord
 import { PosSettingsComponent, POS_SETTINGS_PERMISSIONS } from '../settings/pages/pos-settings/pos-settings.component';
 import { AiSettingsComponent, AI_SETTINGS_PERMISSIONS } from '../settings/pages/ai-settings/ai-settings.component';
 import { ControlDeskProcessSettingsComponent } from '../settings/pages/control-desk-process-settings/control-desk-process-settings.component';
+import { BackgroundProcessesComponent } from '../settings/pages/background-processes/background-processes.component';
 import { WAREHOUSE_CONTROL_PERMISSIONS } from '../warehouse-control/config/permissions.config';
 import { CustomerListSettingsComponent } from '../settings/pages/customer-list-settings/customer-list-settings.component';
 import { SALES_ORDER_PERMISSIONS } from '../sales-orders/config/permissions.config';
@@ -162,6 +163,16 @@ export const RBAC_TENANT_UI_ROUTES: Routes = [
           permissions: [POS_SETTINGS_PERMISSIONS.update, POS_SETTINGS_PERMISSIONS.read],
           permissionMode: 'any',
           title: 'Punto de venta',
+        },
+      },
+      {
+        path: 'background-processes',
+        component: BackgroundProcessesComponent,
+        canActivate: [permissionGuard],
+        data: {
+          permissions: [SALES_ORDER_PERMISSIONS.viewList, SALES_ORDER_PERMISSIONS.update],
+          permissionMode: 'any',
+          title: 'Procesos en segundo plano',
         },
       },
       {

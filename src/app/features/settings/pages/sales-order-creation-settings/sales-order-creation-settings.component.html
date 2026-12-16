@@ -25,6 +25,32 @@
     </article>
   }
 
+  @if (!loading) {
+    <article class="card">
+      <div class="card-copy">
+        <h2>Órdenes sin stock</h2>
+        <p>
+          Encendido: el alta deja agregar productos sin existencia. La orden queda <strong>Creada</strong> (no Reservada)
+          y aparta lo que sí haya. Cuando entra inventario, el proceso
+          <a routerLink="/settings/background-processes">Surtir órdenes en espera</a> la surte en orden de fecha de entrega;
+          al completarse pasa a Reservada. Al cancelar, lo apartado se libera para la siguiente.
+          Apagado: solo se venden productos con stock.
+        </p>
+      </div>
+      <div class="controls">
+        <label class="switch-row">
+          <span>Permitir órdenes sin stock</span>
+          <input
+            type="checkbox"
+            class="switch"
+            [checked]="allowOutOfStock()"
+            (change)="allowOutOfStock.set($any($event.target).checked)"
+            [disabled]="!canEdit" />
+        </label>
+      </div>
+    </article>
+  }
+
   @if (!loading && manualCaja().length) {
     <article class="card">
       <div class="card-copy">

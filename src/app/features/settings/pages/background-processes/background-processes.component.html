@@ -1,0 +1,119 @@
+<div class="list-page bp-page">
+  <app-page-header title="Procesos en segundo plano" subtitle="Lo que el sistema hace solo y su bitácora">
+    <button pageActions type="button" class="lp-btn" (click)="refresh()">
+      <lucide-icon [img]="RefreshCw" [size]="13"></lucide-icon>
+      Actualizar
+    </button>
+  </app-page-header>
+
+  <app-stat-strip [items]="stats()" [activeKey]="event()" (select)="filterEvent($event)"></app-stat-strip>
+
+  <div class="list-body">
+    @for (process of processes(); track process.code) {
+      <section class="bp-process">
+        <div class="bp-process__main">
+          <div class="bp-process__title">
+            <strong>{{ process.name }}</strong>
+            <span class="lp-status" [attr.data-tone]="process.enabled ? 'good' : 'neutral'">
+              {{ process.enabled ? 'Encendido' : 'Apagado' }}
+            </span>
+            <span class="bp-process__module">{{ process.module }}</span>
+          </div>
+          <p class="bp-process__desc">{{ process.description }}</p>
+          <p class="bp-process__meta">
+            {{ process.schedule }}
+            @if (process.enabled_by) {
+              · Lo enciende: {{ process.enabled_by }}
+            } @else {
+              · Se enciende en <a routerLink="/settings/sales-order-creation">Configuración › Órdenes de venta</a> («Permitir órdenes sin stock»).
+            }
+            @if (process.last_activity_at) {
+              · Último movimiento {{ process.last_activity_at | date: 'MMM d yy, h:mm a' }}
+            }
+          </p>
+        </div>
+        @if (canRun()) {
+          <button
+            type="button"
+            class="lp-btn lp-btn--primary"
+            [disabled]="!process.enabled || running() === process.code"
+            (click)="runNow(process)">
+            <lucide-icon [img]="Play" [size]="13"></lucide-icon>
+            {{ running() === process.code ? 'Corriendo…' : 'Correr ahora' }}
+          </button>
+        }
+      </section>
+    }
+
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        <app-search
+          class="lp-search"
+          [showSearchIcon]="true"
+          placeholder="Buscar folio, producto o documento…"
+          (searchChange)="onSearch($event)">
+        </app-search>
+      </div>
+    </div>
+
+    <!-- Escritorio: tabla -->
+    <div class="bp-table-wrap lp-desktop-only">
+      <table class="bp-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Evento</th>
+            <th>Orden</th>
+            <th>Producto</th>
+            <th class="num">Cantidad</th>
+            <th>Detalle</th>
+            <th>Origen</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (log of logs(); track log.id) {
+            <tr>
+              <td class="bp-nowrap">{{ log.created_at | date: 'MMM d yy, h:mm a' }}</td>
+              <td><span class="lp-status" [attr.data-tone]="eventTone(log.event)">{{ eventLabel(log.event) }}</span></td>
+              <td class="lp-cell__main">{{ log.sales_order_folio || '—' }}</td>
+              <td>{{ log.product_name || '—' }}</td>
+              <td class="num bp-nowrap">{{ quantity(log) || '—' }}</td>
+              <td class="bp-msg">{{ log.message }}</td>
+              <td class="lp-cell__sub">{{ triggerLabel(log) }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="bp-empty">
+                {{ loading() ? 'Cargando…' : 'Sin movimientos todavía. Aquí aparece cada orden que espera inventario y cada apartado que haga el proceso.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Abajo de 1280px: tarjetas -->
+    <div class="lp-cards lp-mobile-only">
+      @for (log of logs(); track log.id) {
+        <article class="lp-card lp-card--static">
+          <div class="lp-card__row">
+            <span class="lp-card__title">{{ log.sales_order_folio || eventLabel(log.event) }}</span>
+            <span class="lp-status" [attr.data-tone]="eventTone(log.event)">{{ eventLabel(log.event) }}</span>
+          </div>
+          <div class="lp-card__row">{{ log.message }}</div>
+          <div class="lp-card__row lp-card__meta">{{ log.created_at | date: 'MMM d yy, h:mm a' }} · {{ triggerLabel(log) }}</div>
+        </article>
+      } @empty {
+        <p class="bp-empty">{{ loading() ? 'Cargando…' : 'Sin movimientos todavía.' }}</p>
+      }
+    </div>
+
+    @if (totalPages() > 1) {
+      <div class="lp-cards__pager">
+        <button type="button" [disabled]="page() <= 1" (click)="goPage(-1)">‹ Anterior</button>
+        <span>{{ page() }} / {{ totalPages() }}</span>
+        <button type="button" [disabled]="page() >= totalPages()" (click)="goPage(1)">Siguiente ›</button>
+      </div>
+    }
+  </div>
+</div>

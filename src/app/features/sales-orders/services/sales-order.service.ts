@@ -395,7 +395,22 @@ export class SalesOrderService {
     });
     const routes = Array.isArray(body?.routes) ? body.routes : [];
     const manualCaja = Array.isArray(body?.manual_caja) ? body.manual_caja : [];
-    return { fields, routes_enabled: body?.routes_enabled === true, routes, manual_caja: manualCaja };
+    return {
+      fields,
+      routes_enabled: body?.routes_enabled === true,
+      routes,
+      manual_caja: manualCaja,
+      allow_out_of_stock: body?.allow_out_of_stock === true,
+    };
+  }
+
+  /** Órdenes sin stock (por organización). */
+  updateStockPolicy(allowOutOfStock: boolean): Observable<{ allow_out_of_stock: boolean }> {
+    return this.http
+      .put<{ allow_out_of_stock: boolean }>(`${this.baseUrl}/creation-settings/stock-policy`, {
+        allow_out_of_stock: allowOutOfStock,
+      })
+      .pipe(catchError((error) => this.handleError(error)));
   }
 
   /** Órdenes manuales a caja, por razón social. */

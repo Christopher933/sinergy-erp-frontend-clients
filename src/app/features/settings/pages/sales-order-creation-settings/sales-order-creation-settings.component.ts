@@ -104,6 +104,8 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
   routesEnabled = false;
   /** Razones sociales: ¿las órdenes manuales pasan por caja? */
   readonly manualCaja = signal<ManualCajaSetting[]>([]);
+  /** Órdenes sin stock: quedan en espera y el proceso en segundo plano las surte. */
+  readonly allowOutOfStock = signal(false);
   loading = true;
   saving = false;
   canEdit = false;
@@ -122,6 +124,7 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
         this.fields = settings.fields;
         this.routesEnabled = settings.routes_enabled;
         this.manualCaja.set(settings.manual_caja ?? []);
+        this.allowOutOfStock.set(!!settings.allow_out_of_stock);
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -216,8 +219,10 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
             })),
           )
         : of(caja),
+      stock: this.salesOrders.updateStockPolicy(this.allowOutOfStock()),
     }).subscribe({
-      next: ({ settings, caja: savedCaja }) => {
+      next: ({ settings, caja: savedCaja, stock }) => {
+        this.allowOutOfStock.set(!!stock?.allow_out_of_stock);
         this.fields = settings.fields;
         this.routesEnabled = settings.routes_enabled;
         this.manualCaja.set(savedCaja);

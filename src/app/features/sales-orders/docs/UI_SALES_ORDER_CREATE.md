@@ -1,5 +1,10 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-16 — Órdenes sin stock
+
+- Con «Permitir órdenes sin stock» (Configuración › Órdenes de venta) el buscador muestra también productos sin existencia y deja agregarlos; el renglón dice «Sin stock · en espera» o «X disp. · resto en espera».
+- Al guardar, la orden queda Creada y el aviso dice que se surte sola cuando llegue inventario.
+
 ## 2026-12-16 — Razón social a la derecha de Moneda
 
 - En Datos de la orden, Moneda y Razón social van en la misma fila (Moneda primero, Razón social ocupa el resto). Enter sigue ese orden. Con sucursal visible: Moneda · Razón social · Sucursal.

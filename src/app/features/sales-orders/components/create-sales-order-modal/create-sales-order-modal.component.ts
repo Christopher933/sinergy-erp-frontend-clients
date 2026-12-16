@@ -1599,7 +1599,8 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     const isService = this.isServiceProduct(product);
     // Los Sobre pedido se venden sin existencia: Compras los consigue.
     const specialOrder = this.canSeeSpecialOrder && !!(product?.is_special_order);
-    if (!isService && !this.asQuotation && available <= 0 && !specialOrder) {
+    // Con «Órdenes sin stock» la orden se crea igual y queda en espera de inventario.
+    if (!isService && !this.asQuotation && available <= 0 && !specialOrder && !this.allowsOutOfStock) {
       this.selectedProduct = null;
       this.toast.warning('Este producto no tiene stock disponible en la sucursal');
       return;
@@ -1768,10 +1769,19 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     return available > 0 ? `${this.formatQty(available)} disp.` : 'Sin stock';
   }
 
+  /** La organización permite órdenes sin stock (Configuración › Órdenes de venta). */
+  get allowsOutOfStock(): boolean {
+    return !this.asQuotation && !!this.creationSettings.allow_out_of_stock;
+  }
+
   lineStockLabel(item: LineItem): string {
     if (item.item_kind === 'service') return 'Servicio';
     const available = Number(item.available_quantity ?? 0);
-    return available > 0 ? `${this.formatQty(available)} disp.` : 'Sin stock';
+    if (available <= 0) return this.allowsOutOfStock ? 'Sin stock · en espera' : 'Sin stock';
+    if (this.allowsOutOfStock && Number(item.quantity || 0) > available) {
+      return `${this.formatQty(available)} disp. · resto en espera`;
+    }
+    return `${this.formatQty(available)} disp.`;
   }
 
   ivaChoices(current: number): number[] {
@@ -2045,10 +2055,19 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
           this.dialogRef.close(order);
           return;
         }
+        // Sin stock completo: queda Creada y el proceso la surte al llegar inventario.
+        const waiting =
+          this.allowsOutOfStock &&
+          (order as { general_status?: string })?.general_status === 'Creada' &&
+          this.lineItems.some(
+            (line) => line.item_kind !== 'service' && Number(line.available_quantity ?? 0) < Number(line.quantity || 0),
+          );
         this.toast.success(
-          this.isCloning
-            ? `Orden ${order?.folio ?? ''} creada desde ${this.cloneFolio ?? 'el original'}`.replace(/\s+/g, ' ')
-            : 'Orden de venta creada exitosamente',
+          waiting
+            ? `Orden ${order?.folio ?? ''} creada en espera de inventario: se surte sola cuando llegue.`
+            : this.isCloning
+              ? `Orden ${order?.folio ?? ''} creada desde ${this.cloneFolio ?? 'el original'}`.replace(/\s+/g, ' ')
+              : 'Orden de venta creada exitosamente',
         );
         this.dialogRef.close(order);
       },
