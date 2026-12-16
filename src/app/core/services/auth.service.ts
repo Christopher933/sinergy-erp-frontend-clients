@@ -606,6 +606,8 @@
         { path: '/marketing', permissions: ['marketing:ViewDashboard', 'marketing:ViewMenu'] },
         { path: '/pos/ventas', permissions: ['pos:Create', 'pos:ViewMenu'] },
         { path: '/pos/cobranza', permissions: ['pos:Update', 'pos:Read', 'pos:ViewMenu'] },
+        // Al final: solo cae aquí quien no tiene otro módulo (empleado con rol de portal)
+        { path: '/employee-portal', permissions: ['EmployeePortal:ViewMenu', 'EmployeePortal:Read'] },
       ];
 
       const skipRealEstate = isMadereriaZonaNorte(this.user_info?.tenant_id);

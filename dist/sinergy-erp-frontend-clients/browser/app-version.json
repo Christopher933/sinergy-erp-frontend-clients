@@ -1,14 +1,14 @@
 {
-  "version": "0.0.420",
-  "buildId": "0.0.420-1797386832969",
-  "builtAt": "2026-12-16T02:07:12.969Z",
+  "version": "0.0.421",
+  "buildId": "0.0.421-1797453756192",
+  "builtAt": "2026-12-16T20:42:36.192Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Configuración › Inteligencia artificial: cada empresa pone su proveedor y llave de IA. En Agregar chofer, la IA llena nombre y licencia desde la foto.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "message": "Empleados con solo el rol Empleado ya entran directo a su portal (antes salía 'Tu cuenta no tiene módulos asignados').",
+      "module": "employees",
+      "moduleLabel": "Empleados"
     }
   ]
 }
