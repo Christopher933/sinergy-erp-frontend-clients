@@ -123,7 +123,22 @@
               </mat-autocomplete>
             </div>
 
-            <div class="oc-field oc-flow__half" [class.oc-flow__full]="!showField('billing_branch_id')">
+            @if (showField('currency')) {
+              <div class="oc-field">
+                <label class="oc-label" for="so-currency">Moneda{{ fieldRequired('currency') ? ' *' : '' }}</label>
+                <select id="so-currency" data-nav="3.5" class="form-select" formControlName="currency">
+                  <option value="MXN">Pesos (MXN)</option>
+                  <option value="USD">Dólares (USD)</option>
+                </select>
+              </div>
+            }
+
+            <!-- Razón social a la derecha de Moneda (misma fila). -->
+            <div
+              class="oc-field"
+              [class.oc-flow__half]="showField('billing_branch_id')"
+              [class.oc-flow__full]="!showField('billing_branch_id') && !showField('currency')"
+              [class.oc-flow__wide3]="!showField('billing_branch_id') && showField('currency')">
               <label class="oc-label" for="so-fiscal">Razón social{{ fieldRequired('fiscal_configuration_id') ? ' *' : '' }}</label>
               <select id="so-fiscal" data-nav="4" class="form-select" formControlName="fiscal_configuration_id">
                 <option value="">Selecciona una razón social</option>
@@ -134,7 +149,7 @@
             </div>
 
             @if (showField('billing_branch_id')) {
-              <div class="oc-field oc-flow__half">
+              <div class="oc-field" [class.oc-flow__half]="!showField('currency')">
                 <label class="oc-label" for="so-branch">Sucursal{{ fieldRequired('billing_branch_id') ? ' *' : '' }}</label>
                 <select id="so-branch" data-nav="5" class="form-select" formControlName="billing_branch_id">
                   <option value="">Selecciona una sucursal</option>
@@ -153,16 +168,6 @@
                   <option value="inventory">Inventario</option>
                   <option value="services">Servicios</option>
                   <option value="combined">Productos y servicios</option>
-                </select>
-              </div>
-            }
-
-            @if (showField('currency')) {
-              <div class="oc-field">
-                <label class="oc-label" for="so-currency">Moneda{{ fieldRequired('currency') ? ' *' : '' }}</label>
-                <select id="so-currency" data-nav="7" class="form-select" formControlName="currency">
-                  <option value="MXN">Pesos (MXN)</option>
-                  <option value="USD">Dólares (USD)</option>
                 </select>
               </div>
             }

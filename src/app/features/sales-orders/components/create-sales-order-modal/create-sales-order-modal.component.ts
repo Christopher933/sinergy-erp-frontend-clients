@@ -1279,7 +1279,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   private aiLinesApplied = false;
 
   private applyAiLinesIfAny(): void {
-    const aiLines: { product_id: string; sku?: string | null; name?: string; quantity: number }[] =
+    const aiLines: { product_id: string; sku?: string | null; name?: string; quantity: number; note?: string | null }[] =
       Array.isArray(this.data?.aiLines) ? this.data.aiLines : [];
     if (this.aiLinesApplied || !aiLines.length) return;
     const fiscalId = this.form.get('fiscal_configuration_id')?.value;
@@ -1311,6 +1311,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
         if (this.lineItems.length > before) {
           const item = this.lineItems[this.lineItems.length - 1];
           item.quantity = Number(line.quantity) > 0 ? Number(line.quantity) : 1;
+          if (line.note?.trim()) item.notes = line.note.trim();
         } else {
           skipped.push(line.name || line.sku || 'producto');
         }

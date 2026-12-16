@@ -303,6 +303,7 @@
                 <th class="num">#</th>
                 <th>Lo que pidió el cliente</th>
                 <th class="num">Cantidad</th>
+                <th>Nota</th>
                 <th>Producto en el catálogo</th>
                 <th><span class="sr-only">Quitar</span></th>
               </tr>
@@ -313,9 +314,6 @@
                   <td class="num sai-n">{{ i + 1 }}</td>
                   <td>
                     <span class="sai-ref">{{ line.ref }}</span>
-                    @if (line.note) {
-                      <span class="sai-sub">{{ line.note }}</span>
-                    }
                   </td>
                   <td class="num">
                     <div class="sai-qty">
@@ -329,10 +327,18 @@
                         (ngModelChange)="setQuantity(i, $event)"
                         [class.is-missing]="!(line.quantity > 0)"
                         aria-label="Cantidad" />
-                      @if (line.unit) {
-                        <span class="sai-sub">{{ line.unit }}</span>
-                      }
+                      <span class="sai-unit" [title]="line.unit || ''">{{ unitShort(line.unit) }}</span>
                     </div>
+                  </td>
+                  <td class="sai-note-cell">
+                    <input
+                      type="text"
+                      class="form-input capture-control sai-line-note"
+                      maxlength="250"
+                      placeholder="Nota"
+                      [ngModel]="line.note || ''"
+                      (ngModelChange)="setNote(i, $event)"
+                      aria-label="Nota del renglón" />
                   </td>
                   <td class="sai-match">
                     @switch (line.status) {

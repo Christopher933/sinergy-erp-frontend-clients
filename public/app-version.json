@@ -1,12 +1,12 @@
 {
-  "version": "0.0.429",
-  "buildId": "0.0.429-1797461072430",
-  "builtAt": "2026-12-16T22:44:32.430Z",
+  "version": "0.0.430",
+  "buildId": "0.0.430-1797461414239",
+  "builtAt": "2026-12-16T22:50:14.239Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Crear orden con IA: cliente y datos de la orden en una sola línea con controles del mismo tamaño, productos con nombre legible y su stock, y la fecha se pone sola si el pedido dice para cuándo.",
+      "message": "Crear orden con IA: nota en cada renglón (pasa al alta) y unidad abreviada a la derecha de la cantidad. Alta de orden: Razón social a la derecha de Moneda.",
       "module": "sales",
       "moduleLabel": "Ventas"
     }

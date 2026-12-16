@@ -2,6 +2,11 @@
 
 Pestaña en Órdenes de venta (`/sales-orders/ai`, permiso `sales_orders:Create`). Necesita la IA de la organización configurada en Configuración › Inteligencia artificial.
 
+## 2026-12-16 — Nota por renglón y unidad a la derecha
+
+- Columna **Nota** en cada renglón (editable; la IA la llena si el pedido la trae). Se pasa al alta como nota del producto.
+- La unidad sale abreviada a la derecha de la cantidad («kilos» → kg, «cajas» → cja, «piezas» → pza…).
+
 ## 2026-12-16 — Cliente y datos en una línea, stock y nombres legibles
 
 - Cliente, fecha, hora, razón social, moneda, sucursal/ruta en **una sola línea** con controles iguales (32 px, mismo borde); notas abajo. El cliente elegido se ve como campo («Cambiar» al dar clic) y su búsqueda abre lista flotante.

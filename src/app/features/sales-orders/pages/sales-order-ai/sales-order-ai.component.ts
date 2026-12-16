@@ -650,6 +650,30 @@ export class SalesOrderAiComponent implements OnDestroy {
     );
   }
 
+  setNote(index: number, value: string): void {
+    const note = String(value ?? '');
+    this.lines.update((rows) => rows.map((line, i) => (i === index ? { ...line, note: note || null } : line)));
+  }
+
+  /** Unidad abreviada a la derecha de la cantidad ("kilos" → "kg", "cajas" → "cja"). */
+  unitShort(unit: string | null | undefined): string {
+    const raw = String(unit ?? '').trim().toLowerCase();
+    if (!raw) return '';
+    const key = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\.$/, '');
+    const map: Record<string, string> = {
+      kg: 'kg', kgs: 'kg', kilo: 'kg', kilos: 'kg', kilogramo: 'kg', kilogramos: 'kg',
+      g: 'g', gr: 'g', gramo: 'g', gramos: 'g',
+      caja: 'cja', cajas: 'cja', cja: 'cja',
+      pieza: 'pza', piezas: 'pza', pza: 'pza', pzas: 'pza', pz: 'pza',
+      manojo: 'mjo', manojos: 'mjo',
+      litro: 'L', litros: 'L', lt: 'L', l: 'L',
+      bolsa: 'bol', bolsas: 'bol', paquete: 'paq', paquetes: 'paq',
+      docena: 'doc', docenas: 'doc', costal: 'cos', costales: 'cos',
+      arpilla: 'arp', arpillas: 'arp', rollo: 'rol', rollos: 'rol',
+    };
+    return map[key] ?? (raw.length > 4 ? raw.slice(0, 3) : raw);
+  }
+
   removeLine(index: number): void {
     this.lines.update((rows) => rows.filter((_, i) => i !== index));
     if (this.searchIndex() === index) this.closeSearch();
@@ -758,6 +782,7 @@ export class SalesOrderAiComponent implements OnDestroy {
             sku: line.product!.sku,
             name: line.product!.name,
             quantity: Number(line.quantity),
+            note: (line.note || '').trim() || null,
           })),
         },
       })

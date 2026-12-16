@@ -1,5 +1,10 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-16 — Razón social a la derecha de Moneda
+
+- En Datos de la orden, Moneda y Razón social van en la misma fila (Moneda primero, Razón social ocupa el resto). Enter sigue ese orden. Con sucursal visible: Moneda · Razón social · Sucursal.
+- Desde «Crear orden con IA», la nota de cada renglón llega como nota del producto.
+
 ## 2026-12-16 — Cantidad antes de Nota, Enter con lista y sin almacenes
 
 - Columnas del renglón: Producto · UOM · **Cant. · Nota** · Precio · lista · …
