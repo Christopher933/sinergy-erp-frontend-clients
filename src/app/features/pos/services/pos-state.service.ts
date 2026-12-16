@@ -20,6 +20,8 @@ export interface PosSellerUser {
 }
 
 const SELLER_STORAGE_KEY = 'pos_active_seller';
+/** Venta directa: el vendedor sobrevive a cerrar la app o recargar (una sola terminal por tienda). */
+const DIRECT_SALE_SELLER_KEY = 'pos_direct_sale_seller';
 const CASHIER_STORAGE_KEY = 'pos_active_cashier';
 
 /** Vendedor/cajero guardado en la pestaña junto con la organización a la que pertenece. */
@@ -127,9 +129,12 @@ export class PosStateService {
   setSeller(seller: PosSellerUser | null): void {
     this.seller.set(seller);
     if (seller) {
-      sessionStorage.setItem(SELLER_STORAGE_KEY, this.serializePerson(seller));
+      const entry = this.serializePerson(seller);
+      sessionStorage.setItem(SELLER_STORAGE_KEY, entry);
+      if (this.isDirectSale()) localStorage.setItem(DIRECT_SALE_SELLER_KEY, entry);
     } else {
       sessionStorage.removeItem(SELLER_STORAGE_KEY);
+      localStorage.removeItem(DIRECT_SALE_SELLER_KEY);
     }
   }
 
@@ -213,7 +218,10 @@ export class PosStateService {
   /** Lee lo guardado; el formato viejo (sin organización) cuenta como de organización desconocida. */
   private readStoredEntry(key: string): StoredPosPerson | null {
     try {
-      const raw = sessionStorage.getItem(key);
+      // El vendedor de venta directa se guarda también en localStorage (ver DIRECT_SALE_SELLER_KEY).
+      const raw =
+        sessionStorage.getItem(key) ??
+        (key === SELLER_STORAGE_KEY ? localStorage.getItem(DIRECT_SALE_SELLER_KEY) : null);
       if (!raw) return null;
       const parsed = JSON.parse(raw) as Partial<StoredPosPerson> & PosSellerUser;
       if (parsed && typeof parsed === 'object' && 'person' in parsed && parsed.person) {

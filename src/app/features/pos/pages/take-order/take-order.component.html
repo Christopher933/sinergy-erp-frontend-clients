@@ -1373,7 +1373,8 @@
               <strong>−{{ formatCurrency(posService.cart().global_discount_amount) }}</strong>
             </div>
           }
-          <!-- IVA: la tasa se elige en la misma fila (control segmentado) -->
+          <!-- IVA: la tasa se elige en la misma fila (control segmentado). Con IVA 0% no se muestra. -->
+          @if (!zeroIva) {
           <div class="pos-sum-row pos-sum-row--iva">
             <span class="pos-sum-row__label">
               IVA
@@ -1388,6 +1389,7 @@
             </span>
             <strong>{{ formatCurrency(posService.cart().total_iva) }}</strong>
           </div>
+          }
         }
 
         <div

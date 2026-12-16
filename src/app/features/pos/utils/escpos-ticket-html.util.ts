@@ -12,6 +12,12 @@ const FONT_A_MM = 2.45;
 const FONT_B_MM = 1.83;
 // Doble ancho/alto: 24 columnas.
 const FONT_LARGE_MM = 4.9;
+// Windows/Mac (QZ): Consolas o Courier New miden 0.6 em por carácter.
+const QZ_FONTS = 'Consolas,"Courier New","Lucida Console",monospace';
+// Android (PassPRNT) cambia "Courier New" por una letra de máquina de escribir más ancha y el renglón
+// de 48 columnas se parte (el precio queda en dos líneas). Su monoespaciada (Droid/Noto Sans Mono) sí
+// mide 0.6 em; en iPad "monospace" es Courier, también de 0.6 em.
+const PASSPRNT_FONTS = '"Droid Sans Mono","Noto Sans Mono","Roboto Mono",Menlo,monospace';
 // Ancho del QR que viene como comando (GS ( k), no como imagen.
 const QR_WIDTH_MM = 32;
 
@@ -48,7 +54,7 @@ export function buildEscPosTicketHtml(lines: EscPosPreviewLine[], options: Ticke
     `<!DOCTYPE html><html><head><meta charset="utf-8">${meta}<style>` +
     `html,body{margin:0;padding:0;background:#fff;color:#000;width:${u(TICKET_PRINT_WIDTH_MM)}}` +
     // Negrita de base: en impresión como imagen (Star) la letra normal sale muy delgada.
-    `body{font-family:Consolas,"Courier New","Lucida Console",monospace;font-size:${u(FONT_A_MM)};line-height:1.25;font-weight:700}` +
+    `body{font-family:${target === 'passprnt' ? PASSPRNT_FONTS : QZ_FONTS};font-size:${u(FONT_A_MM)};line-height:1.25;font-weight:700}` +
     '.l{white-space:pre-wrap;word-break:break-all;margin:0}' +
     '.c{text-align:center}.r{text-align:right}.b{font-weight:900}' +
     // Letra alta: doble alto con el mismo ancho (como GS ! 0x01 en ESC/POS).

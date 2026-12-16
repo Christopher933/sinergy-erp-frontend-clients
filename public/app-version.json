@@ -1,12 +1,12 @@
 {
-  "version": "0.0.411",
-  "buildId": "0.0.411-1797378713471",
-  "builtAt": "2026-12-15T23:51:53.471Z",
+  "version": "0.0.412",
+  "buildId": "0.0.412-1797379366098",
+  "builtAt": "2026-12-16T00:02:46.098Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Corrección: la app se quedaba en blanco al abrir después de la actualización.",
+      "message": "La Góndola: IVA 0% en el punto de venta (cobra el precio de lista). Venta directa ya no pide el código de vendedor después de imprimir ni avisa del corte; el menú entra directo a Ventas. Tickets en Android con precios en un solo renglón.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

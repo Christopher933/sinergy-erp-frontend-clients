@@ -1,5 +1,13 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-15 — IVA 0%, vendedor fijo y ticket en Android (venta directa)
+
+- Submódulo `pos_zero_iva` (IVA 0% en punto de venta): el POS no suma IVA; el total es el precio de lista (Square en La Góndola). Se oculta la fila de IVA y el selector 8%/16%. Migración `1799200000003`, prendido solo para La Góndola.
+- Venta directa: el vendedor se guarda también en localStorage. Al imprimir con Star PassPRNT, Android vuelve a abrir la página y se perdía; ya no pide el código después de cada ticket.
+- Venta directa: ya no sale el aviso "Corte del día anterior sin cerrar"; el menú del POS entra directo a Ventas, sin la tarjeta de Caja.
+- Ticket por PassPRNT: letra monoespaciada de Android (Droid/Noto Sans Mono). Courier New se cambiaba por una más ancha y el precio se partía en dos renglones.
+- Corrección: pantalla en blanco al abrir (ciclo AuthService ↔ PosStateService); ahora el POS pide AuthService al usarlo.
+
 ## 2026-12-15 — Botones de categoría, sin selección de texto y deslizar para quitar
 
 - Submódulo `pos_category_chips` (Botones de categoría): fila deslizable arriba del catálogo con "Todos" y las categorías activas con productos (`GET inventory/pos/categories`, orden por `display_order`). El filtro va en `pos/summary?category_id=`; con texto en el buscador se busca en todas.

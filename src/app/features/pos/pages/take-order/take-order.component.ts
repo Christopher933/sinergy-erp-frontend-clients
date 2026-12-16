@@ -309,7 +309,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   selectedCustomerName = signal('Público en General');
   selectedOrderCustomerId = signal<number | string | null>(null);
   walkInName = signal('');
-  readonly saleIvaPercent = signal<8 | 16>(8);
+  readonly saleIvaPercent = signal<0 | 8 | 16>(inject(AuthService).hasFeature(SUBMODULES.posZeroIva) ? 0 : 8);
   walkInTicketOpen = signal(false);
   walkInRfc = signal('');
   activeCartSlot = signal<PosCartSlotId>(1);
@@ -331,6 +331,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly receiptPrint = inject(PosReceiptPrintService);
   /** Botones de categoría arriba del catálogo (submódulo pos_category_chips). */
   readonly categoryChipsOn = inject(AuthService).hasFeature(SUBMODULES.posCategoryChips);
+  /** IVA 0% (submódulo pos_zero_iva): el cliente paga el precio de lista; no se suma IVA. */
+  readonly zeroIva = inject(AuthService).hasFeature(SUBMODULES.posZeroIva);
   readonly posCategories = signal<{ id: string; name: string; products: number }[]>([]);
   /** '' = Todos. Con texto en el buscador se busca en todas las categorías. */
   readonly selectedCategoryId = signal('');
@@ -634,6 +636,10 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    // IVA 0%: un carrito guardado de antes (con 8%) se pasa a 0% para que el total sea el precio de lista.
+    if (this.zeroIva && this.posService.cart().items.some((item) => Number(item.iva_percentage) !== 0)) {
+      this.posService.replaceCart(this.posService.cart().items.map((item) => ({ ...item, iva_percentage: 0, ieps_percentage: 0 })));
+    }
     void this.posSettings.load(true);
     this.sidebar.enterPosWorkbench('ventas');
     this.cartDrawer.setAvailable(true);
@@ -2108,7 +2114,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private maybePromptUnclosedShift(): void {
-    const alert = this.posState.unclosedShiftAlert();
+    // Venta directa: no hay cortes que cerrar; nunca se avisa.
+    const alert = this.posState.isDirectSale() ? null : this.posState.unclosedShiftAlert();
     if (!alert) {
       this.maybePromptSellerCode();
       return;
@@ -3817,7 +3824,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   canChangeSaleIva(): boolean {
-    return this.authService.user_info?.is_manager === true;
+    // IVA 0% por organización: la tasa es fija y no se puede cambiar.
+    return !this.zeroIva && this.authService.user_info?.is_manager === true;
   }
 
   setSaleIva(percent: 8 | 16): void {

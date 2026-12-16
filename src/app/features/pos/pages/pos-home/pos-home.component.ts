@@ -8,6 +8,7 @@ import {
   Banknote,
 } from 'lucide-angular';
 import { AuthService } from '../../../../core/services/auth.service';
+import { SUBMODULES } from '../../../../core/config/submodules';
 import { PosOverlayHostDirective } from '../../directives/pos-overlay-host.directive';
 import { PosBranchSessionService } from '../../services/pos-branch-session.service';
 
@@ -30,7 +31,16 @@ export class POSHomeComponent implements AfterViewInit {
   ) {}
 
   ngAfterViewInit(): void {
+    // Venta directa: no hay caja; se entra directo a Ventas.
+    if (this.isDirectSale() && this.canSell()) {
+      this.router.navigate(['/pos/ventas'], { replaceUrl: true });
+      return;
+    }
     this.posBranchSession.ensureSelected().subscribe();
+  }
+
+  private isDirectSale(): boolean {
+    return this.authService.hasFeature(SUBMODULES.posDirectSale);
   }
 
   canSell(): boolean {
@@ -38,7 +48,7 @@ export class POSHomeComponent implements AfterViewInit {
   }
 
   canCollect(): boolean {
-    return this.authService.canPosCollect();
+    return this.authService.canPosCollect() && !this.isDirectSale();
   }
 
   navigateToVentas(): void {

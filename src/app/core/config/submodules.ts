@@ -23,6 +23,8 @@ export const SUBMODULES = {
   posCatalogCards: 'pos_catalog_cards',
   /** Botones de categoría (hijo de Punto de venta): fila deslizable de categorías arriba del catálogo. */
   posCategoryChips: 'pos_category_chips',
+  /** IVA 0% en POS (hijo de Punto de venta): el precio de lista es el final; no se suma IVA. */
+  posZeroIva: 'pos_zero_iva',
   /** Anticipos (hijo de Cotizaciones): además, cada razón social debe tener "Permitir factura de anticipo". */
   advancePayments: 'advance_payments',
 } as const;
