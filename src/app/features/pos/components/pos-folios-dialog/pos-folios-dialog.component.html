@@ -55,7 +55,7 @@
       </div>
     </div>
   } @else {
-    @if (data.mode === 'ventas' && advancesOn) {
+    @if (data.mode === 'ventas' && advancesOn && !directSale) {
       <nav class="pos-folios__intent" aria-label="Qué buscar">
         <button type="button" [class.is-on]="intent() === 'advance'" (click)="setIntent('advance')">
           Anticipos
@@ -74,7 +74,7 @@
         (ngModelChange)="onSearch($event)" />
     </label>
 
-    @if (data.mode === 'ventas' && intent() === 'copy') {
+    @if (data.mode === 'ventas' && intent() === 'copy' && !directSale) {
       <nav class="pos-folios__intent pos-folios__intent--sub" aria-label="Tipo de folio">
         <button type="button" [class.is-on]="listKind() === 'sale'" (click)="setListKind('sale')">
           Ventas

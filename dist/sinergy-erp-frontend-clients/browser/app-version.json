@@ -1,12 +1,12 @@
 {
-  "version": "0.0.414",
-  "buildId": "0.0.414-1797380143468",
-  "builtAt": "2026-12-16T00:15:43.468Z",
+  "version": "0.0.415",
+  "buildId": "0.0.415-1797381283167",
+  "builtAt": "2026-12-16T00:34:43.167Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "POS: ya no sale «Ocurrió un error en el POS» por cargas que se cortan al volver de imprimir; si una venta falla, el aviso dice el código.",
+      "message": "Venta directa: Folios muestra todas las ventas del día sin buscar; se quitan Cotizaciones y el botón Cotizar.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

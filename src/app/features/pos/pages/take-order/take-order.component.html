@@ -1411,7 +1411,8 @@
         <button type="button" class="pos-btn pos-btn--muted pos-btn--cancel" (click)="cancel()" [disabled]="saving() || confirming()">
           Cancelar
         </button>
-        @if (canQuote() && !isEditingReturnedTicket()) {
+        <!-- Venta directa no cotiza: solo Registrar venta. -->
+        @if (canQuote() && !isEditingReturnedTicket() && !posState.isDirectSale()) {
           <button
             type="button"
             class="pos-btn"

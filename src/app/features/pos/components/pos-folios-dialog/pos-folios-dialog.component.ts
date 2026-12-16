@@ -126,6 +126,8 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
   private readonly posState = inject(PosStateService);
   /** Submódulo Anticipos: sin él, en Ventas solo se ofrece Copiar orden. */
   readonly advancesOn = inject(AuthService).hasFeature(SUBMODULES.advancePayments);
+  /** Venta directa: Folios muestra las ventas del día sin buscar y no ofrece cotizaciones. */
+  readonly directSale = inject(AuthService).hasFeature(SUBMODULES.posDirectSale);
   private readonly search$ = new Subject<string>();
   private readonly destroy$ = new Subject<void>();
   private loadSeq = 0;
@@ -141,7 +143,10 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    if (this.data.mode === 'ventas' && this.advancesOn) {
+    if (this.data.mode === 'ventas' && this.directSale) {
+      this.intent.set('copy');
+      this.listKind.set('sale');
+    } else if (this.data.mode === 'ventas' && this.advancesOn) {
       this.listKind.set('quotation');
       this.withAdvance.set(true);
     } else if (this.data.mode === 'ventas') {
@@ -168,11 +173,13 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
 
   folioTitle(): string {
     if (this.data.mode === 'caja') return 'Folios con saldo';
+    if (this.directSale) return 'Ventas del día';
     return this.intent() === 'copy' ? 'Copiar orden' : 'Anticipos';
   }
 
   folioHint(): string {
     if (this.data.mode === 'caja') return this.scopeLine();
+    if (this.directSale) return `${this.scopeLine()}. Busca un folio o cliente para ver otros días.`;
     if (this.intent() === 'copy') {
       return 'Busca un folio o un cliente. La copia cobra el precio vigente.';
     }
@@ -211,6 +218,7 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
     if (this.data.mode === 'caja') {
       return this.search().trim() ? 'Nada coincide con la búsqueda.' : 'No hay órdenes con saldo.';
     }
+    if (this.directSale && this.search().trim().length < 2) return 'Todavía no hay ventas hoy.';
     if (this.intent() === 'copy') {
       if (this.search().trim().length < 2) return 'Escribe un folio o un cliente.';
       return 'Nada coincide con la búsqueda.';
@@ -552,7 +560,9 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
     this.loading.set(true);
     this.error.set('');
     const search = this.search().trim();
-    if (this.data.mode === 'ventas' && this.intent() === 'copy' && search.length < 2) {
+    // Venta directa sin búsqueda: todas las ventas de hoy (desde la medianoche local).
+    const todayOnly = this.data.mode === 'ventas' && this.directSale && search.length < 2;
+    if (this.data.mode === 'ventas' && this.intent() === 'copy' && search.length < 2 && !todayOnly) {
       this.rows.set([]);
       this.loading.set(false);
       this.error.set('');
@@ -561,7 +571,8 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
     const branchId = this.data.branchId;
     const fiscalId = this.data.fiscalConfigurationId;
     const filters = {
-      search: search || undefined,
+      search: todayOnly ? undefined : search || undefined,
+      ...(todayOnly ? { dateFrom: startOfToday() } : {}),
       billing_branch_id: branchId,
       fiscal_configuration_id: fiscalId,
       ...(this.withAdvance() ? { has_advance: true } : {}),
@@ -579,7 +590,7 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
             ...filters,
             ...(this.data.mode === 'caja' ? { payment_status: 'Pendiente' as const } : {}),
           },
-          { page: 1, limit: this.data.mode === 'caja' ? 40 : 30 },
+          { page: 1, limit: this.data.mode === 'caja' ? 40 : todayOnly ? 200 : 30 },
         )
         .pipe(catchError(() => of({ data: [] as SalesOrder[] })))
         .subscribe((page) => apply(this.salesRows(page.data ?? [])));
@@ -786,4 +797,10 @@ function mapLine(line: QuotationLineItem | SalesOrderLineItem): PosCartSlotLine 
     uomName: line.uom_name || 'Pieza',
     documentUnitPrice: documentPrice(line.unit_price),
   };
+}
+
+/** Medianoche de hoy en la hora del dispositivo, en ISO (filtro `created_from`). */
+function startOfToday(): string {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
 }

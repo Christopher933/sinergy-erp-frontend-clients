@@ -9,6 +9,8 @@
 - Tableta: el botón de sesión muestra solo la sucursal (el nombre del vendedor no cabía); el vendedor sigue dentro del menú.
 - Ticket por PassPRNT: los renglones de importe («NOMBRE   $25.00») se dibujan en dos columnas (nombre a la izquierda, precio a la derecha); con solo espacios el precio se partía. Prueba en `utils/escpos-ticket-html.util.spec.ts`.
 - Ticket: hora de 12 h («15 dic 2026, 4:06 pm»). La Góndola: encabezado «La Góndola de Venecia» (configuración de tickets).
+- Venta directa: Folios abre en «Ventas del día» con todas las ventas de hoy sin buscar (`created_from` = medianoche local); buscando se ven otros días. Sin pestañas Anticipos/Cotizaciones y sin botón Cotizar en el carrito.
+- Cargas de fondo cortadas (status 0, al volver de PassPRNT) ya no muestran «Ocurrió un error en el POS»; si Registrar venta falla sin mensaje, el aviso trae el código.
 - Corrección: pantalla en blanco al abrir (ciclo AuthService ↔ PosStateService); ahora el POS pide AuthService al usarlo.
 
 ## 2026-12-15 — Botones de categoría, sin selección de texto y deslizar para quitar
