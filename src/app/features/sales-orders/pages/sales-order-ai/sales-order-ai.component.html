@@ -143,56 +143,38 @@
         }
       </header>
 
-      <!-- Cliente -->
-      <div class="sai-customer">
-        <span class="sai-customer__label">Cliente</span>
-        @if (customer() && !customerPickerOpen()) {
-          <span class="sai-customer__name">
-            <lucide-icon [img]="Check" [size]="14"></lucide-icon>{{ customer()!.name }}
-            @if (customer()!.detail) {
-              <small>{{ customer()!.detail }}</small>
-            }
-          </span>
-          <button type="button" class="sai-link" (click)="changeCustomer()">Cambiar</button>
-        } @else {
-          <div class="sai-customer__pick">
-            @if (customerOptions().length && !customerPickerOpen()) {
-              <p class="sai-note">¿Cuál de estos es «{{ customerHint() }}»?</p>
-              <div class="sai-options">
-                @for (option of customerOptions(); track option.id; let i = $index) {
-                  <button type="button" class="sai-option" (click)="pickCustomer(option)" [title]="option.detail || ''">
-                    <span class="sai-option__n">{{ i + 1 }}</span>{{ option.name }}
-                    @if (option.detail) {
-                      <span class="sai-sku">{{ option.detail }}</span>
-                    }
-                  </button>
+      <!-- Cliente y datos de la orden en una línea (mismos campos y reglas que el alta; notas abajo) -->
+      <div class="sai-fields">
+        <div class="sai-field sai-field--customer">
+          <span class="sai-field__label">Cliente *</span>
+          @if (customer() && !customerPickerOpen()) {
+            <button type="button" class="sai-control sai-control--value" (click)="changeCustomer()" title="Cambiar cliente">
+              <span class="sai-control__text">
+                <strong>{{ customer()!.name }}</strong>
+                @if (customer()!.detail) {
+                  <small>{{ customer()!.detail }}</small>
                 }
-                <button type="button" class="sai-link" (click)="changeCustomer()">Otro…</button>
-              </div>
-            } @else {
-              @if (customerHint() && !customerPickerOpen()) {
-                <p class="sai-note sai-note--bad">No encontré «{{ customerHint() }}». Búscalo:</p>
-              }
-              <div class="sai-search">
-                <lucide-icon [img]="Search" [size]="14"></lucide-icon>
-                <input
-                  id="ai-customer-search"
-                  type="text"
-                  class="capture-control"
-                  autocomplete="off"
-                  [ngModel]="customerSearch()"
-                  (ngModelChange)="onCustomerSearch($event)"
-                  (keydown)="onCustomerKeydown($event)"
-                  placeholder="Buscar cliente por nombre o RFC…"
-                  aria-label="Buscar cliente" />
-                @if (customer()) {
-                  <button type="button" class="sai-link" (click)="customerPickerOpen.set(false)">Cancelar</button>
-                }
-              </div>
+              </span>
+              <span class="sai-control__action">Cambiar</span>
+            </button>
+          } @else {
+            <div class="sai-combo">
+              <lucide-icon class="sai-combo__icon" [img]="Search" [size]="14"></lucide-icon>
+              <input
+                id="ai-customer-search"
+                type="text"
+                class="form-input capture-control sai-control sai-control--search"
+                autocomplete="off"
+                [ngModel]="customerSearch()"
+                (ngModelChange)="onCustomerSearch($event)"
+                (keydown)="onCustomerKeydown($event)"
+                (blur)="customer() && !customerSearch() && customerPickerOpen.set(false)"
+                [placeholder]="customerHint() ? 'No encontré «' + customerHint() + '». Búscalo…' : 'Nombre o RFC…'"
+                aria-label="Buscar cliente" />
               @if (customerResults().length) {
-                <div class="sai-results sai-results--customer" role="listbox">
+                <div class="sai-results sai-results--customer sai-results--float" role="listbox">
                   @for (row of customerResults(); track row.id; let r = $index) {
-                    <button type="button" role="option" [class.is-active]="r === customerActive()" [attr.aria-selected]="r === customerActive()" (click)="pickCustomer(row)" (mouseenter)="customerActive.set(r)">
+                    <button type="button" role="option" [class.is-active]="r === customerActive()" [attr.aria-selected]="r === customerActive()" (mousedown)="$event.preventDefault()" (click)="pickCustomer(row)" (mouseenter)="customerActive.set(r)">
                       <span>{{ row.name }}</span>
                       @if (row.detail) {
                         <span class="sai-sku">{{ row.detail }}</span>
@@ -201,36 +183,42 @@
                   }
                 </div>
               }
-            }
-          </div>
-        }
-      </div>
+            </div>
+          }
+        </div>
 
-      <!-- Datos de la orden: mismos campos y reglas que el alta (Configuración › Órdenes de venta) -->
-      <div class="sai-fields">
         @if (showDate()) {
-          <label class="sai-field">
-            <span>Fecha de entrega{{ dateRequired() ? ' *' : '' }}</span>
-            <input type="date" class="capture-control" [ngModel]="order().expected_delivery_date" (ngModelChange)="patchOrder({ expected_delivery_date: $event })" />
+          <label class="sai-field sai-field--date">
+            <span class="sai-field__label">Fecha de entrega{{ dateRequired() ? ' *' : '' }}</span>
+            <input type="date" class="form-input sai-control" [ngModel]="order().expected_delivery_date" (ngModelChange)="patchOrder({ expected_delivery_date: $event })" />
           </label>
-          <label class="sai-field">
-            <span>Hora <em>(opcional)</em></span>
-            <input type="time" step="900" class="capture-control" [ngModel]="order().expected_delivery_time" (ngModelChange)="patchOrder({ expected_delivery_time: $event })" />
+          <label class="sai-field sai-field--time">
+            <span class="sai-field__label">Hora <em>(opcional)</em></span>
+            <input type="time" step="900" class="form-input sai-control" [ngModel]="order().expected_delivery_time" (ngModelChange)="patchOrder({ expected_delivery_time: $event })" />
           </label>
         }
-        <label class="sai-field sai-field--wide">
-          <span>Razón social *</span>
-          <select class="capture-control" [ngModel]="order().fiscal_configuration_id" (ngModelChange)="onFiscalChange($event)">
+        <label class="sai-field sai-field--fiscal">
+          <span class="sai-field__label">Razón social *</span>
+          <select class="form-select capture-control sai-control" [ngModel]="order().fiscal_configuration_id" (ngModelChange)="onFiscalChange($event)">
             <option value="">Selecciona…</option>
             @for (config of fiscalConfigs(); track config.id) {
               <option [value]="config.id">{{ config.razon_social || config.rfc || config.id }}</option>
             }
           </select>
         </label>
+        @if (showCurrency()) {
+          <label class="sai-field sai-field--currency">
+            <span class="sai-field__label">Moneda</span>
+            <select class="form-select capture-control sai-control" [ngModel]="order().currency" (ngModelChange)="patchOrder({ currency: $event })">
+              <option value="MXN">MXN</option>
+              <option value="USD">USD</option>
+            </select>
+          </label>
+        }
         @if (showBranch()) {
           <label class="sai-field">
-            <span>Sucursal *</span>
-            <select class="capture-control" [ngModel]="order().billing_branch_id" (ngModelChange)="patchOrder({ billing_branch_id: $event })">
+            <span class="sai-field__label">Sucursal *</span>
+            <select class="form-select capture-control sai-control" [ngModel]="order().billing_branch_id" (ngModelChange)="patchOrder({ billing_branch_id: $event })">
               <option value="">Selecciona…</option>
               @for (branch of branches(); track branch.id) {
                 <option [value]="branch.id">{{ branchLabel(branch) }}</option>
@@ -240,20 +228,22 @@
         }
         @if (showScope()) {
           <label class="sai-field">
-            <span>Tipo de orden</span>
-            <select class="capture-control" [ngModel]="order().sale_scope" (ngModelChange)="onScopeChange($event)">
+            <span class="sai-field__label">Tipo de orden</span>
+            <select class="form-select capture-control sai-control" [ngModel]="order().sale_scope" (ngModelChange)="onScopeChange($event)">
               <option value="inventory">Inventario</option>
               <option value="services">Servicios</option>
               <option value="combined">Productos y servicios</option>
             </select>
           </label>
         }
-        @if (showCurrency()) {
+        @if (showRoute()) {
           <label class="sai-field">
-            <span>Moneda</span>
-            <select class="capture-control" [ngModel]="order().currency" (ngModelChange)="patchOrder({ currency: $event })">
-              <option value="MXN">Pesos (MXN)</option>
-              <option value="USD">Dólares (USD)</option>
+            <span class="sai-field__label">Ruta{{ routeRequired() ? ' *' : '' }}</span>
+            <select class="form-select capture-control sai-control" [ngModel]="order().route_id" (ngModelChange)="patchOrder({ route_id: $event })">
+              <option value="">Sin ruta</option>
+              @for (route of settings().routes; track route.id) {
+                <option [value]="route.id">{{ route.name }} · {{ route.code }}</option>
+              }
             </select>
           </label>
         }
@@ -269,21 +259,29 @@
             <span>Requiere envío</span>
           </label>
         }
-        @if (showRoute()) {
-          <label class="sai-field sai-field--wide">
-            <span>Ruta{{ routeRequired() ? ' *' : '' }}</span>
-            <select class="capture-control" [ngModel]="order().route_id" (ngModelChange)="patchOrder({ route_id: $event })">
-              <option value="">Sin ruta</option>
-              @for (route of settings().routes; track route.id) {
-                <option [value]="route.id">{{ route.name }} · {{ route.code }}</option>
+
+        @if (!customer() && customerOptions().length && !customerPickerOpen()) {
+          <div class="sai-field--full sai-pickrow">
+            <span class="sai-note sai-note--warn">
+              <lucide-icon [img]="CircleHelp" [size]="13"></lucide-icon>¿Cuál cliente es «{{ customerHint() }}»?
+            </span>
+            <div class="sai-options">
+              @for (option of customerOptions(); track option.id; let i = $index) {
+                <button type="button" class="sai-option" (click)="pickCustomer(option)" [title]="option.detail || ''">
+                  <span class="sai-option__n">{{ i + 1 }}</span>{{ option.name }}
+                  @if (option.detail) {
+                    <span class="sai-sku">{{ option.detail }}</span>
+                  }
+                </button>
               }
-            </select>
-          </label>
+            </div>
+          </div>
         }
+
         @if (showNotes()) {
           <label class="sai-field sai-field--full">
-            <span>Notas{{ notesRequired() ? ' *' : '' }}</span>
-            <input type="text" class="capture-control" maxlength="500" placeholder="Notas opcionales" [ngModel]="order().notes" (ngModelChange)="patchOrder({ notes: $event })" />
+            <span class="sai-field__label">Notas{{ notesRequired() ? ' *' : '' }}</span>
+            <input type="text" class="form-input capture-control sai-control" maxlength="500" placeholder="Notas de la orden (opcional)" [ngModel]="order().notes" (ngModelChange)="patchOrder({ notes: $event })" />
           </label>
         }
       </div>
@@ -342,11 +340,14 @@
                         <div class="sai-found">
                           <lucide-icon [img]="Check" [size]="14"></lucide-icon>
                           <span>
-                            <strong>{{ line.product?.name }}</strong>
+                            <strong>{{ pname(line.product?.name) }}</strong>
                             @if (line.product?.sku) {
                               <span class="sai-sku">{{ line.product?.sku }}</span>
                             }
-                            <span class="sai-sub">{{ sourceLabel(line) }}</span>
+                            <span class="sai-found__meta">
+                              <span class="sai-stock" [class.is-empty]="!(line.product?.stock! > 0)">{{ stockLabel(line.product) }}</span>
+                              <span class="sai-sub">{{ sourceLabel(line) }}</span>
+                            </span>
                           </span>
                           <button type="button" class="sai-link" (click)="reopenLine(i)">Cambiar</button>
                         </div>
@@ -358,10 +359,8 @@
                         <div class="sai-options">
                           @for (option of line.options; track option.id; let o = $index) {
                             <button type="button" class="sai-option" (click)="chooseProduct(i, option)" [title]="option.sku || ''">
-                              <span class="sai-option__n">{{ o + 1 }}</span>{{ option.name }}
-                              @if (option.sku) {
-                                <span class="sai-sku">{{ option.sku }}</span>
-                              }
+                              <span class="sai-option__n">{{ o + 1 }}</span>{{ pname(option.name) }}
+                              <span class="sai-stock sai-stock--mini" [class.is-empty]="!(option.stock! > 0)">{{ stockLabel(option) }}</span>
                             </button>
                           }
                           <button type="button" class="sai-link" (click)="openSearch(i)">Otro…</button>
@@ -397,10 +396,11 @@
                         <div class="sai-results sai-results--product" role="listbox">
                           @for (row of searchResults(); track row.id; let r = $index) {
                             <button type="button" role="option" [class.is-active]="r === searchActive()" (click)="chooseProduct(i, row)" (mouseenter)="searchActive.set(r)">
-                              {{ row.name }}
+                              <span>{{ pname(row.name) }}</span>
                               @if (row.sku) {
                                 <span class="sai-sku">{{ row.sku }}</span>
                               }
+                              <span class="sai-stock sai-stock--mini sai-stock--end" [class.is-empty]="!(row.stock! > 0)">{{ stockLabel(row) }}</span>
                             </button>
                           }
                         </div>

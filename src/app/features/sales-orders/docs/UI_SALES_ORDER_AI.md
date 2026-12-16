@@ -2,6 +2,12 @@
 
 Pestaña en Órdenes de venta (`/sales-orders/ai`, permiso `sales_orders:Create`). Necesita la IA de la organización configurada en Configuración › Inteligencia artificial.
 
+## 2026-12-16 — Cliente y datos en una línea, stock y nombres legibles
+
+- Cliente, fecha, hora, razón social, moneda, sucursal/ruta en **una sola línea** con controles iguales (32 px, mismo borde); notas abajo. El cliente elegido se ve como campo («Cambiar» al dar clic) y su búsqueda abre lista flotante.
+- Productos en formato título («MANZANA VERDE» → «Manzana Verde») y con su **stock** (verde con cantidad, rojo «Sin stock») en el renglón, las opciones y la búsqueda. Se cuenta en los almacenes de la sucursal elegida.
+- Si el pedido dice para cuándo («para mañana»), la IA pone la fecha de entrega.
+
 ## 2026-12-16 — Datos de la orden en el borrador, cliente por nombre, fotos en grande, PDF y Excel
 
 - **Datos de la orden** abajo del cliente, con los mismos campos y reglas del alta (Configuración › Órdenes de venta): fecha y hora (opcional; la fecha se ve según la configuración y «Requiere envío»), razón social (la del usuario o la predeterminada), sucursal, tipo de orden, moneda, Mesa de control, Requiere envío (con los valores por razón social), ruta y notas. «Crear orden» exige los obligatorios y el alta abre en Productos con todo puesto.

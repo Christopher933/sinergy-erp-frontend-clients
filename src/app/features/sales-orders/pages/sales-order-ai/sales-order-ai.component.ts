@@ -247,7 +247,9 @@ export class SalesOrderAiComponent implements OnDestroy {
           switchMap((term) => {
             if (term.trim().length < 2) return of([] as AiOrderProduct[]);
             this.searching.set(true);
-            return this.ai.searchOrderProducts(term.trim()).pipe(catchError(() => of([] as AiOrderProduct[])));
+            return this.ai
+              .searchOrderProducts(term.trim(), this.order().billing_branch_id || null)
+              .pipe(catchError(() => of([] as AiOrderProduct[])));
           }),
         )
         .subscribe((rows) => {
@@ -420,12 +422,15 @@ export class SalesOrderAiComponent implements OnDestroy {
             product_id: line.status === 'found' && line.product ? line.product.id : null,
           })),
           customerId: this.customer()?.id ?? null,
+          branchId: this.order().billing_branch_id || null,
         })
         .subscribe({
           next: (result) => {
             this.sending.set(false);
             this.messages.update((list) => [...list, { role: 'assistant', text: result.reply, files: [] }]);
             this.lines.set(result.lines);
+            // "Para mañana": la IA pone la fecha que pidió el cliente.
+            if (result.delivery_date) this.patchOrder({ expected_delivery_date: result.delivery_date });
             if (!this.customer()) {
               this.customer.set(result.customer.selected);
               this.customerOptions.set(result.customer.options ?? []);
@@ -690,6 +695,19 @@ export class SalesOrderAiComponent implements OnDestroy {
     this.searchResults.set([]);
   }
 
+  /** Nombre del producto en formato título ("MANZANA VERDE" → "Manzana Verde"). */
+  pname(name: string | null | undefined): string {
+    return titleCase(name);
+  }
+
+  /** "Stock 659 kilo" / "Sin stock". */
+  stockLabel(product: AiOrderProduct | null | undefined): string {
+    const qty = Number(product?.stock ?? 0);
+    if (!(qty > 0)) return 'Sin stock';
+    const formatted = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 2 }).format(qty);
+    return `Stock ${formatted}${product?.stock_uom ? ' ' + product.stock_uom.toLowerCase() : ''}`;
+  }
+
   sourceLabel(line: AiOrderLine): string {
     switch (line.source) {
       case 'learned':
@@ -782,6 +800,19 @@ function toCustomerOption(row: any): AiOrderCustomer {
     detail: company && company.toLowerCase() !== name.toLowerCase() ? company : null,
     default_route_id: row?.default_route_id ?? null,
   };
+}
+
+/** "MANZANA VERDE #1" → "Manzana Verde #1"; conectores en minúscula. */
+function titleCase(value: string | null | undefined): string {
+  const small = new Set(['de', 'del', 'la', 'el', 'y', 'en', 'con', 'sin', 'para', 'por', 'a', 'al', 'los', 'las']);
+  return String(value ?? '')
+    .toLowerCase()
+    .split(/(\s+)/)
+    .map((word, index) => {
+      if (!word.trim() || (index > 0 && small.has(word))) return word;
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    })
+    .join('');
 }
 
 function todayTijuana(): string {

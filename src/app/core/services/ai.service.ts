@@ -57,6 +57,9 @@ export interface AiOrderProduct {
   name: string;
   sku: string | null;
   score?: number;
+  /** Existencia disponible en la sucursal del borrador. */
+  stock?: number;
+  stock_uom?: string | null;
 }
 
 export interface AiOrderCustomer {
@@ -91,6 +94,8 @@ export interface AiOrderTurnResult {
     options: AiOrderCustomer[];
   };
   lines: AiOrderLine[];
+  /** Fecha de entrega que pidió el usuario (AAAA-MM-DD) o null. */
+  delivery_date?: string | null;
 }
 
 /** IA de la organización (Configuración › Inteligencia artificial) y funciones que la usan. */
@@ -123,19 +128,23 @@ export class AiService {
     history: { role: 'user' | 'assistant'; text: string }[];
     lines: { ref: string; quantity: number | null; unit: string | null; product_id: string | null }[];
     customerId: string | null;
+    branchId?: string | null;
   }): Observable<AiOrderTurnResult> {
     const form = new FormData();
     form.append('message', input.message);
     form.append('history', JSON.stringify(input.history));
     form.append('lines', JSON.stringify(input.lines));
     if (input.customerId) form.append('customer_id', input.customerId);
+    if (input.branchId) form.append('billing_branch_id', input.branchId);
     input.files.forEach((file) => form.append('files', file.blob, file.name));
     return this.http.post<AiOrderTurnResult>(`${this.url}/sales-order/turn`, form);
   }
 
   /** Crear orden con IA: buscar un producto a mano. */
-  searchOrderProducts(search: string): Observable<AiOrderProduct[]> {
-    return this.http.get<AiOrderProduct[]>(`${this.url}/sales-order/products`, { params: { search } });
+  searchOrderProducts(search: string, branchId: string | null = null): Observable<AiOrderProduct[]> {
+    const params: Record<string, string> = { search };
+    if (branchId) params['billing_branch_id'] = branchId;
+    return this.http.get<AiOrderProduct[]>(`${this.url}/sales-order/products`, { params });
   }
 
   /** Crear orden con IA: recordar por cliente qué producto es cada referencia. */

@@ -543,94 +543,173 @@ textarea.sai-box__input {
   }
 }
 
-.sai-customer {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-  padding: 0.6rem 0.9rem;
-  border-bottom: 1px solid #f3f4f6;
-  font-size: 0.82rem;
-}
-
-.sai-customer__label {
-  padding-top: 4px;
-  color: #6b7280;
-  font-weight: 600;
-}
-
-.sai-customer__name {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding-top: 3px;
-  color: #047857;
-  font-weight: 600;
-
-  small {
-    color: #6b7280;
-    font-weight: 400;
-  }
-}
-
-// Datos de la orden (mismos campos que el alta).
+// Cliente + datos de la orden: una línea de controles de 32px, estilo del sistema.
 .sai-fields {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  align-items: flex-end;
   gap: 0.5rem 0.6rem;
-  align-items: end;
-  padding: 0.6rem 0.9rem 0.7rem;
+  padding: 0.7rem 0.9rem 0.75rem;
   border-bottom: 1px solid #f3f4f6;
-
-  @media (max-width: 900px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .sai-field {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  min-width: 0;
+  gap: 4px;
+  flex: 1 1 0;
+  min-width: 110px;
 
-  > span {
-    color: #6b7280;
-    font-size: 0.7rem;
-    font-weight: 600;
-
-    em {
-      font-style: normal;
-      font-weight: 400;
-      color: #9ca3af;
-    }
+  &--customer {
+    flex: 2 1 0;
+    min-width: 190px;
   }
 
-  input.capture-control,
-  select.capture-control {
-    width: 100%;
-    height: 30px;
-    padding: 0 8px;
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
-    background: #fff;
-    color: #111827;
-    font: inherit;
-    font-size: 0.8rem;
-
-    &:focus {
-      outline: none;
-      border-color: #6366f1;
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
-    }
+  &--date {
+    flex: 0 0 132px;
+    min-width: 0;
   }
 
-  &--wide {
-    grid-column: span 2;
+  &--time {
+    flex: 0 0 100px;
+    min-width: 0;
+  }
+
+  &--fiscal {
+    flex: 1.5 1 0;
+    min-width: 150px;
+  }
+
+  &--currency {
+    flex: 0 0 88px;
+    min-width: 0;
   }
 
   &--full {
-    grid-column: 1 / -1;
+    flex: 1 1 100%;
+  }
+}
+
+.sai-field__label {
+  color: #6b7280;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+
+  em {
+    font-style: normal;
+    font-weight: 400;
+    color: #9ca3af;
+  }
+}
+
+// Mismo control para input, select, fecha, hora y el cliente elegido.
+.sai-fields .sai-control:not(#sai-none) {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background-color: #fff;
+  box-shadow: none;
+  color: #111827;
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 30px;
+
+  &:focus,
+  &:focus-within {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  }
+}
+
+.sai-fields select.sai-control:not(#sai-none) {
+  padding-right: 26px;
+}
+
+.sai-fields .sai-control--search:not(#sai-none) {
+  padding-left: 30px;
+}
+
+.sai-control--value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: #a5b4fc;
+  }
+}
+
+.sai-control__text {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+
+  strong {
+    color: #111827;
+    font-weight: 600;
+  }
+
+  small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #6b7280;
+    font-size: 0.72rem;
+  }
+}
+
+.sai-control__action {
+  flex: none;
+  color: #4f46e5;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.sai-combo {
+  position: relative;
+}
+
+.sai-combo__icon {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  transform: translateY(-50%);
+  color: #9ca3af;
+  pointer-events: none;
+}
+
+.sai-results--float {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  margin-top: 0 !important;
+  box-shadow: 0 10px 24px rgba(17, 24, 39, 0.12);
+}
+
+.sai-pickrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  .sai-note {
+    margin: 0;
   }
 }
 
@@ -638,14 +717,15 @@ textarea.sai-box__input {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
+  height: 32px;
   padding: 0 10px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #d1d5db;
   border-radius: 6px;
-  background: #f9fafb;
+  background: #fff;
   color: #374151;
   font-size: 0.78rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 
   input {
@@ -653,6 +733,43 @@ textarea.sai-box__input {
     height: 15px;
     accent-color: #4f46e5;
   }
+}
+
+// Existencia del producto.
+.sai-stock {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.is-empty {
+    background: #fef2f2;
+    color: #b91c1c;
+  }
+
+  &--mini {
+    height: 16px;
+    font-size: 0.64rem;
+  }
+
+  &--end {
+    margin-left: auto;
+  }
+}
+
+.sai-found__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  width: 100%;
+  margin-top: 2px;
 }
 
 .sai-customer__pick {
