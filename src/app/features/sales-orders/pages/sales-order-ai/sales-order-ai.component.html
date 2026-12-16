@@ -53,56 +53,60 @@
       </div>
 
       <div class="sai-composer">
-        @if (attachments().length) {
-          <div class="sai-composer__files">
-            @for (item of attachments(); track item.url; let i = $index) {
-              <span class="sai-thumb">
-                <img [src]="item.url" alt="Captura por enviar" />
-                <button type="button" (click)="removeAttachment(i)" aria-label="Quitar imagen" title="Quitar">
-                  <lucide-icon [img]="X" [size]="11"></lucide-icon>
-                </button>
-              </span>
-            }
-          </div>
-        }
-        <div class="sai-composer__row">
-          <button type="button" class="sai-icon-btn" (click)="openFilePicker()" title="Subir capturas" aria-label="Subir capturas">
-            <lucide-icon [img]="ImagePlus" [size]="18"></lucide-icon>
-          </button>
-          <input #fileInput type="file" accept="image/*" multiple hidden (change)="onFilesPicked($event)" />
+        <div class="sai-box" [class.is-rec]="recording()" (click)="messageInput.focus()">
+          @if (attachments().length) {
+            <div class="sai-box__files">
+              @for (item of attachments(); track item.url; let i = $index) {
+                <span class="sai-thumb">
+                  <img [src]="item.url" alt="Captura por enviar" />
+                  <button type="button" (click)="removeAttachment(i); $event.stopPropagation()" aria-label="Quitar imagen" title="Quitar">
+                    <lucide-icon [img]="X" [size]="11"></lucide-icon>
+                  </button>
+                </span>
+              }
+            </div>
+          }
           <textarea
             #messageInput
-            class="sai-composer__input"
+            class="form-textarea sai-box__input"
             rows="1"
             [ngModel]="draft()"
-            (ngModelChange)="draft.set($event)"
+            (ngModelChange)="draft.set($event); autoGrow(messageInput)"
             (keydown)="onComposerKeydown($event)"
             (paste)="onPaste($event)"
-            [placeholder]="recording() ? 'Escuchando… habla y luego envía' : 'Escribe el pedido, pega una captura o dicta…'"
+            [placeholder]="recording() ? 'Te escucho… habla y luego envía' : 'Escribe o dicta el pedido, o pega una captura…'"
             aria-label="Mensaje para la IA"></textarea>
-          @if (speechSupported) {
+          <div class="sai-box__bar">
+            <button type="button" class="sai-chip-btn" (click)="openFilePicker(); $event.stopPropagation()" title="Subir capturas (también Ctrl+V o arrastrar)">
+              <lucide-icon [img]="ImagePlus" [size]="15"></lucide-icon>
+              <span>Captura</span>
+            </button>
+            <input #fileInput type="file" accept="image/*" multiple hidden (change)="onFilesPicked($event)" />
+            @if (speechSupported) {
+              <button
+                type="button"
+                class="sai-chip-btn"
+                [class.is-rec]="recording()"
+                (click)="toggleRecording(); $event.stopPropagation()"
+                [title]="recording() ? 'Detener dictado' : 'Dictar con el micrófono'"
+                [attr.aria-pressed]="recording()">
+                <lucide-icon [img]="recording() ? MicOff : Mic" [size]="15"></lucide-icon>
+                <span>{{ recording() ? 'Detener' : 'Dictar' }}</span>
+              </button>
+            }
+            <span class="sai-box__spacer"></span>
+            <span class="sai-box__hint"><kbd>Enter</kbd> envía</span>
             <button
               type="button"
-              class="sai-icon-btn"
-              [class.is-rec]="recording()"
-              (click)="toggleRecording()"
-              [title]="recording() ? 'Detener dictado' : 'Dictar con el micrófono'"
-              [attr.aria-pressed]="recording()"
-              aria-label="Dictar con el micrófono">
-              <lucide-icon [img]="recording() ? MicOff : Mic" [size]="18"></lucide-icon>
+              class="sai-send"
+              (click)="send(); $event.stopPropagation()"
+              [disabled]="sending() || (!draft().trim() && !attachments().length)"
+              title="Enviar (Enter) · Shift+Enter salto de línea"
+              aria-label="Enviar">
+              <lucide-icon [img]="Send" [size]="16"></lucide-icon>
             </button>
-          }
-          <button
-            type="button"
-            class="sai-send"
-            (click)="send()"
-            [disabled]="sending() || (!draft().trim() && !attachments().length)"
-            title="Enviar (Enter)"
-            aria-label="Enviar">
-            <lucide-icon [img]="Send" [size]="16"></lucide-icon>
-          </button>
+          </div>
         </div>
-        <p class="sai-composer__hint">Enter envía · Shift+Enter salto de línea · Ctrl+V pega capturas</p>
       </div>
     </section>
 
@@ -149,6 +153,7 @@
                 <lucide-icon [img]="Search" [size]="14"></lucide-icon>
                 <input
                   type="text"
+                  class="capture-control"
                   [ngModel]="customerSearch()"
                   (ngModelChange)="onCustomerSearch($event)"
                   placeholder="Buscar cliente por nombre o RFC…"
@@ -263,6 +268,7 @@
                         <input
                           id="ai-line-search"
                           type="text"
+                          class="capture-control"
                           [ngModel]="searchTerm()"
                           (ngModelChange)="onSearchTerm($event)"
                           (keydown.escape)="closeSearch()"

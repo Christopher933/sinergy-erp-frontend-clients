@@ -193,6 +193,12 @@ export class SalesOrderAiComponent implements OnDestroy {
     }
   }
 
+  /** La caja crece con el texto (hasta 200 px). */
+  autoGrow(el: HTMLTextAreaElement): void {
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+  }
+
   send(): void {
     const text = this.draft().trim();
     const files = this.attachments();
@@ -207,6 +213,7 @@ export class SalesOrderAiComponent implements OnDestroy {
     this.draft.set('');
     this.attachments.set([]);
     this.sending.set(true);
+    if (this.messageInput) this.messageInput.nativeElement.style.height = 'auto';
     this.scrollChat();
 
     void Promise.all(files.map((item) => downscaleImage(item.file, 1800, 0.85))).then((images) => {
@@ -339,6 +346,7 @@ export class SalesOrderAiComponent implements OnDestroy {
         else interim += result[0].transcript;
       }
       this.draft.set((this.speechBase + finalText + interim).replace(/\s+/g, ' ').trimStart());
+      if (this.messageInput) this.autoGrow(this.messageInput.nativeElement);
     };
     recognition.onerror = (event: any) => {
       if (event?.error === 'not-allowed') this.toast.error('Permite el micrófono en el navegador para dictar.');

@@ -1,12 +1,12 @@
 {
-  "version": "0.0.426",
-  "buildId": "0.0.426-1797458383948",
-  "builtAt": "2026-12-16T21:59:43.948Z",
+  "version": "0.0.427",
+  "buildId": "0.0.427-1797458968751",
+  "builtAt": "2026-12-16T22:09:28.751Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Nueva pestaña «Crear orden con IA» en Órdenes de venta: chat con voz y capturas que arma el pedido, busca cada producto en el catálogo, da opciones cuando hay duda y abre el alta ya llena; aprende por cliente. Al abrir el alta, el calendari",
+      "message": "Alta de orden: precio y lista en un solo campo (se llena con la lista y se puede cambiar; dice si es Manual) y la nota como campo chico en el renglón. Crear orden con IA: caja de mensaje rediseñada y buscador de cliente sin doble borde.",
       "module": "sales",
       "moduleLabel": "Ventas"
     }

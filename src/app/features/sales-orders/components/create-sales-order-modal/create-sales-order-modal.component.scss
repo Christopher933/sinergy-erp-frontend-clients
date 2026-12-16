@@ -9,14 +9,87 @@
 }
 
 .col-uom { width: 108px; }
-.col-list { width: 160px; }
+.col-note { width: 150px; }
 .col-qty { width: 76px; }
-.col-price { width: 96px; }
+.col-price { width: 132px; }
 .col-disc { width: 70px; }
 .col-iva { width: 78px; }
 .col-ieps { width: 70px; }
 .col-amount { width: 104px; }
 .col-remove { width: 44px; }
+
+// Precio y lista en un solo campo: se escribe el precio o se elige de una lista con la flechita.
+.price-combo {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+
+  > input.cell-input {
+    flex: 1;
+    min-width: 0;
+    padding-right: 26px;
+  }
+
+  &.is-manual > input.cell-input {
+    border-color: #f59e0b;
+    background: #fffbeb;
+  }
+}
+
+// Select angosto encima de la flecha: solo se ve el ícono; al abrirlo salen las listas con su precio.
+select.price-combo__list {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  width: 24px;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid #e5e7eb;
+  border-radius: 0 5px 5px 0;
+  background: #f9fafb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 10px no-repeat;
+  color: transparent;
+  cursor: pointer;
+  appearance: none;
+
+  &:hover,
+  &:focus-visible {
+    background-color: #eef2ff;
+    outline: none;
+  }
+
+  option {
+    color: #111827;
+  }
+}
+
+.price-combo__src {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: #6b7280;
+  font-size: 11px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &.is-manual {
+    color: #b45309;
+    font-weight: 600;
+  }
+}
+
+// Nota del renglón: campo chico siempre visible.
+input.oc-note-input {
+  width: 100%;
+  font-size: 12px;
+
+  &--card {
+    flex: 1;
+    min-width: 0;
+    height: 28px;
+  }
+}
 
 // Pista "Precio de L3": el precio salió de la siguiente lista (PRE-02).
 .price-fallback-hint {

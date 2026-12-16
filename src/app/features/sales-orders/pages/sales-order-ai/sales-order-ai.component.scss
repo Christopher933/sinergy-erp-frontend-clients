@@ -188,26 +188,130 @@
 }
 
 .sai-composer {
-  border-top: 1px solid #e5e7eb;
-  padding: 0.5rem 0.6rem 0.4rem;
-  background: #fafafa;
+  padding: 0.6rem 0.75rem 0.75rem;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff 30%);
 }
 
-.sai-composer__files {
+// Caja tipo Claude: todo adentro (capturas, texto y botones).
+.sai-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 10px 8px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 12px rgba(16, 24, 40, 0.04);
+  cursor: text;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:focus-within {
+    border-color: #a5b4fc;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12), 0 4px 12px rgba(16, 24, 40, 0.06);
+  }
+
+  &.is-rec {
+    border-color: #fca5a5;
+    box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.1);
+  }
+}
+
+.sai-box__files {
   display: flex;
   flex-wrap: wrap;
+  gap: 8px;
+  padding: 2px 0 6px;
+}
+
+textarea.sai-box__input {
+  width: 100%;
+  min-height: 24px;
+  max-height: 200px;
+  padding: 2px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #111827;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  resize: none;
+  box-shadow: none;
+
+  &::placeholder {
+    color: #9ca3af;
+  }
+}
+
+.sai-box__bar {
+  display: flex;
+  align-items: center;
   gap: 6px;
-  margin-bottom: 6px;
+}
+
+.sai-box__spacer {
+  flex: 1;
+}
+
+.sai-box__hint {
+  color: #9ca3af;
+  font-size: 0.7rem;
+  white-space: nowrap;
+
+  kbd {
+    padding: 0 4px;
+    border: 1px solid #e5e7eb;
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: #f9fafb;
+    color: #6b7280;
+    font-family: inherit;
+    font-size: 0.68rem;
+  }
+
+  @media (max-width: 520px) {
+    display: none;
+  }
+}
+
+.sai-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #fff;
+  color: #4b5563;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    border-color: #c7d2fe;
+    background: #eef2ff;
+    color: #4338ca;
+  }
+
+  &.is-rec {
+    border-color: #fca5a5;
+    background: #fef2f2;
+    color: #dc2626;
+    animation: sai-rec 1.2s infinite;
+  }
 }
 
 .sai-thumb {
   position: relative;
 
   img {
-    width: 56px;
-    height: 56px;
+    display: block;
+    width: 60px;
+    height: 60px;
     border: 1px solid #e5e7eb;
-    border-radius: 6px;
+    border-radius: 10px;
     object-fit: cover;
   }
 
@@ -217,9 +321,9 @@
     right: -6px;
     display: grid;
     place-items: center;
-    width: 18px;
-    height: 18px;
-    border: 0;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #fff;
     border-radius: 50%;
     background: #111827;
     color: #fff;
@@ -227,96 +331,57 @@
   }
 }
 
-.sai-composer__row {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-}
-
-.sai-composer__input {
-  flex: 1;
-  min-height: 38px;
-  max-height: 160px;
-  padding: 0.5rem 0.65rem;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  background: #fff;
-  font: inherit;
-  font-size: 0.85rem;
-  resize: vertical;
-
-  &:focus {
-    outline: none;
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
-  }
-}
-
-.sai-icon-btn {
-  display: inline-grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  background: #fff;
-  color: #4b5563;
-  cursor: pointer;
-
-  &:hover {
-    background: #f3f4f6;
-  }
-
-  &.is-rec {
-    border-color: #dc2626;
-    background: #fef2f2;
-    color: #dc2626;
-    animation: sai-rec 1.2s infinite;
-  }
-
-  &--sm {
-    width: 28px;
-    height: 28px;
-    border-color: transparent;
-    background: transparent;
-    color: #9ca3af;
-
-    &:hover {
-      color: #dc2626;
-      background: #fef2f2;
-    }
-  }
-}
-
 @keyframes sai-rec {
   50% {
-    box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.18);
+    box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.15);
   }
 }
 
 .sai-send {
   display: inline-grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 50%;
   background: #4f46e5;
   color: #fff;
   cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+
+  &:hover:not(:disabled) {
+    background: #4338ca;
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.94);
+  }
 
   &:disabled {
-    background: #c7d2fe;
+    background: #e5e7eb;
+    color: #9ca3af;
     cursor: default;
   }
 }
 
-.sai-composer__hint {
-  margin: 4px 2px 0;
+// Botón chico (quitar renglón).
+.sai-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
   color: #9ca3af;
-  font-size: 0.7rem;
+  cursor: pointer;
+
+  &:hover {
+    color: #dc2626;
+    background: #fef2f2;
+  }
 }
 
 // ---------- Borrador ----------
@@ -491,11 +556,15 @@
   background: #fff;
   color: #9ca3af;
 
-  input {
+  input.capture-control {
     flex: 1;
     min-width: 0;
+    height: 100%;
+    padding: 0;
     border: 0;
     outline: none;
+    background: transparent;
+    box-shadow: none;
     font: inherit;
     font-size: 0.8rem;
     color: #111827;
@@ -645,6 +714,8 @@
     max-width: 76px;
     height: 28px;
     padding: 0 6px;
+    background: #fff;
+    color: #111827;
     font-size: 0.8rem;
     border: 1px solid #d1d5db;
     border-radius: 6px;

@@ -1,5 +1,11 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-16 — Precio y lista en un solo campo; nota como campo chico
+
+- **Precio · lista:** un solo campo. Al agregar el producto se llena con la lista del cliente (o el sugerido) y se puede escribir otro precio. La flechita de la derecha abre las listas con su precio; elegir una (o «Sugerido») reemplaza el precio. Abajo dice de dónde salió: el nombre de la lista, «Sugerido» o **Manual** (en ámbar, si se escribió a mano).
+- **Nota:** la columna «Lista» ahora es la nota del renglón: campo chico siempre visible (antes era el botón «+ Nota»). En celular va en la barra de la tarjeta.
+- Por qué: menos columnas y clics; la lista solo propone el precio.
+
 ## 2026-12-16 — Calendario abierto al iniciar y llenado desde el chat de IA
 
 - Al abrir el alta, la fecha toma el foco y su calendario se abre solo (la hora no). Igual al llegar a la fecha con Enter.

@@ -2,6 +2,11 @@
 
 Pestaña en Órdenes de venta (`/sales-orders/ai`, permiso `sales_orders:Create`). Necesita la IA de la organización configurada en Configuración › Inteligencia artificial.
 
+## 2026-12-16 — Caja de mensaje tipo Claude y buscador sin doble borde
+
+- La caja de mensaje es una sola tarjeta redondeada: capturas arriba, texto que crece solo y abajo «Captura», «Dictar» y el botón de enviar. Se quitó el renglón de ayuda de abajo.
+- Los buscadores de cliente y producto se veían con doble borde (estilo global de inputs); ahora es una sola caja.
+
 ## 2026-12-16 — Primera versión: chat con voz y capturas
 
 **Qué es:** un chat (estilo Claude) para capturar el pedido como llegue: escrito, dictado o en capturas de la orden de compra del cliente (su sistema, Excel, WhatsApp). La IA arma los renglones y el sistema los busca en el catálogo.

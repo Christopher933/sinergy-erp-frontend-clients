@@ -269,6 +269,54 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     return parts.join(' · ');
   }
 
+  /** Precio de la lista elegida (o el sugerido de la unidad si no hay lista). */
+  private listPrice(item: LineItem): number | null {
+    if (item.selected_pricing_option_id) {
+      const option = (item.pricing_options || []).find(
+        (row) => String(row.price_list_id || row.id || '') === String(item.selected_pricing_option_id),
+      );
+      return option ? Number(option.price ?? 0) : null;
+    }
+    const uom = (item.uoms || []).find((row: any) => (row.id || row.product_uom_id || row.uom_id) === item.product_uom_id);
+    return uom ? Number(uom.cost ?? 0) : null;
+  }
+
+  /** Precio sugerido de la unidad (para la opción "Sugerido" del combo). */
+  suggestedPrice(item: LineItem, index: number): number {
+    const uom = this.getProductUoms(index).find((row) => (row.id || row.product_uom_id || row.uom_id) === item.product_uom_id);
+    return Number(uom?.cost ?? 0);
+  }
+
+  /** El precio se escribió a mano (ya no es el de la lista elegida). */
+  isManualPrice(item: LineItem): boolean {
+    const base = this.listPrice(item);
+    if (base == null) return false;
+    return Math.abs(Number(item.unit_price || 0) - base) > 0.005;
+  }
+
+  /** De dónde sale el precio: la lista, el sugerido o "Manual". */
+  priceSourceLabel(item: LineItem): string {
+    if (this.isManualPrice(item)) return 'Manual';
+    if (item.price_fallback_label) return item.price_fallback_label;
+    if (!item.selected_pricing_option_id) return 'Sugerido';
+    const option = (item.pricing_options || []).find(
+      (row) => String(row.price_list_id || row.id || '') === String(item.selected_pricing_option_id),
+    );
+    return option?.price_list_name || 'Lista';
+  }
+
+  /** Elegir precio de una lista (o el sugerido) en el combo; reemplaza un precio escrito a mano. */
+  pickLinePrice(index: number, optionId: string): void {
+    const item = this.lineItems[index];
+    if (!item || optionId === '__manual') return;
+    item.selected_pricing_option_id = optionId || '';
+    this.onLinePricingOptionChange(index);
+    if (!optionId) {
+      // "Sugerido": siempre vuelve al precio de la unidad.
+      item.unit_price = this.suggestedPrice(item, index);
+    }
+  }
+
   /** Muestra la nota de la línea y le pone el cursor. */
   openLineNote(item: LineItem, inputId: string): void {
     item.note_open = true;
