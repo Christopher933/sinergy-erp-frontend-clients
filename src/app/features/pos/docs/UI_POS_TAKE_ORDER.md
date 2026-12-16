@@ -1,5 +1,11 @@
 # UI — POS Ventas: tomar pedido
 
+## 2026-12-15 — Botón Cortes (venta directa)
+
+- Junto a Folios, botón **Cortes** (`components/pos-cortes-dialog`): muestra el corte abierto (ventas y total) con «Cerrar corte e imprimir», o «Iniciar corte» si no hay; abajo los cerrados del día con «Imprimir» para reimprimir.
+- Registrar venta en venta directa imprime siempre 2 tickets en un solo trabajo (`DIRECT_SALE_TICKET_COPIES`).
+- Al cerrar se imprime el ticket con todas las ventas del corte y el resumen por producto (mismo flujo de impresora que el ticket de venta).
+
 ## 2026-12-15 — IVA 0%, vendedor fijo y ticket en Android (venta directa)
 
 - Submódulo `pos_zero_iva` (IVA 0% en punto de venta): el POS no suma IVA; el total es el precio de lista (Square en La Góndola). Se oculta la fila de IVA y el selector 8%/16%. Migración `1799200000003`, prendido solo para La Góndola.

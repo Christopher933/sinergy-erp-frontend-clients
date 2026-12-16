@@ -52,6 +52,7 @@ import {
   Store,
   Warehouse,
   Hash,
+  Receipt,
   Pencil,
   ChevronLeft,
 } from 'lucide-angular';
@@ -61,6 +62,7 @@ import {
   PosConfirmDialogData,
 } from '../../components/pos-confirm-dialog/pos-confirm-dialog.component';
 import { PosSellerCodePanelComponent } from '../../components/seller-code-panel/seller-code-panel.component';
+import { PosCortesDialogComponent } from '../../components/pos-cortes-dialog/pos-cortes-dialog.component';
 import {
   PosCustomerPickerDialogComponent,
   PosCustomerPickerDialogResult,
@@ -185,6 +187,9 @@ interface PosEditingTicketSnapshot {
   savedAt: number;
 }
 
+/** Venta directa (La Góndola): copias del ticket al registrar la venta. */
+const DIRECT_SALE_TICKET_COPIES = 2;
+
 @Component({
   selector: 'app-take-order',
   standalone: true,
@@ -232,6 +237,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly ListFilter = ListFilter;
   readonly Warehouse = Warehouse;
   readonly Hash = Hash;
+  readonly Receipt = Receipt;
 
   // Cada vez que se entra al POS el catálogo arranca en lista; el cambio a tarjetas dura solo mientras la pantalla está abierta.
   // Vista inicial: lista; cuadrícula si la organización tiene el submódulo pos_catalog_cards.
@@ -1567,6 +1573,16 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     const state = this.cartSlots.snapshot().slots[slot];
     this.applySlotContents(state);
     this.slotsReady.set(true);
+  }
+
+  openCortes(): void {
+    this.dialog.open(PosCortesDialogComponent, {
+      width: '520px',
+      maxWidth: '96vw',
+      maxHeight: '90vh',
+      panelClass: 'pos-dialog-panel',
+      autoFocus: false,
+    });
   }
 
   openFolios(): void {
@@ -3077,7 +3093,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
             }
             try {
               const printed = await printTicketWithPrinterFallback(this.dialog, this.receiptPrint, () =>
-                this.receiptPrint.printReceipt(receipt, 1),
+                // Venta directa: siempre 2 tickets (cliente y negocio), en un solo trabajo.
+                this.receiptPrint.printReceipt(receipt, DIRECT_SALE_TICKET_COPIES),
               );
               if (!printed) this.notifyError('Elige la impresora de tickets para imprimir.', 5000);
             } catch (err) {

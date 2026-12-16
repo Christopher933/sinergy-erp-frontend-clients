@@ -59,6 +59,18 @@ export interface PosSessionInventoryParams {
   limit?: number;
 }
 
+/** Corte de venta directa (botón Cortes del POS Ventas). Fechas tal como vienen de la base (UTC). */
+export interface DirectSaleCorte {
+  id: string;
+  number: number;
+  status: 'open' | 'closed' | string;
+  shift_date: string;
+  opened_at: string;
+  closed_at: string | null;
+  sales_count: number;
+  total: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -1186,6 +1198,34 @@ export class POSService {
   }
 
   /** Venta directa (submódulo): marca la venta pagada en efectivo por el total, sin caja. */
+  /** Venta directa: cortes del día de la sucursal (más el abierto). */
+  getDirectSaleCortes(): Observable<{ date: string; cortes: DirectSaleCorte[] }> {
+    const branchId = this.auth.getBillingBranchId();
+    const params: Record<string, string> = branchId ? { billing_branch_id: branchId } : {};
+    return this.http
+      .get(`${this.API_URL}/direct-cortes`, { params })
+      .pipe(map((res: unknown) => (this.extractPayload(res) ?? res) as { date: string; cortes: DirectSaleCorte[] }));
+  }
+
+  openDirectSaleCorte(): Observable<{ corte: DirectSaleCorte }> {
+    const branchId = this.auth.getBillingBranchId();
+    return this.http
+      .post(`${this.API_URL}/direct-cortes/open`, branchId ? { billing_branch_id: branchId } : {})
+      .pipe(map((res: unknown) => (this.extractPayload(res) ?? res) as { corte: DirectSaleCorte }));
+  }
+
+  closeDirectSaleCorte(id: string): Observable<{ corte: DirectSaleCorte; ticket: PosSaleReceipt }> {
+    return this.http
+      .post(`${this.API_URL}/direct-cortes/${id}/close`, {})
+      .pipe(map((res: unknown) => (this.extractPayload(res) ?? res) as { corte: DirectSaleCorte; ticket: PosSaleReceipt }));
+  }
+
+  getDirectSaleCorteTicket(id: string): Observable<{ ticket: PosSaleReceipt }> {
+    return this.http
+      .get(`${this.API_URL}/direct-cortes/${id}/ticket`)
+      .pipe(map((res: unknown) => (this.extractPayload(res) ?? res) as { ticket: PosSaleReceipt }));
+  }
+
   directCollectSale(salesOrderId: string): Observable<CollectSaleResponse> {
     const branchId = this.auth.getBillingBranchId();
     return this.http

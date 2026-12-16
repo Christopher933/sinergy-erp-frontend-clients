@@ -1,0 +1,83 @@
+<section class="pos-cortes">
+  <header class="pos-cortes__head">
+    <div>
+      <h2>Cortes del día</h2>
+      <p>Las ventas se suman al corte abierto. Al cerrarlo se imprime el ticket con todas.</p>
+    </div>
+    <button type="button" class="pos-cortes__close" (click)="close()" aria-label="Cerrar">
+      <lucide-icon [img]="X" />
+    </button>
+  </header>
+
+  @if (error()) {
+    <p class="pos-cortes__error">{{ error() }}</p>
+  }
+
+  @if (loading() && !cortes().length) {
+    <p class="pos-cortes__empty">Cargando…</p>
+  } @else {
+    @if (openCorte(); as corte) {
+      <article class="pos-cortes__card pos-cortes__card--open">
+        <div class="pos-cortes__row">
+          <strong>Corte {{ corte.number }}</strong>
+          <span class="pos-cortes__chip pos-cortes__chip--open">Abierto</span>
+        </div>
+        <p class="pos-cortes__meta">Desde {{ time(corte.opened_at) }} · {{ corte.sales_count }} ventas</p>
+        <p class="pos-cortes__total">{{ money(corte.total) }}</p>
+        @if (confirmCloseId() === corte.id) {
+          <p class="pos-cortes__ask">¿Cerrar el corte {{ corte.number }} e imprimir el ticket?</p>
+          <div class="pos-cortes__actions">
+            <button type="button" class="pos-cortes__btn" (click)="confirmCloseId.set('')">No</button>
+            <button type="button" class="pos-cortes__btn pos-cortes__btn--primary" (click)="closeCorte(corte)">
+              Sí, cerrar e imprimir
+            </button>
+          </div>
+        } @else {
+          <button
+            type="button"
+            class="pos-cortes__btn pos-cortes__btn--primary pos-cortes__btn--wide"
+            [disabled]="busyId() === corte.id"
+            (click)="askClose(corte)">
+            {{ busyId() === corte.id ? 'Cerrando…' : 'Cerrar corte e imprimir' }}
+          </button>
+        }
+      </article>
+    } @else {
+      <article class="pos-cortes__card pos-cortes__card--empty">
+        <p>No hay corte abierto.</p>
+        <button
+          type="button"
+          class="pos-cortes__btn pos-cortes__btn--primary pos-cortes__btn--wide"
+          [disabled]="busyId() === 'new'"
+          (click)="start()">
+          {{ busyId() === 'new' ? 'Iniciando…' : 'Iniciar corte' }}
+        </button>
+      </article>
+    }
+
+    @if (closedCortes().length) {
+      <h3 class="pos-cortes__sub">Cerrados hoy</h3>
+      <ul class="pos-cortes__list">
+        @for (corte of closedCortes(); track corte.id) {
+          <li class="pos-cortes__item">
+            <div>
+              <strong>Corte {{ corte.number }}</strong>
+              <span class="pos-cortes__meta">
+                {{ time(corte.opened_at) }} a {{ time(corte.closed_at) }} · {{ corte.sales_count }} ventas
+              </span>
+            </div>
+            <span class="pos-cortes__amount">{{ money(corte.total) }}</span>
+            <button
+              type="button"
+              class="pos-cortes__btn"
+              [disabled]="busyId() === corte.id"
+              (click)="reprint(corte)">
+              <lucide-icon [img]="Printer" [size]="16" />
+              {{ busyId() === corte.id ? 'Imprimiendo…' : 'Imprimir' }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

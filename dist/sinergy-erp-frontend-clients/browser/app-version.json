@@ -1,12 +1,18 @@
 {
-  "version": "0.0.415",
-  "buildId": "0.0.415-1797381283167",
-  "builtAt": "2026-12-16T00:34:43.167Z",
+  "version": "0.0.416",
+  "buildId": "0.0.416-1797381997552",
+  "builtAt": "2026-12-16T00:46:37.552Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Venta directa: Folios muestra todas las ventas del día sin buscar; se quitan Cotizaciones y el botón Cotizar.",
+      "message": "Venta directa: botón Cortes junto a Folios. Inicia un corte, las ventas se suman a él y al cerrarlo se imprime un ticket con todas; puede haber varios cortes en el día y los cerrados se pueden reimprimir.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "Venta directa: Registrar venta imprime siempre 2 tickets.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

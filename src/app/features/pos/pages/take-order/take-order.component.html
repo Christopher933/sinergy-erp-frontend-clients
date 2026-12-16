@@ -113,6 +113,18 @@
           <lucide-icon [img]="Hash" class="pos-ic pos-ic--btn" />
           <span class="pos-tickets-btn__label">Folios</span>
         </button>
+        @if (posState.isDirectSale()) {
+          <!-- Venta directa: cortes del día (iniciar, cerrar e imprimir, reimprimir). -->
+          <button
+            type="button"
+            class="pos-session-bar__icon-btn pos-tickets-btn"
+            (click)="openCortes()"
+            title="Cortes del día"
+            aria-label="Cortes">
+            <lucide-icon [img]="Receipt" class="pos-ic pos-ic--btn" />
+            <span class="pos-tickets-btn__label">Cortes</span>
+          </button>
+        }
         <button
           type="button"
           class="pos-session-bar__icon-btn"
