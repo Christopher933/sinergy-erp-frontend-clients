@@ -321,8 +321,8 @@
               <colgroup>
                 <col />
                 <col class="col-uom" />
-                <col class="col-note" />
                 <col class="col-qty" />
+                <col class="col-note" />
                 <col class="col-price" />
                 <col class="col-disc" />
                 @if (showIva) {
@@ -338,8 +338,8 @@
                 <tr>
                   <th>Producto</th>
                   <th>UOM</th>
-                  <th>Nota</th>
                   <th class="num">Cant.</th>
+                  <th>Nota</th>
                   <th class="num" title="Se llena con la lista del cliente; puedes escribir otro precio">Precio · lista</th>
                   <th class="num">Desc. %</th>
                   @if (showIva) {
@@ -366,9 +366,6 @@
                           [class.is-empty]="item.item_kind !== 'service' && !(item.available_quantity > 0)">
                           {{ lineStockLabel(item) }}
                         </span>
-                        @if (item.warehouse_names?.length) {
-                          <span class="lines-wh" [title]="item.warehouse_names.join(', ')">{{ item.warehouse_names.join(', ') }}</span>
-                        }
                       </div>
                       @if (item.custom_description !== undefined) {
                         <input
@@ -400,6 +397,9 @@
                       </select>
                     </td>
                     <td>
+                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.quantity" [ngModelOptions]="{standalone: true}" min="0.001" step="any" aria-label="Cantidad" [attr.data-line]="i" data-col="qty" (keydown)="onLineKeydown($event, i, 'qty')">
+                    </td>
+                    <td>
                       <input
                         type="text"
                         class="cell-input capture-control oc-note-input"
@@ -408,10 +408,10 @@
                         [ngModelOptions]="{standalone: true}"
                         [title]="item.notes || 'Nota de la línea'"
                         placeholder="Nota"
-                        aria-label="Nota de la línea">
-                    </td>
-                    <td>
-                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.quantity" [ngModelOptions]="{standalone: true}" min="0.001" step="any" aria-label="Cantidad" [attr.data-line]="i" data-col="qty" (keydown)="onLineKeydown($event, i, 'qty')">
+                        aria-label="Nota de la línea"
+                        [attr.data-line]="i"
+                        data-col="note"
+                        (keydown)="onLineKeydown($event, i, 'note')">
                     </td>
                     <td>
                       <div class="price-combo" [class.is-manual]="isManualPrice(item)">
@@ -421,6 +421,7 @@
                           [ngModel]="isManualPrice(item) ? '__manual' : item.selected_pricing_option_id"
                           (ngModelChange)="pickLinePrice(i, $event)"
                           [ngModelOptions]="{standalone: true}"
+                          (keydown.enter)="$event.preventDefault(); focusLinePrice(i)"
                           title="Elegir precio de una lista"
                           aria-label="Lista de precio">
                           @if (isManualPrice(item)) { <option value="__manual" disabled>Manual</option> }
@@ -485,9 +486,6 @@
                         [class.is-empty]="item.item_kind !== 'service' && !(item.available_quantity > 0)">
                         {{ lineStockLabel(item) }}
                       </span>
-                      @if (item.warehouse_names?.length) {
-                        <span class="lines-wh">{{ item.warehouse_names.join(', ') }}</span>
-                      }
                     </div>
                   </div>
                   <button type="button" class="oc-icon-btn line-card__remove" (click)="removeLineItem(i)" aria-label="Quitar renglón">

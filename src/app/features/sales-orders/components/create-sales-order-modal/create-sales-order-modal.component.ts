@@ -132,7 +132,8 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
    * Enter pasa al siguiente campo y al terminar los datos se va a la búsqueda de productos.
    */
   ngAfterViewInit(): void {
-    if (this.isEditingQuotation) return;
+    // Desde "Crear orden con IA" los datos ya vienen capturados: abre en Productos.
+    if (this.isEditingQuotation || this.data?.aiOrder) return;
     setTimeout(() => {
       const first = this.navFields()[0];
       if (first) this.focusNavField(first);
@@ -205,12 +206,17 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
    * Renglones: Enter en Cantidad → Precio → regresa a buscar otro producto.
    * Flechas arriba/abajo cambian de renglón en la misma columna.
    */
-  onLineKeydown(event: KeyboardEvent, index: number, col: 'qty' | 'price'): void {
+  /** Orden del Enter en el renglón: Cantidad → Nota → Precio → buscar otro producto (Shift+Enter regresa). */
+  private static readonly LINE_FLOW: ('qty' | 'note' | 'price')[] = ['qty', 'note', 'price'];
+
+  onLineKeydown(event: KeyboardEvent, index: number, col: 'qty' | 'note' | 'price'): void {
     if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
     if (event.key === 'Enter') {
       event.preventDefault();
-      if (col === 'qty') this.focusLineCell(index, 'price');
-      else this.focusProductSearch();
+      const flow = CreateSalesOrderModalComponent.LINE_FLOW;
+      const next = flow.indexOf(col) + (event.shiftKey ? -1 : 1);
+      if (next >= flow.length) this.focusProductSearch();
+      else if (next >= 0) this.focusLineCell(index, flow[next]);
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       const nextIndex = index + (event.key === 'ArrowDown' ? 1 : -1);
       if (nextIndex < 0) return;
@@ -220,7 +226,12 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     }
   }
 
-  private focusLineCell(index: number, col: 'qty' | 'price'): void {
+  /** Después de elegir una lista, el foco regresa al precio para seguir con Enter. */
+  focusLinePrice(index: number): void {
+    this.focusLineCell(index, 'price');
+  }
+
+  private focusLineCell(index: number, col: 'qty' | 'note' | 'price'): void {
     setTimeout(() => {
       this.cdr.detectChanges();
       const el = this.host.nativeElement.querySelector<HTMLInputElement>(`[data-line="${index}"][data-col="${col}"]`);
@@ -315,6 +326,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       // "Sugerido": siempre vuelve al precio de la unidad.
       item.unit_price = this.suggestedPrice(item, index);
     }
+    if (!this.compact()) this.focusLineCell(index, 'price');
   }
 
   /** Muestra la nota de la línea y le pone el cursor. */
@@ -757,7 +769,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       }));
       this.filteredCustomers = [...this.customers];
       this.prefillCustomerIfProvided();
-      if (!this.isEditingQuotation && !this.isCloning) {
+      if (!this.isEditingQuotation && !this.isCloning && !this.applyAiOrderPrefill()) {
         this.prefillFiscalAndBranch();
       }
       this.loading = false;
@@ -1224,6 +1236,43 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       this.onCustomerSelected(option);
       this.cdr.detectChanges();
     });
+  }
+
+  /**
+   * Datos de la orden capturados en "Crear orden con IA" (fecha, hora, razón social, sucursal, tipo,
+   * moneda, mesa de control, envío, ruta y notas). Devuelve false si no vienen.
+   */
+  private applyAiOrderPrefill(): boolean {
+    const order = this.data?.aiOrder;
+    if (!order || this.asQuotation || !order.fiscal_configuration_id) return false;
+    this.hydrating = true;
+    const patch: Record<string, unknown> = {
+      fiscal_configuration_id: order.fiscal_configuration_id,
+      expected_delivery_date: order.expected_delivery_date || '',
+      expected_delivery_time: order.expected_delivery_time || '',
+      sale_scope: order.sale_scope || this.form.get('sale_scope')?.value || 'inventory',
+      currency: order.currency === 'USD' ? 'USD' : 'MXN',
+      requires_selection_assembly: !!order.requires_selection_assembly,
+      for_shipping: !!order.for_shipping,
+      notes: order.notes ?? this.form.get('notes')?.value ?? '',
+    };
+    if (order.route_id) patch['route_id'] = order.route_id;
+    this.form.patchValue(patch, { emitEvent: false });
+    this.syncLogisticsValidators();
+    this.form.get('billing_branch_id')?.enable({ emitEvent: false });
+    this.loadBranches(String(order.fiscal_configuration_id), () => {
+      const hidden = !this.creationSettings.fields.billing_branch_id.visible;
+      const branchId =
+        order.billing_branch_id ||
+        (this.branches.length === 1 || hidden ? this.branches[0]?.id : '') ||
+        '';
+      this.form.patchValue({ billing_branch_id: branchId }, { emitEvent: false });
+      this.hydrating = false;
+      this.activeTab.set('products');
+      if (branchId) this.loadProducts();
+      this.cdr.detectChanges();
+    });
+    return true;
   }
 
   /** Renglones que llegaron del chat "Crear orden con IA" (se aplican una vez, con la sucursal lista). */

@@ -61,7 +61,11 @@ export interface AiOrderProduct {
 
 export interface AiOrderCustomer {
   id: string;
+  /** Nombre del cliente; si no tiene, la empresa. */
   name: string;
+  /** Empresa o razón social (si es distinta del nombre). */
+  detail?: string | null;
+  default_route_id?: string | null;
 }
 
 export type AiOrderLineStatus = 'found' | 'ambiguous' | 'not_found';
@@ -111,10 +115,11 @@ export class AiService {
     return this.http.post<{ ok: boolean; model: string }>(`${this.url}/settings/test`, {});
   }
 
-  /** Crear orden con IA: un mensaje del chat con sus capturas. */
+  /** Crear orden con IA: un mensaje del chat con sus fotos, PDF o Excel. */
   salesOrderTurn(input: {
     message: string;
-    images: Blob[];
+    /** Fotos (ya reducidas), PDF y hojas de cálculo. */
+    files: { blob: Blob; name: string }[];
     history: { role: 'user' | 'assistant'; text: string }[];
     lines: { ref: string; quantity: number | null; unit: string | null; product_id: string | null }[];
     customerId: string | null;
@@ -124,7 +129,7 @@ export class AiService {
     form.append('history', JSON.stringify(input.history));
     form.append('lines', JSON.stringify(input.lines));
     if (input.customerId) form.append('customer_id', input.customerId);
-    input.images.forEach((image, index) => form.append('files', image, `captura-${index + 1}.jpg`));
+    input.files.forEach((file) => form.append('files', file.blob, file.name));
     return this.http.post<AiOrderTurnResult>(`${this.url}/sales-order/turn`, form);
   }
 

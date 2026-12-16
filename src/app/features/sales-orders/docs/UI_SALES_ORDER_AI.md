@@ -2,6 +2,14 @@
 
 Pestaña en Órdenes de venta (`/sales-orders/ai`, permiso `sales_orders:Create`). Necesita la IA de la organización configurada en Configuración › Inteligencia artificial.
 
+## 2026-12-16 — Datos de la orden en el borrador, cliente por nombre, fotos en grande, PDF y Excel
+
+- **Datos de la orden** abajo del cliente, con los mismos campos y reglas del alta (Configuración › Órdenes de venta): fecha y hora (opcional; la fecha se ve según la configuración y «Requiere envío»), razón social (la del usuario o la predeterminada), sucursal, tipo de orden, moneda, Mesa de control, Requiere envío (con los valores por razón social), ruta y notas. «Crear orden» exige los obligatorios y el alta abre en Productos con todo puesto.
+- **Cliente por su nombre:** se muestra y se busca primero por el nombre del cliente (también nombres pegados como «ALMAVERDE» contra «alma verde»); la empresa o razón social sale como detalle. En la búsqueda, flechas ↑↓ para moverse, Enter elige y Esc cierra. Igual en la búsqueda de producto.
+- **Chat más chico** (hasta 380 px; el borrador se lleva el resto).
+- **Fotos con clic:** las fotos enviadas se abren en grande (Esc o clic afuera cierra). Los PDF se abren en otra pestaña.
+- **Adjuntos:** fotos, PDF y Excel/CSV (máx. 6 por mensaje). El PDF lo lee la IA completo; el Excel se convierte a texto por hoja en el servidor.
+
 ## 2026-12-16 — Caja de mensaje tipo Claude y buscador sin doble borde
 
 - La caja de mensaje es una sola tarjeta redondeada: capturas arriba, texto que crece solo y abajo «Captura», «Dictar» y el botón de enviar. Se quitó el renglón de ayuda de abajo.

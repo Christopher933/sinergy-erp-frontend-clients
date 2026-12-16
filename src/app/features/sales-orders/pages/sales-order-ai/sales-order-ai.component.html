@@ -22,20 +22,29 @@
           <div class="sai-welcome">
             <span class="sai-welcome__icon"><lucide-icon [img]="Sparkles" [size]="20"></lucide-icon></span>
             <h3>Crea la orden platicando</h3>
-            <p>Escribe o dicta el pedido, o pega capturas de la orden de compra del cliente (sistema, Excel, WhatsApp).</p>
+            <p>Escribe o dicta el pedido, o sube la orden de compra del cliente: foto, captura, PDF o Excel.</p>
             <ul>
               <li>«Para Alma Verde: 10 kg de cebolla blanca, 5 cajas de jitomate y 3 manojos de cilantro»</li>
-              <li>Pega la captura con <kbd>Ctrl+V</kbd> o arrástrala aquí y escribe «para el cliente tal».</li>
+              <li>Pega la captura con <kbd>Ctrl+V</kbd> o arrastra el archivo aquí y escribe «para el cliente tal».</li>
               <li>Corrige platicando: «son 8 de cebolla», «quita el cilantro».</li>
             </ul>
           </div>
         }
         @for (message of messages(); track $index) {
           <div class="sai-msg" [class.sai-msg--user]="message.role === 'user'" [class.sai-msg--error]="message.error">
-            @if (message.images.length) {
-              <div class="sai-msg__images">
-                @for (src of message.images; track src) {
-                  <img [src]="src" alt="Captura enviada" />
+            @if (message.files.length) {
+              <div class="sai-msg__files">
+                @for (file of message.files; track file.url) {
+                  @if (file.kind === 'image') {
+                    <button type="button" class="sai-msg__img" (click)="openFile(file)" title="Ver en grande">
+                      <img [src]="file.url" [alt]="file.name" />
+                    </button>
+                  } @else {
+                    <button type="button" class="sai-file" [class.is-link]="file.kind === 'pdf'" (click)="openFile(file)" [title]="file.kind === 'pdf' ? 'Abrir PDF' : file.name">
+                      <lucide-icon [img]="file.kind === 'pdf' ? FileText : FileSpreadsheet" [size]="14"></lucide-icon>
+                      <span>{{ file.name }}</span>
+                    </button>
+                  }
                 }
               </div>
             }
@@ -57,8 +66,15 @@
           @if (attachments().length) {
             <div class="sai-box__files">
               @for (item of attachments(); track item.url; let i = $index) {
-                <span class="sai-thumb">
-                  <img [src]="item.url" alt="Captura por enviar" />
+                <span class="sai-thumb" [class.sai-thumb--file]="item.kind !== 'image'" [title]="item.name">
+                  @if (item.kind === 'image') {
+                    <img [src]="item.url" [alt]="item.name" (click)="openFile(item); $event.stopPropagation()" />
+                  } @else {
+                    <span class="sai-thumb__file">
+                      <lucide-icon [img]="item.kind === 'pdf' ? FileText : FileSpreadsheet" [size]="16"></lucide-icon>
+                      <span>{{ item.name }}</span>
+                    </span>
+                  }
                   <button type="button" (click)="removeAttachment(i); $event.stopPropagation()" aria-label="Quitar imagen" title="Quitar">
                     <lucide-icon [img]="X" [size]="11"></lucide-icon>
                   </button>
@@ -74,14 +90,14 @@
             (ngModelChange)="draft.set($event); autoGrow(messageInput)"
             (keydown)="onComposerKeydown($event)"
             (paste)="onPaste($event)"
-            [placeholder]="recording() ? 'Te escucho… habla y luego envía' : 'Escribe o dicta el pedido, o pega una captura…'"
+            [placeholder]="recording() ? 'Te escucho… habla y luego envía' : 'Escribe, dicta o adjunta el pedido…'"
             aria-label="Mensaje para la IA"></textarea>
           <div class="sai-box__bar">
-            <button type="button" class="sai-chip-btn" (click)="openFilePicker(); $event.stopPropagation()" title="Subir capturas (también Ctrl+V o arrastrar)">
-              <lucide-icon [img]="ImagePlus" [size]="15"></lucide-icon>
-              <span>Captura</span>
+            <button type="button" class="sai-chip-btn" (click)="openFilePicker(); $event.stopPropagation()" title="Adjuntar foto, PDF o Excel (también Ctrl+V o arrastrar)">
+              <lucide-icon [img]="Paperclip" [size]="15"></lucide-icon>
+              <span>Adjuntar</span>
             </button>
-            <input #fileInput type="file" accept="image/*" multiple hidden (change)="onFilesPicked($event)" />
+            <input #fileInput type="file" [accept]="accept" multiple hidden (change)="onFilesPicked($event)" />
             @if (speechSupported) {
               <button
                 type="button"
@@ -131,7 +147,12 @@
       <div class="sai-customer">
         <span class="sai-customer__label">Cliente</span>
         @if (customer() && !customerPickerOpen()) {
-          <span class="sai-customer__name"><lucide-icon [img]="Check" [size]="14"></lucide-icon>{{ customer()!.name }}</span>
+          <span class="sai-customer__name">
+            <lucide-icon [img]="Check" [size]="14"></lucide-icon>{{ customer()!.name }}
+            @if (customer()!.detail) {
+              <small>{{ customer()!.detail }}</small>
+            }
+          </span>
           <button type="button" class="sai-link" (click)="changeCustomer()">Cambiar</button>
         } @else {
           <div class="sai-customer__pick">
@@ -139,8 +160,11 @@
               <p class="sai-note">¿Cuál de estos es «{{ customerHint() }}»?</p>
               <div class="sai-options">
                 @for (option of customerOptions(); track option.id; let i = $index) {
-                  <button type="button" class="sai-option" (click)="pickCustomer(option)">
+                  <button type="button" class="sai-option" (click)="pickCustomer(option)" [title]="option.detail || ''">
                     <span class="sai-option__n">{{ i + 1 }}</span>{{ option.name }}
+                    @if (option.detail) {
+                      <span class="sai-sku">{{ option.detail }}</span>
+                    }
                   </button>
                 }
                 <button type="button" class="sai-link" (click)="changeCustomer()">Otro…</button>
@@ -152,10 +176,13 @@
               <div class="sai-search">
                 <lucide-icon [img]="Search" [size]="14"></lucide-icon>
                 <input
+                  id="ai-customer-search"
                   type="text"
                   class="capture-control"
+                  autocomplete="off"
                   [ngModel]="customerSearch()"
                   (ngModelChange)="onCustomerSearch($event)"
+                  (keydown)="onCustomerKeydown($event)"
                   placeholder="Buscar cliente por nombre o RFC…"
                   aria-label="Buscar cliente" />
                 @if (customer()) {
@@ -163,14 +190,101 @@
                 }
               </div>
               @if (customerResults().length) {
-                <div class="sai-results">
-                  @for (row of customerResults(); track row.id) {
-                    <button type="button" (click)="pickCustomer(row)">{{ row.name }}</button>
+                <div class="sai-results sai-results--customer" role="listbox">
+                  @for (row of customerResults(); track row.id; let r = $index) {
+                    <button type="button" role="option" [class.is-active]="r === customerActive()" [attr.aria-selected]="r === customerActive()" (click)="pickCustomer(row)" (mouseenter)="customerActive.set(r)">
+                      <span>{{ row.name }}</span>
+                      @if (row.detail) {
+                        <span class="sai-sku">{{ row.detail }}</span>
+                      }
+                    </button>
                   }
                 </div>
               }
             }
           </div>
+        }
+      </div>
+
+      <!-- Datos de la orden: mismos campos y reglas que el alta (Configuración › Órdenes de venta) -->
+      <div class="sai-fields">
+        @if (showDate()) {
+          <label class="sai-field">
+            <span>Fecha de entrega{{ dateRequired() ? ' *' : '' }}</span>
+            <input type="date" class="capture-control" [ngModel]="order().expected_delivery_date" (ngModelChange)="patchOrder({ expected_delivery_date: $event })" />
+          </label>
+          <label class="sai-field">
+            <span>Hora <em>(opcional)</em></span>
+            <input type="time" step="900" class="capture-control" [ngModel]="order().expected_delivery_time" (ngModelChange)="patchOrder({ expected_delivery_time: $event })" />
+          </label>
+        }
+        <label class="sai-field sai-field--wide">
+          <span>Razón social *</span>
+          <select class="capture-control" [ngModel]="order().fiscal_configuration_id" (ngModelChange)="onFiscalChange($event)">
+            <option value="">Selecciona…</option>
+            @for (config of fiscalConfigs(); track config.id) {
+              <option [value]="config.id">{{ config.razon_social || config.rfc || config.id }}</option>
+            }
+          </select>
+        </label>
+        @if (showBranch()) {
+          <label class="sai-field">
+            <span>Sucursal *</span>
+            <select class="capture-control" [ngModel]="order().billing_branch_id" (ngModelChange)="patchOrder({ billing_branch_id: $event })">
+              <option value="">Selecciona…</option>
+              @for (branch of branches(); track branch.id) {
+                <option [value]="branch.id">{{ branchLabel(branch) }}</option>
+              }
+            </select>
+          </label>
+        }
+        @if (showScope()) {
+          <label class="sai-field">
+            <span>Tipo de orden</span>
+            <select class="capture-control" [ngModel]="order().sale_scope" (ngModelChange)="onScopeChange($event)">
+              <option value="inventory">Inventario</option>
+              <option value="services">Servicios</option>
+              <option value="combined">Productos y servicios</option>
+            </select>
+          </label>
+        }
+        @if (showCurrency()) {
+          <label class="sai-field">
+            <span>Moneda</span>
+            <select class="capture-control" [ngModel]="order().currency" (ngModelChange)="patchOrder({ currency: $event })">
+              <option value="MXN">Pesos (MXN)</option>
+              <option value="USD">Dólares (USD)</option>
+            </select>
+          </label>
+        }
+        @if (showAssembly()) {
+          <label class="sai-switch" title="La orden se surte por almacén: picking y armado.">
+            <input type="checkbox" [ngModel]="order().requires_selection_assembly" (ngModelChange)="patchOrder({ requires_selection_assembly: $event })" />
+            <span>Mesa de control</span>
+          </label>
+        }
+        @if (showShipping()) {
+          <label class="sai-switch" title="Si se apaga, no pide fecha ni ruta. La venta queda en mostrador.">
+            <input type="checkbox" [ngModel]="order().for_shipping" (ngModelChange)="onShippingChange($event)" />
+            <span>Requiere envío</span>
+          </label>
+        }
+        @if (showRoute()) {
+          <label class="sai-field sai-field--wide">
+            <span>Ruta{{ routeRequired() ? ' *' : '' }}</span>
+            <select class="capture-control" [ngModel]="order().route_id" (ngModelChange)="patchOrder({ route_id: $event })">
+              <option value="">Sin ruta</option>
+              @for (route of settings().routes; track route.id) {
+                <option [value]="route.id">{{ route.name }} · {{ route.code }}</option>
+              }
+            </select>
+          </label>
+        }
+        @if (showNotes()) {
+          <label class="sai-field sai-field--full">
+            <span>Notas{{ notesRequired() ? ' *' : '' }}</span>
+            <input type="text" class="capture-control" maxlength="500" placeholder="Notas opcionales" [ngModel]="order().notes" (ngModelChange)="patchOrder({ notes: $event })" />
+          </label>
         }
       </div>
 
@@ -271,7 +385,8 @@
                           class="capture-control"
                           [ngModel]="searchTerm()"
                           (ngModelChange)="onSearchTerm($event)"
-                          (keydown.escape)="closeSearch()"
+                          (keydown)="onProductSearchKeydown($event, i)"
+                          autocomplete="off"
                           placeholder="Buscar producto por nombre o código…"
                           aria-label="Buscar producto" />
                         <button type="button" class="sai-link" (click)="closeSearch()">Cerrar</button>
@@ -279,9 +394,9 @@
                       @if (searching()) {
                         <p class="sai-sub">Buscando…</p>
                       } @else if (searchResults().length) {
-                        <div class="sai-results">
-                          @for (row of searchResults(); track row.id) {
-                            <button type="button" (click)="chooseProduct(i, row)">
+                        <div class="sai-results sai-results--product" role="listbox">
+                          @for (row of searchResults(); track row.id; let r = $index) {
+                            <button type="button" role="option" [class.is-active]="r === searchActive()" (click)="chooseProduct(i, row)" (mouseenter)="searchActive.set(r)">
                               {{ row.name }}
                               @if (row.sku) {
                                 <span class="sai-sku">{{ row.sku }}</span>
@@ -318,4 +433,13 @@
       </footer>
     </section>
   </div>
+
+  @if (preview()) {
+    <div class="sai-lightbox" (click)="preview.set(null)" role="dialog" aria-label="Foto en grande">
+      <img [src]="preview()!" alt="Foto en grande" (click)="$event.stopPropagation()" />
+      <button type="button" class="sai-lightbox__close" (click)="preview.set(null)" aria-label="Cerrar">
+        <lucide-icon [img]="X" [size]="18"></lucide-icon>
+      </button>
+    </div>
+  }
 </div>

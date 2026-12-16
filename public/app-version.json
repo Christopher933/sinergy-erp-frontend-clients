@@ -1,12 +1,12 @@
 {
-  "version": "0.0.427",
-  "buildId": "0.0.427-1797458968751",
-  "builtAt": "2026-12-16T22:09:28.751Z",
+  "version": "0.0.428",
+  "buildId": "0.0.428-1797460239803",
+  "builtAt": "2026-12-16T22:30:39.803Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Alta de orden: precio y lista en un solo campo (se llena con la lista y se puede cambiar; dice si es Manual) y la nota como campo chico en el renglón. Crear orden con IA: caja de mensaje rediseñada y buscador de cliente sin doble borde.",
+      "message": "Crear orden con IA: datos de la orden en el borrador con las reglas de cada empresa (fecha, hora, razón social, sucursal, ruta…), cliente por su nombre con flechas, chat más chico, fotos en grande y acepta PDF y Excel. Alta de orden: Cantid",
       "module": "sales",
       "moduleLabel": "Ventas"
     }

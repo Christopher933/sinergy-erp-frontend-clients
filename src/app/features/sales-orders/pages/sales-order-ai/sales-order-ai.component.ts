@@ -1,17 +1,19 @@
-import { Component, ElementRef, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
-import { Subject, Subscription, of } from 'rxjs';
+import { Subject, Subscription, forkJoin, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import {
   LucideAngularModule,
   Check,
   CircleAlert,
   CircleHelp,
-  ImagePlus,
+  FileSpreadsheet,
+  FileText,
   Mic,
   MicOff,
+  Paperclip,
   Search,
   Send,
   Sparkles,
@@ -21,26 +23,61 @@ import {
 } from 'lucide-angular';
 import { PageHeaderComponent } from '../../../../core/components/list-page';
 import { AiOrderCustomer, AiOrderLine, AiOrderProduct, AiService } from '../../../../core/services/ai.service';
+import { AuthService } from '../../../../core/services/auth.service';
 import { CustomerService } from '../../../../core/services/customer.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { downscaleImage } from '../../../../core/utils/image-downscale.util';
+import { Branch } from '../../../settings/models/branch.model';
+import { BranchService } from '../../../settings/services/branch.service';
+import { FiscalConfigurationService } from '../../../settings/services/fiscal-configuration.service';
 import { SalesTabsComponent } from '../../components/sales-tabs/sales-tabs.component';
 import { CreateSalesOrderModalComponent } from '../../components/create-sales-order-modal/create-sales-order-modal.component';
+import {
+  SalesOrderCreationSettings,
+  defaultSalesOrderCreationSettings,
+  estimatedDateRequired,
+  orderRouteRequired,
+  showEstimatedDeliveryDate,
+  showOrderRoute,
+} from '../../models/sales-order-creation-settings.model';
+import { SalesOrderSaleScope } from '../../models/sales-order.model';
+import { SalesOrderService } from '../../services/sales-order.service';
+
+type FileKind = 'image' | 'pdf' | 'sheet';
+
+interface ChatFile {
+  name: string;
+  kind: FileKind;
+  url: string;
+}
 
 interface ChatMessage {
   role: 'user' | 'assistant';
   text: string;
-  /** Vistas previas de las capturas que mandó el usuario. */
-  images: string[];
+  files: ChatFile[];
   error?: boolean;
 }
 
-interface Attachment {
+interface Attachment extends ChatFile {
   file: File;
-  url: string;
+}
+
+/** Datos de la orden (los mismos del alta, con las reglas de Configuración › Órdenes de venta). */
+export interface AiOrderData {
+  expected_delivery_date: string;
+  expected_delivery_time: string;
+  fiscal_configuration_id: string;
+  billing_branch_id: string;
+  sale_scope: SalesOrderSaleScope;
+  currency: 'MXN' | 'USD';
+  requires_selection_assembly: boolean;
+  for_shipping: boolean;
+  route_id: string;
+  notes: string;
 }
 
 const MAX_ATTACHMENTS = 6;
+const SHEET_RE = /\.(xlsx|xlsm|xls|csv|ods)$/i;
 
 /** Web Speech API (Chrome/Edge: webkitSpeechRecognition). */
 type SpeechRecognitionLike = {
@@ -55,9 +92,10 @@ type SpeechRecognitionLike = {
 };
 
 /**
- * Crear orden con IA: chat con texto, voz y capturas (orden de compra del cliente, Excel, WhatsApp).
+ * Crear orden con IA: chat con texto, voz, fotos, PDF y Excel (la orden de compra del cliente).
  * La IA arma el borrador; cada renglón dice si se encontró en el catálogo, si hay que elegir entre
- * opciones o si no se encontró. Con todo resuelto se abre el alta normal de la orden ya llena.
+ * opciones o si no se encontró. Los datos de la orden siguen la configuración de la empresa.
+ * Con todo resuelto se abre el alta normal ya llena, en Productos.
  */
 @Component({
   selector: 'app-sales-order-ai',
@@ -70,9 +108,11 @@ export class SalesOrderAiComponent implements OnDestroy {
   readonly Check = Check;
   readonly CircleAlert = CircleAlert;
   readonly CircleHelp = CircleHelp;
-  readonly ImagePlus = ImagePlus;
+  readonly FileSpreadsheet = FileSpreadsheet;
+  readonly FileText = FileText;
   readonly Mic = Mic;
   readonly MicOff = MicOff;
+  readonly Paperclip = Paperclip;
   readonly Search = Search;
   readonly Send = Send;
   readonly Sparkles = Sparkles;
@@ -81,7 +121,11 @@ export class SalesOrderAiComponent implements OnDestroy {
   readonly RotateCcw = RotateCcw;
 
   private readonly ai = inject(AiService);
+  private readonly auth = inject(AuthService);
   private readonly customers = inject(CustomerService);
+  private readonly salesOrders = inject(SalesOrderService);
+  private readonly fiscalService = inject(FiscalConfigurationService);
+  private readonly branchService = inject(BranchService);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
@@ -90,12 +134,16 @@ export class SalesOrderAiComponent implements OnDestroy {
   @ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
   @ViewChild('messageInput') messageInput?: ElementRef<HTMLTextAreaElement>;
 
+  readonly accept = 'image/*,.pdf,application/pdf,.xlsx,.xls,.xlsm,.csv,.ods';
+
   readonly messages = signal<ChatMessage[]>([]);
   readonly lines = signal<AiOrderLine[]>([]);
   readonly draft = signal('');
   readonly attachments = signal<Attachment[]>([]);
   readonly sending = signal(false);
   readonly dragOver = signal(false);
+  /** Foto abierta en grande. */
+  readonly preview = signal<string | null>(null);
 
   // Cliente
   readonly customer = signal<AiOrderCustomer | null>(null);
@@ -103,13 +151,32 @@ export class SalesOrderAiComponent implements OnDestroy {
   readonly customerHint = signal<string | null>(null);
   readonly customerSearch = signal('');
   readonly customerResults = signal<AiOrderCustomer[]>([]);
+  readonly customerActive = signal(0);
   readonly customerPickerOpen = signal(false);
 
   // Búsqueda manual de producto (un renglón a la vez)
   readonly searchIndex = signal<number | null>(null);
   readonly searchTerm = signal('');
   readonly searchResults = signal<AiOrderProduct[]>([]);
+  readonly searchActive = signal(0);
   readonly searching = signal(false);
+
+  // Datos de la orden
+  readonly settings = signal<SalesOrderCreationSettings>(defaultSalesOrderCreationSettings());
+  readonly fiscalConfigs = signal<any[]>([]);
+  readonly branches = signal<Branch[]>([]);
+  readonly order = signal<AiOrderData>({
+    expected_delivery_date: todayTijuana(),
+    expected_delivery_time: '',
+    fiscal_configuration_id: '',
+    billing_branch_id: '',
+    sale_scope: 'inventory',
+    currency: 'MXN',
+    requires_selection_assembly: false,
+    for_shipping: false,
+    route_id: '',
+    notes: '',
+  });
 
   // Voz
   readonly speechSupported = !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
@@ -120,6 +187,28 @@ export class SalesOrderAiComponent implements OnDestroy {
   private readonly productSearch$ = new Subject<string>();
   private readonly customerSearch$ = new Subject<string>();
   private readonly subs = new Subscription();
+  /** URLs de vista previa (se liberan al salir o empezar otra conversación). */
+  private readonly objectUrls = new Set<string>();
+
+  // ---------- Reglas de campos (mismas del alta) ----------
+  private readonly fields = computed(() => this.settings().fields);
+  readonly showDate = computed(() => showEstimatedDeliveryDate(this.fields(), this.order().for_shipping));
+  readonly dateRequired = computed(() => estimatedDateRequired(this.fields(), this.order().for_shipping));
+  readonly showBranch = computed(() => !!this.fields().billing_branch_id?.visible && this.branches().length !== 1);
+  readonly showScope = computed(() => !!this.fields().sale_scope?.visible);
+  readonly showCurrency = computed(() => !!this.fields().currency?.visible);
+  readonly showAssembly = computed(
+    () => !!this.fields().requires_selection_assembly?.visible && this.order().sale_scope !== 'services',
+  );
+  readonly showShipping = computed(() => !!this.fields().for_shipping?.visible);
+  readonly showRoute = computed(() =>
+    showOrderRoute(this.fields(), this.settings().routes_enabled, this.order().for_shipping),
+  );
+  readonly routeRequired = computed(() =>
+    orderRouteRequired(this.fields(), this.settings().routes_enabled, this.order().for_shipping),
+  );
+  readonly showNotes = computed(() => !!this.fields().notes?.visible);
+  readonly notesRequired = computed(() => !!this.fields().notes?.visible && !!this.fields().notes?.required);
 
   readonly counts = computed(() => {
     const rows = this.lines();
@@ -135,7 +224,13 @@ export class SalesOrderAiComponent implements OnDestroy {
   readonly blockers = computed(() => {
     const out: string[] = [];
     const counts = this.counts();
+    const order = this.order();
     if (!this.customer()) out.push('elige el cliente');
+    if (!order.fiscal_configuration_id) out.push('elige la razón social');
+    if (!order.billing_branch_id) out.push('elige la sucursal');
+    if (this.showDate() && this.dateRequired() && !order.expected_delivery_date) out.push('pon la fecha');
+    if (this.showRoute() && this.routeRequired() && !order.route_id) out.push('elige la ruta');
+    if (this.notesRequired() && !order.notes.trim()) out.push('escribe las notas');
     if (!this.lines().length) out.push('agrega productos');
     if (counts.ambiguous) out.push(`elige ${counts.ambiguous === 1 ? '1 producto' : counts.ambiguous + ' productos'}`);
     if (counts.missing) out.push(`busca ${counts.missing === 1 ? '1 producto' : counts.missing + ' productos'} no encontrados`);
@@ -158,6 +253,7 @@ export class SalesOrderAiComponent implements OnDestroy {
         .subscribe((rows) => {
           this.searching.set(false);
           this.searchResults.set(rows);
+          this.searchActive.set(0);
         }),
     );
     this.subs.add(
@@ -173,15 +269,101 @@ export class SalesOrderAiComponent implements OnDestroy {
         )
         .subscribe((response: any) => {
           const rows: any[] = response?.data ?? [];
-          this.customerResults.set(rows.map((row) => ({ id: String(row.id), name: customerLabel(row) })));
+          this.customerResults.set(rows.map(toCustomerOption));
+          this.customerActive.set(0);
         }),
     );
+    this.loadOrderSetup();
   }
 
   ngOnDestroy(): void {
     this.subs.unsubscribe();
     this.stopRecording();
-    this.attachments().forEach((item) => URL.revokeObjectURL(item.url));
+    this.objectUrls.forEach((url) => URL.revokeObjectURL(url));
+  }
+
+  @HostListener('document:keydown.escape')
+  closePreview(): void {
+    if (this.preview()) this.preview.set(null);
+  }
+
+  // ---------- Datos de la orden ----------
+
+  /** Carga configuración y razones sociales, y pone los valores iniciales como el alta. */
+  private loadOrderSetup(): void {
+    forkJoin([
+      this.salesOrders.getCreationSettings().pipe(catchError(() => of(defaultSalesOrderCreationSettings()))),
+      this.fiscalService.listFiscalConfigurations({ status: 'active', limit: 100 } as any).pipe(catchError(() => of(null))),
+    ]).subscribe(([settings, fiscal]) => {
+      this.settings.set(settings);
+      const configs: any[] = (fiscal as any)?.data ?? [];
+      this.fiscalConfigs.set(configs);
+
+      const f = settings.fields;
+      const scope = f.sale_scope?.default_value;
+      const currency = f.currency?.default_value;
+      this.patchOrder({
+        expected_delivery_date: deliveryDefault(f.expected_delivery_date?.default_value ?? null),
+        sale_scope: scope === 'services' || scope === 'combined' ? scope : 'inventory',
+        currency: currency === 'USD' ? 'USD' : 'MXN',
+        requires_selection_assembly: f.requires_selection_assembly?.default_value === true && scope !== 'services',
+        for_shipping: f.for_shipping?.default_value === true,
+        notes: typeof f.notes?.default_value === 'string' ? f.notes.default_value : '',
+      });
+
+      // Razón social: la del usuario; si no, la predeterminada; si no, la primera.
+      const mine = this.auth.getDefaultListFiscalConfigurationId() || this.auth.getFiscalConfigurationId();
+      const pick =
+        configs.find((row) => row.id === mine) ||
+        configs.find((row) => row.is_default === true || row.is_default === 1) ||
+        configs[0];
+      if (pick?.id) this.onFiscalChange(String(pick.id));
+    });
+  }
+
+  patchOrder(patch: Partial<AiOrderData>): void {
+    this.order.update((current) => ({ ...current, ...patch }));
+  }
+
+  onFiscalChange(fiscalId: string): void {
+    this.patchOrder({ fiscal_configuration_id: fiscalId, billing_branch_id: '' });
+    this.branches.set([]);
+    if (!fiscalId) return;
+    // Mesa de control y Requiere envío propios de la razón social.
+    const row = (this.settings().manual_caja ?? []).find((item) => item.id === fiscalId);
+    const f = this.fields();
+    const assembly = row?.default_selection_assembly ?? f.requires_selection_assembly?.default_value === true;
+    const shipping = row?.default_for_shipping ?? f.for_shipping?.default_value === true;
+    this.patchOrder({
+      requires_selection_assembly: this.order().sale_scope === 'services' ? false : assembly,
+      for_shipping: shipping,
+    });
+    this.branchService
+      .getBranches(fiscalId)
+      .pipe(catchError(() => of([] as Branch[])))
+      .subscribe((rows) => {
+        const list = Array.isArray(rows) ? rows : [];
+        this.branches.set(list);
+        const mine = this.auth.getDefaultListBillingBranchId() || this.auth.getBillingBranchId();
+        const hidden = !this.fields().billing_branch_id?.visible;
+        const pick =
+          list.find((branch) => branch.id === mine) ||
+          (list.length === 1 || hidden ? list[0] : null);
+        if (pick) this.patchOrder({ billing_branch_id: pick.id });
+      });
+  }
+
+  onScopeChange(scope: SalesOrderSaleScope): void {
+    this.patchOrder({ sale_scope: scope, ...(scope === 'services' ? { requires_selection_assembly: false } : {}) });
+  }
+
+  onShippingChange(on: boolean): void {
+    const clearRoute = !on && this.fields().route_id?.only_when_shipping !== false;
+    this.patchOrder({ for_shipping: on, ...(clearRoute ? { route_id: '' } : {}) });
+  }
+
+  branchLabel(branch: Branch): string {
+    return branch.code?.trim() || branch.display_name?.trim() || branch.name?.trim() || '—';
   }
 
   // ---------- Chat ----------
@@ -193,10 +375,10 @@ export class SalesOrderAiComponent implements OnDestroy {
     }
   }
 
-  /** La caja crece con el texto (hasta 200 px). */
+  /** La caja crece con el texto (hasta 160 px). */
   autoGrow(el: HTMLTextAreaElement): void {
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }
 
   send(): void {
@@ -205,7 +387,11 @@ export class SalesOrderAiComponent implements OnDestroy {
     if (this.sending() || (!text && !files.length)) return;
     this.stopRecording();
 
-    const userMessage: ChatMessage = { role: 'user', text, images: files.map((item) => item.url) };
+    const userMessage: ChatMessage = {
+      role: 'user',
+      text,
+      files: files.map(({ name, kind, url }) => ({ name, kind, url })),
+    };
     const history = this.messages()
       .filter((message) => !message.error && message.text)
       .map((message) => ({ role: message.role, text: message.text }));
@@ -216,11 +402,16 @@ export class SalesOrderAiComponent implements OnDestroy {
     if (this.messageInput) this.messageInput.nativeElement.style.height = 'auto';
     this.scrollChat();
 
-    void Promise.all(files.map((item) => downscaleImage(item.file, 1800, 0.85))).then((images) => {
+    void Promise.all(
+      files.map(async (item) => ({
+        blob: item.kind === 'image' ? await downscaleImage(item.file, 1800, 0.85) : item.file,
+        name: item.kind === 'image' ? item.name.replace(/\.[^.]+$/, '') + '.jpg' : item.name,
+      })),
+    ).then((payload) => {
       this.ai
         .salesOrderTurn({
           message: text,
-          images,
+          files: payload,
           history,
           lines: this.lines().map((line) => ({
             ref: line.ref,
@@ -233,7 +424,7 @@ export class SalesOrderAiComponent implements OnDestroy {
         .subscribe({
           next: (result) => {
             this.sending.set(false);
-            this.messages.update((list) => [...list, { role: 'assistant', text: result.reply, images: [] }]);
+            this.messages.update((list) => [...list, { role: 'assistant', text: result.reply, files: [] }]);
             this.lines.set(result.lines);
             if (!this.customer()) {
               this.customer.set(result.customer.selected);
@@ -251,7 +442,7 @@ export class SalesOrderAiComponent implements OnDestroy {
               {
                 role: 'assistant',
                 text: (Array.isArray(message) ? message[0] : message) || 'No pude procesar el mensaje. Intenta otra vez.',
-                images: [],
+                files: [],
                 error: true,
               },
             ]);
@@ -268,11 +459,14 @@ export class SalesOrderAiComponent implements OnDestroy {
     this.customer.set(null);
     this.customerOptions.set([]);
     this.customerHint.set(null);
+    this.attachments.set([]);
+    this.objectUrls.forEach((url) => URL.revokeObjectURL(url));
+    this.objectUrls.clear();
     this.closeSearch();
     this.focusComposer();
   }
 
-  // ---------- Capturas ----------
+  // ---------- Archivos ----------
 
   openFilePicker(): void {
     this.fileInput?.nativeElement.click();
@@ -284,9 +478,9 @@ export class SalesOrderAiComponent implements OnDestroy {
     input.value = '';
   }
 
-  /** Ctrl+V de una captura en el cuadro de texto. */
+  /** Ctrl+V de una captura o archivo en el cuadro de texto. */
   onPaste(event: ClipboardEvent): void {
-    const files = Array.from(event.clipboardData?.files ?? []).filter((file) => file.type.startsWith('image/'));
+    const files = Array.from(event.clipboardData?.files ?? []);
     if (!files.length) return;
     event.preventDefault();
     this.addFiles(files);
@@ -305,17 +499,27 @@ export class SalesOrderAiComponent implements OnDestroy {
   }
 
   removeAttachment(index: number): void {
-    const item = this.attachments()[index];
-    if (item) URL.revokeObjectURL(item.url);
     this.attachments.update((list) => list.filter((_, i) => i !== index));
   }
 
+  /** Abre el archivo: la foto en grande; el PDF en otra pestaña. */
+  openFile(file: ChatFile): void {
+    if (file.kind === 'image') this.preview.set(file.url);
+    else if (file.kind === 'pdf') window.open(file.url, '_blank', 'noopener');
+  }
+
   private addFiles(files: File[]): void {
-    const images = files.filter((file) => file.type.startsWith('image/'));
-    if (images.length < files.length) this.toast.warning('Solo se aceptan imágenes (captura o foto).');
+    const accepted = files
+      .map((file) => ({ file, kind: fileKind(file) }))
+      .filter((item): item is { file: File; kind: FileKind } => item.kind !== null);
+    if (accepted.length < files.length) this.toast.warning('Solo se aceptan fotos, PDF y Excel (o CSV).');
     const room = MAX_ATTACHMENTS - this.attachments().length;
-    if (images.length > room) this.toast.warning(`Máximo ${MAX_ATTACHMENTS} imágenes por mensaje.`);
-    const added = images.slice(0, Math.max(0, room)).map((file) => ({ file, url: URL.createObjectURL(file) }));
+    if (accepted.length > room) this.toast.warning(`Máximo ${MAX_ATTACHMENTS} archivos por mensaje.`);
+    const added = accepted.slice(0, Math.max(0, room)).map(({ file, kind }) => {
+      const url = URL.createObjectURL(file);
+      this.objectUrls.add(url);
+      return { file, kind, name: file.name || 'archivo', url };
+    });
     if (added.length) this.attachments.update((list) => [...list, ...added]);
     this.focusComposer();
   }
@@ -377,17 +581,40 @@ export class SalesOrderAiComponent implements OnDestroy {
     this.customerPickerOpen.set(false);
     this.customerSearch.set('');
     this.customerResults.set([]);
+    if (customer.default_route_id && !this.order().route_id) this.patchOrder({ route_id: customer.default_route_id });
   }
 
   changeCustomer(): void {
     this.customerPickerOpen.set(true);
     this.customerSearch.set('');
     this.customerResults.set([]);
+    setTimeout(() => (document.getElementById('ai-customer-search') as HTMLInputElement | null)?.focus(), 0);
   }
 
   onCustomerSearch(value: string): void {
     this.customerSearch.set(value);
     this.customerSearch$.next(value);
+  }
+
+  /** Flechas para moverse en la lista de clientes; Enter elige; Esc cierra. */
+  onCustomerKeydown(event: KeyboardEvent): void {
+    const rows = this.customerResults();
+    if (event.key === 'Escape') {
+      this.customerResults.set([]);
+      if (this.customer()) this.customerPickerOpen.set(false);
+      return;
+    }
+    if (!rows.length) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      this.customerActive.set((this.customerActive() + step + rows.length) % rows.length);
+      scrollActiveIntoView('.sai-results--customer');
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      const row = rows[this.customerActive()];
+      if (row) this.pickCustomer(row);
+    }
   }
 
   // ---------- Renglones ----------
@@ -437,6 +664,26 @@ export class SalesOrderAiComponent implements OnDestroy {
     this.productSearch$.next(value);
   }
 
+  /** Flechas en los resultados del producto; Enter elige; Esc cierra. */
+  onProductSearchKeydown(event: KeyboardEvent, index: number): void {
+    if (event.key === 'Escape') {
+      this.closeSearch();
+      return;
+    }
+    const rows = this.searchResults();
+    if (!rows.length) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      this.searchActive.set((this.searchActive() + step + rows.length) % rows.length);
+      scrollActiveIntoView('.sai-results--product');
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      const row = rows[this.searchActive()];
+      if (row) this.chooseProduct(index, row);
+    }
+  }
+
   closeSearch(): void {
     this.searchIndex.set(null);
     this.searchTerm.set('');
@@ -472,6 +719,7 @@ export class SalesOrderAiComponent implements OnDestroy {
       )
       .subscribe({ error: () => undefined });
 
+    const order = this.order();
     this.dialog
       .open(CreateSalesOrderModalComponent, {
         width: '1200px',
@@ -481,6 +729,12 @@ export class SalesOrderAiComponent implements OnDestroy {
         data: {
           customerId: customer.id,
           customerName: customer.name,
+          aiOrder: {
+            ...order,
+            expected_delivery_date: this.showDate() ? order.expected_delivery_date : '',
+            expected_delivery_time: this.showDate() ? order.expected_delivery_time : '',
+            route_id: this.showRoute() ? order.route_id : '',
+          },
           aiLines: lines.map((line) => ({
             product_id: line.product!.id,
             sku: line.product!.sku,
@@ -490,8 +744,8 @@ export class SalesOrderAiComponent implements OnDestroy {
         },
       })
       .afterClosed()
-      .subscribe((order) => {
-        if (!order) return;
+      .subscribe((created) => {
+        if (!created) return;
         this.toast.success('Orden creada desde el chat de IA.');
         this.reset();
         void this.router.navigate(['/sales-orders']);
@@ -510,9 +764,41 @@ export class SalesOrderAiComponent implements OnDestroy {
   }
 }
 
-function customerLabel(row: any): string {
-  const company = String(row?.company_name ?? '').trim();
-  if (company) return company;
-  const name = [row?.name, row?.lastname].map((part) => String(part ?? '').trim()).filter(Boolean).join(' ');
-  return name || String(row?.fiscal_razon_social ?? 'Cliente');
+function fileKind(file: File): FileKind | null {
+  if (file.type.startsWith('image/')) return 'image';
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return 'pdf';
+  if (SHEET_RE.test(file.name) || /spreadsheet|excel|csv/i.test(file.type)) return 'sheet';
+  return null;
+}
+
+/** Cliente de la búsqueda: su nombre primero; la empresa como detalle. */
+function toCustomerOption(row: any): AiOrderCustomer {
+  const fullName = [row?.name, row?.lastname].map((part) => String(part ?? '').trim()).filter(Boolean).join(' ');
+  const company = String(row?.company_name ?? '').trim() || String(row?.fiscal_razon_social ?? '').trim();
+  const name = fullName || company || 'Cliente';
+  return {
+    id: String(row.id),
+    name,
+    detail: company && company.toLowerCase() !== name.toLowerCase() ? company : null,
+    default_route_id: row?.default_route_id ?? null,
+  };
+}
+
+function todayTijuana(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Tijuana',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+/** Igual que el alta: fecha fija de la configuración o, si no, hoy. */
+function deliveryDefault(value: string | boolean | null): string {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
+  return todayTijuana();
+}
+
+function scrollActiveIntoView(listSelector: string): void {
+  setTimeout(() => document.querySelector(`${listSelector} .is-active`)?.scrollIntoView({ block: 'nearest' }), 0);
 }

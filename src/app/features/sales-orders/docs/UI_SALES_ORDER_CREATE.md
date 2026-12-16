@@ -1,5 +1,13 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-16 — Cantidad antes de Nota, Enter con lista y sin almacenes
+
+- Columnas del renglón: Producto · UOM · **Cant. · Nota** · Precio · lista · …
+- Enter en el renglón: Cantidad → Nota → Precio → buscar otro producto (Shift+Enter regresa).
+- Al elegir una lista en la flechita del precio, el foco vuelve al precio para seguir con Enter.
+- Se quitó del renglón el nombre de los almacenes (p. ej. «Bodega seca, Almacén frío»); se deja el stock.
+- Desde «Crear orden con IA» recibe `data.aiOrder` (fecha, hora, razón social, sucursal, tipo, moneda, mesa de control, envío, ruta, notas) y abre en Productos.
+
 ## 2026-12-16 — Precio y lista en un solo campo; nota como campo chico
 
 - **Precio · lista:** un solo campo. Al agregar el producto se llena con la lista del cliente (o el sugerido) y se puede escribir otro precio. La flechita de la derecha abre las listas con su precio; elegir una (o «Sugerido») reemplaza el precio. Abajo dice de dónde salió: el nombre de la lista, «Sugerido» o **Manual** (en ámbar, si se escribió a mano).
