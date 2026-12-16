@@ -1,18 +1,12 @@
 {
-  "version": "0.0.413",
-  "buildId": "0.0.413-1797379852989",
-  "builtAt": "2026-12-16T00:10:52.989Z",
+  "version": "0.0.414",
+  "buildId": "0.0.414-1797380143468",
+  "builtAt": "2026-12-16T00:15:43.468Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Tableta: el botón de sesión del POS muestra solo la sucursal; el vendedor sigue en el menú.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
-    },
-    {
-      "scope": "frontend",
-      "message": "Tickets: hora de 12 h (am/pm) y, en tableta, el precio de cada producto en un solo renglón. La Góndola: encabezado «La Góndola de Venecia».",
+      "message": "POS: ya no sale «Ocurrió un error en el POS» por cargas que se cortan al volver de imprimir; si una venta falla, el aviso dice el código.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

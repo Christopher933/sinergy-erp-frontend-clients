@@ -686,6 +686,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
         this.loadData();
       },
       error: (error) => {
+        if (this.isSilentLoadError(error)) return;
         this.notifyError(mapPosApiErrorMessage(error?.error?.message), 5000);
       },
     });
@@ -1068,6 +1069,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       },
       error: (error) => {
         this.loadingCajaQueue.set(false);
+        if (this.posState.isDirectSale() || this.isSilentLoadError(error)) return;
         this.notifyError(
           mapPosApiErrorMessage(error?.error?.message) || 'No se pudieron cargar las ventas en caja',
         );
@@ -1294,6 +1296,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       },
       error: (error) => {
         this.loadingTickets.set(false);
+        if (this.isSilentLoadError(error)) return;
         this.notifyError(
           mapPosApiErrorMessage(error?.error?.message) || 'No se pudieron cargar los tickets en ventas',
           5000,
@@ -2077,7 +2080,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
         }
         this.maybePromptUnclosedShift();
         onDone?.();
-        if (error?.status !== 404) {
+        // Venta directa no usa cortes: un fallo al revisar el corte no se avisa.
+        if (error?.status !== 404 && !this.posState.isDirectSale() && !this.isSilentLoadError(error)) {
           this.notifyError(mapPosApiErrorMessage(error.error?.message), 5000);
         }
       },
@@ -2111,6 +2115,14 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     if (fiscalId) {
       this.posState.fiscalConfigurationId.set(String(fiscalId));
     }
+  }
+
+  /**
+   * Cargas de fondo que se cortan sin respuesta (status 0: la página se recarga al volver de
+   * imprimir con PassPRNT, o se fue la red un momento) no se avisan: mostraban «Ocurrió un error en el POS».
+   */
+  private isSilentLoadError(error: { status?: number } | null | undefined): boolean {
+    return !error?.status;
   }
 
   private maybePromptUnclosedShift(): void {
@@ -3086,6 +3098,15 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       error: (error) => {
         this.saving.set(false);
         const backendMessage = error?.error?.message;
+        if (!backendMessage) {
+          // Sin texto del servidor: se dice el código para saber qué pasó; la venta pudo quedar registrada.
+          this.notifyError(
+            `No se pudo registrar la venta (código ${error?.status ?? 0}). Revisa en Folios si quedó antes de repetirla.`,
+            8000,
+          );
+          this.loadProducts(this.searchTerm());
+          return;
+        }
         this.notifyError(this.mapPosError(backendMessage, cart.items) || 'Error al registrar la venta', 6000);
       },
     });
