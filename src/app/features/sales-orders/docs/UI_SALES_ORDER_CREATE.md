@@ -1,5 +1,20 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-16 — Datos en una sola tarjeta, en orden de captura
+
+La pestaña Datos tenía dos tarjetas (Cliente / Datos de la orden) y textos de ayuda que confundían. Ahora es una sola tarjeta en cuadrícula de 4 columnas, en el mismo orden en que avanza Enter:
+
+1. Fecha · Hora · Cliente (2 columnas; si no hay fecha, el cliente va a lo ancho)
+2. Razón social · Sucursal (2 + 2; sin sucursal, la razón social va a lo ancho)
+3. Opciones: Tipo de orden · Moneda · Mesa de control · Requiere envío (una columna cada una)
+4. Ruta (solo con envío) y Notas a lo ancho
+
+- Cada campo sigue saliendo solo si la empresa lo deja visible en Configuración › Órdenes de venta; la cuadrícula se acomoda sola con lo que quede.
+- La ayuda del tipo de orden pasó al tooltip del campo. Solo queda el aviso de USD (tipo de cambio).
+- Abajo, una línea recuerda las teclas (Enter, Shift+Enter, Ctrl+Enter).
+- Menos de 900 px: 2 columnas; celular: 1 columna.
+- Renumeración de `data-nav`: fecha 1, hora 2, cliente 3, razón social 4, sucursal 5, tipo 6, moneda 7, mesa 8, envío 9, ruta 10, notas 11.
+
 ## 2026-12-16 — Captura con teclado tipo CONTPAQi y campos por empresa
 
 Los usuarios vienen de CONTPAQi y capturan con teclado. Orden de venta y cotización usan el mismo modal, así que las dos se comportan igual.
@@ -8,9 +23,9 @@ Los usuarios vienen de CONTPAQi y capturan con teclado. Orden de venta y cotizac
 
 | Orden | Campo | `data-nav` |
 |---|---|---|
-| 1 | Fecha tentativa (arranca aquí al abrir) | 1 |
-| 2 | Cliente: al llegar se abre la lista; flechas eligen, Enter selecciona y avanza | 2 |
-| 3 | Razón social · Sucursal · Hora | 3 · 4 · 5 |
+| 1 | Fecha tentativa (arranca aquí al abrir) · Hora | 1 · 2 |
+| 2 | Cliente: al llegar se abre la lista; flechas eligen, Enter selecciona y avanza | 3 |
+| 3 | Razón social · Sucursal | 4 · 5 |
 | 4 | Tipo de orden · Moneda · Mesa de control · Requiere envío · Ruta · Notas | 6–11 |
 | 5 | Al terminar se pasa solo a **Productos** con el buscador enfocado | — |
 

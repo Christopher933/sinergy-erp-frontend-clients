@@ -370,3 +370,48 @@
     background-color: #eef2ff;
   }
 }
+
+// ---------- Datos en una sola tarjeta, en el orden de captura ----------
+// Fecha · Hora · Cliente (2) / Razón social (2) · Sucursal (2) / opciones (1 c/u) / Ruta y Notas a lo ancho.
+.oc-top--flow {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.oc-flow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 14px;
+  align-items: end;
+
+  &__wide { grid-column: span 2; }
+  &__wide3 { grid-column: span 3; }
+  &__half { grid-column: span 2; }
+  &__full { grid-column: 1 / -1; }
+
+  &__switch {
+    align-self: end;
+    min-height: 38px;
+  }
+
+  &__keys {
+    margin: 12px 0 0;
+    font-size: 11px;
+    color: #64748b;
+  }
+}
+
+@media (max-width: 900px) {
+  .oc-flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    &__wide,
+    &__wide3,
+    &__half { grid-column: 1 / -1; }
+  }
+
+  .oc-flow__keys { display: none; }
+}
+
+@media (max-width: 560px) {
+  .oc-flow { grid-template-columns: minmax(0, 1fr); }
+}

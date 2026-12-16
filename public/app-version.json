@@ -1,14 +1,14 @@
 {
-  "version": "0.0.423",
-  "buildId": "0.0.423-1797456172568",
-  "builtAt": "2026-12-16T21:22:52.568Z",
+  "version": "0.0.424",
+  "buildId": "0.0.424-1797456292361",
+  "builtAt": "2026-12-16T21:24:52.361Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Menú lateral cerrado más angosto (64px) para monitores grandes.",
-      "module": "platform",
-      "moduleLabel": "Plataforma"
+      "message": "La primera pantalla del alta de orden de venta y cotización quedó en una sola tarjeta, en el orden de captura (fecha, cliente, razón social, sucursal, opciones, notas). Cada empresa sigue decidiendo qué campos ve en Configuración › Órdenes",
+      "module": "quotations",
+      "moduleLabel": "Cotizaciones"
     }
   ]
 }

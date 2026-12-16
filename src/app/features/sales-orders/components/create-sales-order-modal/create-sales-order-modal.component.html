@@ -65,14 +65,28 @@
         [changes]="cloneChanges" />
     }
     <form class="oc-form" [formGroup]="form">
-      <div class="oc-top" [class.oc-tab-off]="activeTab() !== 'data'" (keydown)="onDataKeydown($event)">
-        <!-- Cliente -->
+      <!--
+        Datos en el orden de captura (Enter avanza): Fecha → Hora → Cliente → Razón social → Sucursal
+        → Opciones → Ruta → Notas. Lo que se ve lo decide cada empresa en Configuración › Órdenes de venta.
+      -->
+      <div class="oc-top oc-top--flow" [class.oc-tab-off]="activeTab() !== 'data'" (keydown)="onDataKeydown($event)">
         <section class="oc-section">
-          <div class="oc-section__head">
-            <h3 class="oc-section__title">Cliente</h3>
-          </div>
-          <div class="oc-grid">
-            <div class="oc-field oc-field--full">
+          <div class="oc-flow">
+            @if (showDeliveryDate()) {
+              <div class="oc-field">
+                <label class="oc-label" for="so-date">{{ asQuotation ? 'Fecha' : 'Fecha tentativa' }}{{ estimatedDateMark() ? ' *' : '' }}</label>
+                <input id="so-date" data-nav="1" type="date" class="form-input" formControlName="expected_delivery_date">
+              </div>
+              @if (!asQuotation) {
+                <!-- Hora de entrega (opcional): el planificador la muestra en la tarjeta. -->
+                <div class="oc-field">
+                  <label class="oc-label" for="so-time">Hora de entrega</label>
+                  <input id="so-time" data-nav="2" type="time" class="form-input" step="900" formControlName="expected_delivery_time">
+                </div>
+              }
+            }
+
+            <div class="oc-field oc-flow__wide" [class.oc-flow__full]="!showDeliveryDate()" [class.oc-flow__wide3]="showDeliveryDate() && asQuotation">
               <div class="oc-label-row">
                 <label class="oc-label" for="so-customer">Cliente{{ fieldRequired('customer') ? ' *' : '' }}</label>
                 <button
@@ -90,7 +104,7 @@
                 id="so-customer"
                 #customerSearchInput
                 #customerSearchTrigger="matAutocompleteTrigger"
-                data-nav="2"
+                data-nav="3"
                 type="text"
                 class="form-input"
                 formControlName="customer_search"
@@ -109,9 +123,9 @@
               </mat-autocomplete>
             </div>
 
-            <div class="oc-field" [class.oc-field--full]="!showField('billing_branch_id')">
+            <div class="oc-field oc-flow__half" [class.oc-flow__full]="!showField('billing_branch_id')">
               <label class="oc-label" for="so-fiscal">Razón social{{ fieldRequired('fiscal_configuration_id') ? ' *' : '' }}</label>
-              <select id="so-fiscal" data-nav="3" class="form-select" formControlName="fiscal_configuration_id">
+              <select id="so-fiscal" data-nav="4" class="form-select" formControlName="fiscal_configuration_id">
                 <option value="">Selecciona una razón social</option>
                 <option *ngFor="let config of fiscalConfigurations" [value]="config.id">
                   {{ config.razon_social || config.rfc || config.id }}
@@ -120,9 +134,9 @@
             </div>
 
             @if (showField('billing_branch_id')) {
-              <div class="oc-field">
+              <div class="oc-field oc-flow__half">
                 <label class="oc-label" for="so-branch">Sucursal{{ fieldRequired('billing_branch_id') ? ' *' : '' }}</label>
-                <select id="so-branch" data-nav="4" class="form-select" formControlName="billing_branch_id">
+                <select id="so-branch" data-nav="5" class="form-select" formControlName="billing_branch_id">
                   <option value="">Selecciona una sucursal</option>
                   <option *ngFor="let branch of branches" [value]="branch.id">
                     {{ branchLabel(branch) }}
@@ -130,33 +144,12 @@
                 </select>
               </div>
             }
-          </div>
-        </section>
 
-        <!-- Datos de la orden -->
-        <section class="oc-section">
-          <div class="oc-section__head">
-            <h3 class="oc-section__title">{{ asQuotation ? 'Datos de la cotización' : 'Datos de la orden' }}</h3>
-          </div>
-          <div class="oc-grid">
-            @if (showDeliveryDate()) {
-              <div class="oc-field">
-                <label class="oc-label" for="so-date">Fecha tentativa{{ estimatedDateMark() ? ' *' : '' }}</label>
-                <input id="so-date" data-nav="1" type="date" class="form-input" formControlName="expected_delivery_date">
-              </div>
-              @if (!asQuotation) {
-                <!-- Hora de entrega (opcional): el planificador la muestra en la tarjeta. -->
-                <div class="oc-field">
-                  <label class="oc-label" for="so-time">Hora de entrega</label>
-                  <input id="so-time" data-nav="5" type="time" class="form-input" step="900" formControlName="expected_delivery_time">
-                </div>
-              }
-            }
-
+            <!-- Opciones de la orden: solo las que la empresa deja visibles -->
             @if (showField('sale_scope')) {
               <div class="oc-field">
                 <label class="oc-label" for="so-scope">Tipo de orden{{ fieldRequired('sale_scope') ? ' *' : '' }}</label>
-                <select id="so-scope" data-nav="6" class="form-select" formControlName="sale_scope">
+                <select id="so-scope" data-nav="6" class="form-select" formControlName="sale_scope" [title]="saleScopeHint">
                   <option value="inventory">Inventario</option>
                   <option value="services">Servicios</option>
                   <option value="combined">Productos y servicios</option>
@@ -166,7 +159,7 @@
 
             @if (showField('currency')) {
               <div class="oc-field">
-                <label class="oc-label" for="so-currency">Moneda de la orden{{ fieldRequired('currency') ? ' *' : '' }}</label>
+                <label class="oc-label" for="so-currency">Moneda{{ fieldRequired('currency') ? ' *' : '' }}</label>
                 <select id="so-currency" data-nav="7" class="form-select" formControlName="currency">
                   <option value="MXN">Pesos (MXN)</option>
                   <option value="USD">Dólares (USD)</option>
@@ -174,55 +167,32 @@
               </div>
             }
 
-            @if (showField('sale_scope') || showField('currency')) {
-              <div class="oc-field oc-field--full">
-                @if (showField('sale_scope')) {
-                  <p class="oc-hint">
-                    @if (saleScope === 'services') {
-                      Solo cobro de servicios. No pide inventario ni Mesa de Control.
-                    } @else if (saleScope === 'combined') {
-                      Puedes mezclar mercancía y servicios. El surtido solo aplica a productos.
-                    } @else {
-                      Venta de mercancía con stock de la sucursal.
-                    }
-                  </p>
-                }
-                @if (showField('currency')) {
-                  <p class="oc-hint">
-                    @if (orderCurrency === 'USD') {
-                      Esta orden es en USD. La factura sale en dólares
-                      @if (dailyExchangeRate) {
-                        al tipo de cambio {{ dailyExchangeRate }}.
-                      } @else {
-                        . Hace falta el tipo de cambio del día.
-                      }
-                    } @else {
-                      Esta orden es en MXN. La factura sale en pesos.
-                    }
-                  </p>
-                }
-              </div>
+            @if (showAssemblyCheckbox) {
+              <label class="oc-option oc-option--compact oc-flow__switch" title="La orden se surte por almacén: picking y armado.">
+                <span class="oc-option__title">Mesa de control</span>
+                <input type="checkbox" data-nav="8" class="oc-switch" formControlName="requires_selection_assembly" />
+              </label>
+            }
+            @if (showShippingToggle) {
+              <label class="oc-option oc-option--compact oc-flow__switch" title="Si se apaga, no pide fecha tentativa ni ruta. La venta queda en mostrador.">
+                <span class="oc-option__title">Requiere envío</span>
+                <input type="checkbox" data-nav="9" class="oc-switch" formControlName="for_shipping" />
+              </label>
             }
 
-            @if (showAssemblyCheckbox || showShippingToggle) {
-              <div class="oc-options oc-field--full">
-                @if (showAssemblyCheckbox) {
-                  <label class="oc-option oc-option--compact" title="La orden se surte por almacén: picking y armado.">
-                    <span class="oc-option__title">Mesa de control</span>
-                    <input type="checkbox" data-nav="8" class="oc-switch" formControlName="requires_selection_assembly" />
-                  </label>
+            @if (showField('currency') && orderCurrency === 'USD') {
+              <p class="oc-hint oc-flow__full">
+                Orden en USD: la factura sale en dólares
+                @if (dailyExchangeRate) {
+                  al tipo de cambio {{ dailyExchangeRate }}.
+                } @else {
+                  . Hace falta el tipo de cambio del día.
                 }
-                @if (showShippingToggle) {
-                  <label class="oc-option oc-option--compact" title="Si se apaga, no pide fecha tentativa ni ruta. La venta queda en mostrador.">
-                    <span class="oc-option__title">Requiere envío</span>
-                    <input type="checkbox" data-nav="9" class="oc-switch" formControlName="for_shipping" />
-                  </label>
-                }
-              </div>
+              </p>
             }
 
             @if (showRouteField()) {
-              <div class="oc-field oc-field--full">
+              <div class="oc-field oc-flow__full">
                 <div class="oc-label-row">
                   <label class="oc-label" for="so-route">Ruta{{ routeRequiredMark() ? ' *' : '' }}</label>
                   <button type="button" class="oc-label-btn" (click)="openAssignRoute()">Asignar</button>
@@ -237,7 +207,7 @@
             }
 
             @if (showField('notes')) {
-              <div class="oc-field oc-field--full">
+              <div class="oc-field oc-flow__full">
                 <label class="oc-label" for="so-notes">{{ asQuotation ? 'Observaciones' : 'Notas' }}{{ fieldRequired('notes') ? ' *' : '' }}</label>
                 <textarea
                   id="so-notes"
@@ -249,6 +219,9 @@
               </div>
             }
           </div>
+          <p class="oc-flow__keys">
+            <kbd class="oc-kbd">Enter</kbd> siguiente · <kbd class="oc-kbd">Shift+Enter</kbd> anterior · al terminar pasa a Productos · <kbd class="oc-kbd">Ctrl+Enter</kbd> guardar
+          </p>
         </section>
       </div>
 

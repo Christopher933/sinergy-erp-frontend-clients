@@ -152,6 +152,13 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     this.moveNav(target, event.shiftKey && !isTextarea ? -1 : 1);
   }
 
+  /** Ayuda del tipo de orden (se muestra al pasar el mouse para no llenar la pantalla). */
+  get saleScopeHint(): string {
+    if (this.saleScope === 'services') return 'Solo cobro de servicios. No pide inventario ni Mesa de Control.';
+    if (this.saleScope === 'combined') return 'Puedes mezclar mercancía y servicios. El surtido solo aplica a productos.';
+    return 'Venta de mercancía con stock de la sucursal.';
+  }
+
   /** Cliente elegido en la lista: se aplica y el foco pasa al siguiente campo. */
   onCustomerPicked(customer: any): void {
     this.onCustomerSelected(customer);
