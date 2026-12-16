@@ -3093,8 +3093,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
             }
             try {
               const printed = await printTicketWithPrinterFallback(this.dialog, this.receiptPrint, () =>
-                // Venta directa: siempre 2 tickets (cliente y negocio), en un solo trabajo.
-                this.receiptPrint.printReceipt(receipt, DIRECT_SALE_TICKET_COPIES),
+                // Venta directa: siempre 2 tickets (cliente y negocio), cada uno cortado.
+                this.receiptPrint.printReceipt(receipt, DIRECT_SALE_TICKET_COPIES, { cutEach: true }),
               );
               if (!printed) this.notifyError('Elige la impresora de tickets para imprimir.', 5000);
             } catch (err) {

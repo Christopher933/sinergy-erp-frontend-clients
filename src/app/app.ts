@@ -4,6 +4,7 @@ import { filter, take } from 'rxjs';
 import { ToastHostComponent } from './core/components/toast-host/toast-host.component';
 import { AppUpdateService } from './core/services/app-update.service';
 import { ToastService } from './core/services/toast.service';
+import { PosReceiptPrintService } from './features/pos/services/pos-receipt-print.service';
 import { PassPrntResult, describePassPrntCode, readPassPrntResult, stripPassPrntParams } from './features/pos/utils/passprnt.util';
 
 @Component({
@@ -17,6 +18,7 @@ export class App implements OnInit {
   private readonly appUpdateService = inject(AppUpdateService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly receiptPrint = inject(PosReceiptPrintService);
 
   ngOnInit(): void {
     this.appUpdateService.init();
@@ -47,8 +49,11 @@ export class App implements OnInit {
   private showPassPrntResult(result: PassPrntResult): void {
     if (result.code === 0) {
       this.toast.success('Ticket impreso');
+      // Venta directa: la siguiente copia va en otro trabajo para que salga cortada.
+      setTimeout(() => this.receiptPrint.resumePendingPassPrntCopies(), 800);
       return;
     }
+    this.receiptPrint.clearPendingPassPrntCopies();
     this.toast.error(
       `No se imprimió el ticket: ${describePassPrntCode(result.code)} (PassPRNT código ${result.code})`,
       { duration: 0 },

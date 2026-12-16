@@ -2,7 +2,7 @@ import { Component, Inject, OnDestroy, OnInit, inject, signal } from '@angular/c
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { LucideAngularModule, Check, ChevronDown, Copy, Hash, X } from 'lucide-angular';
+import { LucideAngularModule, Check, ChevronDown, Copy, Eye, Hash, X } from 'lucide-angular';
 import { Subject, of } from 'rxjs';
 import { catchError, debounceTime, takeUntil } from 'rxjs/operators';
 import { FiscalConfigurationService } from '../../../settings/services/fiscal-configuration.service';
@@ -11,6 +11,7 @@ import { Quotation, QuotationLineItem } from '../../../quotations/models/quotati
 import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
 import { SalesOrder, SalesOrderLineItem } from '../../../sales-orders/models/sales-order.model';
 import { POSService } from '../../services/pos.service';
+import { PosReceiptPreviewDialogComponent } from '../pos-receipt-preview-dialog/pos-receipt-preview-dialog.component';
 import { PosStateService } from '../../services/pos-state.service';
 import {
   AdvanceWizardDialogComponent,
@@ -91,6 +92,7 @@ type FolioListKind = 'sale' | 'quotation';
 export class PosFoliosDialogComponent implements OnInit, OnDestroy {
   readonly Hash = Hash;
   readonly Copy = Copy;
+  readonly Eye = Eye;
   readonly Check = Check;
   readonly ChevronDown = ChevronDown;
   readonly X = X;
@@ -230,6 +232,18 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
 
   close(): void {
     this.dialogRef.close();
+  }
+
+  /** Venta directa: vista del ticket de la venta con botón para reimprimir. */
+  viewTicket(row: FolioRow): void {
+    this.dialog.open(PosReceiptPreviewDialogComponent, {
+      width: '440px',
+      maxWidth: '96vw',
+      maxHeight: '90vh',
+      panelClass: 'pos-dialog-panel',
+      autoFocus: false,
+      data: { title: `Ticket ${row.folio}`, salesOrderId: row.id },
+    });
   }
 
   copyFolio(folio: string, event: Event): void {

@@ -557,3 +557,11 @@
     min-height: 44px;
   }
 }
+
+// Venta directa: botón «Ticket» (ver y reimprimir) junto a «Copiar a carrito».
+.pos-folios__ticket {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-right: 0.4rem;
+}

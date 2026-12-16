@@ -27,6 +27,8 @@ const QZ_SCRIPTS = ['/qz/qz-tray.js', 'https://cdn.jsdelivr.net/npm/qz-tray@2.2.
 const PRINTER_DETAILS_TIMEOUT_MS = 4000;
 /** Si la página sigue visible este tiempo después de abrir PassPRNT, el navegador lo bloqueó. */
 const PASSPRNT_BLOCKED_CHECK_MS = 1500;
+/** Copias que faltan por imprimir en PassPRNT, una por trabajo (ver `cutEach`). */
+const PASSPRNT_PENDING_KEY = 'pos.passprnt.pendingCopies';
 /** PassPRNT imprime un solo trabajo (≈ 8000 px de alto): más copias no caben. */
 const PASSPRNT_MAX_COPIES = 3;
 
@@ -198,7 +200,11 @@ export class PosReceiptPrintService {
     return !!value && (this.rasterPrinters().has(value) || printerModeFromName(value) === 'raster');
   }
 
-  async printReceipt(receipt: PosSaleReceipt, copies = 1): Promise<void> {
+  /**
+   * `cutEach`: en PassPRNT cada copia va en su propio trabajo para que salga cortada (la primera
+   * ahora; las demás al regresar de PassPRNT). Sin él, las copias van seguidas y se corta solo al final.
+   */
+  async printReceipt(receipt: PosSaleReceipt, copies = 1, options: { cutEach?: boolean } = {}): Promise<void> {
     const base64 = receipt?.escpos_base64?.trim();
     if (!base64) {
       throw new Error('El ticket no incluye datos ESC/POS para imprimir');
@@ -218,6 +224,12 @@ export class PosReceiptPrintService {
       // Las copias van seguidas en un solo trabajo (PassPRNT corta solo al final).
       const count = Math.min(clampTicketCopies(copies), PASSPRNT_MAX_COPIES);
       this.setTicketCopies(clampTicketCopies(copies));
+      if (options.cutEach && count > 1) {
+        const single = buildEscPosTicketHtml(buildEscPosPrintLines(rewritten), { target: 'passprnt', copies: 1 });
+        this.savePendingPassPrntCopies(single, count - 1);
+        this.openPassPrnt(single);
+        return;
+      }
       // El ticket del backend no abre cajón (no trae ESC p), así que drawer queda apagado.
       this.openPassPrnt(
         buildEscPosTicketHtml(buildEscPosPrintLines(rewritten), { target: 'passprnt', copies: count }),
@@ -354,6 +366,51 @@ export class PosReceiptPrintService {
         },
       });
     }, PASSPRNT_BLOCKED_CHECK_MS);
+  }
+
+  /**
+   * Al volver de PassPRNT con éxito: si quedan copias por imprimir (cutEach), manda la siguiente
+   * como trabajo aparte. Si Chrome bloquea abrir PassPRNT sin un toque, sale el aviso «Imprimir ticket».
+   */
+  resumePendingPassPrntCopies(): void {
+    const pending = this.readPendingPassPrntCopies();
+    if (!pending) return;
+    if (pending.remaining > 1) {
+      this.savePendingPassPrntCopies(pending.html, pending.remaining - 1);
+    } else {
+      localStorage.removeItem(PASSPRNT_PENDING_KEY);
+    }
+    this.openPassPrnt(pending.html);
+  }
+
+  /** PassPRNT falló: no se mandan las copias que faltaban. */
+  clearPendingPassPrntCopies(): void {
+    localStorage.removeItem(PASSPRNT_PENDING_KEY);
+  }
+
+  private savePendingPassPrntCopies(html: string, remaining: number): void {
+    try {
+      localStorage.setItem(PASSPRNT_PENDING_KEY, JSON.stringify({ html, remaining, at: Date.now() }));
+    } catch {
+      // Sin espacio: solo sale la primera copia.
+    }
+  }
+
+  private readPendingPassPrntCopies(): { html: string; remaining: number } | null {
+    try {
+      const raw = localStorage.getItem(PASSPRNT_PENDING_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { html?: string; remaining?: number; at?: number };
+      // Una copia vieja (más de 5 min) ya no se imprime sola.
+      if (!parsed.html || !parsed.remaining || Date.now() - Number(parsed.at ?? 0) > 5 * 60_000) {
+        localStorage.removeItem(PASSPRNT_PENDING_KEY);
+        return null;
+      }
+      return { html: parsed.html, remaining: parsed.remaining };
+    } catch {
+      localStorage.removeItem(PASSPRNT_PENDING_KEY);
+      return null;
+    }
   }
 
   /** QZ Tray (factura PDF, báscula) solo existe en Windows/Mac. */

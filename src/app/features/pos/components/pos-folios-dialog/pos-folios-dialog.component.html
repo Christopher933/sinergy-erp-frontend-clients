@@ -175,6 +175,18 @@
                   <lucide-icon [img]="ChevronDown" [size]="14" />
                   Productos
                 </button>
+                @if (directSale && row.kind === 'sale') {
+                  <!-- Venta directa: ver el ticket y reimprimirlo. -->
+                  <button
+                    type="button"
+                    class="pos-folios__copy-cart pos-folios__ticket"
+                    (click)="viewTicket(row)"
+                    aria-label="Ver ticket"
+                    title="Ver y reimprimir ticket">
+                    <lucide-icon [img]="Eye" [size]="16" />
+                    Ticket
+                  </button>
+                }
                 @if (data.mode === 'ventas') {
                   <button
                     type="button"

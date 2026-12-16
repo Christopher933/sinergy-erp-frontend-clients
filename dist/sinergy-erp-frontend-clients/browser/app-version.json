@@ -1,18 +1,12 @@
 {
-  "version": "0.0.416",
-  "buildId": "0.0.416-1797381997552",
-  "builtAt": "2026-12-16T00:46:37.552Z",
+  "version": "0.0.417",
+  "buildId": "0.0.417-1797382396722",
+  "builtAt": "2026-12-16T00:53:16.722Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Venta directa: botón Cortes junto a Folios. Inicia un corte, las ventas se suman a él y al cerrarlo se imprime un ticket con todas; puede haber varios cortes en el día y los cerrados se pueden reimprimir.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
-    },
-    {
-      "scope": "frontend",
-      "message": "Venta directa: Registrar venta imprime siempre 2 tickets.",
+      "message": "Venta directa: cada uno de los 2 tickets sale cortado, y en Folios cada venta tiene botón para ver y reimprimir su ticket.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }
