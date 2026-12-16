@@ -12,6 +12,53 @@
 
   <div class="lgm__body">
     <form [formGroup]="form" class="lgm-grid" (ngSubmit)="save()">
+      <!-- Leer la licencia con la IA de la organización: llena nombre, apellidos y número. -->
+      <div class="lgm-grid__full dfm-scan" [class.is-reading]="reading()">
+        @if (licensePreview(); as preview) {
+          <img class="dfm-scan__thumb" [src]="preview" alt="Foto de la licencia" />
+        } @else {
+          <span class="dfm-scan__icon"><lucide-icon [img]="ScanLine" [size]="20"></lucide-icon></span>
+        }
+        <div class="dfm-scan__copy">
+          <b>
+            @if (reading()) {
+              Leyendo licencia…
+            } @else if (license(); as lic) {
+              {{ lic.is_license ? 'Licencia leída' : 'No parece una licencia' }}
+            } @else {
+              Llenar con la foto de la licencia
+            }
+          </b>
+          @if (license(); as lic) {
+            @if (lic.is_license) {
+              <span>
+                {{ lic.is_federal ? 'Federal' : (lic.issuer || 'Estatal') }}
+                @if (lic.license_type) { · tipo {{ lic.license_type }} }
+                @if (lic.expiry_date) {
+                  · vence {{ lic.expiry_date | date: 'MMM d yy' : 'UTC' }}
+                }
+              </span>
+              @if (lic.is_expired) {
+                <span class="dfm-scan__warn">La licencia está vencida.</span>
+              } @else if (!lic.is_federal) {
+                <span class="dfm-scan__warn">La carta porte pide licencia federal.</span>
+              }
+            }
+          } @else if (!reading()) {
+            <span>La IA lee nombre y número de licencia. Revisa los datos antes de guardar.</span>
+          }
+        </div>
+        <label class="dfm-scan__btn" [class.is-disabled]="reading()">
+          @if (reading()) {
+            <span class="lgm__spinner" aria-hidden="true"></span>
+          } @else {
+            <lucide-icon [img]="Sparkles" [size]="14"></lucide-icon>
+          }
+          {{ license() || licensePreview() ? 'Otra foto' : 'Subir foto' }}
+          <input type="file" accept="image/*" capture="environment" [disabled]="reading()" (change)="onLicensePhoto($event)" />
+        </label>
+      </div>
+
       <div>
         <label class="lgm-label" for="dfm-first">Nombre <span class="dfm-req">*</span></label>
         <input id="dfm-first" type="text" formControlName="first_name" autocomplete="off" />
@@ -89,6 +136,9 @@
           (input)="onRfcInput($event)" />
         @if (invalid('driver_rfc')) {
           <p class="dfm-error">RFC de persona física (13 caracteres)</p>
+        }
+        @if (rfcNeedsHomoclave()) {
+          <p class="dfm-hint">Del CURP salen las primeras 10. Agrega la homoclave (3) de su constancia.</p>
         }
       </div>
       <p class="lgm-grid__full dfm-hint">

@@ -55,3 +55,83 @@
     cursor: pointer;
   }
 }
+
+// Llenar con la foto de la licencia (IA de la organización).
+.dfm-scan {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px dashed #c7d2fe;
+  border-radius: 10px;
+  background: #f8faff;
+
+  &__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 8px;
+    background: #eef2ff;
+    color: #4338ca;
+  }
+
+  &__thumb {
+    width: 56px;
+    height: 40px;
+    flex: none;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+  }
+
+  &__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+    font-size: 12px;
+    color: #64748b;
+
+    b {
+      font-size: 13px;
+      color: #0f172a;
+    }
+  }
+
+  &__warn {
+    color: #b45309;
+    font-weight: 600;
+  }
+
+  &__btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    flex: none;
+    border-radius: 8px;
+    background: #4338ca;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+
+    input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    &.is-disabled {
+      opacity: 0.7;
+      pointer-events: none;
+    }
+  }
+}

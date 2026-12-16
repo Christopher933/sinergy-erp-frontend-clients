@@ -16,6 +16,7 @@ import { NOTIFICATIONS_PERMISSIONS } from '../notifications/config/permissions.c
 import { ExchangeRateSettingsComponent } from '../settings/components/exchange-rate-settings/exchange-rate-settings.component';
 import { SalesOrderCreationSettingsComponent } from '../settings/pages/sales-order-creation-settings/sales-order-creation-settings.component';
 import { PosSettingsComponent, POS_SETTINGS_PERMISSIONS } from '../settings/pages/pos-settings/pos-settings.component';
+import { AiSettingsComponent, AI_SETTINGS_PERMISSIONS } from '../settings/pages/ai-settings/ai-settings.component';
 import { ControlDeskProcessSettingsComponent } from '../settings/pages/control-desk-process-settings/control-desk-process-settings.component';
 import { WAREHOUSE_CONTROL_PERMISSIONS } from '../warehouse-control/config/permissions.config';
 import { CustomerListSettingsComponent } from '../settings/pages/customer-list-settings/customer-list-settings.component';
@@ -118,6 +119,15 @@ export const RBAC_TENANT_UI_ROUTES: Routes = [
           permissions: [NOTIFICATIONS_PERMISSIONS.viewMenu, NOTIFICATIONS_PERMISSIONS.read],
           permissionMode: 'any',
           title: 'Notificaciones',
+        },
+      },
+      {
+        path: 'ai',
+        component: AiSettingsComponent,
+        canActivate: [permissionGuard],
+        data: {
+          permissions: [AI_SETTINGS_PERMISSIONS.read],
+          title: 'Inteligencia artificial',
         },
       },
       {

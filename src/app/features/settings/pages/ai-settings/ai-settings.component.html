@@ -1,0 +1,129 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <a routerLink="/settings" class="back">Configuración</a>
+      <h1>Inteligencia artificial</h1>
+      <p>Conecta la IA de tu empresa. Usa tu propia cuenta del proveedor y el consumo se cobra en esa cuenta.</p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <p class="status">Cargando…</p>
+  } @else {
+    @if (!canEdit()) {
+      <p class="status">Solo lectura: necesitas permiso para editar la configuración.</p>
+    }
+    <div class="list">
+      <article class="card card--form">
+        <div class="card-copy">
+          <h2>
+            Proveedor
+            @if (configured()) {
+              <span class="pill" [class.pill--off]="!settings()?.is_enabled">
+                {{ settings()?.is_enabled ? 'Activa' : 'Apagada' }}
+              </span>
+            } @else {
+              <span class="pill pill--off">Sin configurar</span>
+            }
+          </h2>
+          @if (selectedProvider(); as option) {
+            <p>{{ option.description }}</p>
+          }
+          @if (settings()?.last_tested_at) {
+            <p class="muted">Última prueba: {{ settings()!.last_tested_at | date: 'MMM d yy, h:mm a' }}</p>
+          }
+        </div>
+
+        <div class="form">
+          <label class="field">
+            <span>Proveedor</span>
+            <select [value]="provider()" (change)="selectProvider($any($event.target).value)" [disabled]="!canEdit()">
+              @for (option of providers(); track option.code) {
+                <option [value]="option.code">{{ option.label }}</option>
+              }
+            </select>
+          </label>
+
+          @if (selectedProvider(); as option) {
+            <label class="field">
+              <span>Modelo</span>
+              <select [value]="model()" (change)="model.set($any($event.target).value)" [disabled]="!canEdit()">
+                @for (m of option.models; track m.id) {
+                  <option [value]="m.id">{{ m.label }}</option>
+                }
+              </select>
+            </label>
+
+            @for (field of option.fields; track field.key) {
+              <label class="field field--full">
+                <span>{{ field.label }}</span>
+                <div class="key">
+                  <input
+                    [type]="showKey() ? 'text' : 'password'"
+                    [value]="apiKey()"
+                    (input)="apiKey.set($any($event.target).value)"
+                    [placeholder]="keepsSavedKey() ? 'Guardada ' + (settings()?.key_hint ?? '') + ' · escribe otra para cambiarla' : field.placeholder"
+                    autocomplete="off"
+                    spellcheck="false"
+                    [disabled]="!canEdit()" />
+                  <button type="button" class="key__toggle" (click)="showKey.set(!showKey())">
+                    {{ showKey() ? 'Ocultar' : 'Ver' }}
+                  </button>
+                </div>
+                <small>
+                  {{ field.help }}
+                  <a [href]="option.key_url" target="_blank" rel="noopener">Abrir consola</a>
+                </small>
+              </label>
+            }
+
+            <label class="switch-row field--full">
+              <span>IA {{ enabled() ? 'activa' : 'apagada' }}</span>
+              <input
+                type="checkbox"
+                class="switch"
+                [checked]="enabled()"
+                (change)="enabled.set($any($event.target).checked)"
+                [disabled]="!canEdit()"
+                aria-label="IA activa" />
+            </label>
+          }
+
+          <div class="actions field--full">
+            @if (configured() && canEdit()) {
+              @if (confirmRemove()) {
+                <span class="confirm">¿Quitar la IA de la empresa?</span>
+                <button type="button" class="btn btn--ghost" (click)="confirmRemove.set(false)">No</button>
+                <button type="button" class="btn btn--danger" [disabled]="saving()" (click)="remove()">Sí, quitar</button>
+              } @else {
+                <button type="button" class="btn btn--ghost btn--left" (click)="confirmRemove.set(true)">Quitar</button>
+              }
+            }
+            @if (configured()) {
+              <button type="button" class="btn btn--ghost" [disabled]="testing()" (click)="test()">
+                {{ testing() ? 'Probando…' : 'Probar conexión' }}
+              </button>
+            }
+            @if (canEdit()) {
+              <button type="button" class="btn btn--primary" [disabled]="saving()" (click)="save()">
+                {{ saving() ? 'Guardando…' : 'Guardar' }}
+              </button>
+            }
+          </div>
+        </div>
+      </article>
+
+      <article class="card card--info">
+        <div class="card-copy">
+          <h2>Qué hace la IA</h2>
+          <ul class="features">
+            @for (feature of features(); track feature.code) {
+              <li><b>{{ feature.label }}.</b> {{ feature.description }}</li>
+            }
+          </ul>
+          <p class="muted">Las imágenes que se leen no se guardan. Iremos sumando más funciones con IA.</p>
+        </div>
+      </article>
+    </div>
+  }
+</div>

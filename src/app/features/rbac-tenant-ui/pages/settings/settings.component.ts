@@ -4,6 +4,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import {
   ArrowLeftRight,
   Bell,
+  Sparkles,
   ClipboardList,
   ChevronRight,
   Contact,
@@ -523,6 +524,14 @@ export class SettingsComponent implements OnInit, OnDestroy {
       route: 'whatsapp',
       permissions: [WHATSAPP_PERMISSIONS.viewMenu, WHATSAPP_PERMISSIONS.read],
       requireGranted: true,
+    },
+    {
+      id: 'ai',
+      title: 'Inteligencia artificial',
+      description: 'Proveedor y llave de IA (leer licencias de choferes)',
+      icon: Sparkles,
+      route: 'ai',
+      permissions: ['settings:ViewMenu'],
     },
     {
       id: 'notifications',

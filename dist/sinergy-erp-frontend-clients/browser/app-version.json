@@ -1,14 +1,14 @@
 {
-  "version": "0.0.419",
-  "buildId": "0.0.419-1797383190840",
-  "builtAt": "2026-12-16T01:06:30.840Z",
+  "version": "0.0.420",
+  "buildId": "0.0.420-1797386832969",
+  "builtAt": "2026-12-16T02:07:12.969Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Folios (venta directa): la tarjeta de cada venta lleva «Ver ticket» y «Copiar a carrito» juntos a la derecha.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
+      "message": "Configuración › Inteligencia artificial: cada empresa pone su proveedor y llave de IA. En Agregar chofer, la IA llena nombre y licencia desde la foto.",
+      "module": "logistics",
+      "moduleLabel": "Logística"
     }
   ]
 }

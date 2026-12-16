@@ -2,6 +2,11 @@
 
 Vistas de catálogo de Control logístico: `pages/trucks-list/` (`app-trucks-list`, ruta `/logistics/trucks`) y `pages/drivers-list/` (`app-drivers-list`, ruta `/logistics/drivers`). Ficha de camión: `components/truck-form-modal/`. Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`; referencia visual: Logística › Viajes (`pages/logistics-board/`). Modales: `UI_MODALS.md`.
 
+## 2026-12-15 — Llenar Agregar chofer con la foto de la licencia (IA)
+
+- Arriba del formulario, **Subir foto**: la imagen se reduce (1600 px, JPEG) y la IA de la organización (Configuración › Inteligencia artificial) llena nombre, apellidos y número de licencia; RFC solo si viene impreso, o las primeras 10 del CURP con aviso de agregar la homoclave. Muestra tipo, si es federal y vencimiento (`'MMM d yy'`), con aviso si está vencida o no es federal. La foto no se guarda.
+- Por qué: dar de alta choferes sin teclear sus datos de la licencia.
+
 ## 2026-12-15 — Agregar chofer desde Logística
 
 - Botón **Agregar chofer** en Logística › Choferes (`components/driver-form-modal/`): nombre, apellidos, teléfono, sucursal, correo y contraseña del portal, licencia y RFC (13 caracteres, en mayúsculas). Sin opciones de administrador, POS, gerente ni empleado.
