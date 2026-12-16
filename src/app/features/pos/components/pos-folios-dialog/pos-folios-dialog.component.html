@@ -175,6 +175,8 @@
                   <lucide-icon [img]="ChevronDown" [size]="14" />
                   Productos
                 </button>
+                <!-- Botones juntos a la derecha; «Productos» queda a la izquierda. -->
+                <div class="pos-folios__btns">
                 @if (directSale && row.kind === 'sale') {
                   <!-- Venta directa: ver el ticket y reimprimirlo. -->
                   <button
@@ -183,8 +185,8 @@
                     (click)="viewTicket(row)"
                     aria-label="Ver ticket"
                     title="Ver y reimprimir ticket">
-                    <lucide-icon [img]="Eye" [size]="16" />
-                    Ticket
+                    <lucide-icon [img]="Eye" [size]="15" />
+                    Ver ticket
                   </button>
                 }
                 @if (data.mode === 'ventas') {
@@ -198,6 +200,7 @@
                 } @else {
                   <button type="button" class="pos-folios__copy-cart" (click)="openAbono(row)">Abonar</button>
                 }
+                </div>
               </div>
             }
             @if (openKey() === row.key) {

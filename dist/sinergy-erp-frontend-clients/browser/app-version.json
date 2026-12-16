@@ -1,12 +1,12 @@
 {
-  "version": "0.0.418",
-  "buildId": "0.0.418-1797382771983",
-  "builtAt": "2026-12-16T00:59:31.983Z",
+  "version": "0.0.419",
+  "buildId": "0.0.419-1797383190840",
+  "builtAt": "2026-12-16T01:06:30.840Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Venta directa: la segunda copia del ticket se imprime con un toque al regresar de imprimir (cada una cortada); reimprimir desde Folios saca un solo ticket.",
+      "message": "Folios (venta directa): la tarjeta de cada venta lleva «Ver ticket» y «Copiar a carrito» juntos a la derecha.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

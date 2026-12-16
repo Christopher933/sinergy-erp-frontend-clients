@@ -558,10 +558,31 @@
   }
 }
 
-// Venta directa: botón «Ticket» (ver y reimprimir) junto a «Copiar a carrito».
+// Botones de la tarjeta juntos a la derecha («Productos» a la izquierda).
+.pos-folios__btns {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+// Venta directa: «Ver ticket» (ver y reimprimir) junto a «Copiar a carrito», mismo tamaño.
 .pos-folios__ticket {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  margin-right: 0.4rem;
+  gap: 0.35rem;
+  color: #4338ca;
+  border-color: #c7d2fe;
+  background: #eef2ff;
+
+  &:hover:not(:disabled) {
+    border-color: #4338ca;
+  }
+}
+
+// Botones de la tarjeta un poco más altos para el dedo.
+.pos-folios__btns .pos-folios__copy-cart {
+  height: 36px;
+  padding: 0 0.9rem;
+  font-size: 0.8rem;
 }
