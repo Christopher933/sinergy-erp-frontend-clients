@@ -15,6 +15,18 @@ export const SALES_ORDERS_ROUTES: Routes = [
     }
   },
   {
+    // Chat con IA: texto, voz y capturas → borrador revisado → alta normal de la orden.
+    path: 'ai',
+    loadComponent: () =>
+      import('./pages/sales-order-ai/sales-order-ai.component')
+        .then(m => m.SalesOrderAiComponent),
+    canActivate: [permissionGuard],
+    data: {
+      permissions: [SALES_ORDER_PERMISSIONS.create],
+      title: 'Crear orden con IA'
+    }
+  },
+  {
     path: 'create',
     loadComponent: () => 
       import('./pages/sales-order-form/sales-order-form.component')

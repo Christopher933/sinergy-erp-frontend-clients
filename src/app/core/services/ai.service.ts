@@ -52,6 +52,43 @@ export interface DriverLicenseReading {
   rfc_prefix: string | null;
 }
 
+export interface AiOrderProduct {
+  id: string;
+  name: string;
+  sku: string | null;
+  score?: number;
+}
+
+export interface AiOrderCustomer {
+  id: string;
+  name: string;
+}
+
+export type AiOrderLineStatus = 'found' | 'ambiguous' | 'not_found';
+
+/** Renglón del borrador: lo que pidió el cliente y el producto del catálogo (si ya se sabe). */
+export interface AiOrderLine {
+  ref: string;
+  quantity: number | null;
+  unit: string | null;
+  note: string | null;
+  status: AiOrderLineStatus;
+  source: 'user' | 'learned' | 'catalog' | 'ai' | null;
+  product: AiOrderProduct | null;
+  options: AiOrderProduct[];
+}
+
+export interface AiOrderTurnResult {
+  reply: string;
+  customer: {
+    status: 'found' | 'ambiguous' | 'not_found' | 'missing';
+    hint: string | null;
+    selected: AiOrderCustomer | null;
+    options: AiOrderCustomer[];
+  };
+  lines: AiOrderLine[];
+}
+
 /** IA de la organización (Configuración › Inteligencia artificial) y funciones que la usan. */
 @Injectable({ providedIn: 'root' })
 export class AiService {
@@ -72,6 +109,33 @@ export class AiService {
 
   test(): Observable<{ ok: boolean; model: string }> {
     return this.http.post<{ ok: boolean; model: string }>(`${this.url}/settings/test`, {});
+  }
+
+  /** Crear orden con IA: un mensaje del chat con sus capturas. */
+  salesOrderTurn(input: {
+    message: string;
+    images: Blob[];
+    history: { role: 'user' | 'assistant'; text: string }[];
+    lines: { ref: string; quantity: number | null; unit: string | null; product_id: string | null }[];
+    customerId: string | null;
+  }): Observable<AiOrderTurnResult> {
+    const form = new FormData();
+    form.append('message', input.message);
+    form.append('history', JSON.stringify(input.history));
+    form.append('lines', JSON.stringify(input.lines));
+    if (input.customerId) form.append('customer_id', input.customerId);
+    input.images.forEach((image, index) => form.append('files', image, `captura-${index + 1}.jpg`));
+    return this.http.post<AiOrderTurnResult>(`${this.url}/sales-order/turn`, form);
+  }
+
+  /** Crear orden con IA: buscar un producto a mano. */
+  searchOrderProducts(search: string): Observable<AiOrderProduct[]> {
+    return this.http.get<AiOrderProduct[]>(`${this.url}/sales-order/products`, { params: { search } });
+  }
+
+  /** Crear orden con IA: recordar por cliente qué producto es cada referencia. */
+  learnOrderAliases(customerId: string | null, items: { ref: string; product_id: string }[]): Observable<{ saved: number }> {
+    return this.http.post<{ saved: number }>(`${this.url}/sales-order/learn`, { customer_id: customerId ?? undefined, items });
   }
 
   readDriverLicense(image: Blob, fileName = 'licencia.jpg'): Observable<DriverLicenseReading> {

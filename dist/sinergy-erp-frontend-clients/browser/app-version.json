@@ -1,18 +1,12 @@
 {
-  "version": "0.0.425",
-  "buildId": "0.0.425-1797457389208",
-  "builtAt": "2026-12-16T21:43:09.208Z",
+  "version": "0.0.426",
+  "buildId": "0.0.426-1797458383948",
+  "builtAt": "2026-12-16T21:59:43.948Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Planificador: cada orden muestra la hora en que se creó (es la que acomoda) y, si el cliente pidió hora, sale abajo en otro color como opcional. Ya se puede reacomodar seguido en la vista del día y los envíos cuyo viaje ya salió muestran un",
-      "module": "logistics",
-      "moduleLabel": "Logística"
-    },
-    {
-      "scope": "frontend",
-      "message": "Alta de orden de venta y cotización: la razón social siempre arranca seleccionada y la hora de entrega dice que es opcional.",
+      "message": "Nueva pestaña «Crear orden con IA» en Órdenes de venta: chat con voz y capturas que arma el pedido, busca cada producto en el catálogo, da opciones cuando hay duda y abre el alta ya llena; aprende por cliente. Al abrir el alta, el calendari",
       "module": "sales",
       "moduleLabel": "Ventas"
     }

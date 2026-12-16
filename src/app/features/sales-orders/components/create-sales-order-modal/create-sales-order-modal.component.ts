@@ -7,8 +7,8 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SUBMODULES } from '../../../../core/config/submodules';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent, MatAutocompleteTrigger } from '@angular/material/autocomplete';
-import { Observable, Subject, Subscription } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, filter, switchMap, takeUntil } from 'rxjs/operators';
+import { Observable, Subject, Subscription, forkJoin } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap, takeUntil } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { SalesOrderService } from '../../services/sales-order.service';
 import { QuotationService } from '../../../quotations/services/quotation.service';
@@ -187,6 +187,14 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   private focusNavField(el: HTMLElement): void {
     el.focus();
     if (el instanceof HTMLInputElement && (el.type === 'text' || el.type === 'number')) el.select();
+    // En la fecha se abre el calendario (la hora no). showPicker pide un clic reciente: si no, se queda solo el foco.
+    if (el instanceof HTMLInputElement && el.type === 'date') {
+      try {
+        el.showPicker?.();
+      } catch {
+        /* sin gesto del usuario: el navegador no deja abrirlo */
+      }
+    }
     // Al llegar al cliente sin elegir, se abre la lista para empezar a buscar.
     if (el === this.customerSearchInput?.nativeElement && !this.form.get('customer_id')?.value) {
       this.customerSearchTrigger?.openPanel();
@@ -1156,7 +1164,69 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     );
     if (customer) {
       this.onCustomerSelected(customer);
+      return;
     }
+    // Viene del chat de IA u otra pantalla y no está entre los primeros 100: se trae solo.
+    this.customerService.getCustomer(String(customerId)).pipe(catchError(() => of(null))).subscribe((row: any) => {
+      const found = row?.data ?? row;
+      if (!found?.id) return;
+      const option = { ...found, display_name: this.formatCustomerLabel(found) };
+      this.customers = [option, ...this.customers];
+      this.filteredCustomers = [...this.customers];
+      this.onCustomerSelected(option);
+      this.cdr.detectChanges();
+    });
+  }
+
+  /** Renglones que llegaron del chat "Crear orden con IA" (se aplican una vez, con la sucursal lista). */
+  private aiLinesApplied = false;
+
+  private applyAiLinesIfAny(): void {
+    const aiLines: { product_id: string; sku?: string | null; name?: string; quantity: number }[] =
+      Array.isArray(this.data?.aiLines) ? this.data.aiLines : [];
+    if (this.aiLinesApplied || !aiLines.length) return;
+    const fiscalId = this.form.get('fiscal_configuration_id')?.value;
+    const branchId = this.form.get('billing_branch_id')?.value;
+    if (!fiscalId || !branchId) return;
+    this.aiLinesApplied = true;
+
+    const service: any = this.asQuotation ? this.quotationService : this.salesOrderService;
+    const lookups = aiLines.map((line) =>
+      service
+        .getProductsSummary({
+          fiscal_configuration_id: fiscalId,
+          billing_branch_id: branchId,
+          search: (line.sku || line.name || '').trim() || undefined,
+          limit: 40,
+          sale_scope: this.saleScope,
+        })
+        .pipe(
+          map((res: any) => this.normalizeWarehouseProducts(res).find((row: any) => (row.product_id || row.id) === line.product_id) ?? null),
+          catchError(() => of(null)),
+        ),
+    );
+    forkJoin(lookups).subscribe((products: any) => {
+      const skipped: string[] = [];
+      (products as any[]).forEach((product, index) => {
+        const line = aiLines[index];
+        const before = this.lineItems.length;
+        if (product) this.addLineFromProduct(product);
+        if (this.lineItems.length > before) {
+          const item = this.lineItems[this.lineItems.length - 1];
+          item.quantity = Number(line.quantity) > 0 ? Number(line.quantity) : 1;
+        } else {
+          skipped.push(line.name || line.sku || 'producto');
+        }
+      });
+      this.selectedProduct = null;
+      if (skipped.length) {
+        this.toast.warning(
+          `No se agregaron ${skipped.length} producto(s) (sin stock o sin unidad en esta sucursal): ${skipped.slice(0, 4).join(', ')}${skipped.length > 4 ? '…' : ''}`,
+          { duration: 9000 },
+        );
+      }
+      this.cdr.detectChanges();
+    });
   }
 
   private formatCustomerLabel(customer: any): string {
@@ -1198,6 +1268,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       next: (res: any) => {
         this.products = this.normalizeWarehouseProducts(res);
         if (this.isCloning && !search.trim()) this.syncLinesWithCatalog();
+        if (!search.trim()) this.applyAiLinesIfAny();
         this.loadingProducts = false;
         this.cdr.detectChanges();
       },

@@ -1,3 +1,4 @@
+import { SalesTabsComponent } from '../../components/sales-tabs/sales-tabs.component';
 import { OrderTicketButtonComponent } from '../../../../core/components/order-ticket-button/order-ticket-button.component';
 import {
   AfterViewInit,
@@ -128,6 +129,7 @@ const EMPTY_FILTERS: ListFilterState = {
     SalesOrderTrendComponent,
     SearchComponent,
     PageHeaderComponent,
+    SalesTabsComponent,
     StatStripComponent,
     FilterChipsComponent,
     LucideAngularModule,

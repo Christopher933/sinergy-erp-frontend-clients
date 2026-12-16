@@ -1,0 +1,315 @@
+<!-- Crear orden con IA: chat (izquierda) + borrador revisable (derecha). Docs: features/sales-orders/docs/UI_SALES_ORDER_AI.md -->
+<div class="list-page sai">
+  <app-page-header title="Órdenes de venta" subtitle="Ventas, entregas, cobro y facturación">
+    <app-sales-tabs pageTabs />
+    <button pageActions type="button" class="lp-btn" (click)="reset()" [disabled]="sending()" title="Empezar otra orden">
+      <lucide-icon [img]="RotateCcw" [size]="13"></lucide-icon>
+      <span>Nueva conversación</span>
+    </button>
+  </app-page-header>
+
+  <div class="sai__body">
+    <!-- Chat -->
+    <section
+      class="sai-chat"
+      [class.is-drag]="dragOver()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="dragOver.set(false)"
+      (drop)="onDrop($event)"
+      aria-label="Chat con la IA">
+      <div class="sai-chat__log" #chatLog>
+        @if (!messages().length) {
+          <div class="sai-welcome">
+            <span class="sai-welcome__icon"><lucide-icon [img]="Sparkles" [size]="20"></lucide-icon></span>
+            <h3>Crea la orden platicando</h3>
+            <p>Escribe o dicta el pedido, o pega capturas de la orden de compra del cliente (sistema, Excel, WhatsApp).</p>
+            <ul>
+              <li>«Para Alma Verde: 10 kg de cebolla blanca, 5 cajas de jitomate y 3 manojos de cilantro»</li>
+              <li>Pega la captura con <kbd>Ctrl+V</kbd> o arrástrala aquí y escribe «para el cliente tal».</li>
+              <li>Corrige platicando: «son 8 de cebolla», «quita el cilantro».</li>
+            </ul>
+          </div>
+        }
+        @for (message of messages(); track $index) {
+          <div class="sai-msg" [class.sai-msg--user]="message.role === 'user'" [class.sai-msg--error]="message.error">
+            @if (message.images.length) {
+              <div class="sai-msg__images">
+                @for (src of message.images; track src) {
+                  <img [src]="src" alt="Captura enviada" />
+                }
+              </div>
+            }
+            @if (message.text) {
+              <p class="sai-msg__text">{{ message.text }}</p>
+            }
+          </div>
+        }
+        @if (sending()) {
+          <div class="sai-msg sai-msg--typing" aria-live="polite">
+            <span></span><span></span><span></span>
+            <em>Leyendo el pedido…</em>
+          </div>
+        }
+      </div>
+
+      <div class="sai-composer">
+        @if (attachments().length) {
+          <div class="sai-composer__files">
+            @for (item of attachments(); track item.url; let i = $index) {
+              <span class="sai-thumb">
+                <img [src]="item.url" alt="Captura por enviar" />
+                <button type="button" (click)="removeAttachment(i)" aria-label="Quitar imagen" title="Quitar">
+                  <lucide-icon [img]="X" [size]="11"></lucide-icon>
+                </button>
+              </span>
+            }
+          </div>
+        }
+        <div class="sai-composer__row">
+          <button type="button" class="sai-icon-btn" (click)="openFilePicker()" title="Subir capturas" aria-label="Subir capturas">
+            <lucide-icon [img]="ImagePlus" [size]="18"></lucide-icon>
+          </button>
+          <input #fileInput type="file" accept="image/*" multiple hidden (change)="onFilesPicked($event)" />
+          <textarea
+            #messageInput
+            class="sai-composer__input"
+            rows="1"
+            [ngModel]="draft()"
+            (ngModelChange)="draft.set($event)"
+            (keydown)="onComposerKeydown($event)"
+            (paste)="onPaste($event)"
+            [placeholder]="recording() ? 'Escuchando… habla y luego envía' : 'Escribe el pedido, pega una captura o dicta…'"
+            aria-label="Mensaje para la IA"></textarea>
+          @if (speechSupported) {
+            <button
+              type="button"
+              class="sai-icon-btn"
+              [class.is-rec]="recording()"
+              (click)="toggleRecording()"
+              [title]="recording() ? 'Detener dictado' : 'Dictar con el micrófono'"
+              [attr.aria-pressed]="recording()"
+              aria-label="Dictar con el micrófono">
+              <lucide-icon [img]="recording() ? MicOff : Mic" [size]="18"></lucide-icon>
+            </button>
+          }
+          <button
+            type="button"
+            class="sai-send"
+            (click)="send()"
+            [disabled]="sending() || (!draft().trim() && !attachments().length)"
+            title="Enviar (Enter)"
+            aria-label="Enviar">
+            <lucide-icon [img]="Send" [size]="16"></lucide-icon>
+          </button>
+        </div>
+        <p class="sai-composer__hint">Enter envía · Shift+Enter salto de línea · Ctrl+V pega capturas</p>
+      </div>
+    </section>
+
+    <!-- Borrador -->
+    <section class="sai-draft" aria-label="Borrador de la orden">
+      <header class="sai-draft__head">
+        <h3>Borrador de la orden</h3>
+        @if (lines().length) {
+          <div class="sai-counts">
+            <span class="sai-pill sai-pill--ok">{{ counts().found }} encontrados</span>
+            @if (counts().ambiguous) {
+              <span class="sai-pill sai-pill--warn">{{ counts().ambiguous }} por elegir</span>
+            }
+            @if (counts().missing) {
+              <span class="sai-pill sai-pill--bad">{{ counts().missing }} sin encontrar</span>
+            }
+          </div>
+        }
+      </header>
+
+      <!-- Cliente -->
+      <div class="sai-customer">
+        <span class="sai-customer__label">Cliente</span>
+        @if (customer() && !customerPickerOpen()) {
+          <span class="sai-customer__name"><lucide-icon [img]="Check" [size]="14"></lucide-icon>{{ customer()!.name }}</span>
+          <button type="button" class="sai-link" (click)="changeCustomer()">Cambiar</button>
+        } @else {
+          <div class="sai-customer__pick">
+            @if (customerOptions().length && !customerPickerOpen()) {
+              <p class="sai-note">¿Cuál de estos es «{{ customerHint() }}»?</p>
+              <div class="sai-options">
+                @for (option of customerOptions(); track option.id; let i = $index) {
+                  <button type="button" class="sai-option" (click)="pickCustomer(option)">
+                    <span class="sai-option__n">{{ i + 1 }}</span>{{ option.name }}
+                  </button>
+                }
+                <button type="button" class="sai-link" (click)="changeCustomer()">Otro…</button>
+              </div>
+            } @else {
+              @if (customerHint() && !customerPickerOpen()) {
+                <p class="sai-note sai-note--bad">No encontré «{{ customerHint() }}». Búscalo:</p>
+              }
+              <div class="sai-search">
+                <lucide-icon [img]="Search" [size]="14"></lucide-icon>
+                <input
+                  type="text"
+                  [ngModel]="customerSearch()"
+                  (ngModelChange)="onCustomerSearch($event)"
+                  placeholder="Buscar cliente por nombre o RFC…"
+                  aria-label="Buscar cliente" />
+                @if (customer()) {
+                  <button type="button" class="sai-link" (click)="customerPickerOpen.set(false)">Cancelar</button>
+                }
+              </div>
+              @if (customerResults().length) {
+                <div class="sai-results">
+                  @for (row of customerResults(); track row.id) {
+                    <button type="button" (click)="pickCustomer(row)">{{ row.name }}</button>
+                  }
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
+
+      @if (!lines().length) {
+        <div class="sai-empty">
+          <p>Aquí aparecen los productos que la IA lea del pedido.</p>
+          <p class="sai-empty__legend">
+            <span class="sai-pill sai-pill--ok">Encontrado</span>
+            <span class="sai-pill sai-pill--warn">Elige una opción</span>
+            <span class="sai-pill sai-pill--bad">No encontrado</span>
+          </p>
+        </div>
+      } @else {
+        <div class="sai-table-wrap">
+          <table class="sai-table">
+            <thead>
+              <tr>
+                <th class="num">#</th>
+                <th>Lo que pidió el cliente</th>
+                <th class="num">Cantidad</th>
+                <th>Producto en el catálogo</th>
+                <th><span class="sr-only">Quitar</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of lines(); track $index; let i = $index) {
+                <tr [class]="'is-' + line.status">
+                  <td class="num sai-n">{{ i + 1 }}</td>
+                  <td>
+                    <span class="sai-ref">{{ line.ref }}</span>
+                    @if (line.note) {
+                      <span class="sai-sub">{{ line.note }}</span>
+                    }
+                  </td>
+                  <td class="num">
+                    <div class="sai-qty">
+                      <input
+                        type="number"
+                        class="cell-input"
+                        min="0"
+                        step="any"
+                        inputmode="decimal"
+                        [ngModel]="line.quantity"
+                        (ngModelChange)="setQuantity(i, $event)"
+                        [class.is-missing]="!(line.quantity > 0)"
+                        aria-label="Cantidad" />
+                      @if (line.unit) {
+                        <span class="sai-sub">{{ line.unit }}</span>
+                      }
+                    </div>
+                  </td>
+                  <td class="sai-match">
+                    @switch (line.status) {
+                      @case ('found') {
+                        <div class="sai-found">
+                          <lucide-icon [img]="Check" [size]="14"></lucide-icon>
+                          <span>
+                            <strong>{{ line.product?.name }}</strong>
+                            @if (line.product?.sku) {
+                              <span class="sai-sku">{{ line.product?.sku }}</span>
+                            }
+                            <span class="sai-sub">{{ sourceLabel(line) }}</span>
+                          </span>
+                          <button type="button" class="sai-link" (click)="reopenLine(i)">Cambiar</button>
+                        </div>
+                      }
+                      @case ('ambiguous') {
+                        <p class="sai-note sai-note--warn">
+                          <lucide-icon [img]="CircleHelp" [size]="13"></lucide-icon>Hay {{ line.options.length }} opciones, ¿cuál es?
+                        </p>
+                        <div class="sai-options">
+                          @for (option of line.options; track option.id; let o = $index) {
+                            <button type="button" class="sai-option" (click)="chooseProduct(i, option)" [title]="option.sku || ''">
+                              <span class="sai-option__n">{{ o + 1 }}</span>{{ option.name }}
+                              @if (option.sku) {
+                                <span class="sai-sku">{{ option.sku }}</span>
+                              }
+                            </button>
+                          }
+                          <button type="button" class="sai-link" (click)="openSearch(i)">Otro…</button>
+                        </div>
+                      }
+                      @case ('not_found') {
+                        <p class="sai-note sai-note--bad">
+                          <lucide-icon [img]="CircleAlert" [size]="13"></lucide-icon>No lo encontré en el catálogo.
+                          @if (searchIndex() !== i) {
+                            <button type="button" class="sai-link" (click)="openSearch(i)">Buscar</button>
+                          }
+                        </p>
+                      }
+                    }
+                    @if (searchIndex() === i) {
+                      <div class="sai-search sai-search--line">
+                        <lucide-icon [img]="Search" [size]="14"></lucide-icon>
+                        <input
+                          id="ai-line-search"
+                          type="text"
+                          [ngModel]="searchTerm()"
+                          (ngModelChange)="onSearchTerm($event)"
+                          (keydown.escape)="closeSearch()"
+                          placeholder="Buscar producto por nombre o código…"
+                          aria-label="Buscar producto" />
+                        <button type="button" class="sai-link" (click)="closeSearch()">Cerrar</button>
+                      </div>
+                      @if (searching()) {
+                        <p class="sai-sub">Buscando…</p>
+                      } @else if (searchResults().length) {
+                        <div class="sai-results">
+                          @for (row of searchResults(); track row.id) {
+                            <button type="button" (click)="chooseProduct(i, row)">
+                              {{ row.name }}
+                              @if (row.sku) {
+                                <span class="sai-sku">{{ row.sku }}</span>
+                              }
+                            </button>
+                          }
+                        </div>
+                      } @else if (searchTerm().trim().length >= 2) {
+                        <p class="sai-sub">Sin resultados.</p>
+                      }
+                    }
+                  </td>
+                  <td>
+                    <button type="button" class="sai-icon-btn sai-icon-btn--sm" (click)="removeLine(i)" title="Quitar renglón" aria-label="Quitar renglón">
+                      <lucide-icon [img]="Trash2" [size]="14"></lucide-icon>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <footer class="sai-draft__foot">
+        @if (blockers().length) {
+          <p class="sai-foot-note">Para crear la orden: {{ blockers().join(', ') }}.</p>
+        } @else {
+          <p class="sai-foot-note sai-foot-note--ok">Todo listo. Se abre el alta para revisar precios y guardar.</p>
+        }
+        <button type="button" class="lp-btn lp-btn--primary" [disabled]="blockers().length > 0" (click)="createOrder()">
+          Crear orden ({{ lines().length }})
+        </button>
+      </footer>
+    </section>
+  </div>
+</div>

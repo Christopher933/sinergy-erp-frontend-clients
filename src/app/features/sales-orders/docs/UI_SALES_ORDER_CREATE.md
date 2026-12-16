@@ -1,5 +1,11 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-16 — Calendario abierto al iniciar y llenado desde el chat de IA
+
+- Al abrir el alta, la fecha toma el foco y su calendario se abre solo (la hora no). Igual al llegar a la fecha con Enter.
+- Recibe `data.aiLines` (de «Crear orden con IA»): con la sucursal lista busca cada producto, lo agrega con su unidad y precio normales y pone la cantidad. Los que no tienen stock o unidad se avisan.
+- Si `data.customerId` no está entre los primeros 100 clientes, se trae solo.
+
 ## 2026-12-16 — Razón social siempre preseleccionada y hora opcional
 
 - La razón social ya no queda vacía: toma la del usuario; si no, la marcada como predeterminada (`fiscal_configurations.is_default`); si no, la primera.
