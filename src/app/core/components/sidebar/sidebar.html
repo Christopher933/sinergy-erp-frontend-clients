@@ -2,7 +2,7 @@
   [class]="'sidebar h-screen flex flex-col justify-between text-white text-[13px] shadow-xl ' +
     (isMobileOpen() ? 'sidebar--mobile-open ' : '') +
     (isPeeking() ? 'sidebar--peek ' : '') +
-    (isVisuallyOpen() ? 'w-60' : 'w-20')"
+    (isVisuallyOpen() ? 'w-60' : 'w-16')"
   (mouseenter)="onPeekEnter()"
   (mouseleave)="onPeekLeave()"
   (focusin)="onPeekEnter()"

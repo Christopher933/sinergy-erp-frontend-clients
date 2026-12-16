@@ -12,8 +12,9 @@
     transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
+  // Riel cerrado de 64px (antes 80px): en monitores 1920×1080 se sentía muy ancho.
   :host(.sidebar-host--rail) {
-    width: 5rem;
+    width: 4rem;
   }
 
   .sidebar {

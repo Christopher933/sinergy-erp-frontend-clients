@@ -1,5 +1,9 @@
 # Menú lateral
 
+## 2026-12-16 — Menú cerrado más angosto
+
+- El riel cerrado de escritorio baja de 80px (`w-20`) a 64px (`w-16`); en monitores 1920×1080 ocupaba demasiado.
+
 ## 2026-12-11 — Celular: marca a la izquierda, menú a la derecha
 
 - Barra móvil: «Pólux» a la izquierda; carrito (POS) y botón de menú a la derecha, al alcance del pulgar.

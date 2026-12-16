@@ -1,14 +1,14 @@
 {
-  "version": "0.0.422",
-  "buildId": "0.0.422-1797456050423",
-  "builtAt": "2026-12-16T21:20:50.423Z",
+  "version": "0.0.423",
+  "buildId": "0.0.423-1797456172568",
+  "builtAt": "2026-12-16T21:22:52.568Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Alta de orden de venta y cotización con teclado tipo CONTPAQi: Enter pasa al siguiente campo, foco visible, cliente y productos se buscan solos y después de cantidad y precio regresa al buscador. Verdulería y Maderería ya no ven Tipo de ord",
-      "module": "quotations",
-      "moduleLabel": "Cotizaciones"
+      "message": "Menú lateral cerrado más angosto (64px) para monitores grandes.",
+      "module": "platform",
+      "moduleLabel": "Plataforma"
     }
   ]
 }
