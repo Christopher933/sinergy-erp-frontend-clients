@@ -8,8 +8,8 @@ import {
 } from '@angular/cdk/drag-drop';
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { Clock, LucideAngularModule, TriangleAlert, Truck, UserRound, X } from 'lucide-angular';
-import { shortDeliveryTime } from '../../utils/planner-time.util';
+import { Clock, Lock, LucideAngularModule, TriangleAlert, Truck, UserRound, X } from 'lucide-angular';
+import { shortCreatedTime, shortDeliveryTime } from '../../utils/planner-time.util';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { SalesOrderDetailDialogComponent } from '../../../sales-orders/components/sales-order-detail-dialog/sales-order-detail-dialog.component';
 import { PlannerCard, PlannerShipmentCard } from '../../models/planner.model';
@@ -36,6 +36,8 @@ interface DayBlock {
   color: string;
   pending: boolean;
   locked: boolean;
+  /** Estado del viaje (para el candado). */
+  status: string;
   shipmentId: string | null;
   items: PlannerCard[];
 }
@@ -89,6 +91,7 @@ export class PlannerDayDialogComponent {
   readonly X = X;
   readonly Truck = Truck;
   readonly UserRound = UserRound;
+  readonly Lock = Lock;
 
   readonly data = inject<PlannerDayDialogData>(MAT_DIALOG_DATA);
   private readonly ref = inject(MatDialogRef<PlannerDayDialogComponent>);
@@ -102,6 +105,7 @@ export class PlannerDayDialogComponent {
       color: group.color || '#6366f1',
       pending: !group.shipment.shipping_id,
       locked: !!group.locked,
+      status: group.shipment.shipping_status || '',
       shipmentId: group.shipment.id,
       items: group.items,
     }));
@@ -113,6 +117,7 @@ export class PlannerDayDialogComponent {
       color: '#94a3b8',
       pending: false,
       locked: false,
+      status: '',
       shipmentId: null,
       items: this.data.loose,
     });
@@ -201,6 +206,11 @@ export class PlannerDayDialogComponent {
   /** Hora de entrega corta («9 am», «2:30 pm»). */
   deliveryTime(card: { delivery_time?: string | null }): string {
     return shortDeliveryTime(card.delivery_time);
+  }
+
+  /** Hora de creación corta («12:21 pm»): es la que acomoda. */
+  createdTime(card: { created_at?: string | null }): string {
+    return shortCreatedTime(card.created_at);
   }
 
   statusClass(status: string): string {

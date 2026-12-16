@@ -15,8 +15,10 @@ export interface PlannerCard {
   planner_shipment_id?: string | null;
   /** Factura timbrada de la orden (la más reciente). Null si no está facturada. */
   invoice?: PlannerInvoiceSummary | null;
-  /** Hora de entrega «HH:mm» de la venta. */
+  /** Hora que pidió el cliente «HH:mm» (opcional; no acomoda). */
   delivery_time?: string | null;
+  /** Alta de la venta (ISO UTC): su hora es la que se muestra y acomoda. */
+  created_at?: string | null;
   /** Orden en Creada: sin inventario suficiente; no puede ir en un envío. */
   stock_short?: boolean;
 }

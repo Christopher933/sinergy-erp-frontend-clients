@@ -415,3 +415,8 @@
 @media (max-width: 560px) {
   .oc-flow { grid-template-columns: minmax(0, 1fr); }
 }
+
+.oc-optional {
+  font-weight: 400;
+  color: #94a3b8;
+}

@@ -3,7 +3,10 @@
     <h2 class="pdd__title">{{ data.title }}</h2>
     <span class="pdd__meta">
       {{ data.shipments.length }} {{ data.shipments.length === 1 ? 'envío' : 'envíos' }} ·
-      {{ orderCount() }} {{ orderCount() === 1 ? 'pedido' : 'pedidos' }}
+      {{ orderCount() }} {{ orderCount() === 1 ? 'pedido' : 'pedidos' }} ·
+      <span class="pdd__legend" title="Las órdenes se acomodan por hora de creación; la hora del cliente es opcional">
+        <lucide-icon [img]="Clock" [size]="10"></lucide-icon> creada · <span class="pdd__legend-client">Cliente</span> hora pedida (opcional)
+      </span>
       @if (invoicedCount()) {
         · <span class="pdd__inv">{{ invoicedCount() }} {{ invoicedCount() === 1 ? 'facturado' : 'facturados' }}</span>
       }
@@ -30,7 +33,7 @@
         >
           @for (key of column; track key) {
             @if (blockMap().get(key); as block) {
-              <section class="ship" [class.ship--loose]="!block.crew" [style.--ship]="block.color" cdkDrag>
+              <section class="ship" [class.ship--loose]="!block.crew" [class.ship--locked]="block.locked" [style.--ship]="block.color" cdkDrag>
                 <header class="ship__head" cdkDragHandle [title]="block.hint || 'Arrastra para acomodar'">
                   @if (block.crew; as crew) {
                     <span class="ship__dot" [class.ship__dot--pending]="block.pending"></span>
@@ -43,6 +46,11 @@
                     </span>
                   } @else {
                     <span class="ship__name">Sin envío</span>
+                  }
+                  @if (block.locked) {
+                    <span class="ship__lock" title="El viaje ya salió: sus pedidos ya no se mueven. Cámbialo desde Viajes.">
+                      <lucide-icon [img]="Lock" [size]="11"></lucide-icon>{{ block.status }}
+                    </span>
                   }
                   <span class="ship__count">{{ block.items.length }}</span>
                 </header>
@@ -68,8 +76,8 @@
                         <span class="order__line">
                           <span class="order__seq">{{ i + 1 }}</span>
                           <span class="order__name">{{ card.customer_name }}</span>
-                          @if (deliveryTime(card); as time) {
-                            <span class="order__time" title="Hora de entrega">
+                          @if (createdTime(card); as time) {
+                            <span class="order__time" title="Hora en que se creó la orden">
                               <lucide-icon [img]="Clock" [size]="10" [strokeWidth]="2.4"></lucide-icon>{{ time }}
                             </span>
                           }
@@ -79,6 +87,9 @@
                         </span>
                         <span class="order__sub">
                           <span class="dt-folio-badge">{{ card.folio }}</span>
+                          @if (deliveryTime(card); as time) {
+                            <span class="order__client-time" title="Hora que pidió el cliente (opcional)">Cliente {{ time }}</span>
+                          }
                           @if (card.stock_short) {
                             <span class="order__short" title="Sin inventario suficiente: no puede ir en un envío">
                               <lucide-icon [img]="TriangleAlert" [size]="10" [strokeWidth]="2.4"></lucide-icon>Sin inventario
@@ -93,7 +104,7 @@
                     </li>
                   } @empty {
                     <li class="ship__empty">
-                      {{ data.canUpdate && !block.locked ? 'Arrastra pedidos aquí' : 'Sin pedidos' }}
+                      {{ block.locked ? 'Viaje ' + block.status + ': no se mueve' : data.canUpdate ? 'Arrastra pedidos aquí' : 'Sin pedidos' }}
                     </li>
                   }
                 </ol>

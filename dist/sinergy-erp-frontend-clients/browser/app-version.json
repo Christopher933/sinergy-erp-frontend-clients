@@ -1,14 +1,20 @@
 {
-  "version": "0.0.424",
-  "buildId": "0.0.424-1797456292361",
-  "builtAt": "2026-12-16T21:24:52.361Z",
+  "version": "0.0.425",
+  "buildId": "0.0.425-1797457389208",
+  "builtAt": "2026-12-16T21:43:09.208Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "La primera pantalla del alta de orden de venta y cotización quedó en una sola tarjeta, en el orden de captura (fecha, cliente, razón social, sucursal, opciones, notas). Cada empresa sigue decidiendo qué campos ve en Configuración › Órdenes",
-      "module": "quotations",
-      "moduleLabel": "Cotizaciones"
+      "message": "Planificador: cada orden muestra la hora en que se creó (es la que acomoda) y, si el cliente pidió hora, sale abajo en otro color como opcional. Ya se puede reacomodar seguido en la vista del día y los envíos cuyo viaje ya salió muestran un",
+      "module": "logistics",
+      "moduleLabel": "Logística"
+    },
+    {
+      "scope": "frontend",
+      "message": "Alta de orden de venta y cotización: la razón social siempre arranca seleccionada y la hora de entrega dice que es opcional.",
+      "module": "sales",
+      "moduleLabel": "Ventas"
     }
   ]
 }

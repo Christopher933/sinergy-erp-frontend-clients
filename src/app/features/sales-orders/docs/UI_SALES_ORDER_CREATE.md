@@ -1,5 +1,10 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-16 — Razón social siempre preseleccionada y hora opcional
+
+- La razón social ya no queda vacía: toma la del usuario; si no, la marcada como predeterminada (`fiscal_configurations.is_default`); si no, la primera.
+- «Hora de entrega» dice «(opcional)».
+
 ## 2026-12-16 — Datos en una sola tarjeta, en orden de captura
 
 La pestaña Datos tenía dos tarjetas (Cliente / Datos de la orden) y textos de ayuda que confundían. Ahora es una sola tarjeta en cuadrícula de 4 columnas, en el mismo orden en que avanza Enter:

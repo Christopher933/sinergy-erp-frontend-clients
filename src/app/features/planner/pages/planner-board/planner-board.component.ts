@@ -20,7 +20,7 @@ import {
   Truck,
   UserRound,
 } from 'lucide-angular';
-import { shortDeliveryTime } from '../../utils/planner-time.util';
+import { shortCreatedTime, shortDeliveryTime } from '../../utils/planner-time.util';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { PageHeaderComponent } from '../../../../core/components/list-page';
@@ -418,6 +418,11 @@ export class PlannerBoardComponent implements OnInit {
     return shortDeliveryTime(card.delivery_time);
   }
 
+  /** Hora de creación corta («12:21 pm»). */
+  createdTime(card: PlannerCard): string {
+    return shortCreatedTime(card.created_at);
+  }
+
   openOrder(card: PlannerCard): void {
     this.cardMenu.set(null);
     this.dialog.open(SalesOrderDetailDialogComponent, {
@@ -469,7 +474,8 @@ export class PlannerBoardComponent implements OnInit {
   }
 
   drop(event: CdkDragDrop<PlannerCard[]>, target: DropTarget): void {
-    if (!this.canUpdate() || this.saving()) return;
+    // Sin esperar al guardado anterior: cada movimiento manda sus listas completas.
+    if (!this.canUpdate()) return;
     const sameList = event.previousContainer === event.container;
     if (sameList && (target.date === null || event.previousIndex === event.currentIndex)) {
       return;

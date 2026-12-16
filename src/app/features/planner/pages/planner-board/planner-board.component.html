@@ -35,9 +35,9 @@
         <span class="order-card__seq">{{ seq }}</span>
       }
       <p class="order-card__name">{{ card.customer_name }}</p>
-      <!-- Hora de entrega resumida, junto al nombre (la columna es angosta). -->
-      @if (deliveryTime(card); as time) {
-        <span class="order-card__time" title="Hora de entrega">
+      <!-- Hora de creación: es la que acomoda (la del cliente va abajo, si la pidió). -->
+      @if (createdTime(card); as time) {
+        <span class="order-card__time" title="Hora en que se creó la orden">
           <lucide-icon [img]="Clock" [size]="10" [strokeWidth]="2.4"></lucide-icon>{{ time }}
         </span>
       }
@@ -48,6 +48,9 @@
     <div class="order-card__sub">
       <!-- Folio a la izquierda y estado hasta la derecha (sin ruta ni fecha). -->
       <span class="dt-folio-badge" title="Número de orden">{{ card.folio }}</span>
+      @if (deliveryTime(card); as time) {
+        <span class="order-card__client-time" title="Hora que pidió el cliente (opcional)">Cliente {{ time }}</span>
+      }
       @if (card.stock_short) {
         <!-- Creada = sin inventario suficiente: no puede ir en un envío. -->
         <button
@@ -85,14 +88,14 @@
           cdkDropList
           id="planner-inbox"
           [cdkDropListData]="inbox()"
-          [cdkDropListDisabled]="!canUpdate() || saving()"
+          [cdkDropListDisabled]="!canUpdate()"
           (cdkDropListDropped)="drop($event, { date: null, shipmentId: null })"
         >
           @for (card of inbox(); track card.sales_order_id) {
             <article
               class="order-card"
               cdkDrag
-              [cdkDragDisabled]="!canUpdate() || saving()"
+              [cdkDragDisabled]="!canUpdate()"
               (cdkDragStarted)="onDragStarted()"
               (cdkDragEnded)="onDragEnded()"
               (click)="openCardMenu($event, card, card.planned_date || card.tentative_date)"
@@ -179,14 +182,14 @@
                     cdkDropList
                     [id]="'planner-ship-' + group.shipment.id"
                     [cdkDropListData]="group.items"
-                    [cdkDropListDisabled]="!canUpdate() || saving() || isLocked(group)"
+                    [cdkDropListDisabled]="!canUpdate() || isLocked(group)"
                     (cdkDropListDropped)="drop($event, { date: day.date, shipmentId: group.shipment.id })"
                   >
                     @for (card of group.items; track card.sales_order_id; let i = $index) {
                       <article
                         class="order-card"
                         cdkDrag
-                        [cdkDragDisabled]="!canUpdate() || saving() || isLocked(group)"
+                        [cdkDragDisabled]="!canUpdate() || isLocked(group)"
                         (cdkDragStarted)="onDragStarted()"
                         (cdkDragEnded)="onDragEnded()"
                         (click)="openCardMenu($event, card, isLocked(group) ? null : day.date)"
@@ -212,7 +215,7 @@
                 cdkDropList
                 [id]="'planner-' + day.date"
                 [cdkDropListData]="day.items"
-                [cdkDropListDisabled]="!canUpdate() || saving()"
+                [cdkDropListDisabled]="!canUpdate()"
                 (cdkDropListDropped)="drop($event, { date: day.date, shipmentId: null })"
               >
                 @if (day.shipments.length) {
@@ -222,7 +225,7 @@
                   <article
                     class="order-card"
                     cdkDrag
-                    [cdkDragDisabled]="!canUpdate() || saving()"
+                    [cdkDragDisabled]="!canUpdate()"
                     (cdkDragStarted)="onDragStarted()"
                     (cdkDragEnded)="onDragEnded()"
                     (click)="openCardMenu($event, card, day.date)"
@@ -238,14 +241,14 @@
               cdkDropList
               [id]="'planner-' + day.date"
               [cdkDropListData]="day.items"
-              [cdkDropListDisabled]="!canUpdate() || saving()"
+              [cdkDropListDisabled]="!canUpdate()"
               (cdkDropListDropped)="drop($event, { date: day.date, shipmentId: null })"
             >
               @for (card of day.items; track card.sales_order_id; let i = $index) {
                 <article
                   class="order-card"
                   cdkDrag
-                  [cdkDragDisabled]="!canUpdate() || saving()"
+                  [cdkDragDisabled]="!canUpdate()"
                   (cdkDragStarted)="onDragStarted()"
                   (cdkDragEnded)="onDragEnded()"
                   (click)="openCardMenu($event, card, day.date)"

@@ -1139,7 +1139,9 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     const activeFiscal =
       this.auth.getDefaultListFiscalConfigurationId() || this.auth.getFiscalConfigurationId();
     const match = this.fiscalConfigurations.find((row) => row.id === activeFiscal);
-    const pick = match || (this.fiscalConfigurations.length === 1 ? this.fiscalConfigurations[0] : null);
+    // Siempre arranca con una: la del usuario, si no la marcada como predeterminada, si no la primera.
+    const companyDefault = this.fiscalConfigurations.find((row: any) => row.is_default === true || row.is_default === 1);
+    const pick = match || companyDefault || this.fiscalConfigurations[0] || null;
     if (pick?.id) {
       this.form.patchValue({ fiscal_configuration_id: pick.id });
     }

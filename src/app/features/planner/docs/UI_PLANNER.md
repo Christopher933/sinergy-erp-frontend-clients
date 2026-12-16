@@ -3,6 +3,13 @@
 Vista `features/planner/pages/planner-board/` (ruta `/planner`). Semana de lunes a domingo con la bandeja "Sin acomodar"; arrastrar fija día y orden de armado (`PATCH /tenant/planner/placements`). Modales en `UI_PLANNER_MODALS.md`.
 
 
+## 2026-12-16 — Hora de creación, hora del cliente opcional y arrastre en la vista del día
+
+- Cada tarjeta muestra la **hora en que se creó** la orden (gris, junto al nombre). Es la que acomoda el día cuando no hay orden manual (`created_at` en la tarjeta; backend: `compareDay` → `sort_order`, luego creación, luego folio).
+- Si el cliente pidió hora, sale abajo junto al folio en ámbar: «Cliente 2:30 pm». Es opcional; la vista del día lo explica en su encabezado.
+- Ya se puede arrastrar varias veces seguidas: el tablero no bloquea mientras guarda el movimiento anterior (cada movimiento manda sus listas completas).
+- Vista del día: un envío cuyo viaje ya salió (cualquier estado distinto de Creado) muestra un candado con el estado y «Viaje Completado: no se mueve». Antes solo no dejaba arrastrar y parecía falla.
+
 ## 2026-12-10 — Hora de entrega y «Sin inventario»
 
 - Cada tarjeta muestra la **hora de entrega** de la venta junto al nombre, resumida (`shortDeliveryTime`: «9 am», «2:30 pm»). También en la vista del día.
