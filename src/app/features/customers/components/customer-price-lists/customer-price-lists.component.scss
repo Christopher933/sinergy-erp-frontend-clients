@@ -71,3 +71,9 @@
   opacity: 0.55;
   cursor: default;
 }
+
+// Razón social de la lista.
+.price-lists__badge--fiscal {
+  background: var(--color-primary-soft, #eef2ff);
+  color: var(--color-primary, #4f46e5);
+}

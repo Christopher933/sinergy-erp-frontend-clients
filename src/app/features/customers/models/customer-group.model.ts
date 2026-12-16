@@ -65,6 +65,8 @@ export interface CustomerPriceListAssignment {
   list_number?: number | null;
   is_default: boolean;
   is_active?: boolean;
+  /** Razón social de la lista (null = todas). */
+  fiscal_configuration_id?: string | null;
 }
 
 export interface CustomerCreditsUpdateItem {

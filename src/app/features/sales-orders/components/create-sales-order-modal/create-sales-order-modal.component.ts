@@ -354,6 +354,8 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   productSearchTerm = '';
   selectedProduct: any = null;
   customerPriceListIds: string[] = [];
+  /** Todas las listas del cliente; las que cuentan dependen de la razón social de la orden. */
+  private customerPriceListRows: Array<{ price_list_id: string; is_default: boolean; list_number?: number | null; fiscal_configuration_id?: string | null }> = [];
   customerDefaultPriceListId = '';
   /** Número (L1, L2…) de la lista predeterminada del cliente; base para tomar la siguiente. */
   customerDefaultPriceListNumber: number | null = null;
@@ -967,6 +969,8 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
         this.branches = [];
         this.form.get('billing_branch_id')?.disable({ emitEvent: false });
         this.resetProductsState(this.isCloning);
+        // Las listas del cliente que cuentan cambian con la razón social.
+        this.applyCustomerListsForFiscal();
 
         if (fiscalId) {
           this.loadBranches(fiscalId);
@@ -1657,11 +1661,8 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     this.customerPriceListSub = this.customerService.getCustomerPriceLists(String(customerId)).subscribe({
       next: (rows) => {
         if (requestId !== this.customerPriceListRequest) return;
-        this.customerPriceListIds = rows.map((row) => row.price_list_id);
-        this.customerDefaultPriceListId =
-          rows.find((row) => row.is_default)?.price_list_id || this.customerPriceListIds[0] || '';
-        this.customerDefaultPriceListNumber =
-          rows.find((row) => row.price_list_id === this.customerDefaultPriceListId)?.list_number ?? null;
+        this.customerPriceListRows = rows;
+        this.applyCustomerListsForFiscal();
         if (applyToLines) {
           this.lineItems.forEach((_, index) => this.reconcileLinePriceList(index));
         }
@@ -1669,6 +1670,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       },
       error: () => {
         if (requestId !== this.customerPriceListRequest) return;
+        this.customerPriceListRows = [];
         this.customerPriceListIds = [];
         this.customerDefaultPriceListId = '';
         this.customerDefaultPriceListNumber = null;
@@ -1677,9 +1679,27 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     });
   }
 
+  /**
+   * Listas del cliente que cuentan para la razón social de la orden: las de esa razón y las de
+   * todas (sin razón). Si el cliente no tiene ninguna de esa razón, no se filtra (salen todas las
+   * de la razón, que es lo que manda el backend) y la predeterminada queda vacía.
+   */
+  private applyCustomerListsForFiscal(): void {
+    const fiscalId = String(this.form?.get('fiscal_configuration_id')?.value || '');
+    const rows = this.customerPriceListRows.filter(
+      (row) => !fiscalId || !row.fiscal_configuration_id || row.fiscal_configuration_id === fiscalId,
+    );
+    this.customerPriceListIds = rows.map((row) => row.price_list_id);
+    this.customerDefaultPriceListId =
+      rows.find((row) => row.is_default)?.price_list_id || this.customerPriceListIds[0] || '';
+    this.customerDefaultPriceListNumber =
+      rows.find((row) => row.price_list_id === this.customerDefaultPriceListId)?.list_number ?? null;
+  }
+
   private clearCustomerPriceLists(): void {
     this.customerPriceListRequest += 1;
     this.customerPriceListSub?.unsubscribe();
+    this.customerPriceListRows = [];
     this.customerPriceListIds = [];
     this.customerDefaultPriceListId = '';
     this.customerDefaultPriceListNumber = null;

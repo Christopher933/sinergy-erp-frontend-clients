@@ -1,14 +1,14 @@
 {
-  "version": "0.0.431",
-  "buildId": "0.0.431-1797462874559",
-  "builtAt": "2026-12-16T23:14:34.559Z",
+  "version": "0.0.432",
+  "buildId": "0.0.432-1797464358768",
+  "builtAt": "2026-12-16T23:39:18.768Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Órdenes sin stock configurables por empresa (Verdulería encendido): la orden queda Creada y el nuevo proceso en segundo plano «Surtir órdenes en espera» le aparta inventario en orden al llegar (recepción, cancelación de otra orden o cada 10",
-      "module": "sales",
-      "moduleLabel": "Ventas"
+      "message": "Listas de precio por razón social (configurable por empresa; encendido en La Verdulería): al vender solo salen las listas de la razón social de la orden. Nuevo botón Duplicar lista con todos sus precios.",
+      "module": "products",
+      "moduleLabel": "Productos"
     }
   ]
 }

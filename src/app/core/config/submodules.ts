@@ -27,4 +27,6 @@ export const SUBMODULES = {
   posZeroIva: 'pos_zero_iva',
   /** Anticipos (hijo de Cotizaciones): además, cada razón social debe tener "Permitir factura de anticipo". */
   advancePayments: 'advance_payments',
+  /** Listas por razón social (hijo de Productos): cada lista es de una razón; al vender solo salen las suyas. */
+  priceListsByFiscal: 'price_lists_by_fiscal',
 } as const;

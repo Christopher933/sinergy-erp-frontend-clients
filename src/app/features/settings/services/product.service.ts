@@ -516,6 +516,11 @@ export class ProductService {
     return this.http.get<PriceList>(`${this.api}/tenant/price-lists/default`);
   }
 
+  /** Copia la lista con todos sus precios; `fiscal_configuration_id` = razón social de la copia. */
+  duplicatePriceList(id: string, data: { name: string; fiscal_configuration_id?: string | null }): Observable<PriceList> {
+    return this.http.post<PriceList>(`${this.api}/tenant/price-lists/${id}/duplicate`, data);
+  }
+
   createPriceList(data: CreatePriceListDto): Observable<PriceList> {
     return this.http.post<PriceList>(`${this.api}/tenant/price-lists`, data);
   }

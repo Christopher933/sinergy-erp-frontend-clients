@@ -1,2 +1,19 @@
 // Estilos en features/settings/styles/_catalog-dialog.scss (compartidos por los tres catálogos).
 @use '../../styles/catalog-dialog';
+
+// Razón social de la lista (submódulo «Listas por razón social»).
+.cd-row__fiscal {
+  margin-left: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--color-primary-soft, #eef2ff);
+  color: var(--color-primary, #4f46e5);
+  white-space: nowrap;
+
+  &.is-all {
+    background: var(--color-surface-muted, #f1f5f9);
+    color: var(--color-text-muted, #64748b);
+  }
+}

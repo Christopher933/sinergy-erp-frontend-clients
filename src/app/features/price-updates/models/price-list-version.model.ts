@@ -35,6 +35,8 @@ export interface PriceListOption {
   list_number: number | null;
   margin_percent: number | null;
   label: string;
+  /** Razón social de la lista (null = todas). */
+  razon_social?: string | null;
 }
 
 export interface VersionListResponse {
@@ -51,6 +53,8 @@ export interface VersionList {
   margin_percent: number | null;
   label: string;
   is_active: boolean;
+  /** Razón social de la lista (null = todas). */
+  razon_social?: string | null;
   editable: boolean;
   price_count: number;
   changed_count: number;

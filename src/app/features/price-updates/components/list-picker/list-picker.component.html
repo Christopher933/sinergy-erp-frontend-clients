@@ -38,7 +38,7 @@
           <span class="lpk-badge" [class.is-editable]="list.editable">{{ list.label }}</span>
           <span class="lpk-name">
             <span>{{ list.name }}</span>
-            <small>{{ marginText(list) }} · {{ list.price_count }} precios@if (list.changed_count) { · <b>{{ list.changed_count }} cambios</b> }</small>
+            <small>@if (list.razon_social) {<span>{{ list.razon_social }} · </span>}{{ marginText(list) }} · {{ list.price_count }} precios@if (list.changed_count) { · <b>{{ list.changed_count }} cambios</b> }</small>
           </span>
           <button type="button" class="lpk-toggle" [class.is-on]="isVisible(list.id)" (click)="toggleVisible(list.id)"
             [attr.aria-pressed]="isVisible(list.id)" [attr.aria-label]="(isVisible(list.id) ? 'Ocultar ' : 'Mostrar ') + list.name"
@@ -87,7 +87,7 @@
           <div class="lpk-add__chips">
             @for (option of availableSig(); track option.id) {
               <button type="button" class="lpk-chip" (click)="addExisting(option)" [disabled]="formBusy()" [title]="'Agregar ' + option.name + ' a este borrador'">
-                <b>{{ option.label }}</b> {{ option.name }}
+                <b>{{ option.label }}</b> {{ option.name }}@if (option.razon_social) {<span> · {{ option.razon_social }}</span>}
               </button>
             }
           </div>

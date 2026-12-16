@@ -101,6 +101,11 @@ export class CustomerPriceListsComponent implements OnChanges {
       });
   }
 
+  /** ¿Alguna lista es de una razón social? (submódulo «Listas por razón social»). */
+  hasFiscalLists(): boolean {
+    return this.catalog().some((list) => !!list.razon_social);
+  }
+
   private load(): void {
     const id = this.customerId;
     if (!id) {

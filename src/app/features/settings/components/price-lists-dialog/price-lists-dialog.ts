@@ -5,6 +5,9 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { ToastType } from '../../../../core/models/toast.model';
 import { ProductService } from '../../services/product.service';
 import { PriceList } from '../../models/product.model';
+import { AuthService } from '../../../../core/services/auth.service';
+import { SUBMODULES } from '../../../../core/config/submodules';
+import { FiscalConfigurationService } from '../../services/fiscal-configuration.service';
 
 /** Borrador del formulario en línea. Los números van como texto hasta validar. */
 interface PriceListDraft {
@@ -13,16 +16,23 @@ interface PriceListDraft {
   margin_percent: string;
   description: string;
   is_margin_default: boolean;
+  /** Razón social ('' = todas). */
+  fiscal_configuration_id: string;
 }
 
-type PriceListEditor = { mode: 'create' } | { mode: 'edit'; id: string };
+type PriceListEditor =
+  | { mode: 'create' }
+  | { mode: 'edit'; id: string }
+  /** Copia de una lista con todos sus precios. */
+  | { mode: 'duplicate'; id: string };
 
 const EMPTY_DRAFT: PriceListDraft = {
   name: '',
   list_number: '',
   margin_percent: '',
   description: '',
-  is_margin_default: false
+  is_margin_default: false,
+  fiscal_configuration_id: ''
 };
 
 @Component({
@@ -37,6 +47,12 @@ export class PriceListsDialogComponent implements OnInit {
   private readonly dialogRef = inject(MatDialogRef<PriceListsDialogComponent>);
   private readonly toast = inject(ToastService);
   private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly auth = inject(AuthService);
+  private readonly fiscalService = inject(FiscalConfigurationService);
+
+  /** Submódulo «Listas por razón social»: la razón social es obligatoria y sale en cada lista. */
+  readonly byFiscal = this.auth.hasFeature(SUBMODULES.priceListsByFiscal);
+  readonly fiscals = signal<{ id: string; label: string }[]>([]);
 
   readonly priceLists = signal<PriceList[]>([]);
   readonly loading = signal(false);
@@ -52,6 +68,14 @@ export class PriceListsDialogComponent implements OnInit {
     const editor = this.editor();
     return editor?.mode === 'edit' ? editor.id : null;
   });
+  readonly duplicatingId = computed(() => {
+    const editor = this.editor();
+    return editor?.mode === 'duplicate' ? editor.id : null;
+  });
+  readonly duplicateSource = computed(() => {
+    const id = this.duplicatingId();
+    return id ? this.priceLists().find((list) => list.id === id) ?? null : null;
+  });
 
   /** Número que toma una lista nueva si no se escribe otro (al final). */
   readonly nextNumber = computed(() => this.priceLists().length + 1);
@@ -61,7 +85,7 @@ export class PriceListsDialogComponent implements OnInit {
     const lists = this.priceLists();
     if (!term) return lists;
     return lists.filter((list) =>
-      [list.name, list.description, list.list_number]
+      [list.name, list.description, list.list_number, list.razon_social]
         .some((value) => String(value ?? '').toLowerCase().includes(term))
     );
   });
@@ -72,6 +96,53 @@ export class PriceListsDialogComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadPriceLists();
+    this.fiscalService.listFiscalConfigurations({ limit: 100 }).subscribe({
+      next: (response) => {
+        const rows = Array.isArray(response?.data) ? response.data : [];
+        this.fiscals.set(rows.map((row) => ({ id: String(row.id), label: row.razon_social || 'Razón social' })));
+      },
+      error: () => this.fiscals.set([]),
+    });
+  }
+
+  /** Copia la lista con todos sus precios: pide nombre y razón social de la copia. */
+  duplicate(list: PriceList): void {
+    this.confirmingId.set(null);
+    this.draft.set({
+      ...EMPTY_DRAFT,
+      name: `${list.name} copia`,
+      fiscal_configuration_id: '',
+    });
+    this.editor.set({ mode: 'duplicate', id: list.id });
+    this.focusForm();
+  }
+
+  private saveDuplicate(sourceId: string): void {
+    const draft = this.draft();
+    const name = draft.name.trim();
+    if (!name) {
+      this.showNotification('Escribe el nombre de la lista nueva', 'error');
+      return;
+    }
+    if (this.byFiscal && !draft.fiscal_configuration_id) {
+      this.showNotification('Elige la razón social de la lista nueva', 'error');
+      return;
+    }
+    this.saving.set(true);
+    this.productService
+      .duplicatePriceList(sourceId, { name, fiscal_configuration_id: draft.fiscal_configuration_id || null })
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.editor.set(null);
+          this.showNotification('Lista duplicada con todos sus precios', 'success');
+          this.loadPriceLists();
+        },
+        error: (error) => {
+          this.saving.set(false);
+          this.showNotification(error.error?.message || 'No se pudo duplicar la lista', 'error');
+        },
+      });
   }
 
   loadPriceLists(): void {
@@ -107,7 +178,8 @@ export class PriceListsDialogComponent implements OnInit {
       list_number: list.list_number == null ? '' : String(list.list_number),
       margin_percent: list.margin_percent == null ? '' : String(Number(list.margin_percent)),
       description: list.description ?? '',
-      is_margin_default: list.is_margin_default === true
+      is_margin_default: list.is_margin_default === true,
+      fiscal_configuration_id: list.fiscal_configuration_id ?? ''
     });
     this.editor.set({ mode: 'edit', id: list.id });
     this.focusForm();
@@ -124,10 +196,18 @@ export class PriceListsDialogComponent implements OnInit {
   save(): void {
     const editor = this.editor();
     if (!editor || this.saving()) return;
+    if (editor.mode === 'duplicate') {
+      this.saveDuplicate(editor.id);
+      return;
+    }
     const list = this.draft();
 
     if (!list.name || !list.name.trim()) {
       this.showNotification('El nombre es requerido', 'error');
+      return;
+    }
+    if (this.byFiscal && !list.fiscal_configuration_id) {
+      this.showNotification('Elige la razón social de la lista', 'error');
       return;
     }
 
@@ -149,12 +229,17 @@ export class PriceListsDialogComponent implements OnInit {
       list_number: number | null;
       margin_percent: number | null;
       is_margin_default?: boolean;
+      fiscal_configuration_id?: string | null;
     } = {
       name: list.name.trim(),
       description: list.description?.trim() || '',
       list_number: listNumber,
       margin_percent: margin,
     };
+    // Sin el submódulo solo se manda si la lista ya tenía razón o se eligió una.
+    if (this.byFiscal || list.fiscal_configuration_id) {
+      data.fiscal_configuration_id = list.fiscal_configuration_id || null;
+    }
     if (editor.mode === 'create') {
       data.is_margin_default = list.is_margin_default === true;
     }
@@ -281,7 +366,7 @@ export class PriceListsDialogComponent implements OnInit {
   }
 
   private focusForm(): void {
-    setTimeout(() => this.host.nativeElement.querySelector('.cd-form input')?.focus());
+    setTimeout(() => this.host.nativeElement.querySelector('.cd-form input, .cd-form select')?.focus());
   }
 
   showNotification(message: string, type: ToastType | 'info' = 'success'): void {

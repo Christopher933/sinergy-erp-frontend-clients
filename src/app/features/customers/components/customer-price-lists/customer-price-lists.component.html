@@ -6,6 +6,11 @@
   <p class="price-lists__hint">
     Marca las listas que este cliente puede usar. Una queda como predeterminada en las órdenes nuevas.
   </p>
+  @if (hasFiscalLists()) {
+    <p class="price-lists__hint">
+      Las listas con razón social solo salen al vender con esa razón. Si la predeterminada es de otra razón, la orden toma la primera lista marcada de su razón.
+    </p>
+  }
   <div class="price-lists">
     @for (list of catalog(); track list.id) {
       <div class="price-lists__row" [class.is-off]="list.is_active === false">
@@ -16,6 +21,9 @@
             [disabled]="!canEdit || saving() || (list.is_active === false && !isAssigned(list.id))"
             (change)="toggle(list, $any($event.target).checked)" />
           <span>{{ list.name }}</span>
+          @if (list.razon_social) {
+            <span class="price-lists__badge price-lists__badge--fiscal" title="Solo aplica al vender con esta razón social">{{ list.razon_social }}</span>
+          }
           @if (list.is_active === false) {
             <span class="price-lists__badge">Inactiva</span>
           }

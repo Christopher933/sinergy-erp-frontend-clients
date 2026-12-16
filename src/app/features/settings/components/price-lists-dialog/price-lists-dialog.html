@@ -2,7 +2,7 @@
   <header class="cd__head">
     <div class="cd__titles">
       <h2 class="cd__title">Listas de precio</h2>
-      <p class="cd__subtitle">Número, margen sobre costo y lista para márgenes</p>
+      <p class="cd__subtitle">{{ byFiscal ? 'Razón social, número, margen sobre costo y lista para márgenes' : 'Número, margen sobre costo y lista para márgenes' }}</p>
     </div>
     <button type="button" class="cd__close" (click)="close()" title="Cerrar" aria-label="Cerrar">
       <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -29,6 +29,9 @@
 
   <div class="cd__body">
     <p class="cd-hint">La lista marcada para «Márgenes» solo define el precio de los márgenes. Ventas y punto de venta no cambian.</p>
+    @if (byFiscal) {
+      <p class="cd-hint">Cada lista es de una razón social: al vender solo salen las listas de la razón social de la orden. «Todas» aplica a cualquiera.</p>
+    }
 
     @if (isCreating()) {
       <div class="cd-form cd-form--standalone">
@@ -54,6 +57,35 @@
               <p class="cd-section-title">Editar lista</p>
               <ng-container [ngTemplateOutlet]="formFields"></ng-container>
             </div>
+          } @else if (duplicatingId() === list.id) {
+            <div class="cd-form">
+              <p class="cd-section-title">Duplicar «{{ list.name }}» con todos sus precios</p>
+              <div class="cd-form__grid">
+                <div class="cd-field">
+                  <label class="cd-label" for="pl-dup-name">Nombre de la lista nueva <em>*</em></label>
+                  <input
+                    id="pl-dup-name"
+                    type="text"
+                    class="form-input cd-input"
+                    [value]="draft().name"
+                    (input)="updateDraft('name', $any($event.target).value)"
+                    (keydown.enter)="save()" />
+                </div>
+                <div class="cd-field">
+                  <label class="cd-label" for="pl-dup-fiscal">Razón social @if (byFiscal) {<em>*</em>}</label>
+                  <select
+                    id="pl-dup-fiscal"
+                    class="form-select cd-input"
+                    (change)="updateDraft('fiscal_configuration_id', $any($event.target).value)">
+                    <option value="" [selected]="!draft().fiscal_configuration_id">{{ byFiscal ? 'Elige razón social' : 'Todas' }}</option>
+                    @for (fiscal of fiscals(); track fiscal.id) {
+                      <option [value]="fiscal.id" [selected]="fiscal.id === draft().fiscal_configuration_id">{{ fiscal.label }}</option>
+                    }
+                  </select>
+                  <span class="cd-field__hint">La copia queda al final (L{{ nextNumber() }}) y luego ajustas sus precios.</span>
+                </div>
+              </div>
+            </div>
           } @else if (confirmingId() === list.id) {
             <div class="cd-row cd-row--danger">
               <p class="cd-confirm">¿Eliminar la lista «{{ list.name }}»?</p>
@@ -68,7 +100,14 @@
             <div class="cd-row">
               <span class="cd-row__badge" title="Número de lista: así sale en Actualización de precio">{{ list.list_number != null ? 'L' + list.list_number : '—' }}</span>
               <div class="cd-row__main">
-                <p class="cd-row__name"><span>{{ list.name }}</span></p>
+                <p class="cd-row__name">
+                  <span>{{ list.name }}</span>
+                  @if (byFiscal || list.razon_social) {
+                    <span class="lp-chip cd-row__fiscal" [class.is-all]="!list.razon_social" [title]="list.razon_social ? 'Razón social de la lista' : 'Aplica a todas las razones sociales'">
+                      {{ list.razon_social || 'Todas' }}
+                    </span>
+                  }
+                </p>
                 <p class="cd-row__meta">
                   {{ ruleLabel(list) }}{{ list.description ? ' · ' + list.description : '' }}
                 </p>
@@ -91,6 +130,9 @@
                 <button type="button" class="cd-icon-btn" (click)="edit(list)" title="Editar" aria-label="Editar">
                   <i class="fi fi-rr-pencil"></i>
                 </button>
+                <button type="button" class="cd-icon-btn" (click)="duplicate(list)" [disabled]="saving()" title="Duplicar con sus precios" aria-label="Duplicar">
+                  <i class="fi fi-rr-copy"></i>
+                </button>
                 <button type="button" class="cd-icon-btn cd-icon-btn--danger" (click)="askDelete(list)" [disabled]="saving()" title="Eliminar" aria-label="Eliminar">
                   <i class="fi fi-rr-trash"></i>
                 </button>
@@ -106,7 +148,7 @@
     @if (editor()) {
       <button type="button" class="cd-btn" (click)="cancel()">Cancelar</button>
       <button type="button" class="cd-btn cd-btn--primary" (click)="save()" [disabled]="saving()">
-        {{ saving() ? 'Guardando…' : (isCreating() ? 'Crear lista' : 'Guardar cambios') }}
+        {{ saving() ? 'Guardando…' : (isCreating() ? 'Crear lista' : duplicatingId() ? 'Duplicar lista' : 'Guardar cambios') }}
       </button>
     } @else {
       <span class="cd__foot-note">{{ priceLists().length }} {{ priceLists().length === 1 ? 'lista' : 'listas' }}</span>
@@ -117,6 +159,21 @@
 
 <ng-template #formFields>
   <div class="cd-form__grid">
+    @if (byFiscal || draft().fiscal_configuration_id) {
+      <div class="cd-field cd-field--full">
+        <label class="cd-label" for="pl-fiscal">Razón social @if (byFiscal) {<em>*</em>}</label>
+        <select
+          id="pl-fiscal"
+          class="form-select cd-input"
+          (change)="updateDraft('fiscal_configuration_id', $any($event.target).value)">
+          <option value="" [selected]="!draft().fiscal_configuration_id">{{ byFiscal ? 'Elige razón social' : 'Todas' }}</option>
+          @for (fiscal of fiscals(); track fiscal.id) {
+            <option [value]="fiscal.id" [selected]="fiscal.id === draft().fiscal_configuration_id">{{ fiscal.label }}</option>
+          }
+        </select>
+        <span class="cd-field__hint">Al vender solo salen los precios de esta lista con esa razón social.</span>
+      </div>
+    }
     <div class="cd-field">
       <label class="cd-label" for="pl-name">Nombre <em>*</em></label>
       <input

@@ -1,5 +1,13 @@
 # UI — Listas de precio
 
+## 2026-12-16 — Razón social de la lista y Duplicar
+
+- Con el submódulo «Listas por razón social» (`SUBMODULES.priceListsByFiscal`), **Listas de precio** pide la razón social al crear o editar y la muestra como etiqueta en cada lista («Todas» si no tiene).
+- Botón **Duplicar** (icono copiar) en cada lista: nombre y razón social de la copia; copia todos los precios.
+- Alta de orden (y la IA, que usa el mismo modal): solo cuentan las listas del cliente de la razón social de la orden; si su predeterminada es de otra razón, toma la primera de esa razón. Las opciones de precio ya llegan filtradas del backend; el punto de venta también.
+- Cliente › Listas de precio: etiqueta con la razón social de cada lista.
+- Actualización de precio: la razón social sale junto al nombre de la lista.
+
 ## 2026-12-06 — Número automático (L1, L2…)
 
 El número de lista ya no es libre. Al crear una lista toma el siguiente (L1, L2, L3…). Si se escribe otro, la lista entra en esa posición y las demás se recorren; al editar pasa lo mismo, y al eliminar se cierran los huecos. En el diálogo, el campo tiene el prefijo «L» y la lista muestra `L3`. La migración `1798500000000-number-price-lists` numeró las listas existentes en el orden en que se crearon.
