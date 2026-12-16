@@ -40,8 +40,8 @@
             [class.pos-session-toggle__dot--ok]="posState.shiftOpen()"
             aria-hidden="true"></span>
           <span class="pos-session-toggle__text">
-            <span class="pos-session-toggle__main">{{ posState.seller() ? posState.sellerDisplayName() : 'Vendedor' }}</span>
-            <span class="pos-session-toggle__sub">{{ branchLabel() }}</span>
+            <!-- Solo la sucursal: el nombre del vendedor no cabía; está dentro del menú. -->
+            <span class="pos-session-toggle__main">{{ branchLabel() }}</span>
           </span>
           <lucide-icon [img]="ChevronDown" class="pos-ic pos-ic--sm pos-session-toggle__chev" />
         </button>

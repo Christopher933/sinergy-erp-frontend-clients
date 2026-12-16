@@ -57,6 +57,8 @@ export function buildEscPosTicketHtml(lines: EscPosPreviewLine[], options: Ticke
     `body{font-family:${target === 'passprnt' ? PASSPRNT_FONTS : QZ_FONTS};font-size:${u(FONT_A_MM)};line-height:1.25;font-weight:700}` +
     '.l{white-space:pre-wrap;word-break:break-all;margin:0}' +
     '.c{text-align:center}.r{text-align:right}.b{font-weight:900}' +
+    '.row{display:flex;justify-content:space-between;align-items:flex-start;gap:0.6em}' +
+    '.row .k{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}.row .v{flex:none;white-space:nowrap}' +
     // Letra alta: doble alto con el mismo ancho (como GS ! 0x01 en ESC/POS).
     '.t{transform:scaleY(1.8);transform-origin:top left;margin-bottom:1em}' +
     `.s{font-size:${u(FONT_B_MM)}}.g{font-size:${u(FONT_LARGE_MM)};line-height:1.15}` +
@@ -91,8 +93,21 @@ function renderLine(line: EscPosPreviewLine, target: TicketHtmlTarget): string {
   if (line.large) classes.push('g');
   else if (line.small) classes.push('s');
   if (line.tall) classes.push('t');
+  // PassPRNT (Android/iPad) no dibuja la letra al ancho exacto de 48 columnas: un renglón
+  // «NOMBRE      $25.00» se partía y el precio quedaba en dos líneas. Ahí va en dos columnas.
+  const columns = target === 'passprnt' && !line.large && line.align !== 'center' ? splitColumns(line.text) : null;
+  if (columns) {
+    classes.push('row');
+    return `<p class="${classes.join(' ')}"><span class="k">${escapeHtml(columns[0])}</span><span class="v">${escapeHtml(columns[1])}</span></p>`;
+  }
   const text = line.text ? escapeHtml(line.text) : '&nbsp;';
   return `<p class="${classes.join(' ')}">${text}</p>`;
+}
+
+/** «ETIQUETA   $25.00» → ['ETIQUETA', '$25.00'] (separados por 2+ espacios); null si no es renglón de importe. */
+function splitColumns(text: string | undefined): [string, string] | null {
+  const match = /^(\s*\S.*?)\s{2,}(\S.*)$/.exec(text ?? '');
+  return match ? [match[1], match[2].trim()] : null;
 }
 
 function escapeHtml(value: string): string {
