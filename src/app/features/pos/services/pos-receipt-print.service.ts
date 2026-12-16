@@ -373,15 +373,43 @@ export class PosReceiptPrintService {
    * como trabajo aparte. Si Chrome bloquea abrir PassPRNT sin un toque, sale el aviso «Imprimir ticket».
    */
   resumePendingPassPrntCopies(): void {
+    // Abrir PassPRNT solo (sin un toque) no funciona en Chrome Android: se pide un toque.
     const pending = this.readPendingPassPrntCopies();
-    if (!pending) return;
-    if (pending.remaining > 1) {
-      this.savePendingPassPrntCopies(pending.html, pending.remaining - 1);
-    } else {
-      localStorage.removeItem(PASSPRNT_PENDING_KEY);
-    }
-    this.openPassPrnt(pending.html);
+    if (!pending || this.pendingPromptOpen) return;
+    this.pendingPromptOpen = true;
+    this.toast.warning('Toca para imprimir la otra copia del ticket.', {
+      title: 'Falta una copia',
+      duration: 0,
+      action: {
+        label: 'Imprimir copia',
+        handler: () => {
+          this.pendingPromptOpen = false;
+          const current = this.readPendingPassPrntCopies();
+          if (!current) return;
+          if (current.remaining > 1) {
+            this.savePendingPassPrntCopies(current.html, current.remaining - 1);
+          } else {
+            localStorage.removeItem(PASSPRNT_PENDING_KEY);
+          }
+          this.openPassPrnt(current.html);
+        },
+      },
+    });
   }
+
+  /** Mismo aviso si la pestaña no se recargó al volver de PassPRNT (solo se volvió visible). */
+  watchPendingPassPrntCopies(): void {
+    if (this.pendingWatch) return;
+    this.pendingWatch = true;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        setTimeout(() => this.resumePendingPassPrntCopies(), 500);
+      }
+    });
+  }
+
+  private pendingPromptOpen = false;
+  private pendingWatch = false;
 
   /** PassPRNT falló: no se mandan las copias que faltaban. */
   clearPendingPassPrntCopies(): void {

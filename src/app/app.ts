@@ -23,6 +23,10 @@ export class App implements OnInit {
   ngOnInit(): void {
     this.appUpdateService.init();
     this.listenPassPrntReturn();
+    // Venta directa: si quedó una copia del ticket por imprimir (cada copia se corta aparte),
+    // se pide un toque para mandarla, en la pestaña que sea a la que regrese PassPRNT.
+    this.receiptPrint.watchPendingPassPrntCopies();
+    setTimeout(() => this.receiptPrint.resumePendingPassPrntCopies(), 1200);
   }
 
   /**
@@ -49,8 +53,6 @@ export class App implements OnInit {
   private showPassPrntResult(result: PassPrntResult): void {
     if (result.code === 0) {
       this.toast.success('Ticket impreso');
-      // Venta directa: la siguiente copia va en otro trabajo para que salga cortada.
-      setTimeout(() => this.receiptPrint.resumePendingPassPrntCopies(), 800);
       return;
     }
     this.receiptPrint.clearPendingPassPrntCopies();

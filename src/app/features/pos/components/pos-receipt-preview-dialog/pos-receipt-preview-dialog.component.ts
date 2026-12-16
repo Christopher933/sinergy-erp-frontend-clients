@@ -29,6 +29,8 @@ export interface PosReceiptPreviewDialogData {
   salesOrderId?: string;
   /** Backoffice: GET /sales-orders/:id/ticket-recibo. POS: GET /pos/sales/:id/receipt */
   useSalesOrderTicketApi?: boolean;
+  /** Copias al abrir (si no, las guardadas en el equipo). Folios de venta directa usa 1. */
+  copies?: number;
 }
 
 @Component({
@@ -63,7 +65,7 @@ export class PosReceiptPreviewDialogComponent implements OnInit {
   copiesOpen = signal(false);
 
   ngOnInit(): void {
-    this.copies.set(this.printService.getTicketCopies());
+    this.copies.set(this.data.copies ?? this.printService.getTicketCopies());
     const initial = normalizePosSaleReceipt(this.data.receipt);
     if (initial && hasReceiptPreview(initial)) {
       this.applyReceipt(initial);

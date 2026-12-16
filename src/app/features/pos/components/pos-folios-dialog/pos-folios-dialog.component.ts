@@ -242,7 +242,8 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
       maxHeight: '90vh',
       panelClass: 'pos-dialog-panel',
       autoFocus: false,
-      data: { title: `Ticket ${row.folio}`, salesOrderId: row.id },
+      // Reimpresión: un solo ticket (dos copias en PassPRNT salen pegadas, sin corte).
+      data: { title: `Ticket ${row.folio}`, salesOrderId: row.id, copies: 1 },
     });
   }
 

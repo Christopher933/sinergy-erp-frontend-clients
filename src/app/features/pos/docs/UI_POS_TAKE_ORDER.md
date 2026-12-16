@@ -5,6 +5,7 @@
 - Junto a Folios, botón **Cortes** (`components/pos-cortes-dialog`): muestra el corte abierto (ventas y total) con «Cerrar corte e imprimir», o «Iniciar corte» si no hay; abajo los cerrados del día con «Imprimir» para reimprimir.
 - Registrar venta en venta directa imprime siempre 2 tickets (`DIRECT_SALE_TICKET_COPIES`), cada uno cortado: con PassPRNT la 2ª copia va en otro trabajo al regresar de imprimir la 1ª (`printReceipt(..., { cutEach: true })`, pendiente en localStorage `pos.passprnt.pendingCopies`, se retoma en `app.ts`).
 - Folios (venta directa): botón «Ticket» en cada venta abre la vista previa del ticket con opción de reimprimir.
+- Abrir PassPRNT solo (sin toque) no funcionó en Chrome Android: la 2ª copia se pide con un aviso «Falta una copia · Imprimir copia» al volver (en la pestaña que sea; `resumePendingPassPrntCopies` / `watchPendingPassPrntCopies`). La reimpresión desde Folios va con 1 copia (2 en PassPRNT salen pegadas).
 - Al cerrar se imprime el ticket con todas las ventas del corte y el resumen por producto (mismo flujo de impresora que el ticket de venta).
 
 ## 2026-12-15 — IVA 0%, vendedor fijo y ticket en Android (venta directa)
