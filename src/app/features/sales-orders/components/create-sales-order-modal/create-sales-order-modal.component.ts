@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Inject, ChangeDetectorRef, DestroyRef, ElementRef, HostListener, ViewChild, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, OnInit, OnDestroy, Inject, ChangeDetectorRef, DestroyRef, ElementRef, HostListener, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -93,7 +93,7 @@ interface LineItem {
   templateUrl: './create-sales-order-modal.component.html',
   styleUrl: './create-sales-order-modal.component.scss'
 })
-export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
+export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, OnDestroy {
   /**
    * Atajos del alta (las F se van a funciones de Windows en algunas laptops):
    * Ctrl+B buscar cliente · Ctrl+I nuevo cliente · Ctrl+1 datos · Ctrl+2 productos (Alt+1/2 también).
@@ -125,6 +125,94 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
       event.preventDefault();
       this.setTab('products');
     }
+  }
+
+  /**
+   * Captura lineal tipo CONTPAQi: al abrir queda el foco en la fecha (o en el cliente),
+   * Enter pasa al siguiente campo y al terminar los datos se va a la búsqueda de productos.
+   */
+  ngAfterViewInit(): void {
+    if (this.isEditingQuotation) return;
+    setTimeout(() => {
+      const first = this.navFields()[0];
+      if (first) this.focusNavField(first);
+    }, 250);
+  }
+
+  /** Enter avanza al siguiente campo; Shift+Enter regresa (en Notas, Shift+Enter es salto de línea). */
+  onDataKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Enter' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    const target = event.target as HTMLElement | null;
+    if (!target?.hasAttribute('data-nav')) return;
+    // Con la lista del cliente abierta, Enter elige la opción marcada.
+    if (target.getAttribute('aria-expanded') === 'true') return;
+    const isTextarea = target.tagName === 'TEXTAREA';
+    if (isTextarea && event.shiftKey) return;
+    event.preventDefault();
+    this.moveNav(target, event.shiftKey && !isTextarea ? -1 : 1);
+  }
+
+  /** Cliente elegido en la lista: se aplica y el foco pasa al siguiente campo. */
+  onCustomerPicked(customer: any): void {
+    this.onCustomerSelected(customer);
+    const input = this.customerSearchInput?.nativeElement;
+    if (input) setTimeout(() => this.moveNav(input, 1), 0);
+  }
+
+  private navFields(): HTMLElement[] {
+    const root = this.host.nativeElement.querySelector('.oc-top');
+    if (!root) return [];
+    return Array.from(root.querySelectorAll<HTMLElement>('[data-nav]'))
+      .filter((el) => !(el as HTMLInputElement).disabled && el.getClientRects().length > 0)
+      .sort((a, b) => Number(a.dataset['nav']) - Number(b.dataset['nav']));
+  }
+
+  private moveNav(from: HTMLElement, step: 1 | -1): void {
+    const fields = this.navFields();
+    const next = fields[fields.indexOf(from) + step];
+    if (next) {
+      this.focusNavField(next);
+    } else if (step > 0) {
+      this.setTab('products');
+    }
+  }
+
+  private focusNavField(el: HTMLElement): void {
+    el.focus();
+    if (el instanceof HTMLInputElement && (el.type === 'text' || el.type === 'number')) el.select();
+    // Al llegar al cliente sin elegir, se abre la lista para empezar a buscar.
+    if (el === this.customerSearchInput?.nativeElement && !this.form.get('customer_id')?.value) {
+      this.customerSearchTrigger?.openPanel();
+    }
+  }
+
+  /**
+   * Renglones: Enter en Cantidad → Precio → regresa a buscar otro producto.
+   * Flechas arriba/abajo cambian de renglón en la misma columna.
+   */
+  onLineKeydown(event: KeyboardEvent, index: number, col: 'qty' | 'price'): void {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (col === 'qty') this.focusLineCell(index, 'price');
+      else this.focusProductSearch();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const nextIndex = index + (event.key === 'ArrowDown' ? 1 : -1);
+      if (nextIndex < 0) return;
+      event.preventDefault();
+      if (nextIndex >= this.lineItems.length) this.focusProductSearch();
+      else this.focusLineCell(nextIndex, col);
+    }
+  }
+
+  private focusLineCell(index: number, col: 'qty' | 'price'): void {
+    setTimeout(() => {
+      this.cdr.detectChanges();
+      const el = this.host.nativeElement.querySelector<HTMLInputElement>(`[data-line="${index}"][data-col="${col}"]`);
+      if (!el) return;
+      el.focus();
+      el.select();
+    }, 0);
   }
 
   focusCustomerSearch(): void {
@@ -200,6 +288,8 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
   @ViewChild('productSearchInput') productSearchInput?: ElementRef<HTMLInputElement>;
   @ViewChild('customerSearchInput') customerSearchInput?: ElementRef<HTMLInputElement>;
   @ViewChild('productSearchTrigger') productSearchTrigger?: MatAutocompleteTrigger;
+  @ViewChild('customerSearchTrigger') customerSearchTrigger?: MatAutocompleteTrigger;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   @ViewChild('linesEnd') linesEnd?: ElementRef<HTMLElement>;
   refreshingProductUoms = false;
   createServiceModalOpen = false;
@@ -1206,8 +1296,13 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
   }
 
   onProductPicked(event: MatAutocompleteSelectedEvent): void {
+    const before = this.lineItems.length;
     this.addLineFromProduct(event.option?.value);
     this.clearProductSearch();
+    if (this.compact()) return;
+    // Se agregó: el foco baja a la cantidad del renglón nuevo; si no, se queda buscando.
+    if (this.lineItems.length > before) this.focusLineCell(this.lineItems.length - 1, 'qty');
+    else this.focusProductSearch();
   }
 
   get showIva(): boolean {

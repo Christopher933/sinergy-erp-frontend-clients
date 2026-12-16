@@ -331,3 +331,42 @@
     display: none;
   }
 }
+
+// ---------- Captura con teclado: el campo activo siempre se ve (tipo CONTPAQi) ----------
+.oc-modal {
+  .form-input:focus,
+  .form-select:focus,
+  .form-textarea:focus,
+  .cell-input:focus {
+    outline: none;
+    border-color: #4f46e5;
+    background-color: #eef2ff;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.28);
+  }
+
+  .oc-field:focus-within > .oc-label,
+  .oc-field:focus-within .oc-label-row .oc-label {
+    color: #4338ca;
+    font-weight: 600;
+  }
+
+  .oc-switch:focus-visible {
+    outline: 2px solid #4f46e5;
+    outline-offset: 3px;
+  }
+
+  .oc-option:focus-within {
+    border-color: #4f46e5;
+    background-color: #eef2ff;
+  }
+
+  .oc-search:focus-within {
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.28);
+  }
+
+  // Renglón en edición
+  .lines-table tbody tr:focus-within > td {
+    background-color: #eef2ff;
+  }
+}

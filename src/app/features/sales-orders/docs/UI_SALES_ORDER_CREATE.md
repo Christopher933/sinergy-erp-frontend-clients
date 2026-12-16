@@ -1,5 +1,39 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-16 — Captura con teclado tipo CONTPAQi y campos por empresa
+
+Los usuarios vienen de CONTPAQi y capturan con teclado. Orden de venta y cotización usan el mismo modal, así que las dos se comportan igual.
+
+**Flujo lineal (Enter = siguiente campo)**
+
+| Orden | Campo | `data-nav` |
+|---|---|---|
+| 1 | Fecha tentativa (arranca aquí al abrir) | 1 |
+| 2 | Cliente: al llegar se abre la lista; flechas eligen, Enter selecciona y avanza | 2 |
+| 3 | Razón social · Sucursal · Hora | 3 · 4 · 5 |
+| 4 | Tipo de orden · Moneda · Mesa de control · Requiere envío · Ruta · Notas | 6–11 |
+| 5 | Al terminar se pasa solo a **Productos** con el buscador enfocado | — |
+
+- Solo cuentan los campos visibles y habilitados; si la empresa oculta uno, se lo salta.
+- Shift+Enter regresa al campo anterior. En Notas, Enter avanza y Shift+Enter hace salto de línea. En los switches, Espacio cambia el valor.
+- Productos: el buscador nunca se cierra. Flechas + Enter eligen → el foco baja a **Cantidad** del renglón nuevo → Enter → **Precio** → Enter → regresa limpio al buscador para el siguiente. Flechas ↑/↓ en Cantidad o Precio cambian de renglón. Ctrl+Enter guarda.
+- El campo activo se ve: borde y fondo índigo, etiqueta en negritas y el renglón en edición resaltado.
+- En tableta (tarjetas) no cambia el foco automático.
+
+**Campos por empresa (multiempresa)**
+
+No hay código por empresa: se usa la configuración existente `sales_order_creation_settings` (una fila por empresa, JSON `fields`), editable en Configuración › Órdenes de venta (`/settings/sales-order-creation`). Cada campo tiene `visible`, `required` y `default_value`. Si un campo está oculto, el front y el backend aplican su `default_value` igual.
+
+| Empresa | Tipo de orden (`sale_scope`) | Mesa de control (`requires_selection_assembly`) | Requiere envío (`for_shipping`) |
+|---|---|---|---|
+| Verdulería | Oculto · Inventario | Oculto · Encendido | Oculto · Encendido |
+| Maderería Zona Norte | Oculto · Inventario | Visible · Apagado | Visible · Apagado |
+| Demás | Según su configuración (por defecto visibles) | | |
+
+- Encima de la empresa, cada razón social puede fijar su propio valor de Mesa de control y Envío (`fiscal_configurations.so_default_selection_assembly` / `so_default_for_shipping`; vacío = usa el de la empresa).
+- La cotización no lleva tipo de orden, mesa ni envío; esos se definen al convertirla en OV.
+- Para una empresa nueva: entrar a la configuración, ocultar lo que no usa y dejar el valor que debe llevar siempre.
+
 ## 2026-12-11 — Atajos con Ctrl
 
 F4 abría el Explorador de Windows en algunas laptops. Ahora: Ctrl+B buscar cliente, Ctrl+I nuevo cliente, Ctrl+1 datos, Ctrl+2 productos (Alt+1/Alt+2 siguen). Sin teclas F.

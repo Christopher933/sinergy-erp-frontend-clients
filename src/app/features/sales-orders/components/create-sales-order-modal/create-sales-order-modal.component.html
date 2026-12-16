@@ -65,7 +65,7 @@
         [changes]="cloneChanges" />
     }
     <form class="oc-form" [formGroup]="form">
-      <div class="oc-top" [class.oc-tab-off]="activeTab() !== 'data'">
+      <div class="oc-top" [class.oc-tab-off]="activeTab() !== 'data'" (keydown)="onDataKeydown($event)">
         <!-- Cliente -->
         <section class="oc-section">
           <div class="oc-section__head">
@@ -89,6 +89,8 @@
               <input
                 id="so-customer"
                 #customerSearchInput
+                #customerSearchTrigger="matAutocompleteTrigger"
+                data-nav="2"
                 type="text"
                 class="form-input"
                 formControlName="customer_search"
@@ -99,7 +101,8 @@
                 #autoCustomer="matAutocomplete"
                 class="oc-ac-panel"
                 [displayWith]="displayCustomer.bind(this)"
-                (optionSelected)="onCustomerSelected($event.option.value)">
+                autoActiveFirstOption
+                (optionSelected)="onCustomerPicked($event.option.value)">
                 <mat-option *ngFor="let customer of filteredCustomers" [value]="customer">
                   {{ customer.display_name }}
                 </mat-option>
@@ -108,7 +111,7 @@
 
             <div class="oc-field" [class.oc-field--full]="!showField('billing_branch_id')">
               <label class="oc-label" for="so-fiscal">Razón social{{ fieldRequired('fiscal_configuration_id') ? ' *' : '' }}</label>
-              <select id="so-fiscal" class="form-select" formControlName="fiscal_configuration_id">
+              <select id="so-fiscal" data-nav="3" class="form-select" formControlName="fiscal_configuration_id">
                 <option value="">Selecciona una razón social</option>
                 <option *ngFor="let config of fiscalConfigurations" [value]="config.id">
                   {{ config.razon_social || config.rfc || config.id }}
@@ -119,7 +122,7 @@
             @if (showField('billing_branch_id')) {
               <div class="oc-field">
                 <label class="oc-label" for="so-branch">Sucursal{{ fieldRequired('billing_branch_id') ? ' *' : '' }}</label>
-                <select id="so-branch" class="form-select" formControlName="billing_branch_id">
+                <select id="so-branch" data-nav="4" class="form-select" formControlName="billing_branch_id">
                   <option value="">Selecciona una sucursal</option>
                   <option *ngFor="let branch of branches" [value]="branch.id">
                     {{ branchLabel(branch) }}
@@ -139,13 +142,13 @@
             @if (showDeliveryDate()) {
               <div class="oc-field">
                 <label class="oc-label" for="so-date">Fecha tentativa{{ estimatedDateMark() ? ' *' : '' }}</label>
-                <input id="so-date" type="date" class="form-input" formControlName="expected_delivery_date">
+                <input id="so-date" data-nav="1" type="date" class="form-input" formControlName="expected_delivery_date">
               </div>
               @if (!asQuotation) {
                 <!-- Hora de entrega (opcional): el planificador la muestra en la tarjeta. -->
                 <div class="oc-field">
                   <label class="oc-label" for="so-time">Hora de entrega</label>
-                  <input id="so-time" type="time" class="form-input" step="900" formControlName="expected_delivery_time">
+                  <input id="so-time" data-nav="5" type="time" class="form-input" step="900" formControlName="expected_delivery_time">
                 </div>
               }
             }
@@ -153,7 +156,7 @@
             @if (showField('sale_scope')) {
               <div class="oc-field">
                 <label class="oc-label" for="so-scope">Tipo de orden{{ fieldRequired('sale_scope') ? ' *' : '' }}</label>
-                <select id="so-scope" class="form-select" formControlName="sale_scope">
+                <select id="so-scope" data-nav="6" class="form-select" formControlName="sale_scope">
                   <option value="inventory">Inventario</option>
                   <option value="services">Servicios</option>
                   <option value="combined">Productos y servicios</option>
@@ -164,7 +167,7 @@
             @if (showField('currency')) {
               <div class="oc-field">
                 <label class="oc-label" for="so-currency">Moneda de la orden{{ fieldRequired('currency') ? ' *' : '' }}</label>
-                <select id="so-currency" class="form-select" formControlName="currency">
+                <select id="so-currency" data-nav="7" class="form-select" formControlName="currency">
                   <option value="MXN">Pesos (MXN)</option>
                   <option value="USD">Dólares (USD)</option>
                 </select>
@@ -206,13 +209,13 @@
                 @if (showAssemblyCheckbox) {
                   <label class="oc-option oc-option--compact" title="La orden se surte por almacén: picking y armado.">
                     <span class="oc-option__title">Mesa de control</span>
-                    <input type="checkbox" class="oc-switch" formControlName="requires_selection_assembly" />
+                    <input type="checkbox" data-nav="8" class="oc-switch" formControlName="requires_selection_assembly" />
                   </label>
                 }
                 @if (showShippingToggle) {
                   <label class="oc-option oc-option--compact" title="Si se apaga, no pide fecha tentativa ni ruta. La venta queda en mostrador.">
                     <span class="oc-option__title">Requiere envío</span>
-                    <input type="checkbox" class="oc-switch" formControlName="for_shipping" />
+                    <input type="checkbox" data-nav="9" class="oc-switch" formControlName="for_shipping" />
                   </label>
                 }
               </div>
@@ -224,7 +227,7 @@
                   <label class="oc-label" for="so-route">Ruta{{ routeRequiredMark() ? ' *' : '' }}</label>
                   <button type="button" class="oc-label-btn" (click)="openAssignRoute()">Asignar</button>
                 </div>
-                <select id="so-route" class="form-select" formControlName="route_id">
+                <select id="so-route" data-nav="10" class="form-select" formControlName="route_id">
                   <option value="">Sin ruta</option>
                   @for (route of creationSettings.routes; track route.id) {
                     <option [value]="route.id">{{ route.name }} · {{ route.code }}</option>
@@ -238,6 +241,7 @@
                 <label class="oc-label" for="so-notes">{{ asQuotation ? 'Observaciones' : 'Notas' }}{{ fieldRequired('notes') ? ' *' : '' }}</label>
                 <textarea
                   id="so-notes"
+                  data-nav="11"
                   class="form-textarea"
                   formControlName="notes"
                   [placeholder]="asQuotation ? 'Texto que aparece en el PDF de la cotización' : 'Notas opcionales'"
@@ -454,10 +458,10 @@
                       }
                     </td>
                     <td>
-                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.quantity" [ngModelOptions]="{standalone: true}" min="0.001" step="any" aria-label="Cantidad">
+                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.quantity" [ngModelOptions]="{standalone: true}" min="0.001" step="any" aria-label="Cantidad" [attr.data-line]="i" data-col="qty" (keydown)="onLineKeydown($event, i, 'qty')">
                     </td>
                     <td>
-                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.unit_price" [ngModelOptions]="{standalone: true}" min="0" step="any" title="Precio unitario sin IVA" aria-label="Precio unitario">
+                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.unit_price" [ngModelOptions]="{standalone: true}" min="0" step="any" title="Precio unitario sin IVA" aria-label="Precio unitario" [attr.data-line]="i" data-col="price" (keydown)="onLineKeydown($event, i, 'price')">
                     </td>
                     <td>
                       <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.discount_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01" aria-label="Descuento">

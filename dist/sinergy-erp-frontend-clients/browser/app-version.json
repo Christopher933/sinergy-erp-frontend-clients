@@ -1,14 +1,14 @@
 {
-  "version": "0.0.421",
-  "buildId": "0.0.421-1797453756192",
-  "builtAt": "2026-12-16T20:42:36.192Z",
+  "version": "0.0.422",
+  "buildId": "0.0.422-1797456050423",
+  "builtAt": "2026-12-16T21:20:50.423Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Empleados con solo el rol Empleado ya entran directo a su portal (antes salía 'Tu cuenta no tiene módulos asignados').",
-      "module": "employees",
-      "moduleLabel": "Empleados"
+      "message": "Alta de orden de venta y cotización con teclado tipo CONTPAQi: Enter pasa al siguiente campo, foco visible, cliente y productos se buscan solos y después de cantidad y precio regresa al buscador. Verdulería y Maderería ya no ven Tipo de ord",
+      "module": "quotations",
+      "moduleLabel": "Cotizaciones"
     }
   ]
 }
