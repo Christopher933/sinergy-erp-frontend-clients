@@ -104,7 +104,13 @@ export type AiAssistantAction =
       type: 'create_driver';
       data: { first_name: string; last_name: string; email: string; phone: string; driver_license_number: string; driver_rfc: string };
     }
-  | { type: 'navigate'; label: string; url: string; query?: Record<string, string> };
+  | { type: 'navigate'; label: string; url: string; query?: Record<string, string> }
+  | {
+      type: 'assign_product_photo';
+      /** Qué foto adjunta del mensaje (1 = la primera). */
+      image_number: number;
+      products: Array<{ id: string; name: string; sku: string; search: string; photo_url: string | null; suggested: boolean }>;
+    };
 
 export interface AiAssistantTurnResult {
   reply: string;

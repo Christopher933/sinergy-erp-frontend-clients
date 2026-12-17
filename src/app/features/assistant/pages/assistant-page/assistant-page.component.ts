@@ -6,10 +6,21 @@ import { SUBMODULES } from '../../../../core/config/submodules';
 import { ToastService } from '../../../../core/services/toast.service';
 import { PageHeaderComponent } from '../../../../core/components/list-page';
 import { ShippingService } from '../../../logistics/services/shipping.service';
+import { ProductService } from '../../../settings/services/product.service';
+import { firstValueFrom } from 'rxjs';
 import { downscaleImage } from '../../../../core/utils/image-downscale.util';
 import { chatMarkdownToHtml } from '../../utils/chat-markdown.util';
 
 type DriverAction = Extract<AiAssistantAction, { type: 'create_driver' }>;
+type PhotoAction = Extract<AiAssistantAction, { type: 'assign_product_photo' }>;
+type PhotoStatus = 'uploading' | 'done' | 'error';
+
+/** Foto que mandó el usuario (ya reducida), para poder subirla después desde una tarjeta. */
+interface SentImage {
+  blob: Blob;
+  name: string;
+  url: string;
+}
 
 /** Tarjeta de una acción dentro de un mensaje: estado propio (contraseña, guardando, listo). */
 interface ActionCard {
@@ -18,6 +29,9 @@ interface ActionCard {
   saving: boolean;
   done: boolean;
   error: string | null;
+  /** Foto a productos: ids marcados y estado de cada subida. */
+  selected: string[];
+  status: Record<string, PhotoStatus>;
 }
 
 interface ChatMessage {
@@ -27,6 +41,8 @@ interface ChatMessage {
   /** Respuesta del asistente ya convertida (negritas, listas). */
   html?: string;
   files: string[];
+  /** Fotos del mensaje del usuario. */
+  images?: SentImage[];
   cards: ActionCard[];
   error?: boolean;
 }
@@ -42,6 +58,7 @@ const SUGGESTIONS = [
   '¿Cuánto vendí esta semana?',
   'Dame el estatus de la orden OSV-',
   'Crea un chofer (adjunta la licencia)',
+  'Sube esta foto al producto… (adjunta la foto)',
 ];
 
 /**
@@ -59,6 +76,7 @@ export class AssistantPageComponent {
   private readonly ai = inject(AiService);
   private readonly auth = inject(AuthService);
   private readonly shipping = inject(ShippingService);
+  private readonly products = inject(ProductService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
@@ -114,6 +132,7 @@ export class AssistantPageComponent {
   }
 
   clearChat(): void {
+    this.messages().forEach((m) => m.images?.forEach((img) => URL.revokeObjectURL(img.url)));
     this.messages.set([]);
     this.draft.set('');
   }
@@ -126,9 +145,10 @@ export class AssistantPageComponent {
       .filter((m) => !m.error && m.text)
       .map((m) => ({ role: m.role, text: m.text }));
 
+    const userMessageId = this.nextId++;
     this.messages.update((list) => [
       ...list,
-      { id: this.nextId++, role: 'user', text, files: pending.map((p) => p.file.name), cards: [] },
+      { id: userMessageId, role: 'user', text, files: pending.filter((p) => p.kind === 'pdf').map((p) => p.file.name), images: [], cards: [] },
     ]);
     this.draft.set('');
     this.files.set([]);
@@ -147,6 +167,13 @@ export class AssistantPageComponent {
       blobs = pending.map((p) => ({ blob: p.file, name: p.file.name }));
     }
     pending.forEach((p) => p.preview && URL.revokeObjectURL(p.preview));
+    // Las fotos se quedan en el mensaje (miniaturas y para subirlas a productos desde una tarjeta).
+    const images: SentImage[] = blobs
+      .filter((_, i) => pending[i].kind === 'image')
+      .map((item) => ({ blob: item.blob, name: item.name, url: URL.createObjectURL(item.blob) }));
+    if (images.length) {
+      this.messages.update((list) => list.map((m) => (m.id === userMessageId ? { ...m, images } : m)));
+    }
 
     this.ai.assistantTurn({ message: text, files: blobs, history }).subscribe({
       next: (result) => {
@@ -159,7 +186,15 @@ export class AssistantPageComponent {
             text: result.reply || 'Listo.',
             html: chatMarkdownToHtml(result.reply || 'Listo.'),
             files: [],
-            cards: (result.actions ?? []).map((action) => ({ action, password: '', saving: false, done: false, error: null })),
+            cards: (result.actions ?? []).map((action) => ({
+              action,
+              password: '',
+              saving: false,
+              done: false,
+              error: null,
+              selected: action.type === 'assign_product_photo' ? action.products.filter((p) => p.suggested).map((p) => p.id) : [],
+              status: {},
+            })),
           },
         ]);
         this.scrollDown();
@@ -227,6 +262,100 @@ export class AssistantPageComponent {
           });
         },
       });
+  }
+
+  asPhoto(card: ActionCard): PhotoAction | null {
+    return card.action.type === 'assign_product_photo' ? card.action : null;
+  }
+
+  /** Foto que va a subir la tarjeta: la indicada del último mensaje del usuario con fotos antes de esta respuesta. */
+  photoFor(messageId: number, action: PhotoAction): SentImage | null {
+    const list = this.messages();
+    const at = list.findIndex((m) => m.id === messageId);
+    for (let i = at - 1; i >= 0; i--) {
+      const images = list[i].role === 'user' ? list[i].images ?? [] : [];
+      if (images.length) return images[Math.min(images.length, Math.max(1, action.image_number)) - 1];
+    }
+    return null;
+  }
+
+  isSelected(card: ActionCard, productId: string): boolean {
+    return card.selected.includes(productId);
+  }
+
+  toggleProduct(messageId: number, index: number, card: ActionCard, productId: string): void {
+    if (card.saving || card.status[productId] === 'done') return;
+    const selected = this.isSelected(card, productId)
+      ? card.selected.filter((id) => id !== productId)
+      : [...card.selected, productId];
+    this.patchCard(messageId, index, { selected, error: null });
+  }
+
+  toggleAll(messageId: number, index: number, card: ActionCard): void {
+    const action = this.asPhoto(card);
+    if (!action || card.saving) return;
+    const pending = action.products.filter((p) => card.status[p.id] !== 'done').map((p) => p.id);
+    const allOn = pending.every((id) => card.selected.includes(id));
+    this.patchCard(messageId, index, { selected: allOn ? [] : pending });
+  }
+
+  pendingCount(card: ActionCard): number {
+    return card.selected.filter((id) => card.status[id] !== 'done').length;
+  }
+
+  doneCount(card: ActionCard): number {
+    return Object.values(card.status).filter((s) => s === 'done').length;
+  }
+
+  /** Sube la foto a cada producto marcado, uno por uno, con el endpoint de siempre. */
+  async uploadPhotos(messageId: number, index: number, card: ActionCard): Promise<void> {
+    const action = this.asPhoto(card);
+    const image = action ? this.photoFor(messageId, action) : null;
+    if (!action || card.saving) return;
+    if (!image) {
+      this.patchCard(messageId, index, { error: 'No encontré la foto. Adjúntala de nuevo en el chat.' });
+      return;
+    }
+    const targets = card.selected.filter((id) => card.status[id] !== 'done');
+    if (!targets.length) {
+      this.patchCard(messageId, index, { error: 'Marca al menos un producto' });
+      return;
+    }
+    this.patchCard(messageId, index, { saving: true, error: null });
+    const file = new File([image.blob], image.name || 'foto.jpg', { type: image.blob.type || 'image/jpeg' });
+    let failed = 0;
+    for (const id of targets) {
+      this.setPhotoStatus(messageId, index, id, 'uploading');
+      try {
+        await firstValueFrom(this.products.uploadProductPhoto(id, file));
+        this.setPhotoStatus(messageId, index, id, 'done');
+      } catch {
+        failed++;
+        this.setPhotoStatus(messageId, index, id, 'error');
+      }
+    }
+    const ok = targets.length - failed;
+    this.patchCard(messageId, index, {
+      saving: false,
+      done: failed === 0,
+      error: failed ? `${failed === 1 ? '1 no se pudo subir' : `${failed} no se pudieron subir`}. Intenta otra vez.` : null,
+    });
+    if (ok) this.toast.show(ok === 1 ? 'Foto subida a 1 producto' : `Foto subida a ${ok} productos`, 'success');
+  }
+
+  private setPhotoStatus(messageId: number, index: number, productId: string, value: PhotoStatus): void {
+    this.messages.update((list) =>
+      list.map((message) =>
+        message.id !== messageId
+          ? message
+          : {
+              ...message,
+              cards: message.cards.map((card, i) =>
+                i === index ? { ...card, status: { ...card.status, [productId]: value } } : card,
+              ),
+            },
+      ),
+    );
   }
 
   openLink(card: ActionCard): void {

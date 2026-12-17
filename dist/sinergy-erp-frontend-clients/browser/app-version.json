@@ -1,14 +1,14 @@
 {
-  "version": "0.0.445",
-  "buildId": "0.0.445-1797545368415",
-  "builtAt": "2026-12-17T22:09:28.415Z",
+  "version": "0.0.446",
+  "buildId": "0.0.446-1797546627266",
+  "builtAt": "2026-12-17T22:30:27.266Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "backend",
-      "message": "Carta porte: PDF completo con logo, ruta con domicilios y km, mercancías, autotransporte, operador, QR y sellos del SAT",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "scope": "frontend",
+      "message": "Asistente IA: subir una foto a uno o varios productos desde el chat, con lista para marcar y ver la foto actual",
+      "module": "settings",
+      "moduleLabel": "Configuración"
     }
   ]
 }

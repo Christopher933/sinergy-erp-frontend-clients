@@ -35,6 +35,13 @@
                 <div class="as-bubble">{{ message.text }}</div>
               }
             }
+            @if (message.images?.length) {
+              <div class="as-thumbs">
+                @for (img of message.images; track img.url; let n = $index) {
+                  <img [src]="img.url" [alt]="'Foto ' + (n + 1)" />
+                }
+              </div>
+            }
             @if (message.files.length) {
               <div class="as-files">
                 @for (name of message.files; track name) {
@@ -69,6 +76,82 @@
                         (keydown.enter)="confirmDriver(message.id, i, card)" />
                       <button type="button" class="lp-btn lp-btn--primary" [disabled]="card.saving" (click)="confirmDriver(message.id, i, card)">
                         {{ card.saving ? 'Creando…' : 'Crear chofer' }}
+                      </button>
+                    </div>
+                  }
+                  @if (card.error) {
+                    <p class="as-card__error">{{ card.error }}</p>
+                  }
+                </div>
+              } @else if (asPhoto(card); as photo) {
+                <div class="as-card as-photo" [class.is-done]="card.done">
+                  <div class="as-photo__head">
+                    @if (photoFor(message.id, photo); as img) {
+                      <img class="as-photo__new" [src]="img.url" alt="Foto nueva" />
+                    } @else {
+                      <span class="as-photo__new as-photo__new--empty"><i class="fi fi-rr-picture"></i></span>
+                    }
+                    <div>
+                      <p class="as-card__title">
+                        {{ card.done ? 'Foto subida' : 'Subir esta foto a productos' }}
+                      </p>
+                      <p class="as-photo__sub">
+                        @if (card.done) {
+                          Quedó en {{ doneCount(card) }} {{ doneCount(card) === 1 ? 'producto' : 'productos' }}.
+                        } @else {
+                          Marca los productos y confirma. {{ photo.products.length }} encontrados.
+                        }
+                      </p>
+                    </div>
+                    @if (!card.done && photo.products.length > 1) {
+                      <button type="button" class="as-photo__all" (click)="toggleAll(message.id, i, card)" [disabled]="card.saving">
+                        {{ pendingCount(card) === photo.products.length ? 'Quitar todos' : 'Marcar todos' }}
+                      </button>
+                    }
+                  </div>
+
+                  <ul class="as-photo__list">
+                    @for (product of photo.products; track product.id) {
+                      <li
+                        class="as-photo__item"
+                        [class.is-on]="isSelected(card, product.id)"
+                        [attr.data-status]="card.status[product.id] || null"
+                        (click)="toggleProduct(message.id, i, card, product.id)">
+                        <span class="as-photo__check" aria-hidden="true">
+                          @if (card.status[product.id] === 'done') { <i class="fi fi-rr-check"></i> }
+                          @else if (isSelected(card, product.id)) { <i class="fi fi-rr-check"></i> }
+                        </span>
+                        @if (card.status[product.id] === 'done' && photoFor(message.id, photo); as img) {
+                          <img class="as-photo__thumb" [src]="img.url" alt="" />
+                        } @else if (product.photo_url) {
+                          <img class="as-photo__thumb" [src]="product.photo_url" alt="" loading="lazy" />
+                        } @else {
+                          <span class="as-photo__thumb as-photo__thumb--empty"><i class="fi fi-rr-picture"></i></span>
+                        }
+                        <span class="as-photo__info">
+                          <strong>{{ product.name }}</strong>
+                          <small>{{ product.sku }}{{ card.status[product.id] === 'done' ? ' · foto nueva' : product.photo_url ? ' · tiene foto (se reemplaza)' : ' · sin foto' }}</small>
+                        </span>
+                        <span class="as-photo__state">
+                          @switch (card.status[product.id]) {
+                            @case ('uploading') { Subiendo… }
+                            @case ('done') { Subida }
+                            @case ('error') { Falló }
+                          }
+                        </span>
+                      </li>
+                    }
+                  </ul>
+
+                  @if (!card.done) {
+                    <div class="as-card__row as-photo__foot">
+                      <span class="as-photo__count">{{ pendingCount(card) }} marcados</span>
+                      <button
+                        type="button"
+                        class="lp-btn lp-btn--primary"
+                        [disabled]="card.saving || !pendingCount(card)"
+                        (click)="uploadPhotos(message.id, i, card)">
+                        {{ card.saving ? 'Subiendo…' : 'Subir foto a ' + pendingCount(card) + (pendingCount(card) === 1 ? ' producto' : ' productos') }}
                       </button>
                     </div>
                   }

@@ -1,5 +1,11 @@
 # UI — Asistente IA
 
+## 2026-12-17 — Subir foto a productos desde el chat
+
+- Adjuntas una foto y pides «súbela a estos productos»: el asistente busca los productos y muestra una lista con la foto actual de cada uno (o «sin foto»), ya marcados los que coinciden exacto.
+- Marcas/desmarcas, «Marcar todos», y «Subir foto a N productos». Cada renglón dice Subiendo…/Subida/Falló; los que fallan se pueden reintentar.
+- Se sube con el mismo endpoint de la ficha del producto (`POST /tenant/products/:id/photo`), así que pide permiso de editar productos. La foto queda en miniatura en el mensaje.
+
 ## 2026-12-17 — Formato y solo administradores
 
 - Las respuestas muestran negritas, listas y párrafos (`utils/chat-markdown.util.ts`: escapa todo el texto y solo agrega esas etiquetas). Antes salían los `**` tal cual.
