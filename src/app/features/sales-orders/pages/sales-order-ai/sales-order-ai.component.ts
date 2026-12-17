@@ -1,7 +1,7 @@
 import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, Subscription, forkJoin, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import {
@@ -129,6 +129,7 @@ export class SalesOrderAiComponent implements OnDestroy {
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   @ViewChild('chatLog') chatLog?: ElementRef<HTMLElement>;
   @ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
@@ -239,6 +240,9 @@ export class SalesOrderAiComponent implements OnDestroy {
   });
 
   constructor() {
+    // Pedido que viene del Asistente IA (?prompt=…): queda escrito, el usuario lo envía.
+    const prompt = this.route.snapshot.queryParamMap.get('prompt');
+    if (prompt) this.draft.set(prompt);
     this.subs.add(
       this.productSearch$
         .pipe(

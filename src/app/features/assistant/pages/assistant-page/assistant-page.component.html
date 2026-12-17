@@ -1,0 +1,125 @@
+<div class="list-page as-page">
+  <app-page-header title="Asistente IA" subtitle="Pregunta por tus ventas, órdenes y clientes, o pide altas">
+    @if (messages().length) {
+      <button pageActions type="button" class="lp-btn" (click)="clearChat()">Nueva conversación</button>
+    }
+  </app-page-header>
+
+  @if (!enabled) {
+    <div class="as-empty">
+      <strong>El Asistente IA no está activo para tu empresa.</strong>
+      Pide a soporte que lo active.
+    </div>
+  } @else {
+    <div class="as-chat">
+      <div class="as-scroll" #scroller>
+        @if (!messages().length) {
+          <div class="as-welcome">
+            <div class="as-welcome__icon"><i class="fi fi-rr-sparkles"></i></div>
+            <h3>¿En qué te ayudo?</h3>
+            <p>Consulto órdenes, ventas, clientes, productos y choferes según tus permisos. Las altas te las dejo listas para confirmar.</p>
+            <div class="as-suggestions">
+              @for (item of suggestions; track item) {
+                <button type="button" class="as-suggestion" (click)="useSuggestion(item)">{{ item }}</button>
+              }
+            </div>
+          </div>
+        }
+
+        @for (message of messages(); track message.id) {
+          <div class="as-msg" [class.as-msg--user]="message.role === 'user'" [class.as-msg--error]="message.error">
+            @if (message.text) {
+              <div class="as-bubble">{{ message.text }}</div>
+            }
+            @if (message.files.length) {
+              <div class="as-files">
+                @for (name of message.files; track name) {
+                  <span class="as-file-chip"><i class="fi fi-rr-clip"></i> {{ name }}</span>
+                }
+              </div>
+            }
+
+            @for (card of message.cards; track $index; let i = $index) {
+              @if (asDriver(card); as driver) {
+                <div class="as-card" [class.is-done]="card.done">
+                  <p class="as-card__title">
+                    <i class="fi fi-rr-steering-wheel"></i>
+                    {{ card.done ? 'Chofer creado' : 'Nuevo chofer: revisa y confirma' }}
+                  </p>
+                  <dl class="as-card__grid">
+                    <dt>Nombre</dt><dd>{{ driver.first_name }} {{ driver.last_name }}</dd>
+                    <dt>Correo</dt><dd>{{ driver.email }}</dd>
+                    <dt>Teléfono</dt><dd>{{ driver.phone || '—' }}</dd>
+                    <dt>Licencia</dt><dd>{{ driver.driver_license_number }}</dd>
+                    <dt>RFC</dt><dd>{{ driver.driver_rfc }}</dd>
+                  </dl>
+                  @if (!card.done) {
+                    <div class="as-card__row">
+                      <input
+                        type="password"
+                        class="form-input as-input"
+                        placeholder="Contraseña para el portal del chofer"
+                        autocomplete="new-password"
+                        [value]="card.password"
+                        (input)="setPassword(message.id, i, $any($event.target).value)"
+                        (keydown.enter)="confirmDriver(message.id, i, card)" />
+                      <button type="button" class="lp-btn lp-btn--primary" [disabled]="card.saving" (click)="confirmDriver(message.id, i, card)">
+                        {{ card.saving ? 'Creando…' : 'Crear chofer' }}
+                      </button>
+                    </div>
+                  }
+                  @if (card.error) {
+                    <p class="as-card__error">{{ card.error }}</p>
+                  }
+                </div>
+              } @else if (asNavigate(card); as nav) {
+                <div class="as-card">
+                  <button type="button" class="lp-btn lp-btn--primary" (click)="openLink(card)">
+                    <i class="fi fi-rr-arrow-up-right-from-square"></i> {{ nav.label }}
+                  </button>
+                </div>
+              }
+            }
+          </div>
+        }
+
+        @if (sending()) {
+          <div class="as-msg">
+            <div class="as-bubble as-typing"><span></span><span></span><span></span></div>
+          </div>
+        }
+      </div>
+
+      <div class="as-composer">
+        @if (files().length) {
+          <div class="as-files as-files--pending">
+            @for (item of files(); track $index; let i = $index) {
+              <span class="as-file-chip">
+                @if (item.preview) { <img [src]="item.preview" alt="" /> } @else { <i class="fi fi-rr-file-pdf"></i> }
+                {{ item.file.name }}
+                <button type="button" (click)="removeFile(i)" aria-label="Quitar archivo"><i class="fi fi-rr-cross-small"></i></button>
+              </span>
+            }
+          </div>
+        }
+        <div class="as-composer__row">
+          <label class="as-attach" title="Adjuntar foto o PDF">
+            <i class="fi fi-rr-clip"></i>
+            <input type="file" accept="image/*,application/pdf" multiple (change)="pickFiles($event)" hidden />
+          </label>
+          <textarea
+            #input
+            class="form-input as-textarea"
+            rows="1"
+            placeholder="Escribe tu pregunta… (Enter envía, Shift+Enter nueva línea)"
+            [value]="draft()"
+            (input)="draft.set($any($event.target).value)"
+            (keydown)="onKeydown($event)"></textarea>
+          <button type="button" class="as-send" [disabled]="!canSend()" (click)="send()" aria-label="Enviar">
+            <i class="fi fi-rr-paper-plane"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

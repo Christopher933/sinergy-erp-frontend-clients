@@ -98,6 +98,20 @@ export interface AiOrderTurnResult {
   delivery_date?: string | null;
 }
 
+/** Acción que propone el Asistente IA; se confirma en la pantalla. */
+export type AiAssistantAction =
+  | {
+      type: 'create_driver';
+      data: { first_name: string; last_name: string; email: string; phone: string; driver_license_number: string; driver_rfc: string };
+    }
+  | { type: 'navigate'; label: string; url: string; query?: Record<string, string> };
+
+export interface AiAssistantTurnResult {
+  reply: string;
+  actions: AiAssistantAction[];
+  tools_used: string[];
+}
+
 /** IA de la organización (Configuración › Inteligencia artificial) y funciones que la usan. */
 @Injectable({ providedIn: 'root' })
 export class AiService {
@@ -150,6 +164,19 @@ export class AiService {
   /** Crear orden con IA: recordar por cliente qué producto es cada referencia. */
   learnOrderAliases(customerId: string | null, items: { ref: string; product_id: string }[]): Observable<{ saved: number }> {
     return this.http.post<{ saved: number }>(`${this.url}/sales-order/learn`, { customer_id: customerId ?? undefined, items });
+  }
+
+  /** Asistente IA: un mensaje del chat con fotos o PDF. El historial es solo texto. */
+  assistantTurn(input: {
+    message: string;
+    files: { blob: Blob; name: string }[];
+    history: { role: 'user' | 'assistant'; text: string }[];
+  }): Observable<AiAssistantTurnResult> {
+    const form = new FormData();
+    form.append('message', input.message);
+    form.append('history', JSON.stringify(input.history));
+    input.files.forEach((file) => form.append('files', file.blob, file.name));
+    return this.http.post<AiAssistantTurnResult>(`${this.url}/assistant/turn`, form);
   }
 
   readDriverLicense(image: Blob, fileName = 'licencia.jpg'): Observable<DriverLicenseReading> {

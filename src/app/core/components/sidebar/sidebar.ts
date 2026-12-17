@@ -49,6 +49,7 @@ import {
   Receipt,
   Warehouse,
   ChartColumn,
+  Sparkles,
 } from 'lucide-angular';
 import {
   DIVINO_SUITE_ORGANIZATION_IDS,
@@ -97,6 +98,8 @@ interface MenuItem {
   hiddenForOrganizationIds?: readonly string[];
   /** Se oculta si la organización tiene prendido este submódulo (ej. Vender sin inventario oculta Almacén). */
   hiddenWithFeature?: string;
+  /** Solo se muestra si la organización tiene prendido este submódulo. */
+  requiresFeature?: string;
   /** false = activo en rutas hijas (p. ej. /inventory/lotes). Default true. */
   exact?: boolean;
   /** Nombre corto dentro de su grupo (p. ej. Inventario → "Existencias"). */
@@ -133,6 +136,7 @@ const MENU_SECTIONS: MenuSection[] = [
     id: 'commercial',
     title: 'Comercial',
     entries: [
+      'menu-ai-assistant',
       'menu-leads',
       'menu-customers',
       'menu-crm',
@@ -253,6 +257,13 @@ export class Sidebar implements OnInit, OnDestroy {
   private static readonly PEEK_CLOSE_DELAY = 450;
 
   menu: MenuItem[] = [
+    {
+      label: 'Asistente IA',
+      route: '/assistant',
+      icon: Sparkles,
+      id: 'menu-ai-assistant',
+      requiresFeature: SUBMODULES.aiAssistant,
+    },
     {
       label: 'Leads',
       route: '/leads',
@@ -1100,6 +1111,9 @@ export class Sidebar implements OnInit, OnDestroy {
         return false;
       }
       if (item.hiddenWithFeature && this.auth_service.hasFeature(item.hiddenWithFeature)) {
+        return false;
+      }
+      if (item.requiresFeature && !this.auth_service.hasFeature(item.requiresFeature)) {
         return false;
       }
       if (item.id === 'menu-settings') {

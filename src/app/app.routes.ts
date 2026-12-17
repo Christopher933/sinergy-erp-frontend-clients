@@ -294,6 +294,14 @@ export const routes: Routes = [
             .then(m => m.WASTE_ROUTES),
       },
       {
+        // Asistente IA central (submódulo ai_assistant; el backend lo vuelve a revisar).
+        path: 'assistant',
+        loadComponent: () =>
+          import('./features/assistant/pages/assistant-page/assistant-page.component')
+            .then(m => m.AssistantPageComponent),
+        data: { title: 'Asistente IA' },
+      },
+      {
         path: 'price-updates',
         loadChildren: () =>
           import('./features/price-updates/price-updates.routes')

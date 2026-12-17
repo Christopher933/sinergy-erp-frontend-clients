@@ -1,0 +1,10 @@
+# UI — Asistente IA
+
+## 2026-12-17 — Creación
+
+- Página `/assistant` (menú Comercial › **Asistente IA**). Solo sale con el submódulo `ai_assistant` (`SUBMODULES.aiAssistant`), hoy prendido para Maderería Zona Norte y Vexia.
+- Chat: texto, fotos (se reducen antes de subir) y PDF. El historial vive en la pantalla y se manda como texto en cada mensaje; «Nueva conversación» lo borra.
+- La IA usa la llave de Configuración › Inteligencia artificial de la empresa. Sin llave, responde con el aviso de configurarla.
+- Qué puede hacer (según los permisos del usuario): resumen de ventas por fechas, buscar órdenes, detalle de una orden por folio, buscar clientes y productos, listar choferes.
+- Altas: nunca se guardan solas. **Chofer**: la IA lee la licencia, dice qué falta y deja una tarjeta; el usuario pone la contraseña y confirma (usa `POST tenant/shippings/drivers`). **Orden de venta**: botón que abre «Crear orden con IA» con el pedido escrito (`?prompt=`).
+- Backend: `../sinergy-erp-backend-clients/src/api/ai/docs/API_AI.md`.
