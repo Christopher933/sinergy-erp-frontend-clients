@@ -539,6 +539,238 @@
   cursor: pointer;
 }
 
+// Micrófono (dictado).
+.as-mic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+
+  &:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+
+  &.is-rec {
+    background: #fee2e2;
+    color: #dc2626;
+    animation: as-rec 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes as-rec {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+}
+
+// ---------- WhatsApp ----------
+.as-wa__icon {
+  color: #16a34a;
+}
+
+.as-wa__label {
+  display: block;
+  margin: 10px 0 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.as-wa__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.as-wa__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+
+  &:hover {
+    border-color: #86efac;
+  }
+
+  &.is-on {
+    border-color: #16a34a;
+    background: #f0fdf4;
+
+    .as-wa__radio {
+      border-color: #16a34a;
+      box-shadow: inset 0 0 0 4px #fff;
+      background: #16a34a;
+    }
+  }
+}
+
+.as-wa__radio {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  margin-top: 2px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.as-wa__who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  strong {
+    font-size: 0.8rem;
+    color: #0f172a;
+  }
+
+  small {
+    font-size: 0.7rem;
+    color: #64748b;
+  }
+}
+
+.as-wa__phones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.as-wa__phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.72rem;
+  color: #334155;
+  cursor: pointer;
+
+  &.is-on {
+    border-color: #16a34a;
+    background: #dcfce7;
+    color: #166534;
+    font-weight: 600;
+  }
+}
+
+.as-wa__nophone {
+  font-size: 0.72rem;
+  color: #b45309;
+}
+
+.as-wa__input:not(#as-none) {
+  width: 100%;
+}
+
+.as-wa__save {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 0.74rem;
+  color: #334155;
+  cursor: pointer;
+}
+
+.as-wa__text {
+  width: 100%;
+  min-height: 64px;
+  resize: vertical;
+  font-size: 0.8rem;
+}
+
+.as-wa__file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+
+  img {
+    width: 44px;
+    height: 44px;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+}
+
+.as-wa__pdf {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 1.2rem;
+}
+
+.as-wa__fname {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.76rem;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &--empty {
+    color: #94a3b8;
+  }
+}
+
+.as-wa__link {
+  border: 0;
+  background: transparent;
+  color: #4f46e5;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.as-wa__foot {
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.as-wa__send:not(#as-none) {
+  background: #16a34a;
+  border-color: #16a34a;
+
+  &:hover:not(:disabled) {
+    background: #15803d;
+  }
+}
+
 .as-attach {
   background: transparent;
   color: #64748b;

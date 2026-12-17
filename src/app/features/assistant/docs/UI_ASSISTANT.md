@@ -1,5 +1,11 @@
 # UI — Asistente IA
 
+## 2026-12-17 — Micrófono y envío por WhatsApp
+
+- Botón de micrófono junto al clip: dicta en español (Chrome/Edge) y el texto queda en la caja para corregirlo antes de enviar.
+- «Manda esta promo a …»: el asistente busca los clientes y muestra una tarjeta con sus teléfonos, o «Otro número». Ahí eliges o capturas el número; si es nuevo para el cliente, se ofrece «Guardar este número en el cliente». También editas el mensaje y cambias o quitas la foto o PDF.
+- «Enviar por WhatsApp» lo manda a la cola de envío de la empresa (necesita WhatsApp conectado y permiso de WhatsApp; guardar el número pide permiso de editar clientes).
+
 ## 2026-12-17 — Subir foto a productos desde el chat
 
 - Adjuntas una foto y pides «súbela a estos productos»: el asistente busca los productos y muestra una lista con la foto actual de cada uno (o «sin foto»), ya marcados los que coinciden exacto.

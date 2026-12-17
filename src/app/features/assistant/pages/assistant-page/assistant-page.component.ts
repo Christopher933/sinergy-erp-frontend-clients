@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { AiAssistantAction, AiService } from '../../../../core/services/ai.service';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -13,6 +13,29 @@ import { chatMarkdownToHtml } from '../../utils/chat-markdown.util';
 
 type DriverAction = Extract<AiAssistantAction, { type: 'create_driver' }>;
 type PhotoAction = Extract<AiAssistantAction, { type: 'assign_product_photo' }>;
+type WhatsappAction = Extract<AiAssistantAction, { type: 'send_whatsapp' }>;
+
+/** Web Speech API (Chrome/Edge: webkitSpeechRecognition). */
+type SpeechRecognitionLike = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  start(): void;
+  stop(): void;
+  onresult: ((event: any) => void) | null;
+  onend: (() => void) | null;
+  onerror: ((event: any) => void) | null;
+};
+
+/** Estado de la tarjeta de WhatsApp. recipient: índice elegido; -1 = otro número. */
+interface WhatsappCardState {
+  recipient: number;
+  phone: string;
+  save: boolean;
+  message: string;
+  /** Archivo a mandar: adjunto del chat o elegido en la tarjeta; null = solo texto. */
+  file: SentFile | null;
+}
 type PhotoStatus = 'uploading' | 'done' | 'error';
 
 /** Foto que mandó el usuario (ya reducida), para poder subirla después desde una tarjeta. */
@@ -20,6 +43,11 @@ interface SentImage {
   blob: Blob;
   name: string;
   url: string;
+}
+
+/** Archivo del chat (foto o PDF) que se puede mandar por WhatsApp. */
+interface SentFile extends SentImage {
+  kind: 'image' | 'pdf';
 }
 
 /** Tarjeta de una acción dentro de un mensaje: estado propio (contraseña, guardando, listo). */
@@ -32,6 +60,7 @@ interface ActionCard {
   /** Foto a productos: ids marcados y estado de cada subida. */
   selected: string[];
   status: Record<string, PhotoStatus>;
+  wa?: WhatsappCardState;
 }
 
 interface ChatMessage {
@@ -43,6 +72,8 @@ interface ChatMessage {
   files: string[];
   /** Fotos del mensaje del usuario. */
   images?: SentImage[];
+  /** Todos los adjuntos del mensaje (fotos y PDF), en orden. */
+  attachments?: SentFile[];
   cards: ActionCard[];
   error?: boolean;
 }
@@ -59,6 +90,7 @@ const SUGGESTIONS = [
   'Dame el estatus de la orden OSV-',
   'Crea un chofer (adjunta la licencia)',
   'Sube esta foto al producto… (adjunta la foto)',
+  'Manda esta promoción por WhatsApp a… (adjunta la imagen o PDF)',
 ];
 
 /**
@@ -72,7 +104,7 @@ const SUGGESTIONS = [
   templateUrl: './assistant-page.component.html',
   styleUrls: ['./assistant-page.component.scss'],
 })
-export class AssistantPageComponent {
+export class AssistantPageComponent implements OnDestroy {
   private readonly ai = inject(AiService);
   private readonly auth = inject(AuthService);
   private readonly shipping = inject(ShippingService);
@@ -93,6 +125,67 @@ export class AssistantPageComponent {
   readonly canSend = computed(() => !this.sending() && (!!this.draft().trim() || this.files().length > 0));
 
   private nextId = 1;
+
+  // ---------- Voz ----------
+  readonly speechSupported = typeof window !== 'undefined' && !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+  readonly recording = signal(false);
+  private recognition: SpeechRecognitionLike | null = null;
+  private speechBase = '';
+
+  ngOnDestroy(): void {
+    this.stopRecording();
+  }
+
+  /** Dictar: el texto aparece en la caja y se puede corregir antes de enviar. */
+  toggleRecording(): void {
+    if (this.recording()) {
+      this.stopRecording();
+      return;
+    }
+    const Ctor = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!Ctor) {
+      this.toast.show('Este navegador no permite dictar. Usa Chrome o Edge.', 'error');
+      return;
+    }
+    const recognition: SpeechRecognitionLike = new Ctor();
+    recognition.lang = 'es-MX';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    this.speechBase = this.draft().trim() ? this.draft().trim() + ' ' : '';
+    recognition.onresult = (event: any) => {
+      let finalText = '';
+      let interim = '';
+      for (let i = 0; i < event.results.length; i++) {
+        const result = event.results[i];
+        if (result.isFinal) finalText += result[0].transcript;
+        else interim += result[0].transcript;
+      }
+      this.draft.set((this.speechBase + finalText + interim).replace(/\s+/g, ' ').trimStart());
+    };
+    recognition.onerror = (event: any) => {
+      if (event?.error === 'not-allowed') this.toast.show('Permite el micrófono en el navegador para dictar.', 'error');
+      this.recording.set(false);
+    };
+    recognition.onend = () => this.recording.set(false);
+    this.recognition = recognition;
+    try {
+      recognition.start();
+      this.recording.set(true);
+    } catch {
+      this.recognition = null;
+    }
+  }
+
+  private stopRecording(): void {
+    if (!this.recognition) return;
+    try {
+      this.recognition.stop();
+    } catch {
+      /* ya se detuvo */
+    }
+    this.recognition = null;
+    this.recording.set(false);
+  }
 
   useSuggestion(text: string): void {
     this.draft.set(text);
@@ -132,13 +225,14 @@ export class AssistantPageComponent {
   }
 
   clearChat(): void {
-    this.messages().forEach((m) => m.images?.forEach((img) => URL.revokeObjectURL(img.url)));
+    this.messages().forEach((m) => m.attachments?.forEach((item) => URL.revokeObjectURL(item.url)));
     this.messages.set([]);
     this.draft.set('');
   }
 
   async send(): Promise<void> {
     if (!this.canSend()) return;
+    this.stopRecording();
     const text = this.draft().trim();
     const pending = this.files();
     const history = this.messages()
@@ -167,12 +261,16 @@ export class AssistantPageComponent {
       blobs = pending.map((p) => ({ blob: p.file, name: p.file.name }));
     }
     pending.forEach((p) => p.preview && URL.revokeObjectURL(p.preview));
-    // Las fotos se quedan en el mensaje (miniaturas y para subirlas a productos desde una tarjeta).
-    const images: SentImage[] = blobs
-      .filter((_, i) => pending[i].kind === 'image')
-      .map((item) => ({ blob: item.blob, name: item.name, url: URL.createObjectURL(item.blob) }));
-    if (images.length) {
-      this.messages.update((list) => list.map((m) => (m.id === userMessageId ? { ...m, images } : m)));
+    // Los adjuntos se quedan en el mensaje (miniaturas, foto a productos y envío por WhatsApp).
+    const attachments: SentFile[] = blobs.map((item, i) => ({
+      blob: item.blob,
+      name: item.name,
+      url: URL.createObjectURL(item.blob),
+      kind: pending[i].kind,
+    }));
+    const images: SentImage[] = attachments.filter((item) => item.kind === 'image');
+    if (attachments.length) {
+      this.messages.update((list) => list.map((m) => (m.id === userMessageId ? { ...m, images, attachments } : m)));
     }
 
     this.ai.assistantTurn({ message: text, files: blobs, history }).subscribe({
@@ -194,6 +292,7 @@ export class AssistantPageComponent {
               error: null,
               selected: action.type === 'assign_product_photo' ? action.products.filter((p) => p.suggested).map((p) => p.id) : [],
               status: {},
+              wa: action.type === 'send_whatsapp' ? this.initialWhatsapp(action, userMessageId) : undefined,
             })),
           },
         ]);
@@ -356,6 +455,125 @@ export class AssistantPageComponent {
             },
       ),
     );
+  }
+
+  // ---------------------------------------------------------------- WhatsApp
+
+  asWhatsapp(card: ActionCard): WhatsappAction | null {
+    return card.action.type === 'send_whatsapp' ? card.action : null;
+  }
+
+  private initialWhatsapp(action: WhatsappAction, userMessageId: number): WhatsappCardState {
+    const first = action.recipients.findIndex((item) => item.phones.length > 0);
+    const recipient = first >= 0 ? first : action.recipients.length ? 0 : -1;
+    const phone = recipient >= 0 ? action.recipients[recipient].phones[0]?.number ?? '' : '';
+    // El adjunto puede venir de este mensaje o de uno anterior del usuario.
+    const attachments =
+      [...this.messages()].reverse().find((m) => m.role === 'user' && m.id <= userMessageId && m.attachments?.length)?.attachments ?? [];
+    const file = action.attachment_number > 0 ? attachments[Math.min(attachments.length, action.attachment_number) - 1] ?? null : null;
+    return { recipient, phone, save: recipient >= 0 && !phone, message: action.message || '', file };
+  }
+
+  /** ¿El número escrito es nuevo para el cliente elegido? (se ofrece guardarlo). */
+  waPhoneIsNew(card: ActionCard): boolean {
+    const action = this.asWhatsapp(card);
+    const wa = card.wa;
+    if (!action || !wa || wa.recipient < 0) return false;
+    const digits = wa.phone.replace(/\D/g, '');
+    if (digits.length < 10) return false;
+    return !action.recipients[wa.recipient]?.phones.some((p) => p.number.replace(/\D/g, '').endsWith(digits.slice(-10)));
+  }
+
+  waPhoneValid(card: ActionCard): boolean {
+    const digits = (card.wa?.phone ?? '').replace(/\D/g, '');
+    return digits.length >= 10 && digits.length <= 15;
+  }
+
+  selectRecipient(messageId: number, index: number, card: ActionCard, recipient: number): void {
+    const action = this.asWhatsapp(card);
+    if (!action || !card.wa || card.saving || card.done) return;
+    const phone = recipient >= 0 ? action.recipients[recipient]?.phones[0]?.number ?? '' : '';
+    this.patchCard(messageId, index, { wa: { ...card.wa, recipient, phone, save: recipient >= 0 && !phone }, error: null });
+  }
+
+  pickPhone(messageId: number, index: number, card: ActionCard, recipient: number, phone: string): void {
+    if (!card.wa || card.saving || card.done) return;
+    this.patchCard(messageId, index, { wa: { ...card.wa, recipient, phone, save: false }, error: null });
+  }
+
+  patchWhatsapp(messageId: number, index: number, card: ActionCard, patch: Partial<WhatsappCardState>): void {
+    if (!card.wa) return;
+    this.patchCard(messageId, index, { wa: { ...card.wa, ...patch }, error: null });
+  }
+
+  /** Cambia el archivo desde la tarjeta (foto o PDF). */
+  async pickWhatsappFile(messageId: number, index: number, card: ActionCard, event: Event): Promise<void> {
+    const target = event.target as HTMLInputElement;
+    const picked = target.files?.[0];
+    target.value = '';
+    if (!picked || !card.wa) return;
+    const isImage = picked.type.startsWith('image/');
+    const isPdf = picked.type === 'application/pdf';
+    if (!isImage && !isPdf) {
+      this.toast.show('Solo fotos o PDF', 'error');
+      return;
+    }
+    let blob: Blob = picked;
+    let name = picked.name;
+    if (isImage) {
+      try {
+        blob = await downscaleImage(picked, 1800, 0.85);
+        name = picked.name.replace(/\.[^.]+$/, '') + '.jpg';
+      } catch {
+        blob = picked;
+      }
+    }
+    const file: SentFile = { blob, name, url: URL.createObjectURL(blob), kind: isImage ? 'image' : 'pdf' };
+    this.patchWhatsapp(messageId, index, card, { file });
+  }
+
+  sendWhatsapp(messageId: number, index: number, card: ActionCard): void {
+    const action = this.asWhatsapp(card);
+    const wa = card.wa;
+    if (!action || !wa || card.saving || card.done) return;
+    if (!this.waPhoneValid(card)) {
+      this.patchCard(messageId, index, { error: 'Escribe un número de 10 dígitos (o con lada de país)' });
+      return;
+    }
+    if (!wa.message.trim() && !wa.file) {
+      this.patchCard(messageId, index, { error: 'Escribe un mensaje o adjunta una foto o PDF' });
+      return;
+    }
+    const recipient = wa.recipient >= 0 ? action.recipients[wa.recipient] : null;
+    this.patchCard(messageId, index, { saving: true, error: null });
+    this.ai
+      .assistantWhatsapp({
+        phone: wa.phone,
+        customerId: recipient?.customer_id ?? null,
+        savePhone: !!recipient?.customer_id && wa.save && this.waPhoneIsNew(card),
+        message: wa.message.trim(),
+        file: wa.file ? { blob: wa.file.blob, name: wa.file.name } : null,
+      })
+      .subscribe({
+        next: (result) => {
+          this.patchCard(messageId, index, { saving: false, done: true });
+          this.toast.show(result.phone_saved ? 'WhatsApp en camino y número guardado en el cliente' : 'WhatsApp en camino', 'success');
+        },
+        error: (error) => {
+          const message = error?.error?.message;
+          this.patchCard(messageId, index, {
+            saving: false,
+            error: Array.isArray(message) ? message.join('. ') : message || 'No se pudo enviar el WhatsApp',
+          });
+        },
+      });
+  }
+
+  waRecipientName(card: ActionCard): string {
+    const action = this.asWhatsapp(card);
+    const wa = card.wa;
+    if (!action || !wa) return '';
+    return wa.recipient >= 0 ? action.recipients[wa.recipient]?.name ?? '' : wa.phone;
   }
 
   openLink(card: ActionCard): void {

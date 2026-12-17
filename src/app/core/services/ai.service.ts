@@ -106,6 +106,19 @@ export type AiAssistantAction =
     }
   | { type: 'navigate'; label: string; url: string; query?: Record<string, string> }
   | {
+      type: 'send_whatsapp';
+      message: string;
+      /** Qué adjunto del chat mandar (1 = el primero); 0 = ninguno. */
+      attachment_number: number;
+      recipients: Array<{
+        customer_id: string | null;
+        name: string;
+        detail: string;
+        phones: Array<{ label: string; number: string }>;
+        search: string;
+      }>;
+    }
+  | {
       type: 'assign_product_photo';
       /** Qué foto adjunta del mensaje (1 = la primera). */
       image_number: number;
@@ -183,6 +196,23 @@ export class AiService {
     form.append('history', JSON.stringify(input.history));
     input.files.forEach((file) => form.append('files', file.blob, file.name));
     return this.http.post<AiAssistantTurnResult>(`${this.url}/assistant/turn`, form);
+  }
+
+  /** Envía por WhatsApp lo confirmado en la tarjeta del asistente (texto y/o imagen o PDF). */
+  assistantWhatsapp(input: {
+    phone: string;
+    customerId: string | null;
+    savePhone: boolean;
+    message: string;
+    file: { blob: Blob; name: string } | null;
+  }): Observable<{ status: string; phone: string; phone_saved: boolean }> {
+    const form = new FormData();
+    form.append('phone', input.phone);
+    if (input.customerId) form.append('customer_id', input.customerId);
+    if (input.savePhone) form.append('save_phone', 'true');
+    if (input.message) form.append('message', input.message);
+    if (input.file) form.append('file', input.file.blob, input.file.name);
+    return this.http.post<{ status: string; phone: string; phone_saved: boolean }>(`${this.url}/assistant/whatsapp`, form);
   }
 
   readDriverLicense(image: Blob, fileName = 'licencia.jpg'): Observable<DriverLicenseReading> {

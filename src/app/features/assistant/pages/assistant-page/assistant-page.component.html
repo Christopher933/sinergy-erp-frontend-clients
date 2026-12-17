@@ -159,6 +159,109 @@
                     <p class="as-card__error">{{ card.error }}</p>
                   }
                 </div>
+              } @else if (asWhatsapp(card); as waAction) {
+                @if (card.wa; as wa) {
+                  <div class="as-card as-wa" [class.is-done]="card.done">
+                    <p class="as-card__title">
+                      <i class="fi fi-rr-comment-alt as-wa__icon"></i>
+                      {{ card.done ? 'Enviado a ' + waRecipientName(card) : 'Enviar por WhatsApp' }}
+                    </p>
+
+                    @if (!card.done) {
+                      <span class="as-wa__label">Para</span>
+                      <ul class="as-wa__list">
+                        @for (r of waAction.recipients; track $index; let ri = $index) {
+                          <li class="as-wa__item" [class.is-on]="wa.recipient === ri" (click)="selectRecipient(message.id, i, card, ri)">
+                            <span class="as-wa__radio" aria-hidden="true"></span>
+                            <span class="as-wa__who">
+                              <strong>{{ r.name }}</strong>
+                              @if (r.detail) { <small>{{ r.detail }}</small> }
+                              <span class="as-wa__phones">
+                                @for (p of r.phones; track p.number) {
+                                  <button
+                                    type="button"
+                                    class="as-wa__phone"
+                                    [class.is-on]="wa.recipient === ri && wa.phone === p.number"
+                                    (click)="$event.stopPropagation(); pickPhone(message.id, i, card, ri, p.number)">
+                                    <i class="fi fi-rr-phone-call"></i> {{ p.number }}
+                                  </button>
+                                } @empty {
+                                  <span class="as-wa__nophone">Sin número: captúralo abajo</span>
+                                }
+                              </span>
+                            </span>
+                          </li>
+                        }
+                        <li class="as-wa__item" [class.is-on]="wa.recipient === -1" (click)="selectRecipient(message.id, i, card, -1)">
+                          <span class="as-wa__radio" aria-hidden="true"></span>
+                          <span class="as-wa__who"><strong>Otro número</strong><small>Sin cliente registrado</small></span>
+                        </li>
+                      </ul>
+
+                      <label class="as-wa__label" [attr.for]="'wa-phone-' + message.id">Número de WhatsApp</label>
+                      <input
+                        [id]="'wa-phone-' + message.id"
+                        class="form-input as-input as-wa__input"
+                        type="tel"
+                        inputmode="tel"
+                        placeholder="10 dígitos, ej. 6641234567"
+                        [value]="wa.phone"
+                        [disabled]="card.saving"
+                        (input)="patchWhatsapp(message.id, i, card, { phone: $any($event.target).value })" />
+                      @if (waPhoneIsNew(card)) {
+                        <label class="as-wa__save">
+                          <input type="checkbox" [checked]="wa.save" (change)="patchWhatsapp(message.id, i, card, { save: $any($event.target).checked })" />
+                          Guardar este número en {{ waAction.recipients[wa.recipient]?.name }}
+                        </label>
+                      }
+
+                      <label class="as-wa__label" [attr.for]="'wa-msg-' + message.id">Mensaje</label>
+                      <textarea
+                        [id]="'wa-msg-' + message.id"
+                        class="form-input as-wa__text"
+                        rows="3"
+                        placeholder="Texto que acompaña (opcional si mandas archivo)"
+                        [value]="wa.message"
+                        [disabled]="card.saving"
+                        (input)="patchWhatsapp(message.id, i, card, { message: $any($event.target).value })"></textarea>
+
+                      <span class="as-wa__label">Archivo</span>
+                      <div class="as-wa__file">
+                        @if (wa.file; as f) {
+                          @if (f.kind === 'image') {
+                            <img [src]="f.url" alt="" />
+                          } @else {
+                            <span class="as-wa__pdf"><i class="fi fi-rr-file-pdf"></i></span>
+                          }
+                          <span class="as-wa__fname">{{ f.name }}</span>
+                          <button type="button" class="as-wa__link" [disabled]="card.saving" (click)="patchWhatsapp(message.id, i, card, { file: null })">Quitar</button>
+                        } @else {
+                          <span class="as-wa__fname as-wa__fname--empty">Solo texto</span>
+                        }
+                        <label class="as-wa__link">
+                          {{ wa.file ? 'Cambiar' : 'Adjuntar foto o PDF' }}
+                          <input type="file" accept="image/*,application/pdf" hidden (change)="pickWhatsappFile(message.id, i, card, $event)" />
+                        </label>
+                      </div>
+
+                      <div class="as-card__row as-wa__foot">
+                        <button
+                          type="button"
+                          class="lp-btn lp-btn--primary as-wa__send"
+                          [disabled]="card.saving || !waPhoneValid(card)"
+                          (click)="sendWhatsapp(message.id, i, card)">
+                          <i class="fi fi-rr-paper-plane"></i>
+                          {{ card.saving ? 'Enviando…' : 'Enviar por WhatsApp' }}
+                        </button>
+                      </div>
+                    } @else {
+                      <p class="as-photo__sub">Quedó en la cola de envío al {{ wa.phone }}{{ wa.file ? ' con ' + wa.file.name : '' }}.</p>
+                    }
+                    @if (card.error) {
+                      <p class="as-card__error">{{ card.error }}</p>
+                    }
+                  </div>
+                }
               } @else if (asNavigate(card); as nav) {
                 <div class="as-card">
                   <button type="button" class="lp-btn lp-btn--primary" (click)="openLink(card)">
@@ -194,11 +297,22 @@
             <i class="fi fi-rr-clip"></i>
             <input type="file" accept="image/*,application/pdf" multiple (change)="pickFiles($event)" hidden />
           </label>
+          @if (speechSupported) {
+            <button
+              type="button"
+              class="as-mic"
+              [class.is-rec]="recording()"
+              [attr.aria-pressed]="recording()"
+              [title]="recording() ? 'Detener dictado' : 'Dictar con el micrófono'"
+              (click)="toggleRecording()">
+              <i class="fi" [class.fi-rr-microphone]="!recording()" [class.fi-rr-stop-circle]="recording()"></i>
+            </button>
+          }
           <textarea
             #input
             class="form-input as-textarea"
             rows="1"
-            placeholder="Escribe tu pregunta… (Enter envía, Shift+Enter nueva línea)"
+            [placeholder]="recording() ? 'Te escucho… habla y luego envía' : 'Escribe o dicta tu pregunta… (Enter envía, Shift+Enter nueva línea)'"
             [value]="draft()"
             (input)="draft.set($any($event.target).value)"
             (keydown)="onKeydown($event)"></textarea>
