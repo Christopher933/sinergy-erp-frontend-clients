@@ -1,12 +1,12 @@
 {
-  "version": "0.0.444",
-  "buildId": "0.0.444-1797544996696",
-  "builtAt": "2026-12-17T22:03:16.696Z",
+  "version": "0.0.445",
+  "buildId": "0.0.445-1797545368415",
+  "builtAt": "2026-12-17T22:09:28.415Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "frontend",
-      "message": "Transferencias: los productos se agregan desde una ventana con «Agregar producto»; el modal solo muestra lo agregado",
+      "scope": "backend",
+      "message": "Carta porte: PDF completo con logo, ruta con domicilios y km, mercancías, autotransporte, operador, QR y sellos del SAT",
       "module": "logistics",
       "moduleLabel": "Logística"
     }
