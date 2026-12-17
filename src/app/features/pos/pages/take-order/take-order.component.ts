@@ -2353,6 +2353,15 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       })
       .afterClosed()
       .subscribe(() => {
+        // Precios pudieron cambiar en el detalle: olvidar la caché y refrescar los renglones del carrito.
+        for (const key of [...this.productPricingCache.keys()]) {
+          if (key.startsWith(`${productId}:`)) this.productPricingCache.delete(key);
+        }
+        this.posService.cart().items.forEach((item, index) => {
+          if (item.product_id === productId) {
+            this.hydrateCartItemPricing(item.product_id, item.product_uom_id, index);
+          }
+        });
         if (this.canSell()) {
           this.loadProducts(this.searchTerm());
         }

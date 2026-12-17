@@ -1,14 +1,14 @@
 {
-  "version": "0.0.441",
-  "buildId": "0.0.441-1797543676538",
-  "builtAt": "2026-12-17T21:41:16.538Z",
+  "version": "0.0.442",
+  "buildId": "0.0.442-1797543953424",
+  "builtAt": "2026-12-17T21:45:53.424Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "backend",
-      "message": "Carta porte: ya se descarga el PDF (marcaba error 500)",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "scope": "frontend",
+      "message": "POS: al agregar un precio desde la info del producto, el carrito muestra el nuevo precio al cerrar",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     }
   ]
 }

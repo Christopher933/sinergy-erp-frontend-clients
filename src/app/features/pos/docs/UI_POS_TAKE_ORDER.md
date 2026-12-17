@@ -1,5 +1,9 @@
 # UI — POS Ventas: tomar pedido
 
+
+## 2026-12-17 — Precios al cerrar la info del producto
+
+- Al cerrar la «i» del producto se borra la caché de precios de ese producto y se recargan las listas de los renglones del carrito; antes el select seguía con los precios viejos.
 ## 2026-12-15 — Botón Cortes (venta directa)
 
 - Junto a Folios, botón **Cortes** (`components/pos-cortes-dialog`): muestra el corte abierto (ventas y total) con «Cerrar corte e imprimir», o «Iniciar corte» si no hay; abajo los cerrados del día con «Imprimir» para reimprimir.
