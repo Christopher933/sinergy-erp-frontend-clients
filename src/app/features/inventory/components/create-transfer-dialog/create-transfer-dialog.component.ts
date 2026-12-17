@@ -74,6 +74,8 @@ export class CreateTransferDialogComponent implements OnInit, OnDestroy {
   candidates = signal<InventorySummaryItem[]>([]);
   cart = signal<CartItem[]>([]);
   search = signal('');
+  /** Ventana para buscar y agregar productos (la lista del modal solo muestra lo agregado). */
+  pickerOpen = signal(false);
   notes = signal('');
 
   originFiscalId = signal('');
@@ -254,6 +256,20 @@ export class CreateTransferDialogComponent implements OnInit, OnDestroy {
     return null;
   }
 
+  openPicker(): void {
+    if (!this.originWarehouseId()) {
+      this.toast.error('Selecciona el almacén de origen');
+      return;
+    }
+    this.pickerOpen.set(true);
+    this.searchProducts();
+    setTimeout(() => (document.querySelector('.trf-picker .search-box__input') as HTMLInputElement | null)?.focus(), 30);
+  }
+
+  closePicker(): void {
+    this.pickerOpen.set(false);
+  }
+
   onSearchInput(value: string): void {
     this.search.set(value);
     this.scheduleSearch();
@@ -361,10 +377,9 @@ export class CreateTransferDialogComponent implements OnInit, OnDestroy {
     this.addingKey.set(key);
     this.transferService.getContext(item.product_id, item.warehouse_id, item.uom_id).subscribe({
       next: (ctx) => {
-        this.cart.update((items) => [this.toCartItem(ctx, false), ...items]);
+        // Al final: la lista del modal queda en el orden en que se agregan; la búsqueda se conserva.
+        this.cart.update((items) => [...items, this.toCartItem(ctx, false)]);
         this.addingKey.set(null);
-        this.search.set('');
-        this.scheduleSearch();
       },
       error: (err) => {
         this.addingKey.set(null);

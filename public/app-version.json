@@ -1,14 +1,14 @@
 {
-  "version": "0.0.443",
-  "buildId": "0.0.443-1797544628480",
-  "builtAt": "2026-12-17T21:57:08.480Z",
+  "version": "0.0.444",
+  "buildId": "0.0.444-1797544996696",
+  "builtAt": "2026-12-17T22:03:16.696Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "POS: al refrescar se conserva la búsqueda y la vista del catálogo (cuadrícula o lista)",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
+      "message": "Transferencias: los productos se agregan desde una ventana con «Agregar producto»; el modal solo muestra lo agregado",
+      "module": "logistics",
+      "moduleLabel": "Logística"
     }
   ]
 }

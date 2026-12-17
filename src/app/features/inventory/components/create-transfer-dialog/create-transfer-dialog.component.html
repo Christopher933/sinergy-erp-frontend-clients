@@ -130,61 +130,33 @@
 
       <!-- Productos -->
       <section class="trf-section">
-        <h3 class="trf-section__title">
-          Productos
-          @if (cart().length) {
-            <span class="cart__count">{{ cart().length }}</span>
-          }
-        </h3>
-
-        <div class="search-box" [class.is-disabled]="!originWarehouseId()">
-          <lucide-icon [img]="Search" [size]="15" class="search-box__icon"></lucide-icon>
-          <input
-            type="search"
-            class="search-box__input"
-            placeholder="Buscar producto por nombre o SKU"
-            [ngModel]="search()"
-            (ngModelChange)="onSearchInput($event)"
+        <div class="trf-products-head">
+          <h3 class="trf-section__title">
+            Productos
+            @if (cart().length) {
+              <span class="cart__count">{{ cart().length }}</span>
+            }
+          </h3>
+          <button
+            type="button"
+            class="trf-btn trf-btn--sm trf-btn--primary"
+            (click)="openPicker()"
             [disabled]="!originWarehouseId()"
-            aria-label="Buscar producto" />
+            [title]="originWarehouseId() ? 'Buscar y agregar productos' : 'Elige el almacén de origen'">
+            <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+            Agregar producto
+          </button>
         </div>
 
         @if (!originWarehouseId()) {
-          <p class="search-hint">Elige el almacén de origen para ver productos con stock.</p>
-        } @else if (searching()) {
-          <p class="search-hint">Buscando stock…</p>
-        } @else if (searched() && candidates().length === 0) {
-          <p class="search-hint">No hay productos con stock para esa búsqueda.</p>
-        } @else if (candidates().length > 0) {
-          <ul class="results">
-            @for (item of candidates(); track item.product_id + item.uom_id) {
-              <li class="results__item">
-                <div class="results__copy">
-                  <strong>{{ item.product_name }}</strong>
-                  <span>{{ item.product_sku }} · {{ item.uom_name }} · {{ formatQty(item.total_available_quantity) }} disp.</span>
-                </div>
-                @if (isInCart(item)) {
-                  <span class="results__added">Agregado</span>
-                } @else {
-                  <button
-                    type="button"
-                    class="trf-btn trf-btn--sm"
-                    (click)="addProduct(item)"
-                    [disabled]="addingKey() === itemKey(item)">
-                    <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
-                    {{ addingKey() === itemKey(item) ? 'Agregando' : 'Agregar' }}
-                  </button>
-                }
-              </li>
-            }
-          </ul>
+          <p class="search-hint">Elige el almacén de origen para agregar productos con stock.</p>
         }
 
         <div class="cart">
           @if (cart().length === 0) {
             <div class="cart-empty">
               <lucide-icon [img]="Package" [size]="20" class="cart-empty__icon"></lucide-icon>
-              <p><strong>Todavía no hay productos.</strong> Búscalos arriba y agrégalos; puedes sumar varios antes de confirmar.</p>
+              <p><strong>Todavía no hay productos.</strong> Usa «Agregar producto»; puedes sumar varios antes de confirmar.</p>
             </div>
           } @else {
             @for (item of cart(); track item.key) {
@@ -286,5 +258,73 @@
         </button>
       </div>
     </footer>
+  }
+  @if (pickerOpen()) {
+    <div class="trf-picker-backdrop" (click)="closePicker()">
+      <div
+        class="trf-picker"
+        role="dialog"
+        aria-label="Agregar productos"
+        (click)="$event.stopPropagation()"
+        (keydown.escape)="closePicker(); $event.stopPropagation()">
+        <header class="trf-picker__head">
+          <div>
+            <h3>Agregar productos</h3>
+            <span>Con stock en el almacén de origen</span>
+          </div>
+          <button type="button" class="trf-modal__close" (click)="closePicker()" aria-label="Cerrar">
+            <lucide-icon [img]="X" [size]="18"></lucide-icon>
+          </button>
+        </header>
+
+        <div class="search-box">
+          <lucide-icon [img]="Search" [size]="15" class="search-box__icon"></lucide-icon>
+          <input
+            #pickerSearch
+            type="search"
+            class="search-box__input"
+            placeholder="Buscar producto por nombre o SKU"
+            [ngModel]="search()"
+            (ngModelChange)="onSearchInput($event)"
+            aria-label="Buscar producto" />
+        </div>
+
+        <div class="trf-picker__body">
+          @if (searching() && candidates().length === 0) {
+            <p class="search-hint">Buscando stock…</p>
+          } @else if (searched() && candidates().length === 0) {
+            <p class="search-hint">No hay productos con stock para esa búsqueda.</p>
+          } @else {
+            <ul class="results">
+              @for (item of candidates(); track item.product_id + item.uom_id) {
+                <li class="results__item">
+                  <div class="results__copy">
+                    <strong>{{ item.product_name }}</strong>
+                    <span>{{ item.product_sku }} · {{ item.uom_name }} · {{ formatQty(item.total_available_quantity) }} disp.</span>
+                  </div>
+                  @if (isInCart(item)) {
+                    <span class="results__added">Agregado</span>
+                  } @else {
+                    <button
+                      type="button"
+                      class="trf-btn trf-btn--sm"
+                      (click)="addProduct(item)"
+                      [disabled]="addingKey() === itemKey(item)">
+                      <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+                      {{ addingKey() === itemKey(item) ? 'Agregando' : 'Agregar' }}
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <footer class="trf-picker__foot">
+          <span>{{ cart().length }} {{ cart().length === 1 ? 'producto agregado' : 'productos agregados' }}</span>
+          <button type="button" class="trf-btn trf-btn--primary" (click)="closePicker()">Listo</button>
+        </footer>
+      </div>
+    </div>
   }
 </div>

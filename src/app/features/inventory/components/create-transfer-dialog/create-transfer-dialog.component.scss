@@ -13,7 +13,96 @@
 }
 
 .composer {
+  position: relative;
   height: 100%;
+}
+
+.trf-products-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  .trf-section__title {
+    margin: 0;
+  }
+}
+
+// Ventana para agregar productos, encima del modal.
+.trf-picker-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border-radius: inherit;
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.trf-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(640px, 100%);
+  max-height: min(560px, 100%);
+  padding: 16px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.45);
+
+  .results {
+    max-height: none;
+    margin: 0;
+  }
+}
+
+.trf-picker__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #0f172a;
+  }
+
+  span {
+    font-size: 0.78rem;
+    color: #64748b;
+  }
+}
+
+.trf-picker__body {
+  flex: 1 1 auto;
+  min-height: 160px;
+  overflow: auto;
+}
+
+.trf-picker__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+@media (max-width: 639.98px) {
+  .trf-picker-backdrop {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .trf-picker {
+    width: 100%;
+    max-height: none;
+    border-radius: 0;
+  }
 }
 
 // En pantallas medianas el subtítulo no cabe junto al título.

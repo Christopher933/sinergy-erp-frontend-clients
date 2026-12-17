@@ -1,5 +1,10 @@
 # Transferencias de inventario (UI)
 
+
+## 2026-12-17 — Nueva transferencia: agregar productos en ventana aparte
+
+- El buscador ya no está siempre abierto: botón «Agregar producto» abre una ventana encima con búsqueda y resultados; se pueden agregar varios y cerrar con «Listo» o Esc.
+- El modal solo muestra la lista de lo agregado (en el orden en que se agregan); antes los resultados tapaban los productos ya agregados.
 ## 2026-12-02 — Barra de avance completa
 
 - Detalle de transferencia: el último paso (Recibida) ocupaba un tercio del ancho y la barra parecía incompleta. Ahora mide lo que su texto y la barra llega al final.
