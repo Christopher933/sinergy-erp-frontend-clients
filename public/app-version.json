@@ -1,14 +1,14 @@
 {
-  "version": "0.0.446",
-  "buildId": "0.0.446-1797546627266",
-  "builtAt": "2026-12-17T22:30:27.266Z",
+  "version": "0.0.447",
+  "buildId": "0.0.447-1797547595387",
+  "builtAt": "2026-12-17T22:46:35.387Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Asistente IA: subir una foto a uno o varios productos desde el chat, con lista para marcar y ver la foto actual",
-      "module": "settings",
-      "moduleLabel": "Configuración"
+      "message": "Carta porte: km de cada tramo calculados por carretera (Google Maps) y se piden a mano si no se pueden calcular",
+      "module": "logistics",
+      "moduleLabel": "Logística"
     }
   ]
 }

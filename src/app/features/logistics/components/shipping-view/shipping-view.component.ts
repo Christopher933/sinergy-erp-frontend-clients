@@ -7,6 +7,8 @@ import {
   Output,
   SimpleChanges,
   ViewChild,
+  computed,
+  inject,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -15,7 +17,9 @@ import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detai
 import { MatDialog } from '@angular/material/dialog';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, firstValueFrom, takeUntil } from 'rxjs';
+import { GoogleMapsLoaderService } from '../../../../core/services/google-maps-loader.service';
+import { CartaPorteRoutePoint } from '../../services/shipping.service';
 import { ArrowRight, Check, CircleAlert, Locate, LucideAngularModule, MapPin, Plus, RefreshCw, Warehouse, X } from 'lucide-angular';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
@@ -872,6 +876,89 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
 
   pesoKg = '';
   stamping = signal(false);
+
+  // ---------- Km por tramo de la carta porte ----------
+  private readonly mapsLoader = inject(GoogleMapsLoaderService);
+  /** Un renglón por destino del CFDI: km desde el punto anterior. */
+  readonly cartaLegs = signal<CartaLeg[]>([]);
+  readonly cartaLegsLoading = signal(false);
+  readonly cartaKmTotal = computed(() =>
+    Math.round(this.cartaLegs().reduce((sum, leg) => sum + (legKm(leg) ?? 0), 0) * 100) / 100,
+  );
+  readonly cartaLegsMissing = computed(() => this.cartaLegs().filter((leg) => legKm(leg) == null).length);
+  private cartaLegsFor: string | null = null;
+
+  /** Abre la pestaña de carta porte y calcula los km la primera vez. */
+  openCarta(): void {
+    this.panel.set('carta');
+    const current = this.shipping();
+    if (current && !this.cartaPorteIsFinal(current) && this.cartaLegsFor !== this.shippingId) {
+      void this.loadCartaLegs();
+    }
+  }
+
+  legKmValid(leg: CartaLeg): boolean {
+    return legKm(leg) != null;
+  }
+
+  setLegKm(index: number, value: string): void {
+    this.cartaLegs.update((legs) =>
+      legs.map((leg, i) => (i === index ? { ...leg, km: value, source: 'manual' as const } : leg)),
+    );
+  }
+
+  /** Km por carretera (Google Directions) de cada tramo; los que no se pueden calcular se piden. */
+  async loadCartaLegs(): Promise<void> {
+    const id = this.shippingId;
+    this.cartaLegsFor = id;
+    this.cartaLegsLoading.set(true);
+    try {
+      const route = await firstValueFrom(this.shippingService.getCartaPorteRoute(id));
+      let legs: CartaLeg[] = route.destinations.map((item) => ({
+        key: item.key,
+        name: item.name,
+        address: item.address,
+        km: '',
+        source: 'missing' as const,
+        reason: '',
+      }));
+      this.cartaLegs.set(legs);
+      const points = [route.origin, ...route.destinations];
+      let service: any = null;
+      try {
+        await this.mapsLoader.load();
+        const gmaps = (window as any).google?.maps;
+        if (typeof gmaps?.DirectionsService === 'function') service = new gmaps.DirectionsService();
+      } catch {
+        service = null;
+      }
+      for (let i = 0; i < legs.length; i++) {
+        if (this.shippingId !== id) return;
+        const from = points[i];
+        const to = points[i + 1];
+        let km: number | null = null;
+        let reason = '';
+        if (!hasGps(to)) reason = 'Este destino no tiene ubicación GPS';
+        else if (!hasGps(from)) reason = 'El punto anterior no tiene ubicación GPS';
+        else if (!service) reason = 'No se pudo abrir Google Maps';
+        else {
+          km = await roadKm(service, from, to);
+          if (km == null) reason = 'Google Maps no encontró ruta por carretera';
+        }
+        legs = legs.map((leg, n) =>
+          n !== i || leg.source === 'manual'
+            ? leg
+            : { ...leg, km: km != null ? String(km) : '', source: km != null ? ('road' as const) : ('missing' as const), reason },
+        );
+        this.cartaLegs.set(legs);
+      }
+    } catch (err) {
+      this.cartaLegsFor = null;
+      this.toast(this.apiMessage(err, 'No se pudo cargar la ruta de la carta porte'), 'error');
+    } finally {
+      if (this.shippingId === id) this.cartaLegsLoading.set(false);
+    }
+  }
   stampEnvironment = signal<'demo' | 'production'>(
     typeof window !== 'undefined' &&
       (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
@@ -902,9 +989,25 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
       this.toast('Indica el peso bruto de la carga en kilogramos', 'error');
       return;
     }
+    if (this.cartaLegsLoading()) {
+      this.toast('Espera a que terminen de calcularse los kilómetros', 'error');
+      return;
+    }
+    const legs = this.cartaLegs();
+    const missingKm = legs.filter((leg) => legKm(leg) == null);
+    if (!legs.length || missingKm.length) {
+      this.toast(
+        legs.length
+          ? `Captura los km hasta ${missingKm.map((leg) => leg.name).join(', ')}`
+          : 'No hay destinos para la carta porte',
+        'error',
+      );
+      return;
+    }
+    const distances = Object.fromEntries(legs.map((leg) => [leg.key, legKm(leg)!]));
     const environment = this.stampEnvironment();
     this.stamping.set(true);
-    this.shippingService.stampCartaPorte(this.shippingId, peso, environment).subscribe({
+    this.shippingService.stampCartaPorte(this.shippingId, peso, environment, distances).subscribe({
       next: (res) => {
         this.stamping.set(false);
         this.applyShipping(res.shipping);
@@ -1167,4 +1270,46 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   close(): void {
     this.closed.emit();
   }
+}
+
+/** Tramo de la carta porte: km desde el punto anterior hasta este destino. */
+interface CartaLeg {
+  key: string;
+  name: string;
+  address: string;
+  /** Texto del input (se valida al timbrar). */
+  km: string;
+  source: 'road' | 'manual' | 'missing';
+  /** Por qué no se calculó (cuando source es missing). */
+  reason: string;
+}
+
+function legKm(leg: CartaLeg): number | null {
+  const km = Number(leg.km);
+  return leg.km !== '' && Number.isFinite(km) && km > 0 ? Math.round(km * 100) / 100 : null;
+}
+
+function hasGps(point: CartaPorteRoutePoint): boolean {
+  return point.latitude != null && point.longitude != null;
+}
+
+/** Km por carretera entre dos puntos (Google Directions); null si no hay ruta. */
+function roadKm(service: any, from: CartaPorteRoutePoint, to: CartaPorteRoutePoint): Promise<number | null> {
+  return new Promise((resolve) => {
+    try {
+      service.route(
+        {
+          origin: { lat: Number(from.latitude), lng: Number(from.longitude) },
+          destination: { lat: Number(to.latitude), lng: Number(to.longitude) },
+          travelMode: 'DRIVING',
+        },
+        (result: any, status: string) => {
+          const meters = status === 'OK' ? result?.routes?.[0]?.legs?.[0]?.distance?.value : null;
+          resolve(typeof meters === 'number' && meters > 0 ? Math.max(0.01, Math.round(meters / 10) / 100) : null);
+        },
+      );
+    } catch {
+      resolve(null);
+    }
+  });
 }

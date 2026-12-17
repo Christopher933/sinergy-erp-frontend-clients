@@ -1,5 +1,11 @@
 # UI — Logística (lista y calendario)
 
+## 2026-12-17 — Carta porte: km por tramo
+
+- Al abrir «Carta porte» del viaje se calculan solos los km de cada tramo por carretera (Google Maps), del origen al primer destino y de cada destino al siguiente.
+- Si un tramo no se puede calcular (sin GPS o sin ruta) el renglón sale en amarillo y pide capturar los km; también se pueden corregir a mano. Se muestra el total y «Recalcular por carretera».
+- No deja timbrar hasta que todos los tramos tengan km.
+
 ## 2026-12-17 — Transferencias del viaje: recepción y avisos
 
 - Itinerario: cada transferencia muestra «Recibida» o «Por recibir» (rojo si llegó con diferencia).

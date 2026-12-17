@@ -145,7 +145,7 @@
         </span>
       </div>
 
-      <button type="button" class="sv-fact sv-fact--btn" (click)="panel.set('carta')">
+      <button type="button" class="sv-fact sv-fact--btn" (click)="openCarta()">
         <span class="sv-fact__label">Carta porte</span>
         <span class="sv-pill" [attr.data-tone]="cartaTone(s)">{{ cartaLabel(s) }}</span>
         <span class="sv-fact__sub">{{ cartaHint(s) }}</span>
@@ -163,7 +163,7 @@
           <button type="button" role="tab" [class.is-on]="panel() === 'route'" [attr.aria-selected]="panel() === 'route'" (click)="panel.set('route')">
             Itinerario
           </button>
-          <button type="button" role="tab" [class.is-on]="panel() === 'carta'" [attr.aria-selected]="panel() === 'carta'" (click)="panel.set('carta')">
+          <button type="button" role="tab" [class.is-on]="panel() === 'carta'" [attr.aria-selected]="panel() === 'carta'" (click)="openCarta()">
             Carta porte
           </button>
         </div>
@@ -227,6 +227,53 @@
                     {{ stampEnvironment() === 'demo' ? 'Prueba para ver el PDF. No tiene validez fiscal.' : 'Se timbrará un CFDI real ante el SAT.' }}
                   </p>
 
+                  <div class="sv-km">
+                    <div class="sv-km__head">
+                      <span class="sv-carta__label">Kilómetros por tramo</span>
+                      @if (cartaLegsLoading()) {
+                        <span class="sv-km__status">Calculando por carretera…</span>
+                      } @else if (cartaLegs().length) {
+                        <span class="sv-km__status" [class.is-bad]="cartaLegsMissing() > 0">
+                          {{ cartaLegsMissing() ? 'Faltan ' + cartaLegsMissing() : 'Total ' + cartaKmTotal() + ' km' }}
+                        </span>
+                      }
+                    </div>
+                    @for (leg of cartaLegs(); track leg.key; let i = $index) {
+                      <div class="sv-km__row" [class.is-missing]="!legKmValid(leg)">
+                        <span class="sv-km__num">{{ i + 1 }}</span>
+                        <div class="sv-km__info">
+                          <strong [matTooltip]="leg.name">{{ leg.name }}</strong>
+                          <small>
+                            @if (leg.source === 'road' && legKmValid(leg)) { Calculado por carretera }
+                            @else if (leg.source === 'manual' && legKmValid(leg)) { Capturado a mano }
+                            @else if (leg.reason) { {{ leg.reason }}: captura los km }
+                            @else if (cartaLegsLoading()) { Calculando… }
+                            @else { Captura los km }
+                          </small>
+                        </div>
+                        <label class="sv-km__input">
+                          <input
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            inputmode="decimal"
+                            [attr.aria-label]="'Kilómetros hasta ' + leg.name"
+                            [value]="leg.km"
+                            [disabled]="stamping()"
+                            (input)="setLegKm(i, $any($event.target).value)" />
+                          <span>km</span>
+                        </label>
+                      </div>
+                    } @empty {
+                      @if (!cartaLegsLoading()) {
+                        <p class="sv-carta__hint">Sin destinos todavía.</p>
+                      }
+                    }
+                    @if (!cartaLegsLoading() && cartaLegs().length) {
+                      <button type="button" class="sv-km__recalc" [disabled]="stamping()" (click)="loadCartaLegs()">Recalcular por carretera</button>
+                    }
+                  </div>
+
                   <label class="sv-carta__label" for="carta-porte-peso">Peso bruto de la carga (kg)</label>
                   <input id="carta-porte-peso" class="sv-input" type="number" min="0.001" step="0.001" [(ngModel)]="pesoKg" />
 
@@ -234,7 +281,7 @@
                     *hasPermission="permissions.update"
                     type="button"
                     class="sv-btn sv-btn--primary sv-btn--block"
-                    [disabled]="stamping()"
+                    [disabled]="stamping() || cartaLegsLoading()"
                     (click)="stampCartaPorte()">
                     {{ stamping() ? 'Timbrando…' : (stampEnvironment() === 'demo' ? 'Generar en demo' : 'Generar carta porte') }}
                   </button>

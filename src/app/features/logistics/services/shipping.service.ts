@@ -17,6 +17,18 @@ import {
   normalizeShipping,
 } from '../models/shipping.model';
 
+export interface CartaPorteRoutePoint {
+  name: string;
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export interface CartaPorteRoute {
+  origin: CartaPorteRoutePoint;
+  destinations: Array<CartaPorteRoutePoint & { key: string; kind: 'order' | 'transfer' }>;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ShippingService {
   private readonly baseUrl = `${environment.api}/tenant/shippings`;
@@ -197,15 +209,24 @@ export class ShippingService {
     );
   }
 
+  /** Origen y destinos en el orden del CFDI, con GPS (para calcular km por carretera). */
+  getCartaPorteRoute(id: string): Observable<CartaPorteRoute> {
+    return this.http
+      .get<any>(`${this.baseUrl}/${id}/carta-porte/route`)
+      .pipe(map((response) => (response?.data ?? response) as CartaPorteRoute));
+  }
+
   stampCartaPorte(
     id: string,
     pesoBrutoKg: number,
     environment: 'demo' | 'production',
+    distancesKm?: Record<string, number>,
   ): Observable<{ shipping: Shipping; message?: string }> {
     return this.http
       .post<any>(`${this.baseUrl}/${id}/carta-porte`, {
         peso_bruto_kg: pesoBrutoKg,
         environment,
+        distances_km: distancesKm,
       })
       .pipe(
         map((response) => ({
