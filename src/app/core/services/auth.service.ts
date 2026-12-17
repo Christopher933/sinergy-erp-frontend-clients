@@ -403,6 +403,13 @@
       return this.user_info?.hasAdminRole === true;
     }
 
+    /** Rol Admin o cualquier rol marcado como administrador (p. ej. «Direccion»). */
+    hasAnyAdminRole(): boolean {
+      if (this.hasAdminRole()) return true;
+      const roles = (this.user_info as { roles?: unknown[] })?.roles ?? [];
+      return Array.isArray(roles) && roles.some((role) => (role as { isAdmin?: boolean })?.isAdmin === true);
+    }
+
     /**
      * Check entity:action permission with case-insensitive entity matching.
      */

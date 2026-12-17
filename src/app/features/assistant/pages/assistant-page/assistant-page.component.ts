@@ -66,7 +66,7 @@ export class AssistantPageComponent {
   private readonly input = viewChild<ElementRef<HTMLTextAreaElement>>('input');
 
   /** Submódulo prendido y usuario administrador (el backend lo vuelve a revisar). */
-  readonly enabled = this.auth.hasFeature(SUBMODULES.aiAssistant) && this.auth.hasAdminRole();
+  readonly enabled = this.auth.hasFeature(SUBMODULES.aiAssistant) && this.auth.hasAnyAdminRole();
   readonly suggestions = SUGGESTIONS;
   readonly messages = signal<ChatMessage[]>([]);
   readonly draft = signal('');

@@ -1,12 +1,12 @@
 {
-  "version": "0.0.436",
-  "buildId": "0.0.436-1797539576077",
-  "builtAt": "2026-12-17T20:32:56.077Z",
+  "version": "0.0.437",
+  "buildId": "0.0.437-1797540764628",
+  "builtAt": "2026-12-17T20:52:44.628Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Asistente IA: respuestas con negritas y listas (sin asteriscos) y solo para administradores",
+      "message": "Asistente IA: también para roles de administrador como Dirección (Maderería)",
       "module": "settings",
       "moduleLabel": "Configuración"
     }

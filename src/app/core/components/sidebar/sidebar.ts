@@ -1117,7 +1117,7 @@ export class Sidebar implements OnInit, OnDestroy {
         return false;
       }
       // Asistente IA: por ahora solo administradores.
-      if (item.id === 'menu-ai-assistant' && !this.auth_service.hasAdminRole()) {
+      if (item.id === 'menu-ai-assistant' && !this.auth_service.hasAnyAdminRole()) {
         return false;
       }
       if (item.id === 'menu-settings') {

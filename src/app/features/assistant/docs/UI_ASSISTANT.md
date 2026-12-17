@@ -3,7 +3,7 @@
 ## 2026-12-17 — Formato y solo administradores
 
 - Las respuestas muestran negritas, listas y párrafos (`utils/chat-markdown.util.ts`: escapa todo el texto y solo agrega esas etiquetas). Antes salían los `**` tal cual.
-- Menú y página solo para administradores (`auth.hasAdminRole()`); el backend también lo revisa.
+- Menú y página solo para administradores: rol Admin o cualquier rol marcado como administrador, como «Direccion» (`auth.hasAnyAdminRole()`, con `roles[].isAdmin` del JWT). El backend también lo revisa.
 
 ## 2026-12-17 — Creación
 
