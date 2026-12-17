@@ -1,16 +1,35 @@
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, switchMap, throwError } from 'rxjs';
+import { catchError, from, of, switchMap, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { isPublicApiRequest } from '../http/skip-auth.context';
 
-function isPermissionsChanged(error: HttpErrorResponse): boolean {
+function isPermissionsChanged(error: HttpErrorResponse, body: any = error.error): boolean {
   return (
     error.status === 401 &&
-    (error.error?.error === 'PERMISSIONS_CHANGED' ||
-      error.error?.code === 'PERMISSIONS_CHANGED' ||
-      error.error?.message === 'PERMISSIONS_CHANGED')
+    (body?.error === 'PERMISSIONS_CHANGED' ||
+      body?.code === 'PERMISSIONS_CHANGED' ||
+      body?.message === 'PERMISSIONS_CHANGED')
   );
+}
+
+/** En descargas (responseType blob) el cuerpo del error llega como Blob: se lee como JSON. */
+function readErrorBody(error: HttpErrorResponse) {
+  if (error.status === 401 && error.error instanceof Blob) {
+    return from(
+      error.error
+        .text()
+        .then((text) => {
+          try {
+            return JSON.parse(text);
+          } catch {
+            return null;
+          }
+        })
+        .catch(() => null),
+    );
+  }
+  return of(error.error);
 }
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
@@ -34,8 +53,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   }
 
   return next(req).pipe(
-    catchError((error: HttpErrorResponse) => {
-      if (isPermissionsChanged(error) && !publicRequest) {
+    catchError((error: HttpErrorResponse) =>
+      readErrorBody(error).pipe(switchMap((body) => {
+      if (isPermissionsChanged(error, body) && !publicRequest) {
         console.log('🔄 Permissions changed detected, refreshing token...');
         
         // Call refresh endpoint to get new token
@@ -61,6 +81,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       
       // For other errors, just pass them through
       return throwError(() => error);
-    })
+    })))
   );
 };

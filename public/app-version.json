@@ -1,14 +1,14 @@
 {
-  "version": "0.0.437",
-  "buildId": "0.0.437-1797540764628",
-  "builtAt": "2026-12-17T20:52:44.628Z",
+  "version": "0.0.438",
+  "buildId": "0.0.438-1797542501074",
+  "builtAt": "2026-12-17T21:21:41.074Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Asistente IA: también para roles de administrador como Dirección (Maderería)",
-      "module": "settings",
-      "moduleLabel": "Configuración"
+      "message": "Descargas en PDF (carta porte y demás): si cambiaron los permisos, la sesión se renueva sola en lugar de marcar Unauthorized",
+      "module": "logistics",
+      "moduleLabel": "Logística"
     }
   ]
 }

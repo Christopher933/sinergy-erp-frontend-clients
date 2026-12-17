@@ -52,7 +52,9 @@ export class InterceptorService implements HttpInterceptor {
             error.error?.code === 'PERMISSIONS_CHANGED' ||
             error.error?.message === 'PERMISSIONS_CHANGED');
 
-        if (error.status === 401 && !publicRequest && !permissionsChanged) {
+        // Descargas (blob): el cuerpo no se puede leer aquí; authInterceptor decide si renueva la sesión.
+        const blobBody = error.error instanceof Blob;
+        if (error.status === 401 && !publicRequest && !permissionsChanged && !blobBody) {
           this.auth_service.logout();
         }
         // ✅ RxJS 7+
