@@ -241,9 +241,32 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // Cada vez que se entra al POS el catálogo arranca en lista; el cambio a tarjetas dura solo mientras la pantalla está abierta.
   // Vista inicial: lista; cuadrícula si la organización tiene el submódulo pos_catalog_cards.
+  // Al refrescar la pestaña se conserva la vista elegida (sessionStorage); si no hay, la del submódulo.
   catalogView = signal<'cards' | 'list' | 'branches'>(
-    inject(AuthService).hasFeature(SUBMODULES.posCatalogCards) ? 'cards' : 'list',
+    TakeOrderComponent.readSession('pos_catalog_view') === 'cards' ||
+      TakeOrderComponent.readSession('pos_catalog_view') === 'list'
+      ? (TakeOrderComponent.readSession('pos_catalog_view') as 'cards' | 'list')
+      : inject(AuthService).hasFeature(SUBMODULES.posCatalogCards) ? 'cards' : 'list',
   );
+  private static readonly CATALOG_VIEW_KEY = 'pos_catalog_view';
+  private static readonly CATALOG_SEARCH_KEY = 'pos_catalog_search';
+
+  private static readSession(key: string): string {
+    try {
+      return sessionStorage.getItem(key) ?? '';
+    } catch {
+      return '';
+    }
+  }
+
+  private static writeSession(key: string, value: string): void {
+    try {
+      if (value) sessionStorage.setItem(key, value);
+      else sessionStorage.removeItem(key);
+    } catch {
+      /* sin almacenamiento: no pasa nada */
+    }
+  }
   /** Existencia baja (sin mínimo por producto en el catálogo POS): se pinta en ámbar. */
   private static readonly LOW_STOCK_THRESHOLD = 5;
   branchStock = signal<PosBranchStockResponse | null>(null);
@@ -266,7 +289,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   products = signal<any[]>([]);
   filteredProducts = signal<any[]>([]);
 
-  searchTerm = signal<string>('');
+  /** Búsqueda del catálogo; sobrevive a refrescar la pestaña. */
+  searchTerm = signal<string>(TakeOrderComponent.readSession('pos_catalog_search'));
   /** Índice marcado en los resultados de la búsqueda. -1 si no hay búsqueda activa. */
   catalogActiveIndex = signal(-1);
   readonly markedCatalogIndex = computed(() => {
@@ -603,6 +627,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   setCatalogView(view: 'cards' | 'list' | 'branches'): void {
     this.catalogView.set(view);
+    if (view !== 'branches') TakeOrderComponent.writeSession(TakeOrderComponent.CATALOG_VIEW_KEY, view);
     if (view === 'branches') {
       this.loadBranchTable(this.searchTerm());
     }
@@ -2082,7 +2107,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
           this.ensureFiscalFromShift(forActiveBranch);
         }
         if (this.posState.seller()) {
-          this.loadProducts();
+          this.loadProducts(this.searchTerm());
         }
         this.maybePromptUnclosedShift();
       },
@@ -2092,7 +2117,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
           this.posState.setDailyShift(null);
         }
         if (this.posState.seller()) {
-          this.loadProducts();
+          this.loadProducts(this.searchTerm());
         }
         this.maybePromptUnclosedShift();
         onDone?.();
@@ -2206,7 +2231,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
         this.posState.setSeller(response.seller);
         this.notifySuccess(`Vendedor: ${this.posState.sellerDisplayName()}`, 3000);
         this.loadApplicableGlobalDiscounts();
-        this.loadProducts();
+        this.loadProducts(this.searchTerm());
         this.loadSalesInProgress();
       },
       error: (error) => {
@@ -2238,6 +2263,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       this.catalogActiveIndex.set(-1);
     }
     this.searchTerm.set(next);
+    TakeOrderComponent.writeSession(TakeOrderComponent.CATALOG_SEARCH_KEY, next);
     this.searchInput$.next(next);
   }
 
@@ -2267,6 +2293,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.catalogActiveIndex.set(-1);
     this.addHighlightedOnNextResults = false;
     this.searchTerm.set('');
+    TakeOrderComponent.writeSession(TakeOrderComponent.CATALOG_SEARCH_KEY, '');
     this.searchInput$.next('');
     this.applyCatalogSearch('');
     this.catalogSearchRef?.nativeElement.focus();

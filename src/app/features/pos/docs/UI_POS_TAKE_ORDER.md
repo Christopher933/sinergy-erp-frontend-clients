@@ -1,6 +1,10 @@
 # UI — POS Ventas: tomar pedido
 
 
+
+## 2026-12-17 — Búsqueda y vista se conservan al refrescar
+
+- La búsqueda del catálogo y la vista (cuadrícula o lista) se guardan en `sessionStorage` (`pos_catalog_search`, `pos_catalog_view`): al refrescar la pestaña vuelven igual. La vista por sucursales no se guarda.
 ## 2026-12-17 — Precios al cerrar la info del producto
 
 - Al cerrar la «i» del producto se borra la caché de precios de ese producto y se recargan las listas de los renglones del carrito; antes el select seguía con los precios viejos.
