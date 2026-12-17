@@ -1,12 +1,12 @@
 {
-  "version": "0.0.439",
-  "buildId": "0.0.439-1797543366233",
-  "builtAt": "2026-12-17T21:36:06.233Z",
+  "version": "0.0.440",
+  "buildId": "0.0.440-1797543547019",
+  "builtAt": "2026-12-17T21:39:07.020Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Viajes: las transferencias muestran si ya se recibieron (fecha, notas y cantidades recibidas); avisos claros si no abre el detalle o falla el PDF de carta porte",
+      "message": "Carta porte: si el SAT rechaza el domicilio fiscal (CFDI40147), el error dice qué razón social revisar y dónde capturar su código postal fiscal",
       "module": "logistics",
       "moduleLabel": "Logística"
     }
