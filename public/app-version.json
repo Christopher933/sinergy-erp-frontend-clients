@@ -1,18 +1,12 @@
 {
-  "version": "0.0.448",
-  "buildId": "0.0.448-1797548146933",
-  "builtAt": "2026-12-17T22:55:46.933Z",
+  "version": "0.0.449",
+  "buildId": "0.0.449-1797548409021",
+  "builtAt": "2026-12-17T23:00:09.021Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "frontend",
-      "message": "Asistente IA: dictado por micrófono y envío por WhatsApp (texto, foto o PDF) a clientes, con opción de capturar y guardar su número",
-      "module": "settings",
-      "moduleLabel": "Configuración"
-    },
-    {
       "scope": "backend",
-      "message": "Rastreo GPS 3D Tracking: usuarios con espacios y mensaje con el código exacto cuando falla la conexión",
+      "message": "Rastreo GPS: aviso claro cuando la cuenta de 3D Tracking no tiene acceso API (error 51113)",
       "module": "logistics",
       "moduleLabel": "Logística"
     }
