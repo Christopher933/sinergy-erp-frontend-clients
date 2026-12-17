@@ -1,14 +1,14 @@
 {
-  "version": "0.0.434",
-  "buildId": "0.0.434-1797536364341",
-  "builtAt": "2026-12-17T19:39:24.341Z",
+  "version": "0.0.435",
+  "buildId": "0.0.435-1797538869985",
+  "builtAt": "2026-12-17T20:21:09.985Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Asistente IA central (Maderería y Vexia): chat que consulta ventas, órdenes, clientes, productos y choferes según permisos; prepara alta de chofer desde la licencia y abre Crear orden con IA",
-      "module": "settings",
-      "moduleLabel": "Configuración"
+      "message": "Carta porte: el domicilio fiscal del receptor usa el código postal fiscal de la razón social (nuevo campo en Razones sociales); los viajes desde Rosarito ya no se rechazan (CFDI40147)",
+      "module": "logistics",
+      "moduleLabel": "Logística"
     }
   ]
 }

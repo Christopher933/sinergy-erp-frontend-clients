@@ -20,6 +20,8 @@ export interface FiscalConfiguration {
   branch_count?: number;
   branches?: unknown[];
   fiscal_regime?: string;
+  /** CP del domicilio fiscal (constancia). Carta porte: DomicilioFiscalReceptor. */
+  fiscal_postal_code?: string | null;
   digital_seal?: string;
   digital_seal_password?: string;
   private_key?: string;
@@ -59,6 +61,8 @@ export interface CreateFiscalConfigurationDto {
   global_invoice_timezone?: string | null;
   persona_type: 'Persona Física' | 'Persona Moral';
   fiscal_regime?: string;
+  /** CP del domicilio fiscal (constancia). Carta porte: DomicilioFiscalReceptor. */
+  fiscal_postal_code?: string | null;
   digital_seal?: string;
   digital_seal_password?: string;
   private_key?: string;

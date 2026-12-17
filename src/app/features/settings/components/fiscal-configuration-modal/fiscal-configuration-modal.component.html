@@ -86,6 +86,16 @@
             </div>
 
             <div class="fd-field">
+              <label class="fd-label" for="fc_fiscal_cp">Código postal fiscal</label>
+              <input id="fc_fiscal_cp" type="text" inputmode="numeric" maxlength="5" formControlName="fiscal_postal_code" placeholder="Ej. 22000" />
+              @if (form.get('fiscal_postal_code')?.invalid && form.get('fiscal_postal_code')?.touched) {
+                <p class="fd-error">5 dígitos</p>
+              } @else {
+                <p class="fd-hint">El de la constancia de situación fiscal. Se usa como domicilio fiscal en la carta porte.</p>
+              }
+            </div>
+
+            <div class="fd-field">
               <span class="fd-label">Estado</span>
               <app-select [config]="statusSelectConfig" (changeOption)="onStatusChange($event)"></app-select>
             </div>

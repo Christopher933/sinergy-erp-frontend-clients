@@ -271,6 +271,7 @@ export class FiscalConfigurationModalComponent implements OnInit {
       global_invoice_timezone: config.global_invoice_timezone || 'America/Tijuana',
       persona_type: config.persona_type,
       fiscal_regime: config.fiscal_regime ?? '',
+      fiscal_postal_code: config.fiscal_postal_code ?? '',
       status: config.status,
       digital_seal: '',
       private_key: '',
@@ -909,6 +910,7 @@ export class FiscalConfigurationModalComponent implements OnInit {
       global_invoice_timezone: ['America/Tijuana'],
       persona_type: ['Persona Moral', [Validators.required]],
       fiscal_regime: [''],
+      fiscal_postal_code: ['', [Validators.pattern(/^\d{5}$/)]],
       digital_seal: [''],
       digital_seal_password: [''],
       private_key: [''],
@@ -1122,6 +1124,7 @@ export class FiscalConfigurationModalComponent implements OnInit {
       global_invoice_timezone: String(formValue.global_invoice_timezone || 'America/Tijuana'),
       persona_type: formValue.persona_type,
       fiscal_regime: formValue.fiscal_regime || undefined,
+      fiscal_postal_code: String(formValue.fiscal_postal_code || '').trim() || null,
       status: formValue.status,
     };
 
