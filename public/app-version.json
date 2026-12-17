@@ -1,12 +1,12 @@
 {
-  "version": "0.0.438",
-  "buildId": "0.0.438-1797542501074",
-  "builtAt": "2026-12-17T21:21:41.074Z",
+  "version": "0.0.439",
+  "buildId": "0.0.439-1797543366233",
+  "builtAt": "2026-12-17T21:36:06.233Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Descargas en PDF (carta porte y demás): si cambiaron los permisos, la sesión se renueva sola en lugar de marcar Unauthorized",
+      "message": "Viajes: las transferencias muestran si ya se recibieron (fecha, notas y cantidades recibidas); avisos claros si no abre el detalle o falla el PDF de carta porte",
       "module": "logistics",
       "moduleLabel": "Logística"
     }

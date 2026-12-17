@@ -1,5 +1,12 @@
 # UI — Logística (lista y calendario)
 
+## 2026-12-17 — Transferencias del viaje: recepción y avisos
+
+- Itinerario: cada transferencia muestra «Recibida» o «Por recibir» (rojo si llegó con diferencia).
+- Tarjeta del mapa: bloque «Recepción» con fecha y hora de recibido, notas de recepción y, por producto, cuánto llegó contra lo enviado.
+- Si el detalle de la transferencia no se puede abrir (pestaña con versión vieja), avisa que hay que recargar en lugar de no hacer nada.
+- La descarga del PDF de carta porte muestra el motivo y el código del error.
+
 ## 2026-12-12 — Lista del día del calendario más clara
 
 Cada viaje del día en columnas: unidad (y abajo sucursal + folio del viaje) | chofer y destino | estatus, con borde izquierdo del color del estatus. En celular el chofer baja a una segunda línea.

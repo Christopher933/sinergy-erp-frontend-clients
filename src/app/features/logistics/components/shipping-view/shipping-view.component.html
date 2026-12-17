@@ -339,6 +339,7 @@
                     <div class="sv-pt__top">
                       <span class="sv-pt__kind">Transferencia</span>
                       <button type="button" class="sv-doc" (click)="openTransferDetail(transfer.id)">{{ transfer.folio }}</button>
+                      <span class="sv-pill sv-pill--sm" [attr.data-tone]="transferReceptionTone(transfer.status)" [matTooltip]="transferReceptionLabel(transfer.status)">{{ transferReceptionLabel(transfer.status) === 'Recibida con diferencia' ? 'Recibida' : transferReceptionLabel(transfer.status) }}</span>
                       <div class="sv-pt__tools">
                         <button type="button" class="sv-tool" [matTooltip]="locateTitle(transferCanLocate(transfer))" [attr.aria-label]="locateTitle(transferCanLocate(transfer))" [disabled]="!transferCanLocate(transfer)" (click)="locate('transfer:' + transfer.id)">
                           <lucide-icon [img]="Locate" [size]="14" [strokeWidth]="2"></lucide-icon>
@@ -419,6 +420,23 @@
               <p class="sv-tcard__addr">{{ selectedTransferStop()?.destination_address }}</p>
             }
 
+            @if (transferInfo(); as t) {
+              <div class="sv-tcard__recv" [attr.data-tone]="transferReceptionTone(t.status)">
+                <div>
+                  <span class="sv-tcard__label">Recepción</span>
+                  <strong>{{ transferReceptionLabel(t.status) }}</strong>
+                </div>
+                @if (t.received_at) {
+                  <small>{{ t.received_at | date: 'MMM d yy · h:mm a' }}</small>
+                } @else if (!transferIsReceived(t.status) && t.status !== 'cancelled') {
+                  <small>Aún no la reciben en {{ selectedTransferStop()?.destination_branch_name || t.destination_warehouse?.name || 'destino' }}</small>
+                }
+              </div>
+              @if (t.reception_notes) {
+                <p class="sv-tcard__note">Al recibir: {{ t.reception_notes }}</p>
+              }
+            }
+
             <div class="sv-tcard__products">
               <span class="sv-tcard__label">Qué se transfiere</span>
               @if (transferInfoLoading()) {
@@ -433,7 +451,14 @@
                           <small>{{ p.sku }}</small>
                         }
                       </div>
-                      <span>{{ p.qty }}</span>
+                      @if (p.received) {
+                        <span class="sv-tcard__qty" [class.is-short]="p.short">
+                          {{ p.received }}
+                          <small>de {{ p.qty }}</small>
+                        </span>
+                      } @else {
+                        <span>{{ p.qty }}</span>
+                      }
                     </li>
                   } @empty {
                     <li class="sv-tcard__muted">Sin productos registrados.</li>

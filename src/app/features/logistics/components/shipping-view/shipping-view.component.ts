@@ -656,7 +656,7 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   }
 
   openTransferDetail(transferId: string): void {
-    void import('../../../inventory/components/transfer-detail-dialog/transfer-detail-dialog.component').then(
+    import('../../../inventory/components/transfer-detail-dialog/transfer-detail-dialog.component').then(
       (mod) => {
         this.dialog
           .open(mod.TransferDetailDialogComponent, {
@@ -679,6 +679,9 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
               });
           });
       },
+    ).catch(() =>
+      // Pasa cuando la pestaña quedó con una versión vieja tras una actualización.
+      this.toast('No se pudo abrir la transferencia. Recarga la página (Ctrl+Shift+R) e intenta de nuevo.', 'error'),
     );
   }
 
@@ -930,8 +933,25 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
           `Carta porte ${(current.carta_porte_uuid || current.id).slice(0, 8)}`,
         );
       },
-      error: () => this.toast('No se pudo descargar el PDF', 'error'),
+      error: (err) => void this.downloadErrorMessage(err).then((detail) =>
+        this.toast(detail ? `No se pudo descargar el PDF: ${detail}` : 'No se pudo descargar el PDF', 'error'),
+      ),
     });
+  }
+
+  /** En descargas el error llega como Blob: se lee para mostrar el motivo real y el código. */
+  private async downloadErrorMessage(err: any): Promise<string> {
+    let body = err?.error;
+    if (body instanceof Blob) {
+      try {
+        body = JSON.parse(await body.text());
+      } catch {
+        body = null;
+      }
+    }
+    const message = Array.isArray(body?.message) ? body.message.join(', ') : body?.message;
+    const status = err?.status ? ` (${err.status})` : '';
+    return message ? `${message}${status}` : status.trim();
   }
 
   private toast(message: string, type: 'success' | 'error'): void {
@@ -983,8 +1003,52 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
     return transferStatusLabel(status);
   }
 
+  /** Recibida (con o sin diferencia) o completada. */
+  transferIsReceived(status: string | null | undefined): boolean {
+    return status === 'received' || status === 'received_with_difference' || status === 'completed';
+  }
+
+  /** Texto corto de recepción para el itinerario y la tarjeta. */
+  transferReceptionLabel(status: string | null | undefined): string {
+    if (status === 'cancelled') return 'Cancelada';
+    if (status === 'received_with_difference') return 'Recibida con diferencia';
+    if (this.transferIsReceived(status)) return 'Recibida';
+    return 'Por recibir';
+  }
+
+  transferReceptionTone(status: string | null | undefined): string {
+    if (status === 'received_with_difference') return 'warn';
+    if (this.transferIsReceived(status)) return 'success';
+    if (status === 'cancelled') return 'muted';
+    return 'pending';
+  }
+
   /** Productos de la transferencia: resumen por producto o, si no viene, sus líneas. */
-  transferProducts(transfer: InventoryTransfer): Array<{ name: string; sku: string; qty: string }> {
+  transferProducts(transfer: InventoryTransfer): Array<{ name: string; sku: string; qty: string; received?: string; short?: boolean }> {
+    // Ya recibida: por producto, cuánto se envió y cuánto llegó.
+    if (this.transferIsReceived(transfer.status) && transfer.lines?.length) {
+      const byProduct = new Map<string, { name: string; sku: string; uom: string; sent: number; received: number }>();
+      for (const line of transfer.lines) {
+        const key = line.product_id || line.product_name || transfer.product_id || '';
+        const row = byProduct.get(key) ?? {
+          name: line.product_name || transfer.product_name,
+          sku: line.product_sku || transfer.product_sku,
+          uom: line.uom_name || transfer.uom_name || '',
+          sent: 0,
+          received: 0,
+        };
+        row.sent += Number(line.quantity) || 0;
+        row.received += Number(line.quantity_received ?? line.quantity) || 0;
+        byProduct.set(key, row);
+      }
+      return [...byProduct.values()].map((row) => ({
+        name: row.name,
+        sku: row.sku,
+        qty: `${this.formatQty(row.sent)} ${row.uom}`.trim(),
+        received: `${this.formatQty(row.received)} ${row.uom}`.trim(),
+        short: row.received < row.sent,
+      }));
+    }
     if (transfer.products?.length) {
       return transfer.products.map((p) => ({
         name: p.product_name,
