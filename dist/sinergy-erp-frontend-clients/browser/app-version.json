@@ -1,14 +1,14 @@
 {
-  "version": "0.0.435",
-  "buildId": "0.0.435-1797538869985",
-  "builtAt": "2026-12-17T20:21:09.985Z",
+  "version": "0.0.436",
+  "buildId": "0.0.436-1797539576077",
+  "builtAt": "2026-12-17T20:32:56.077Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Carta porte: el domicilio fiscal del receptor usa el código postal fiscal de la razón social (nuevo campo en Razones sociales); los viajes desde Rosarito ya no se rechazan (CFDI40147)",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "message": "Asistente IA: respuestas con negritas y listas (sin asteriscos) y solo para administradores",
+      "module": "settings",
+      "moduleLabel": "Configuración"
     }
   ]
 }

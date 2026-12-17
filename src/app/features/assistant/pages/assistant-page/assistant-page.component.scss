@@ -141,6 +141,45 @@
   word-break: break-word;
 }
 
+.as-bubble--md {
+  white-space: normal;
+
+  :is(p, ul, ol) {
+    margin: 0 0 8px;
+  }
+
+  :is(p, ul, ol):last-child {
+    margin-bottom: 0;
+  }
+
+  :is(ul, ol) {
+    padding-left: 20px;
+  }
+
+  ul {
+    list-style: disc;
+  }
+
+  ol {
+    list-style: decimal;
+  }
+
+  li + li {
+    margin-top: 2px;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  code {
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: #f1f5f9;
+    font-size: 0.78rem;
+  }
+}
+
 .as-typing {
   display: inline-flex;
   gap: 4px;

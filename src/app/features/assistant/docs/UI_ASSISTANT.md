@@ -1,5 +1,10 @@
 # UI — Asistente IA
 
+## 2026-12-17 — Formato y solo administradores
+
+- Las respuestas muestran negritas, listas y párrafos (`utils/chat-markdown.util.ts`: escapa todo el texto y solo agrega esas etiquetas). Antes salían los `**` tal cual.
+- Menú y página solo para administradores (`auth.hasAdminRole()`); el backend también lo revisa.
+
 ## 2026-12-17 — Creación
 
 - Página `/assistant` (menú Comercial › **Asistente IA**). Solo sale con el submódulo `ai_assistant` (`SUBMODULES.aiAssistant`), hoy prendido para Maderería Zona Norte y Vexia.

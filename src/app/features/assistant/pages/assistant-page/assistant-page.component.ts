@@ -7,6 +7,7 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { PageHeaderComponent } from '../../../../core/components/list-page';
 import { ShippingService } from '../../../logistics/services/shipping.service';
 import { downscaleImage } from '../../../../core/utils/image-downscale.util';
+import { chatMarkdownToHtml } from '../../utils/chat-markdown.util';
 
 type DriverAction = Extract<AiAssistantAction, { type: 'create_driver' }>;
 
@@ -23,6 +24,8 @@ interface ChatMessage {
   id: number;
   role: 'user' | 'assistant';
   text: string;
+  /** Respuesta del asistente ya convertida (negritas, listas). */
+  html?: string;
   files: string[];
   cards: ActionCard[];
   error?: boolean;
@@ -62,7 +65,8 @@ export class AssistantPageComponent {
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   private readonly input = viewChild<ElementRef<HTMLTextAreaElement>>('input');
 
-  readonly enabled = this.auth.hasFeature(SUBMODULES.aiAssistant);
+  /** Submódulo prendido y usuario administrador (el backend lo vuelve a revisar). */
+  readonly enabled = this.auth.hasFeature(SUBMODULES.aiAssistant) && this.auth.hasAdminRole();
   readonly suggestions = SUGGESTIONS;
   readonly messages = signal<ChatMessage[]>([]);
   readonly draft = signal('');
@@ -153,6 +157,7 @@ export class AssistantPageComponent {
             id: this.nextId++,
             role: 'assistant',
             text: result.reply || 'Listo.',
+            html: chatMarkdownToHtml(result.reply || 'Listo.'),
             files: [],
             cards: (result.actions ?? []).map((action) => ({ action, password: '', saving: false, done: false, error: null })),
           },

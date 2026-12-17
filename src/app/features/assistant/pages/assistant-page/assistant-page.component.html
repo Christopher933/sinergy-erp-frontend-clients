@@ -7,8 +7,8 @@
 
   @if (!enabled) {
     <div class="as-empty">
-      <strong>El Asistente IA no está activo para tu empresa.</strong>
-      Pide a soporte que lo active.
+      <strong>El Asistente IA no está disponible para tu usuario.</strong>
+      Por ahora solo lo usan los administradores.
     </div>
   } @else {
     <div class="as-chat">
@@ -29,7 +29,11 @@
         @for (message of messages(); track message.id) {
           <div class="as-msg" [class.as-msg--user]="message.role === 'user'" [class.as-msg--error]="message.error">
             @if (message.text) {
-              <div class="as-bubble">{{ message.text }}</div>
+              @if (message.role === 'assistant' && !message.error) {
+                <div class="as-bubble as-bubble--md" [innerHTML]="message.html"></div>
+              } @else {
+                <div class="as-bubble">{{ message.text }}</div>
+              }
             }
             @if (message.files.length) {
               <div class="as-files">
