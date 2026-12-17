@@ -11,27 +11,40 @@
     </button>
   </header>
 
-  <div class="cd__toolbar">
-    <label class="cd-search">
+  <div class="cd__toolbar pl-toolbar">
+    <label class="pl-search">
       <i class="fi fi-rr-search" aria-hidden="true"></i>
       <input
         type="search"
         class="form-input cd-input"
-        placeholder="Buscar lista"
+        placeholder="Buscar por nombre, número o descripción"
         aria-label="Buscar lista"
         [value]="search()"
         (input)="search.set($any($event.target).value)" />
     </label>
+    @if (showFiscalColumn()) {
+      <select
+        class="form-select cd-input pl-filter"
+        aria-label="Filtrar por razón social"
+        (change)="fiscalFilter.set($any($event.target).value)">
+        <option value="" [selected]="fiscalFilter() === ''">Todas las razones sociales</option>
+        <option [value]="ALL_FISCALS" [selected]="fiscalFilter() === ALL_FISCALS">Solo listas «Todas»</option>
+        @for (fiscal of fiscals(); track fiscal.id) {
+          <option [value]="fiscal.id" [selected]="fiscalFilter() === fiscal.id">{{ fiscal.label }}</option>
+        }
+      </select>
+    }
+    <span class="pl-toolbar__spacer"></span>
     <button type="button" class="cd-btn cd-btn--primary" (click)="addNew()" [disabled]="isCreating()">
       <i class="fi fi-rr-plus" aria-hidden="true"></i> Nueva lista
     </button>
   </div>
 
   <div class="cd__body">
-    <p class="cd-hint">La lista marcada para «Márgenes» solo define el precio de los márgenes. Ventas y punto de venta no cambian.</p>
-    @if (byFiscal) {
-      <p class="cd-hint">Cada lista es de una razón social: al vender solo salen las listas de la razón social de la orden. «Todas» aplica a cualquiera.</p>
-    }
+    <p class="cd-hint">
+      «Márgenes» solo define el precio de los márgenes; ventas y punto de venta no cambian.
+      @if (byFiscal) { Al vender solo salen las listas de la razón social de la orden; «Todas» aplica a cualquiera. }
+    </p>
 
     @if (isCreating()) {
       <div class="cd-form cd-form--standalone">
@@ -48,9 +61,18 @@
         Crea la primera con «Nueva lista».
       </div>
     } @else if (filtered().length === 0) {
-      <div class="cd-empty">Sin resultados para «{{ search() }}».</div>
+      <div class="cd-empty">Sin listas con estos filtros.</div>
     } @else {
-      <div class="cd-list">
+      <div class="pl-table" [class.pl-table--fiscal]="showFiscalColumn()">
+        <div class="pl-tr pl-tr--head" role="row">
+          <span>No.</span>
+          <span>Lista</span>
+          @if (showFiscalColumn()) { <span>Razón social</span> }
+          <span>Precio</span>
+          <span>Márgenes</span>
+          <span>Estado</span>
+          <span class="pl-td--actions"></span>
+        </div>
         @for (list of filtered(); track list.id) {
           @if (editingId() === list.id) {
             <div class="cd-form">
@@ -97,36 +119,41 @@
               </div>
             </div>
           } @else {
-            <div class="cd-row">
-              <span class="cd-row__badge" title="Número de lista: así sale en Actualización de precio">{{ list.list_number != null ? 'L' + list.list_number : '—' }}</span>
-              <div class="cd-row__main">
-                <p class="cd-row__name">
-                  <span>{{ list.name }}</span>
-                  @if (byFiscal || list.razon_social) {
-                    <span class="lp-chip cd-row__fiscal" [class.is-all]="!list.razon_social" [title]="list.razon_social ? 'Razón social de la lista' : 'Aplica a todas las razones sociales'">
-                      {{ list.razon_social || 'Todas' }}
-                    </span>
-                  }
-                </p>
-                <p class="cd-row__meta">
-                  {{ ruleLabel(list) }}{{ list.description ? ' · ' + list.description : '' }}
-                </p>
-              </div>
-              <button
-                type="button"
-                class="cd-flag"
-                [class.is-on]="list.is_margin_default"
-                [disabled]="marginSaving()"
-                (click)="toggleMarginDefault(list)"
-                [title]="list.is_margin_default
-                  ? 'Esta lista es el precio de los márgenes. Clic para quitarla.'
-                  : 'Usar esta lista como precio de los márgenes. No cambia ventas.'">
-                {{ list.is_margin_default ? 'Márgenes' : 'Usar en márgenes' }}
-              </button>
-              <span class="lp-status cd-row__status" [attr.data-tone]="isActive(list) ? null : 'neutral'" [title]="isActive(list) ? 'Activa' : 'Inactiva'">
-                {{ isActive(list) ? 'Activa' : 'Inactiva' }}
+            <div class="pl-tr" role="row">
+              <span class="pl-td pl-td--num">
+                <span class="cd-row__badge" title="Número de lista: así sale en Actualización de precio">{{ list.list_number != null ? 'L' + list.list_number : '—' }}</span>
               </span>
-              <div class="cd-row__actions">
+              <span class="pl-td pl-td--name">
+                <strong [title]="list.name">{{ list.name }}</strong>
+                @if (list.description) { <small [title]="list.description">{{ list.description }}</small> }
+              </span>
+              @if (showFiscalColumn()) {
+                <span class="pl-td pl-td--fiscal" [class.is-all]="!list.razon_social" [title]="list.razon_social || 'Aplica a todas las razones sociales'">
+                  <em class="pl-label">Razón social</em>{{ list.razon_social || 'Todas' }}
+                </span>
+              }
+              <span class="pl-td pl-td--rule"><em class="pl-label">Precio</em>{{ ruleLabel(list) }}</span>
+              <span class="pl-td-group">
+                <span class="pl-td">
+                  <button
+                    type="button"
+                    class="cd-flag"
+                    [class.is-on]="list.is_margin_default"
+                    [disabled]="marginSaving()"
+                    (click)="toggleMarginDefault(list)"
+                    [title]="list.is_margin_default
+                      ? 'Esta lista es el precio de los márgenes. Clic para quitarla.'
+                      : 'Usar esta lista como precio de los márgenes. No cambia ventas.'">
+                    {{ list.is_margin_default ? 'Sí · Márgenes' : 'Usar' }}
+                  </button>
+                </span>
+                <span class="pl-td">
+                  <span class="lp-status" [attr.data-tone]="isActive(list) ? null : 'neutral'">
+                    {{ isActive(list) ? 'Activa' : 'Inactiva' }}
+                  </span>
+                </span>
+              </span>
+              <span class="pl-td pl-td--actions">
                 <button type="button" class="cd-icon-btn" (click)="edit(list)" title="Editar" aria-label="Editar">
                   <i class="fi fi-rr-pencil"></i>
                 </button>
@@ -136,7 +163,7 @@
                 <button type="button" class="cd-icon-btn cd-icon-btn--danger" (click)="askDelete(list)" [disabled]="saving()" title="Eliminar" aria-label="Eliminar">
                   <i class="fi fi-rr-trash"></i>
                 </button>
-              </div>
+              </span>
             </div>
           }
         }
@@ -151,7 +178,7 @@
         {{ saving() ? 'Guardando…' : (isCreating() ? 'Crear lista' : duplicatingId() ? 'Duplicar lista' : 'Guardar cambios') }}
       </button>
     } @else {
-      <span class="cd__foot-note">{{ priceLists().length }} {{ priceLists().length === 1 ? 'lista' : 'listas' }}</span>
+      <span class="cd__foot-note">{{ filtered().length === priceLists().length ? '' : filtered().length + ' de ' }}{{ priceLists().length }} {{ priceLists().length === 1 ? 'lista' : 'listas' }}</span>
       <button type="button" class="cd-btn" (click)="close()">Cerrar</button>
     }
   </footer>

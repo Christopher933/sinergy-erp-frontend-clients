@@ -59,6 +59,9 @@ export class PriceListsDialogComponent implements OnInit {
   readonly saving = signal(false);
   readonly marginSaving = signal(false);
   readonly search = signal('');
+  /** Filtro por razón social: '' = todas, ALL_FISCALS = solo listas sin razón, o el id de la razón. */
+  readonly fiscalFilter = signal('');
+  readonly ALL_FISCALS = '__all__';
   readonly editor = signal<PriceListEditor | null>(null);
   readonly draft = signal<PriceListDraft>({ ...EMPTY_DRAFT });
   readonly confirmingId = signal<string | null>(null);
@@ -80,18 +83,23 @@ export class PriceListsDialogComponent implements OnInit {
   /** Número que toma una lista nueva si no se escribe otro (al final). */
   readonly nextNumber = computed(() => this.priceLists().length + 1);
 
+  /** La columna y el filtro de razón social salen con el submódulo o si alguna lista ya tiene razón. */
+  readonly showFiscalColumn = computed(() => this.byFiscal || this.priceLists().some((list) => !!list.fiscal_configuration_id));
+
   readonly filtered = computed(() => {
     const term = this.search().trim().toLowerCase();
-    const lists = this.priceLists();
-    if (!term) return lists;
-    return lists.filter((list) =>
-      [list.name, list.description, list.list_number, list.razon_social]
-        .some((value) => String(value ?? '').toLowerCase().includes(term))
-    );
+    const fiscal = this.fiscalFilter();
+    return this.priceLists().filter((list) => {
+      if (fiscal === this.ALL_FISCALS && list.fiscal_configuration_id) return false;
+      if (fiscal && fiscal !== this.ALL_FISCALS && list.fiscal_configuration_id !== fiscal) return false;
+      if (!term) return true;
+      return [list.name, list.description, list.list_number, list.razon_social]
+        .some((value) => String(value ?? '').toLowerCase().includes(term));
+    });
   });
 
   constructor() {
-    this.dialogRef.addPanelClass('catalog-modal-panel');
+    this.dialogRef.addPanelClass(['catalog-modal-panel', 'catalog-modal-panel--wide']);
   }
 
   ngOnInit(): void {

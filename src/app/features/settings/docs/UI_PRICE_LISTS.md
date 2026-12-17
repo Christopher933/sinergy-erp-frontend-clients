@@ -1,5 +1,11 @@
 # UI — Listas de precio
 
+## 2026-12-16 — Modal ancho en tabla y filtro por razón social
+
+- El modal pasa a 1080px (`catalog-modal-panel--wide`) y las listas van en tabla con columnas: No., Lista, Razón social, Precio, Márgenes, Estado y acciones. Antes eran renglones con etiquetas y se veían apretados.
+- Barra: búsqueda (la lupa ya no tapa el texto), filtro por razón social («Todas las razones», «Solo listas Todas» o una razón) y «Nueva lista» a la derecha. El pie dice «X de N listas» cuando hay filtro.
+- Menos de 960px: cada lista pasa a tarjeta.
+
 ## 2026-12-16 — Razón social de la lista y Duplicar
 
 - Con el submódulo «Listas por razón social» (`SUBMODULES.priceListsByFiscal`), **Listas de precio** pide la razón social al crear o editar y la muestra como etiqueta en cada lista («Todas» si no tiene).

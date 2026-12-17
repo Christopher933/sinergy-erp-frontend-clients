@@ -1,12 +1,12 @@
 {
-  "version": "0.0.432",
-  "buildId": "0.0.432-1797464358768",
-  "builtAt": "2026-12-16T23:39:18.768Z",
+  "version": "0.0.433",
+  "buildId": "0.0.433-1797475085855",
+  "builtAt": "2026-12-17T02:38:05.855Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Listas de precio por razón social (configurable por empresa; encendido en La Verdulería): al vender solo salen las listas de la razón social de la orden. Nuevo botón Duplicar lista con todos sus precios.",
+      "message": "Listas de precio: modal más ancho, tabla en columnas (número, lista, razón social, precio, márgenes, estado) y filtro por razón social",
       "module": "products",
       "moduleLabel": "Productos"
     }
