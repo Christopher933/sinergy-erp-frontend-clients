@@ -1,9 +1,10 @@
 import { AttendanceSectionComponent } from '../../../employees/components/attendance-section/attendance-section.component';
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
+import { AuthService } from '../../../../core/services/auth.service';
 import { EmployeePortalService } from '../../services/employee-portal.service';
 import {
   Employee,
@@ -37,6 +38,10 @@ export class EmployeePortalComponent implements OnInit {
   leaveRequests = signal<LeaveRequest[]>([]);
   submittingLeave = signal(false);
   savingProfile = signal(false);
+
+  /** Editar mi horario es un permiso aparte de Update (perfil/foto/contraseña); sin él se ve solo de lectura. */
+  private readonly auth = inject(AuthService);
+  readonly canEditSchedule = this.auth.hasPermission('EmployeePortal:UpdateSchedule');
 
   leaveForm: FormGroup;
   profileForm: FormGroup;

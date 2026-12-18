@@ -3,6 +3,10 @@
 Portal para los usuarios de tipo **empleado**. Desde aquí el empleado consulta
 su propia información y gestiona sus solicitudes, sin acceso al módulo de RH.
 
+## 2026-12-17 — Editar mi horario es un permiso aparte
+
+Antes cualquier empleado con `EmployeePortal:Update` (perfil, foto, contraseña) podía cambiar su horario. Ahora hace falta `EmployeePortal:UpdateSchedule` ("Editar mi horario"); sin él la sección `app-work-schedule-section` va con `canEdit=false` y dice "Solo lectura. Lo asigna Recursos Humanos." Los roles admin lo tienen siempre.
+
 ## Acceso
 
 - Ruta: `/employee-portal`.
@@ -14,7 +18,7 @@ su propia información y gestiona sus solicitudes, sin acceso al módulo de RH.
 
 ## Funcionalidad
 
-- Ver y guardar el horario laboral de la semana (lun–dom).
+- Ver el horario laboral de la semana (lun–dom). Guardarlo solo con el permiso `EmployeePortal:UpdateSchedule`; sin él se ve solo de lectura.
 - Ver foto, nombre, puesto, departamento y correo.
 - Ver días de vacaciones: disponibles, por año, tomados y pendientes.
 - Enviar una solicitud de vacaciones/ausencia (queda **pendiente** de aprobación).

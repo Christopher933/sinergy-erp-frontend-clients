@@ -50,7 +50,7 @@
     <app-work-schedule-section
       [source]="'portal'"
       [schedule]="emp.work_schedule ?? null"
-      [canEdit]="true"
+      [canEdit]="canEditSchedule"
       (saved)="loadProfile()">
     </app-work-schedule-section>
 

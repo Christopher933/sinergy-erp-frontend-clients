@@ -2,7 +2,8 @@
   <div class="schedule__head">
     <div *ngIf="persist">
       <h3>Horario laboral</h3>
-      <p>Lunes a domingo. Marca descanso o pon entrada y salida. Si la salida es más temprano, el turno cruza medianoche.</p>
+      <p *ngIf="canEdit">Lunes a domingo. Marca descanso o pon entrada y salida. Si la salida es más temprano, el turno cruza medianoche.</p>
+      <p *ngIf="!canEdit">Solo lectura. Lo asigna Recursos Humanos.</p>
     </div>
     <span class="schedule__total">{{ formatHours(canEdit ? weeklyHours : (schedule?.weekly_hours ?? 0)) }} / semana</span>
   </div>
