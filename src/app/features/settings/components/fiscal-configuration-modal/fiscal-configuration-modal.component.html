@@ -268,7 +268,7 @@
                   class="fd-btn"
                   [class.fd-btn--primary]="!isFinkokRfcInPortal"
                   [disabled]="!canUpdateFinkok || finkokStatusLoading || (finkokRegisterLoading && finkokRegisterMode !== 'add')"
-                  title="Alta en Finkok con RFC + CSD. Si el RFC ya existe, lo vincula."
+                  title="Alta en Finkok con RFC + CSD. Si el RFC ya existe, lo vincula y le sube el CSD guardado (úsalo también al renovar el certificado)."
                   (click)="registerInFinkok()">
                   @if (finkokRegisterLoading && finkokRegisterMode === 'add') {
                     <span class="fd-spin" [class.fd-spin--dark]="isFinkokRfcInPortal" aria-hidden="true"></span>

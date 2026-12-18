@@ -5,6 +5,10 @@ Componentes: `components/fiscal-configuration-list`, `fiscal-configuration-modal
 `warehouse-detail-modal`, `finkok-integration-panel`. Estilos compartidos de los tres modales:
 `styles/_fiscal-dialog.scss`.
 
+## 2026-12-18 — Registrar en Finkok también sube el CSD
+
+Con un RFC que ya existe en Finkok, **Registrar** ahora vincula y además le sube el CSD guardado (backend `registration.edit`). Antes solo vinculaba y el timbrado podía fallar con 720. Cambió el `title` del botón; usarlo también al renovar el certificado.
+
 ## 2026-12-08 — Pestaña Impuestos ahora se llama Configuraciones
 
 - Ya no solo tiene impuestos: también transferencias entre razones sociales y la razón social predeterminada.
