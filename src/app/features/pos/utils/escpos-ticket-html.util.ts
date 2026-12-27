@@ -32,6 +32,8 @@ export interface TicketHtmlOptions {
   target?: TicketHtmlTarget;
   /** Copias seguidas en el mismo trabajo, separadas por una línea para cortar a mano. */
   copies?: number;
+  /** Aumento del ticket completo (solo 'qz'): 2 = letra y ancho al doble. */
+  zoom?: number;
 }
 
 /**
@@ -41,9 +43,10 @@ export interface TicketHtmlOptions {
  */
 export function buildEscPosTicketHtml(lines: EscPosPreviewLine[], options: TicketHtmlOptions = {}): string {
   const target = options.target ?? 'qz';
-  const u = (mm: number) => unit(mm, target);
+  const zoom = target === 'qz' ? (options.zoom ?? 1) : 1;
+  const u = (mm: number) => unit(mm, target, zoom);
   const copies = Math.max(1, Math.trunc(options.copies ?? 1));
-  const ticket = lines.map((line) => renderLine(line, target)).join('');
+  const ticket = lines.map((line) => renderLine(line, target, zoom)).join('');
   const body = Array.from({ length: copies }, () => ticket).join('<div class="cut"></div>');
   const meta =
     target === 'passprnt'
@@ -74,14 +77,15 @@ export function buildEscPosTicketHtml(lines: EscPosPreviewLine[], options: Ticke
 }
 
 /** Medida en mm (QZ) o en px de 576 de ancho (PassPRNT). */
-function unit(mm: number, target: TicketHtmlTarget): string {
-  return target === 'passprnt' ? `${+(mm * DOTS_PER_MM).toFixed(2)}px` : `${mm}mm`;
+function unit(mm: number, target: TicketHtmlTarget, zoom: number): string {
+  if (target === 'passprnt') return `${+(mm * DOTS_PER_MM).toFixed(2)}px`;
+  return zoom === 1 ? `${mm}mm` : `${+(mm * zoom).toFixed(2)}mm`;
 }
 
-function renderLine(line: EscPosPreviewLine, target: TicketHtmlTarget): string {
+function renderLine(line: EscPosPreviewLine, target: TicketHtmlTarget, zoom: number): string {
   if (line.kind === 'image' && line.qrSrc) {
     const dots = line.widthDots && line.widthDots > 0 ? Math.min(line.widthDots, PAPER_DOTS) : PAPER_DOTS;
-    const width = target === 'passprnt' ? `${dots}px` : `${((dots / PAPER_DOTS) * TICKET_PRINT_WIDTH_MM).toFixed(2)}mm`;
+    const width = target === 'passprnt' ? `${dots}px` : `${((dots / PAPER_DOTS) * TICKET_PRINT_WIDTH_MM * zoom).toFixed(2)}mm`;
     return `<img class="img" style="width:${width}" src="${line.qrSrc}" alt="">`;
   }
   if (line.kind === 'qr' && line.qrSrc) {

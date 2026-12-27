@@ -5,7 +5,16 @@ import { environment } from '../../../../environments/environment';
 import { PosSaleReceipt } from '../models/pos-receipt.model';
 import { buildEscPosPrintLines, decodeEscPosBase64 } from '../utils/escpos-preview.util';
 import { rewriteSelfInvoiceEscPos, uint8ToBase64 } from '../utils/self-invoice-escpos.util';
-import { buildEscPosTicketHtml, TICKET_PRINT_WIDTH_MM } from '../utils/escpos-ticket-html.util';
+import { buildEscPosTicketHtml } from '../utils/escpos-ticket-html.util';
+import {
+  parseTicketSize,
+  QzConfigOptions,
+  rasterTicketConfig,
+  rasterTicketData,
+  TicketSize,
+} from '../utils/raster-ticket-job.util';
+import { AuthService } from '../../../core/services/auth.service';
+import { SUBMODULES } from '../../../core/config/submodules';
 import { ToastService } from '../../../core/services/toast.service';
 import { PASSPRNT_PRINTER, buildPassPrntUrl, isPassPrntDevice } from '../utils/passprnt.util';
 import {
@@ -19,6 +28,7 @@ const LS_PRINTER = 'pos_printer_name';
 const LS_INVOICE_PRINTER = 'pos_invoice_printer_name';
 const LS_AUTO_PRINT = 'pos_auto_print_on_collect';
 const LS_COPIES = 'pos_ticket_copies';
+const LS_TICKET_SIZE = 'pos_ticket_size';
 const LS_INVOICE_COPIES = 'pos_invoice_copies';
 /** Script de QZ servido por Pólux (no depende de que la PC llegue al CDN); el CDN queda de respaldo. */
 const QZ_SCRIPTS = ['/qz/qz-tray.js', 'https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.js'];
@@ -45,15 +55,6 @@ type QzSecurityApi = {
   setSignaturePromise: (
     handler: (toSign: string) => (resolve: (sig: string) => void, reject: (error: unknown) => void) => void
   ) => void;
-};
-
-type QzConfigOptions = {
-  jobName?: string;
-  units?: 'in' | 'cm' | 'mm';
-  margins?: number;
-  scaleContent?: boolean;
-  colorType?: 'color' | 'grayscale' | 'blackwhite' | 'default';
-  interpolation?: 'bicubic' | 'bilinear' | 'nearest-neighbor';
 };
 
 type QzApi = {
@@ -88,6 +89,7 @@ export class PosReceiptPrintService {
   readonly rasterPrinters = signal<ReadonlySet<string>>(new Set());
 
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
 
   constructor(private http: HttpClient) {}
 
@@ -131,6 +133,19 @@ export class PosReceiptPrintService {
 
   setTicketCopies(copies: number): void {
     localStorage.setItem(LS_COPIES, String(clampTicketCopies(copies)));
+  }
+
+  /**
+   * Tamaño del ticket en Star TSP100 con QZ (se guarda en esta computadora). Sin elegir: «Ajustar al
+   * papel» solo en organizaciones con venta directa (La Góndola); las demás siguen en «Normal».
+   */
+  getTicketSize(): TicketSize {
+    const stored = parseTicketSize(localStorage.getItem(LS_TICKET_SIZE));
+    return stored ?? (this.auth.hasFeature(SUBMODULES.posDirectSale) ? 'fit' : 'normal');
+  }
+
+  setTicketSize(size: TicketSize): void {
+    localStorage.setItem(LS_TICKET_SIZE, size);
   }
 
   getInvoiceCopies(): number {
@@ -241,11 +256,12 @@ export class PosReceiptPrintService {
     await this.connectQz(qz);
     const raster = (await this.resolvePrinterMode(qz, printerName)) === 'raster';
     // Star TSP100 y similares no entienden ESC/POS: el mismo ticket va como imagen (HTML).
+    const size = this.getTicketSize();
     const config = raster
-      ? qz.configs.create(printerName, rasterTicketConfig('Ticket'))
+      ? qz.configs.create(printerName, rasterTicketConfig('Ticket', size))
       : qz.configs.create(printerName);
     const payload = raster
-      ? [rasterTicketData(rewritten)]
+      ? [rasterTicketData(rewritten, size)]
       : [
           {
             type: 'raw',
@@ -263,7 +279,7 @@ export class PosReceiptPrintService {
   }
 
   /** Ticket corto de prueba (ESC/POS, o imagen en Star TSP100) en la impresora indicada; no guarda nada. */
-  async printTestTicket(printerName: string): Promise<void> {
+  async printTestTicket(printerName: string, size: TicketSize = this.getTicketSize()): Promise<void> {
     const name = printerName?.trim();
     if (!name) throw new Error('Elige primero la impresora del ticket');
     const stamp = new Date().toLocaleString('es-MX');
@@ -287,8 +303,8 @@ export class PosReceiptPrintService {
     const qz = await this.ensureQz();
     await this.connectQz(qz);
     if ((await this.resolvePrinterMode(qz, name)) === 'raster') {
-      await qz.print(qz.configs.create(name, rasterTicketConfig('Prueba ticket')), [
-        rasterTicketData(new TextEncoder().encode(text)),
+      await qz.print(qz.configs.create(name, rasterTicketConfig('Prueba ticket', size)), [
+        rasterTicketData(new TextEncoder().encode(text), size),
       ]);
       return;
     }
@@ -643,32 +659,6 @@ export class PosReceiptPrintService {
       document.head.appendChild(script);
     });
   }
-}
-
-/**
- * Trabajo de imagen para impresoras raster: ancho imprimible de 72 mm, sin márgenes ni
- * reescalar (el alto sale del contenido) y en blanco y negro puro para el cabezal térmico.
- */
-function rasterTicketConfig(jobName: string): QzConfigOptions {
-  return {
-    jobName,
-    units: 'mm',
-    margins: 0,
-    scaleContent: false,
-    colorType: 'blackwhite',
-    interpolation: 'nearest-neighbor',
-  };
-}
-
-/** El ticket ESC/POS ya decodificado, pasado a HTML de 72 mm. */
-function rasterTicketData(bytes: Uint8Array): Record<string, unknown> {
-  return {
-    type: 'pixel',
-    format: 'html',
-    flavor: 'plain',
-    data: buildEscPosTicketHtml(buildEscPosPrintLines(bytes)),
-    options: { pageWidth: TICKET_PRINT_WIDTH_MM },
-  };
 }
 
 export function clampTicketCopies(value: number): number {

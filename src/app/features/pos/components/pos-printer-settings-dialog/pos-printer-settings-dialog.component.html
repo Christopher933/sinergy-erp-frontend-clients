@@ -112,6 +112,27 @@
       </p>
     }
 
+    @if (ticketIsRaster()) {
+      <div class="size">
+        <div class="size__text">
+          <span class="size__label">Tamaño del ticket</span>
+          <span class="size__hint">Si sale muy chico, elige otro tamaño e imprime una prueba.</span>
+        </div>
+        <div class="size__options" role="group" aria-label="Tamaño del ticket">
+          @for (option of ticketSizes; track option.value) {
+            <button
+              type="button"
+              class="pick"
+              [class.pick--on]="ticketSize() === option.value"
+              [attr.aria-pressed]="ticketSize() === option.value"
+              (click)="selectTicketSize(option.value)">
+              {{ option.label }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+
     <!-- Lista de impresoras de Windows -->
     <section class="list">
       <div class="list__bar">

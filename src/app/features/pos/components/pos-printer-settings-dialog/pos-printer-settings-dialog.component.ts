@@ -22,6 +22,7 @@ import { PosSettingsService } from '../../services/pos-settings.service';
 import { PrinterInstallGuideComponent } from '../printer-install-guide/printer-install-guide.component';
 import { PosScaleSettingsComponent } from '../pos-scale-settings/pos-scale-settings.component';
 import { PrinterKind, printerKind, singleThermalPrinter } from '../../utils/printer-kind.util';
+import { TICKET_SIZE_OPTIONS, TicketSize } from '../../utils/raster-ticket-job.util';
 import { PASSPRNT_PRINTER, passPrntStoreUrl } from '../../utils/passprnt.util';
 
 /** Config común para abrir el diálogo (caja, punto de venta, pedidos). */
@@ -79,6 +80,10 @@ export class PosPrinterSettingsDialogComponent implements OnInit {
 
   readonly ticketName = signal(this.printService.getPrinterName());
   readonly invoiceName = signal(this.printService.getInvoicePrinterName());
+  /** Tamaño del ticket en Star TSP100; se guarda solo si lo cambian (sin elegir, lo decide la organización). */
+  readonly ticketSizes = TICKET_SIZE_OPTIONS;
+  readonly ticketSize = signal<TicketSize>(this.printService.getTicketSize());
+  private ticketSizeChanged = false;
   readonly printers = signal<string[]>([]);
   readonly loading = signal(false);
   /** true después del primer intento de búsqueda (para no mostrar "sin impresoras" al abrir). */
@@ -100,6 +105,8 @@ export class PosPrinterSettingsDialogComponent implements OnInit {
       })
       .sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.name.localeCompare(b.name)),
   );
+
+  readonly ticketIsRaster = computed(() => this.printService.isRasterPrinter(this.ticketName()));
 
   readonly visibleRows = computed(() => {
     const q = this.query().trim().toLowerCase();
@@ -140,6 +147,12 @@ export class PosPrinterSettingsDialogComponent implements OnInit {
     if (target === 'ticket') this.suggested.set(null);
   }
 
+  selectTicketSize(size: TicketSize): void {
+    this.ticketSize.set(size);
+    this.ticketSizeChanged = true;
+    this.testResult.set(null);
+  }
+
   toggleManual(): void {
     this.manualOpen.update((open) => !open);
   }
@@ -177,7 +190,7 @@ export class PosPrinterSettingsDialogComponent implements OnInit {
     this.testing.set(target);
     this.testResult.set(null);
     try {
-      if (target === 'ticket') await this.printService.printTestTicket(name);
+      if (target === 'ticket') await this.printService.printTestTicket(name, this.ticketSize());
       else await this.printService.printTestPage(name);
       this.testResult.set({ target, ok: true, text: `Prueba enviada a ${name}. Revisa que haya salido.` });
     } catch (err) {
@@ -195,6 +208,7 @@ export class PosPrinterSettingsDialogComponent implements OnInit {
       this.dialogRef.close(true);
       return;
     }
+    if (this.ticketSizeChanged) this.printService.setTicketSize(this.ticketSize());
     this.printService.setInvoicePrinterName(this.invoiceName().trim());
     this.dialogRef.close(true);
   }

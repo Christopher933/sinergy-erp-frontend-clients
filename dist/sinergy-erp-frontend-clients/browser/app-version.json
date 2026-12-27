@@ -1,7 +1,7 @@
 {
-  "version": "0.0.512",
-  "buildId": "0.0.512-1798144132572",
-  "builtAt": "2026-12-24T20:28:52.572Z",
+  "version": "0.0.513",
+  "buildId": "0.0.513-1798402212688",
+  "builtAt": "2026-12-27T20:10:12.688Z",
   "channel": "frontend",
   "changes": [
     {
@@ -9,6 +9,12 @@
       "message": "La ventana para quitar un almacén es más ancha y muestra cada cosa en su tarjeta, con sus folios.",
       "module": "settings",
       "moduleLabel": "Configuración"
+    },
+    {
+      "scope": "frontend",
+      "message": "La Góndola: el ticket en impresoras Star de computadora ahora se ajusta al ancho del papel (salía muy chico). En Impresoras se puede elegir el tamaño del ticket cuando la impresora es Star TSP100.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     }
   ]
 }

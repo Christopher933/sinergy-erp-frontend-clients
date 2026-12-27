@@ -3,6 +3,13 @@
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
 
+## 2026-12-27 — Tamaño del ticket en Star TSP100 (QZ)
+- Petición: en La Góndola el ticket salía a un tercio del papel. Causa probable (por la foto; no se vio la PC): Windows tiene la Star en hoja carta y el controlador encoge la hoja al rollo.
+- «Ajustar al papel» (`scaleContent` de QZ) agranda el ticket al ancho de la hoja, sea carta o rollo. Es el valor inicial solo con el submódulo `pos_direct_sale` (La Góndola). Las demás siguen en «Normal», con el mismo trabajo de impresión de antes.
+- Impresoras: con una Star TSP100 elegida sale «Tamaño del ticket» (Normal, Ajustar al papel, Doble, Triple). «Imprimir prueba» usa el tamaño marcado; se guarda en la computadora (`pos_ticket_size`).
+- No toca ESC/POS (Bixolon, Epson) ni PassPRNT (tableta). Con «Ajustar», un ticket muy largo se ajusta al alto de la hoja y sale más angosto.
+- Código: `utils/raster-ticket-job.util.ts`.
+
 ## 2026-12-23 — Pago mixto: cambio correcto con dólares y pesos, y total siempre a la vista
 - Petición: con tarjeta + efectivo en dólares y pesos no salía bien el cambio ($50 USD para $898.42 pedía los pesos y regresaba los $50 USD completos).
 - «Recibió MXN/USD» ahora reparte lo que cubre el efectivo (`setMixedCashReceived`, `settleMixedCash`): primero pesos, luego dólares, igual que en pago solo en efectivo. Lo que sobra es cambio; lo que falta se pide en pesos. No importa qué se capture primero.
