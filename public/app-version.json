@@ -1,30 +1,12 @@
 {
-  "version": "0.0.517",
-  "buildId": "0.0.517-1798492661254",
-  "builtAt": "2026-12-28T21:17:41.254Z",
+  "version": "0.0.518",
+  "buildId": "0.0.518-1798493247779",
+  "builtAt": "2026-12-28T21:27:27.779Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Nueva sección Aplicar pagos: elige la razón social (junta todas sus sucursales por RFC) y aplica un solo pago a varias facturas y remisiones. Reemplaza a Remisiones.",
-      "module": "accounting",
-      "moduleLabel": "Cobranza y pagos"
-    },
-    {
-      "scope": "frontend",
-      "message": "Varias remisiones, aunque sean de distintas sucursales, se facturan juntas desde Aplicar pagos.",
-      "module": "accounting",
-      "moduleLabel": "Cobranza y pagos"
-    },
-    {
-      "scope": "frontend",
-      "message": "El recibo electrónico de pago (CEP) sale con el logo, el color y los datos de contacto de la empresa. Se configura en la razón social.",
-      "module": "accounting",
-      "moduleLabel": "Cobranza y pagos"
-    },
-    {
-      "scope": "frontend",
-      "message": "La orden de venta tiene su nota de remisión en PDF, en Documentos.",
+      "message": "Detalle de la orden: encabezado más compacto y claro, con «Modificar orden» arriba y más espacio para los productos.",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
     }

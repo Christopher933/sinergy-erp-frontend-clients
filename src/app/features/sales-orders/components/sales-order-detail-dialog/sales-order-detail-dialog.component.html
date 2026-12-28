@@ -69,13 +69,13 @@
   @if (order() && !loading()) {
     <div class="dialog-header">
       <div class="dialog-header-main">
-        <span class="order-type-badge order-type-badge--sale">VENTA</span>
+        <h2 class="dialog-header__folio">{{ order()!.folio || order()!.id.substring(0, 8) }}</h2>
+        @if (documentCurrency() === 'USD') { <span class="currency-badge currency-badge--usd" title="Esta orden es en dólares">USD</span> }
         @if (order()!.sale_scope === 'services') {
           <span class="order-type-badge">SERVICIOS</span>
         } @else if (order()!.sale_scope === 'combined') {
           <span class="order-type-badge">PRODUCTOS Y SERVICIOS</span>
         }
-        <h2 class="dialog-header__folio">#{{ order()!.folio || order()!.id.substring(0, 8) }}</h2>
         @if (order()!.is_special_order) { <span class="special-order-tag" title="Productos Sobre pedido: Compras los consigue">Sobre pedido</span> }
         <!-- Relación por faltante (verificación de Mesa de Control) -->
         @if (backorderLinks()?.parent; as parent) {
@@ -111,65 +111,27 @@
         <app-sales-order-subscription-link [orderId]="order()!.id" />
       </div>
       @if (isCompact()) {
-        <!-- Header compacto (< 1024px). Fila 2: cliente | total. Fila 3: estado + datos en una línea.
-             En escritorio el total vive en la tarjeta Totales y los estados en las píldoras. -->
+        <!-- < 1024px, fila 2: cliente | total. En escritorio el total vive en la tarjeta Totales. -->
         <div class="dialog-header__sub">
           <span class="dialog-header__customer" [title]="getCustomerDisplayName()">{{ getCustomerDisplayName() }}</span>
           <span class="dialog-header__total" [title]="'Total ' + headerTotalLabel() + ' ' + documentCurrency()">
             {{ headerTotalLabel() }}<small>{{ documentCurrency() }}</small>
           </span>
         </div>
-        <div class="dialog-header__facts">
-          <span class="lp-status" [attr.data-tone]="headerStatusTone()">{{ order()!.general_status || '-' }}</span>
-          @for (fact of headerFacts(); track fact) {
-            <span class="dialog-header__fact">{{ fact }}</span>
-          }
-        </div>
       }
+      <!-- Un solo estado con color; lo demás es texto. -->
+      <div class="dialog-header__facts">
+        <span class="lp-status" [attr.data-tone]="headerStatusTone()">{{ order()!.general_status || '-' }}</span>
+        @for (fact of headerFacts(); track fact.text) {
+          <span class="dialog-header__fact" [attr.data-tone]="fact.tone">{{ fact.text }}</span>
+        }
+      </div>
       <div class="dialog-header-actions">
-        <!-- Píldoras de estado: solo escritorio (en compacto van en la línea de datos). -->
-        @if (!isCompact()) {
-          <div class="header-status">
-            <span
-              class="currency-badge currency-badge--order"
-              [class.currency-badge--usd]="documentCurrency() === 'USD'"
-              [title]="orderCurrencyLabel()">
-              {{ orderCurrencyLabel() }}
-            </span>
-            @if (getPaymentStatus()) {
-              <span class="status-badge" [ngClass]="getPaymentStatusBadgeClass()">
-                {{ getPaymentStatus() }}
-              </span>
-            }
-            @if (creditChipLabel()) {
-              <span class="status-badge status-badge--credit">{{ creditChipLabel() }}</span>
-            }
-            @if (invoiceSummary()) {
-              <span class="status-badge status-badge--invoice">{{ invoiceSummary() }}</span>
-            }
-            @if (hasCreditNoteBadge()) {
-              <span class="status-badge status-badge--credit-note">Nota de crédito</span>
-            }
-            @if (customerCreditAmount() > 0) {
-              <span class="status-badge status-badge--favor">
-                Saldo a favor {{ formatPaymentCurrency(customerCreditAmount()) }}
-              </span>
-            }
-            <span class="status-badge status-badge--primary" [ngClass]="getStatusBadgeClass()">
-              {{ order()!.general_status || '-' }}
-            </span>
-            @if (isForShipping()) {
-              <span class="status-badge status-badge--shipping">Para envío</span>
-              @if (order()!.logistics_route; as route) {
-                <span class="status-badge status-badge--invoice">{{ route.name }}</span>
-              }
-            }
-            @if (shippingInfo()?.has_shipping) {
-              <span class="status-badge status-badge--invoice">
-                En envío{{ shippingInfo()?.status ? ' · ' + shippingInfo()!.status : '' }}
-              </span>
-            }
-          </div>
+        @if (canEditLines()) {
+          <button type="button" class="edit-order-btn" [attr.aria-label]="editLabel()" [title]="editLabel()" (click)="openAddLineItem()">
+            <i class="fi" [class.fi-rr-plus]="!fullEdit()" [class.fi-rr-pencil]="fullEdit()"></i>
+            <span>{{ editLabel() }}</span>
+          </button>
         }
         @if (orderRules().confirm_to_customer && order()!.general_status !== 'Cancelada') {
           <button type="button" class="refresh-btn send-btn" title="Enviar al cliente por WhatsApp o correo" aria-label="Enviar al cliente por WhatsApp o correo" (click)="openConfirmation()">
@@ -842,21 +804,6 @@
         <div class="tabs-content">
           @if (activeTabIndex() === 0) {
             <div class="tab-content-wrapper">
-              @if (canEditLines()) {
-                <div class="tab-header tab-header--lines">
-                  @if (isCompact()) {
-                    <span class="tab-header__count">{{ getLineItemsCount() }} {{ getLineItemsCount() === 1 ? 'línea' : 'líneas' }}</span>
-                  }
-                  <button
-                    type="button"
-                    class="btn-add-line"
-                    [attr.aria-label]="isCompact() && !fullEdit() ? 'Agregar producto' : null"
-                    (click)="openAddLineItem()">
-                    <i class="fi" [class.fi-rr-plus]="!fullEdit()" [class.fi-rr-pencil]="fullEdit()"></i>
-                    {{ fullEdit() ? 'Modificar orden' : isCompact() ? 'Agregar' : 'Agregar producto' }}
-                  </button>
-                </div>
-              }
               @if (isPhone()) {
                 <!-- Celular: cada línea es una tarjeta compacta (la tabla no cabe). -->
                 @if (lineItems().length > 0) {

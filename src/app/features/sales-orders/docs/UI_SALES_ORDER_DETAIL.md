@@ -2,6 +2,11 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-28 — Encabezado compacto
+- Las píldoras de colores pasan a una línea de texto: estado con su punto y los datos separados por « · ». Solo llevan color el pago, la nota de crédito y el saldo a favor.
+- La moneda solo se marca si la orden es en dólares. Se quita la etiqueta «VENTA».
+- «Modificar orden» (o «Agregar producto») sube al encabezado; la tabla de productos gana ese renglón. En celular es solo ícono.
+
 ## 2026-12-28 — Remisión en PDF
 - Documentos tiene el botón «Remisión» (regla `remissions`). También se puede elegir al enviar la orden al cliente.
 

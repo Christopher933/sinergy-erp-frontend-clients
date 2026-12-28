@@ -325,39 +325,41 @@ export class SalesOrderDetailDialogComponent {
     const invoices = this.headerInvoices();
     const total = invoices.length;
     const vigentes = countVigenteInvoices(invoices);
+    if (!total) return 'Sin factura';
+    if (vigentes === total) return `${total} ${total === 1 ? 'factura' : 'facturas'}`;
     return `${total} ${total === 1 ? 'factura' : 'facturas'} (${vigentes} ${vigentes === 1 ? 'vigente' : 'vigentes'})`;
   });
   /**
-   * Datos secundarios del header compacto (< 1024px), en una sola línea separada por " · ".
-   * El detalle completo vive en la tarjeta "Estado" del Resumen.
+   * Datos secundarios del header, en una sola línea separada por " · ". Solo lleva color lo que
+   * pide atención. En compacto (< 1024px) el detalle vive en la tarjeta "Estado" del Resumen.
    */
   headerFacts = computed(() => {
-    if (!this.order()) return [] as string[];
-    const facts: string[] = [];
+    if (!this.order()) return [];
+    const facts: { text: string; tone?: 'good' | 'bad' | 'warn' }[] = [];
     const payment = this.getPaymentStatus().trim();
     if (payment) {
-      facts.push(payment === 'Pagado' ? 'Pagado' : `Pago ${payment.toLowerCase()}`);
+      facts.push(payment === 'Pagado' ? { text: 'Pagado', tone: 'good' } : { text: `Pago ${payment.toLowerCase()}`, tone: 'bad' });
     }
     const credit = this.creditChipLabel();
-    if (credit) facts.push(credit);
+    if (credit) facts.push({ text: credit });
     const invoice = this.headerInvoiceFact();
-    if (invoice) facts.push(invoice);
-    if (this.hasCreditNoteBadge()) facts.push('Nota de crédito');
+    if (invoice) facts.push({ text: invoice });
+    if (this.hasCreditNoteBadge()) facts.push({ text: 'Nota de crédito', tone: 'warn' });
     const favor = this.customerCreditAmount();
-    if (favor > 0) facts.push(`Saldo a favor ${this.formatPaymentCurrency(favor)}`);
+    if (favor > 0) facts.push({ text: `Saldo a favor ${this.formatPaymentCurrency(favor)}`, tone: 'good' });
     if (this.isForShipping()) {
       const route = this.order()!.logistics_route?.name;
-      facts.push(route ? `Envío: ${route}` : 'Para envío');
+      facts.push({ text: route ? `Envío: ${route}` : 'Para envío' });
     }
     const shipping = this.shippingInfo();
     if (shipping?.has_shipping) {
-      facts.push(shipping.status ? `En envío (${shipping.status})` : 'En envío');
+      facts.push({ text: shipping.status ? `En envío (${shipping.status})` : 'En envío' });
       // Resultado de la entrega (chofer / Retorno de unidad).
       const delivery = shipping.delivery;
       const result = delivery?.approved_status || delivery?.reported_status;
       if (result) {
         const label = { delivered: 'Entregada', partial: 'Entrega parcial', not_delivered: 'No entregada' }[result];
-        facts.push(delivery?.approved_status ? label : `${label} (por aprobar)`);
+        facts.push({ text: delivery?.approved_status ? label : `${label} (por aprobar)` });
       }
     }
     return facts;
@@ -517,6 +519,8 @@ export class SalesOrderDetailDialogComponent {
 
   /** Modificar todo en la ventana de captura (regla de la organización). */
   readonly fullEdit = computed(() => !!this.order()?.full_edit && this.canEditLines());
+
+  readonly editLabel = computed(() => (this.fullEdit() ? 'Modificar orden' : 'Agregar producto'));
 
   openFullEdit(): void {
     const order = this.order();
@@ -1503,13 +1507,6 @@ export class SalesOrderDetailDialogComponent {
     if (status === 'Creada' || status === 'Reservada') return 'status-badge--info';
     if (status === 'En Selección') return 'status-badge--warning';
     if (status === 'Cancelada') return 'status-badge--danger';
-    return 'status-badge--neutral';
-  }
-
-  getPaymentStatusBadgeClass(): string {
-    const status = this.getPaymentStatus();
-    if (status === 'Pagado') return 'status-badge--success';
-    if (status === 'Pendiente') return 'status-badge--danger';
     return 'status-badge--neutral';
   }
 
