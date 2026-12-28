@@ -2,6 +2,11 @@
 
 Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
 
+## 2026-12-28 — Descargar Excel con los nombres de siempre
+- Primero salen los dos reportes que cobranza ya usaba: «Antigüedad de saldos y pronóstico de cobranza» (un renglón por cliente) y «Reporte estado de cuenta».
+- Abajo, en «Otras formas de verlo»: por razón social y con documentos.
+- El formato de los Excel está en `UI_RECEIVABLES.md` del backend.
+
 ## 2026-12-28 — Complementos (CEP)
 - Pestaña nueva (`components/payment-complements`, `?tab=complements`) con todos los complementos de pago, de cobranza, caja o la orden. Antes había que buscarlos orden por orden.
 - Periodo de emisión: hoy, semana, mes, mes pasado o rango. Búsqueda por cliente, RFC, folio, UUID o factura que cubre.

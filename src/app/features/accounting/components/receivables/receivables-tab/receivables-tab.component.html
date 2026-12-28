@@ -15,10 +15,11 @@
         <details class="rc-menu" #excel>
           <summary class="lp-btn">{{ busy() ? 'Un momento…' : 'Descargar Excel' }}</summary>
           <div>
-            <button type="button" [disabled]="busy()" (click)="downloadAging('company', excel)">Por razón social<small>Un renglón por cliente, con totales</small></button>
-            <button type="button" [disabled]="busy()" (click)="downloadAging('branch', excel)">Por sucursal<small>Cada sucursal en su renglón</small></button>
-            <button type="button" [disabled]="busy()" (click)="downloadAging('document', excel)">Con documentos<small>Cada venta con su vencimiento</small></button>
-            <button type="button" [disabled]="busy()" (click)="downloadStatements(excel)">Estados de cuenta<small>Todos los clientes con saldo</small></button>
+            <button type="button" [disabled]="busy()" (click)="downloadAging('branch', excel)">Antigüedad de saldos y pronóstico de cobranza<small>Un renglón por cliente, vencido y por vencer</small></button>
+            <button type="button" [disabled]="busy()" (click)="downloadStatements(excel)">Reporte estado de cuenta<small>Todos los clientes con saldo</small></button>
+            <p class="rc-menu__title">Otras formas de verlo</p>
+            <button type="button" [disabled]="busy()" (click)="downloadAging('company', excel)">Antigüedad por razón social<small>Junta las sucursales en un renglón</small></button>
+            <button type="button" [disabled]="busy()" (click)="downloadAging('document', excel)">Antigüedad con documentos<small>Cada venta con su vencimiento</small></button>
           </div>
         </details>
       }

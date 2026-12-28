@@ -99,6 +99,14 @@ $late: #be123c;
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
     }
 
+    .rc-menu__title {
+      margin: 4px 0 0;
+      padding: 8px 10px 2px;
+      border-top: 1px solid $line;
+      color: $muted;
+      font-size: 0.7rem;
+    }
+
     button {
       padding: 8px 10px;
       border: 0;

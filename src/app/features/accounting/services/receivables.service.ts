@@ -91,7 +91,7 @@ export class ReceivablesService {
   }
 
   downloadAging(query: AgingQuery & { detail: AgingDetail }): Observable<void> {
-    return this.download('export/excel', toParams(query), 'antiguedad-saldos.xlsx');
+    return this.download('export/excel', toParams(query), 'antiguedad-de-saldos-y-pronostico-de-cobranza.xlsx');
   }
 
   downloadStatement(query: StatementQuery, format: 'excel' | 'pdf'): Observable<void> {
