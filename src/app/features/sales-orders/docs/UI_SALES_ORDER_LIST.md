@@ -1,5 +1,10 @@
 # UI — Listado de órdenes de venta
 
+## 2026-12-28 — Filtro Cliente
+- En Filtros, un campo busca por razón social, nombre, teléfono, RFC o correo (`components/customer-filter/`). Se elige un cliente o la razón social completa, con todos los clientes que la comparten.
+- Por qué: varios clientes tienen la misma razón social y la búsqueda por texto los mezclaba.
+- «Razón social» pasa a «Razón social que vende» para no confundirla con la del cliente. El Excel y las tarjetas respetan el filtro.
+
 ## 2026-12-28 — Filtro Documento de entrega
 - En Filtros: RE, CN, CR o N. La búsqueda acepta el folio completo («CR-201202») y cada orden muestra los suyos. El Excel respeta el filtro.
 - Solo aparece si la empresa usa Facturación antes de salir.

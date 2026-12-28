@@ -2,6 +2,12 @@
 
 Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
 
+## 2026-12-28 — Aplicar pagos: importe y cuenta de depósito
+- «Importe recibido» se llena con el total de lo marcado y se puede corregir: al cambiarlo se reparte entre lo marcado. Vacío, vuelve a la suma.
+- «Cuenta donde cayó» pasa a **Cuenta de depósito**.
+- Una cuenta nueva entra en la razón social que cobra. Antes se guardaba en la primera de la lista y no aparecía. Si la cuenta está en otra razón social, se avisa y «Cambiar» la pasa.
+- Desde Cuentas por cobrar, con varias razones sociales hay que elegir la dueña de la cuenta.
+
 ## 2026-12-28 — Descargar Excel con los nombres de siempre
 - Primero salen los dos reportes que cobranza ya usaba: «Antigüedad de saldos y pronóstico de cobranza» (un renglón por cliente) y «Reporte estado de cuenta».
 - Abajo, en «Otras formas de verlo»: por razón social y con documentos.

@@ -35,7 +35,9 @@ import {
   SalesPaymentStatus,
   PaginationParams,
   OrderDocumentKind,
+  CustomerFilterOption,
 } from '../../models/sales-order.model';
+import { CustomerFilterComponent } from '../../components/customer-filter/customer-filter.component';
 import { SalesOrderTrendComponent } from '../../components/sales-order-trend/sales-order-trend.component';
 import { CreateSalesOrderModalComponent } from '../../components/create-sales-order-modal/create-sales-order-modal.component';
 import { WaitingBackorder } from '../../models/sales-order.model';
@@ -85,12 +87,6 @@ import { ArrowLeftRight, ChartLine, ChevronRight, Download, LucideAngularModule,
 type LpTone = 'good' | 'warn' | 'bad' | 'info' | 'neutral';
 type StatKey = 'open' | 'delivered' | 'paid' | 'pending' | 'cancelled' | 'delivered_unpaid';
 type DateRange = '' | 'today' | 'week' | 'month' | 'range';
-
-/** Cliente que llega por URL (`customer_id` + `customer`); ya no hay campo, solo su chip. */
-interface CustomerFilterOption {
-  id: string;
-  label: string;
-}
 
 /** Filtros que viven en la barra (en pantallas táctiles también van al modal). */
 const OUTER_FILTER_KEYS = ['status', 'payment', 'date', 'credit'];
@@ -175,6 +171,7 @@ const OPERATION_CARDS: { key: SalesOrderFocus; label: string; meta: string; hint
     DatatableWrapperComponent,
     EmptyStageComponent,
     SalesOrderTrendComponent,
+    CustomerFilterComponent,
     SearchComponent,
     PageHeaderComponent,
     SalesTabsComponent,
@@ -445,7 +442,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     const f = this.filters();
     const chips: FilterChip[] = [];
     if (f.search.trim()) chips.push({ key: 'search', label: `Búsqueda: ${f.search.trim()}` });
-    if (f.customer) chips.push({ key: 'customer', label: `Cliente: ${f.customer.label}` });
+    if (f.customer) chips.push({ key: 'customer', label: `${f.customer.razon ? 'Razón social del cliente' : 'Cliente'}: ${f.customer.label}` });
     // Sin sucursal en la lista, la propia (la que entra sola) no se anuncia; otra elegida sí.
     const ownLocation = !this.rules().list_branch;
     if (f.fiscalId && !(ownLocation && f.fiscalId === this.defaultFiscalId)) {
@@ -473,7 +470,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
   readonly modalFilterCount = computed(() => {
     const touch = this.isTouch();
     return this.activeChips().filter(
-      (chip) => chip.key !== 'search' && chip.key !== 'customer' && (touch || !OUTER_FILTER_KEYS.includes(chip.key)),
+      (chip) => chip.key !== 'search' && (touch || !OUTER_FILTER_KEYS.includes(chip.key)),
     ).length;
   });
 
@@ -495,6 +492,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     const params = this.route.snapshot.queryParamMap;
     this.initialSearch = params.get('search')?.trim() || '';
     const customerId = params.get('customer_id')?.trim() || '';
+    const customerRazon = params.get('customer_razon')?.trim() || '';
     const customerLabel = params.get('customer')?.trim() || '';
     const queryFiscal = params.get('fiscal_configuration_id')?.trim() || '';
     const queryBranch = params.get('billing_branch_id')?.trim() || '';
@@ -503,7 +501,11 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     const fiscalId = queryFiscal || defaultFiscal;
     const fiscalIsDefault = !queryFiscal || queryFiscal === defaultFiscal;
     const branchId = queryBranch || (fiscalIsDefault ? defaultBranch : '');
-    const customer = customerId ? { id: customerId, label: customerLabel || customerId } : null;
+    const customer: CustomerFilterOption | null = customerId
+      ? { id: customerId, razon: null, label: customerLabel || customerId }
+      : customerRazon
+        ? { id: null, razon: customerRazon, label: customerRazon }
+        : null;
 
     this.filters.set({ ...EMPTY_FILTERS, search: this.initialSearch, customer, fiscalId, branchId });
     this.filtersState.set(this.toApiFilters(this.filters()));
@@ -920,6 +922,10 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     }
   }
 
+  onCustomerPicked(customer: CustomerFilterOption | null): void {
+    this.patchFilters({ customer });
+  }
+
   removeChip(key: string): void {
     switch (key) {
       case 'search':
@@ -995,7 +1001,8 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
       queryParams: {
         search: apiFilters.search?.trim() || null,
         customer_id: state.customer?.id ?? null,
-        customer: state.customer?.label ?? null,
+        customer: state.customer?.id ? state.customer.label : null,
+        customer_razon: state.customer?.razon ?? null,
         fiscal_configuration_id: apiFilters.fiscal_configuration_id ?? null,
         billing_branch_id: apiFilters.billing_branch_id ?? null,
       },
@@ -1011,7 +1018,8 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     const filters: SalesOrderFilters = {};
     const search = state.search.trim();
     if (search) filters.search = search;
-    if (state.customer) filters.customer_id = state.customer.id;
+    if (state.customer?.id) filters.customer_id = state.customer.id;
+    if (state.customer?.razon) filters.customer_razon = state.customer.razon;
     if (state.dateFrom) filters.dateFrom = new Date(state.dateFrom).toISOString();
     if (state.dateTo) filters.dateTo = new Date(state.dateTo).toISOString();
     if (state.status) filters.status = state.status as SalesOrderStatus;

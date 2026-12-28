@@ -16,7 +16,8 @@ import { BANKS, isValidClabe } from '../../../utils/receivables.util';
   styleUrl: './bank-accounts-dialog.component.scss',
 })
 export class BankAccountsDialogComponent {
-  readonly data = inject<{ fiscalOptions: InventoryLocationFiscal[] }>(MAT_DIALOG_DATA);
+  /** `fiscalId`: razón social propuesta. `editId`: abre esa cuenta para pasarla a `fiscalId`. */
+  readonly data = inject<{ fiscalOptions: InventoryLocationFiscal[]; fiscalId?: string; editId?: string }>(MAT_DIALOG_DATA);
   private readonly ref = inject(MatDialogRef<BankAccountsDialogComponent>);
   private readonly api = inject(ReceivablesService);
   private readonly toast = inject(ToastService);
@@ -51,7 +52,7 @@ export class BankAccountsDialogComponent {
   );
 
   constructor() {
-    this.load();
+    this.load(this.data.editId);
   }
 
   fiscalName(id: string): string {
@@ -61,7 +62,7 @@ export class BankAccountsDialogComponent {
   edit(account: BankAccount | null): void {
     this.error.set('');
     this.editing.set(account?.id ?? '');
-    this.fiscalId.set(account?.fiscal_configuration_id ?? this.data.fiscalOptions[0]?.id ?? '');
+    this.fiscalId.set(account?.fiscal_configuration_id ?? (this.data.fiscalId || (this.data.fiscalOptions.length === 1 ? this.data.fiscalOptions[0].id : '')));
     this.name.set(account?.name ?? '');
     this.bank.set(account?.bank_name ?? '');
     this.rfc.set(account?.bank_rfc ?? '');
@@ -118,11 +119,15 @@ export class BankAccountsDialogComponent {
     this.ref.close();
   }
 
-  private load(): void {
+  private load(editId?: string): void {
     this.api.bankAccounts().subscribe({
       next: (rows) => {
         this.accounts.set(rows);
-        if (!rows.length) this.edit(null);
+        const move = rows.find((row) => row.id === editId);
+        if (move) {
+          this.edit(move);
+          this.fiscalId.set(this.data.fiscalId || move.fiscal_configuration_id);
+        } else if (!rows.length) this.edit(null);
       },
       error: (error) => {
         this.accounts.set([]);

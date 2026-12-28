@@ -1,0 +1,58 @@
+<label class="cf-label" for="so-customer-filter">Cliente</label>
+
+@if (value(); as current) {
+  <div class="cf-picked">
+    <lucide-icon [img]="current.razon ? RazonIcon : CustomerIcon" [size]="15"></lucide-icon>
+    <span class="cf-picked__text">
+      <strong>{{ current.label }}</strong>
+      <small>{{ current.razon ? 'Todos los clientes de esta razón social' : 'Solo este cliente' }}</small>
+    </span>
+    <button type="button" class="cf-clear" aria-label="Quitar cliente" title="Quitar cliente" (click)="clear()">
+      <lucide-icon [img]="ClearIcon" [size]="15"></lucide-icon>
+    </button>
+  </div>
+} @else {
+  <div class="cf-box">
+    <lucide-icon [img]="SearchIcon" [size]="14"></lucide-icon>
+    <input
+      #box
+      id="so-customer-filter"
+      type="text"
+      autocomplete="off"
+      role="combobox"
+      aria-controls="so-customer-options"
+      [attr.aria-expanded]="state() === 'ready'"
+      placeholder="Razón social, nombre, teléfono o RFC"
+      [value]="text()"
+      (input)="onInput($any($event.target).value)"
+      (keydown)="onKey($event)" />
+  </div>
+
+  @if (state() !== 'idle') {
+    <div class="cf-list" id="so-customer-options" role="listbox" aria-label="Clientes encontrados">
+      @for (row of rows(); track row.key; let i = $index) {
+        <button
+          type="button"
+          class="cf-option"
+          role="option"
+          [class.is-active]="i === active()"
+          [attr.aria-selected]="i === active()"
+          (click)="pick(row)">
+          <lucide-icon [img]="row.isRazon ? RazonIcon : CustomerIcon" [size]="15"></lucide-icon>
+          <span class="cf-option__text">
+            <strong>{{ row.title }}</strong>
+            @if (row.detail) { <small>{{ row.detail }}</small> }
+          </span>
+        </button>
+      } @empty {
+        <p class="cf-empty">
+          @switch (state()) {
+            @case ('loading') { Buscando… }
+            @case ('error') { No se pudo buscar. Intenta de nuevo. }
+            @default { No hay clientes con «{{ text().trim() }}» }
+          }
+        </p>
+      }
+    </div>
+  }
+}

@@ -135,7 +135,7 @@ export class PaymentApplicationComponent {
   });
 
   // --- Pago ---
-  /** Lo que llegó; vacío = la suma de lo marcado. */
+  /** Lo que se escribió a mano; `null` = la suma de lo marcado, que se llena sola. */
   readonly received = signal<number | null>(null);
   readonly method = signal<ReceivablePaymentMethod>('transfer');
   readonly date = signal(this.today);
@@ -143,6 +143,10 @@ export class PaymentApplicationComponent {
   private readonly allAccounts = signal<BankAccount[]>([]);
   readonly accounts = computed(() =>
     this.allAccounts().filter((row) => row.is_active && row.fiscal_configuration_id === this.issuerId()),
+  );
+  /** Sin cuentas en la razón social que cobra: la que hay en otra, para que no parezca que se perdió. */
+  readonly otherAccount = computed(() =>
+    this.accounts().length || !this.issuerId() ? null : (this.allAccounts().find((row) => row.is_active) ?? null),
   );
   readonly accountId = signal('');
   /** Renglón → lo que se le aplica. Una remisión ya pagada se marca con 0 solo para facturarla. */
@@ -156,6 +160,10 @@ export class PaymentApplicationComponent {
   readonly applied = computed(() => roundMoney([...this.picked().values()].reduce((total, value) => total + value, 0)));
   /** Positivo: falta aplicar; negativo: se aplicó de más. */
   readonly unapplied = computed(() => (this.received() === null ? 0 : roundMoney(this.received()! - this.applied())));
+  readonly amountText = computed(() => {
+    const amount = this.received() ?? this.applied();
+    return amount ? amount.toFixed(2) : '';
+  });
   readonly complements = computed(() => this.paidRows().filter((row) => row.payment_method === 'PPD').length);
   readonly pickedRemissions = computed(() => this.pickedRows().filter((row) => row.kind === 'remission'));
   readonly allPicked = computed(() => this.payableRows().length > 0 && this.payableRows().every((row) => this.picked().has(row.key)));
@@ -262,9 +270,17 @@ export class PaymentApplicationComponent {
     this.pickAccount();
   }
 
-  onReceived(value: string): void {
-    const amount = roundMoney(Number(value));
-    this.received.set(value.trim() && amount > 0 ? amount : null);
+  /** Al corregir el importe con documentos marcados, se vuelve a repartir entre ellos. */
+  onReceived(field: HTMLInputElement): void {
+    const amount = roundMoney(Number(field.value));
+    this.received.set(field.value.trim() && amount > 0 ? amount : null);
+    const rows = this.pickedRows().filter((row) => row.currency === 'MXN' && row.balance > 0.009);
+    if (this.received() !== null && rows.length) this.picked.set(this.withPaid(distribute(rows, this.received()!)));
+    field.value = this.amountText();
+  }
+
+  issuerName(id: string): string {
+    return this.fiscalOptions().find((item) => item.id === id)?.razon_social ?? 'otra razón social';
   }
 
   /** Reparte lo recibido entre lo que se ve, primero lo que vence antes. */
@@ -275,7 +291,9 @@ export class PaymentApplicationComponent {
   toggle(row: ApplicationRow): void {
     const next = new Map(this.picked());
     if (!next.delete(row.key)) {
-      const free = this.received() === null ? row.balance : Math.max(0, this.unapplied());
+      // Si el importe ya está completo, marcar otro documento lo suma al total.
+      if (row.balance > 0.009 && this.unapplied() <= 0) this.received.set(null);
+      const free = this.received() === null ? row.balance : this.unapplied();
       next.set(row.key, row.currency === 'MXN' ? roundMoney(Math.min(row.balance, free)) : 0);
     }
     this.picked.set(next);
@@ -294,6 +312,13 @@ export class PaymentApplicationComponent {
     if (amount) next.set(row.key, amount);
     else next.delete(row.key);
     this.picked.set(next);
+    if (this.unapplied() < 0) this.received.set(null);
+  }
+
+  /** Conserva las remisiones ya pagadas que se marcaron solo para facturar. */
+  private withPaid(amounts: Map<string, number>): Map<string, number> {
+    for (const [key, amount] of this.picked()) if (!amount && !amounts.has(key)) amounts.set(key, 0);
+    return amounts;
   }
 
   /** Remisiones pagadas o en dólares solo se marcan para facturar. */
@@ -410,9 +435,13 @@ export class PaymentApplicationComponent {
   }
 
   /** Las mismas cuentas de Cuentas por cobrar › Configurar. */
-  openBankAccounts(): void {
+  /** Las cuentas nuevas entran en la razón social que cobra; `editId` abre una para moverla a ella. */
+  openBankAccounts(editId?: string): void {
     this.dialog
-      .open(BankAccountsDialogComponent, { data: { fiscalOptions: this.fiscalOptions() }, autoFocus: false })
+      .open(BankAccountsDialogComponent, {
+        data: { fiscalOptions: this.fiscalOptions(), fiscalId: this.issuerId(), editId },
+        autoFocus: false,
+      })
       .afterClosed()
       .subscribe(() => this.loadAccounts());
   }

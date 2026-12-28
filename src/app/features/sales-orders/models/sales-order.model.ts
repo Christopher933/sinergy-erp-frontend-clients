@@ -454,6 +454,8 @@ export interface SalesOrderFilters {
   sales_order_type?: SalesOrderType;
   sale_scope?: SalesOrderSaleScope;
   customer_id?: string | number;
+  /** Razón social del cliente: todos los clientes que la comparten. */
+  customer_razon?: string;
   /** Solo para restaurar el texto del filtro en la URL. No se envía al API. */
   customer_label?: string;
   fiscal_configuration_id?: string;
@@ -478,6 +480,18 @@ export interface SalesOrderFilters {
   assigned_seller_user_id?: string;
 }
 
+/** Filtro «Cliente»: un cliente (`id`) o todos los de una razón social (`razon`). */
+export interface CustomerFilterOption {
+  id: string | null;
+  razon: string | null;
+  label: string;
+}
+
+export interface CustomerOptions {
+  groups: Array<{ razon: string; rfc: string | null; customers: number }>;
+  customers: Array<{ id: number; name: string; razon: string | null; rfc: string | null; phone: string | null }>;
+}
+
 export type SalesOrderExportType = 'headers' | 'details';
 
 export interface SalesOrderExportFilters {
@@ -490,6 +504,7 @@ export interface SalesOrderExportFilters {
   fiscal_configuration_id?: string;
   billing_branch_id?: string;
   customer_id?: number | string;
+  customer_razon?: string;
   created_from?: string;
   created_to?: string;
   invoiced?: boolean;

@@ -27,8 +27,9 @@
     } @else {
       @if (data.fiscalOptions.length > 1) {
         <label class="ba-field">
-          <span>Razón social</span>
+          <span>Razón social dueña de la cuenta</span>
           <select (change)="fiscalId.set($any($event.target).value)">
+            <option value="" disabled [selected]="!fiscalId()">Elige una</option>
             @for (item of data.fiscalOptions; track item.id) {
               <option [value]="item.id" [selected]="fiscalId() === item.id">{{ item.razon_social }}</option>
             }

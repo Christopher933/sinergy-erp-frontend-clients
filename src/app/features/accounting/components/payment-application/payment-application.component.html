@@ -92,7 +92,7 @@
         <label class="pa-field pa-field--amount">
           <span>Importe recibido</span>
           <span class="pa-amount">
-            <input type="number" inputmode="decimal" min="0" step="0.01" [value]="received() ?? ''" [placeholder]="applied() ? applied().toFixed(2) : '0.00'" (change)="onReceived($any($event.target).value)" />
+            <input type="number" inputmode="decimal" min="0" step="0.01" [value]="amountText()" placeholder="0.00" (change)="onReceived($any($event.target))" (focus)="$any($event.target).select()" />
             <button type="button" class="lp-btn" [disabled]="!received() || !payableRows().length" title="Reparte el importe, primero lo que vence antes" (click)="autoApply()">Repartir</button>
           </span>
         </label>
@@ -109,7 +109,7 @@
         @if (method() !== 'cash') {
           <div class="pa-field">
             <span class="pa-field__top">
-              <label for="pa-account">Cuenta donde cayó</label>
+              <label for="pa-account">Cuenta de depósito</label>
               @if (canPay) { <button type="button" class="rc-link" (click)="openBankAccounts()">{{ accounts().length ? 'Editar' : 'Agregar' }}</button> }
             </span>
             <select id="pa-account" (change)="accountId.set($any($event.target).value)">
@@ -118,6 +118,12 @@
                 <option [value]="item.id" [selected]="accountId() === item.id">{{ item.name }} · {{ item.account_number.slice(-4) }}</option>
               }
             </select>
+            @if (otherAccount(); as other) {
+              <small class="pa-field__hint">
+                «{{ other.name }}» está en {{ issuerName(other.fiscal_configuration_id) }}.
+                @if (canPay) { <button type="button" class="rc-link" (click)="openBankAccounts(other.id)">Cambiar</button> }
+              </small>
+            }
           </div>
         }
         <label class="pa-field">

@@ -183,6 +183,12 @@
     font-size: 0.82rem !important;
   }
 
+  // Un nombre largo no debe quedar debajo de la flecha.
+  select:not(#lp-none) {
+    padding-right: 2rem !important;
+    text-overflow: ellipsis;
+  }
+
   &--toggle {
     justify-content: flex-end;
 

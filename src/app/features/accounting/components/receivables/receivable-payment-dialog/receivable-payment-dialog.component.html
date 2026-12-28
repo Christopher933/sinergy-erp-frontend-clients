@@ -24,7 +24,7 @@
       </label>
       @if (method() !== 'cash') {
         <label class="pd-field">
-          <span>Cuenta donde cayó</span>
+          <span>Cuenta de depósito</span>
           <select (change)="accountId.set($any($event.target).value)">
             <option value="" [selected]="!accountId()">Sin especificar</option>
             @for (item of accounts(); track item.id) {

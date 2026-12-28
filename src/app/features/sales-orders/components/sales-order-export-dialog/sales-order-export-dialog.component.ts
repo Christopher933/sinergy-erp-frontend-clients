@@ -107,6 +107,7 @@ export class SalesOrderExportDialogComponent {
     if (listFilters.customer_id != null && listFilters.customer_id !== '') {
       filters.customer_id = listFilters.customer_id;
     }
+    if (listFilters.customer_razon) filters.customer_razon = listFilters.customer_razon;
     if (listFilters.invoiced != null) {
       filters.invoiced = listFilters.invoiced;
     }

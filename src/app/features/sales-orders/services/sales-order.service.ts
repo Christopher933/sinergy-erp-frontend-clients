@@ -1,3 +1,4 @@
+import type { CustomerOptions } from '../models/sales-order.model';
 import { Injectable, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, from, of, throwError } from 'rxjs';
@@ -166,6 +167,9 @@ export class SalesOrderService {
     }
     if (filters.remission) {
       params = params.set('remission', 'true');
+    }
+    if (filters.customer_razon) {
+      params = params.set('customer_razon', filters.customer_razon);
     }
     if (filters.document_kind) {
       params = params.set('document_kind', filters.document_kind);
@@ -688,6 +692,7 @@ export class SalesOrderService {
       ['fiscal_configuration_id', filters.fiscal_configuration_id],
       ['billing_branch_id', filters.billing_branch_id],
       ['customer_id', filters.customer_id],
+      ['customer_razon', filters.customer_razon],
       ['created_from', filters.created_from],
       ['created_to', filters.created_to],
       ['is_credit', filters.is_credit === true ? 'true' : undefined],
@@ -898,6 +903,13 @@ export class SalesOrderService {
         ...(time === undefined ? {} : { expected_delivery_time: time }),
       })
       .pipe(catchError((error) => this.handleError(error)));
+  }
+
+  /** Clientes y razones sociales para el filtro «Cliente». */
+  searchCustomerOptions(search: string): Observable<CustomerOptions> {
+    return this.http
+      .get<CustomerOptions & { data?: CustomerOptions }>(`${this.baseUrl}/customer-options`, { params: { search } })
+      .pipe(map((response) => response?.data ?? response));
   }
 
   /** Órdenes por faltante que esperan inventario (`pending_date`: sin fecha de entrega). */

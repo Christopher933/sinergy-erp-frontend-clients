@@ -1,0 +1,142 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.cf-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.cf-box {
+  position: relative;
+
+  lucide-icon {
+    position: absolute;
+    top: 50%;
+    left: 0.65rem;
+    display: flex;
+    color: #94a3b8;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  input:not(#lp-none) {
+    width: 100%;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 0.6rem 0 2rem !important;
+    border: 1px solid #d1d5db;
+    border-radius: 8px !important;
+    background: #fff;
+    font-size: 0.8rem !important;
+    color: #0f172a;
+
+    &:focus {
+      border-color: #2563eb;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+  }
+}
+
+.cf-list {
+  max-height: 232px;
+  overflow-y: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.cf-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  border: 0;
+  border-bottom: 1px solid #f1f5f9;
+  background: #fff;
+  color: #64748b;
+  text-align: left;
+  cursor: pointer;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover,
+  &.is-active {
+    background: #eff6ff;
+  }
+}
+
+.cf-option__text,
+.cf-picked__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  strong,
+  small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #0f172a;
+  }
+
+  small {
+    font-size: 0.7rem;
+    color: #64748b;
+  }
+}
+
+.cf-picked {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.4rem 0.4rem 0.65rem;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.cf-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+
+  &:hover {
+    background: #dbeafe;
+  }
+}
+
+.cf-empty {
+  margin: 0;
+  padding: 0.7rem;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+@media (max-width: 640px) {
+  .cf-box input:not(#lp-none) {
+    font-size: 16px !important; // iOS no hace zoom al enfocar
+  }
+}

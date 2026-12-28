@@ -457,6 +457,8 @@
     </header>
 
     <div class="so-mf__body">
+      <app-customer-filter [value]="filters().customer" (picked)="onCustomerPicked($event)" />
+
       @if (isTouch()) {
         <div class="so-mf__grid">
           <ng-container *ngTemplateOutlet="mainFields; context: { modal: true }"></ng-container>
@@ -465,7 +467,7 @@
 
       <div class="so-mf__grid">
         <label class="so-mf__field">
-          <span class="so-mf__label">Razón social</span>
+          <span class="so-mf__label">Razón social que vende</span>
           <select (change)="onFiscalChange($any($event.target).value)">
             <option value="" [selected]="!filters().fiscalId">Todas las razones sociales</option>
             @for (fc of fiscalConfigurations(); track fc.id) {
