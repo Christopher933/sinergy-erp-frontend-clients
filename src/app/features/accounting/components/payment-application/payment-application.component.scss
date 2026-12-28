@@ -257,6 +257,16 @@ $columns: 20px minmax(170px, 1.5fr) minmax(90px, 1fr) 68px 68px 88px 88px 104px 
   border-bottom: 1px solid rc.$line;
 }
 
+.pa-field__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+
+  .rc-link {
+    font-size: 0.7rem;
+  }
+}
+
 .pa-field {
   display: grid;
   gap: 3px;

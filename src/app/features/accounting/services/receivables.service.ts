@@ -1,9 +1,10 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { from, Observable, throwError } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import { ApplicationCompany, ApplicationDetail } from '../models/payment-application.model';
+import { ComplementContent, ComplementQuery, PaymentComplement } from '../models/payment-complement.model';
 import {
   AgingDetail,
   AgingQuery,
@@ -46,6 +47,25 @@ export class ReceivablesService {
     return this.http.get<{ has_more: boolean; payments: ReceivedPayment[] }>(`${this.api}/payments`, { params: toParams(query) });
   }
 
+  /** Complementos de pago (CEP) emitidos en el periodo. */
+  complements(query: ComplementQuery) {
+    return this.http.get<{ has_more: boolean; complements: PaymentComplement[] }>(`${this.api}/complements`, { params: toParams(query) });
+  }
+
+  downloadComplements(body: ComplementQuery & { content: ComplementContent; ids?: string[] }): Observable<void> {
+    return this.save(
+      this.http.post(`${this.api}/complements/download`, body, { responseType: 'blob', observe: 'response' }),
+      body.content === 'excel' ? 'complementos.xlsx' : 'complementos.zip',
+    );
+  }
+
+  downloadComplementXml(id: string, name: string): Observable<void> {
+    return this.save(
+      this.http.get(`${environment.api}/tenant/electronic-invoices/${id}/xml`, { responseType: 'blob', observe: 'response' }),
+      name,
+    );
+  }
+
   createPayment(body: CreateReceivablePayment): Observable<ReceivablePaymentResult> {
     return this.http.post<ReceivablePaymentResult>(`${this.api}/payments`, body);
   }
@@ -83,7 +103,11 @@ export class ReceivablesService {
   }
 
   private download(path: string, params: HttpParams, fallback: string): Observable<void> {
-    return this.http.get(`${this.api}/${path}`, { params, responseType: 'blob', observe: 'response' }).pipe(
+    return this.save(this.http.get(`${this.api}/${path}`, { params, responseType: 'blob', observe: 'response' }), fallback);
+  }
+
+  private save(request: Observable<HttpResponse<Blob>>, fallback: string): Observable<void> {
+    return request.pipe(
       map((response) => {
         const name = /filename="?([^"]+)"?/i.exec(response.headers.get('content-disposition') ?? '')?.[1];
         const url = URL.createObjectURL(response.body as Blob);

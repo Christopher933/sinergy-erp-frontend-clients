@@ -1,14 +1,20 @@
 {
-  "version": "0.0.518",
-  "buildId": "0.0.518-1798493247779",
-  "builtAt": "2026-12-28T21:27:27.779Z",
+  "version": "0.0.519",
+  "buildId": "0.0.519-1798493904632",
+  "builtAt": "2026-12-28T21:38:24.632Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Detalle de la orden: encabezado más compacto y claro, con «Modificar orden» arriba y más espacio para los productos.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
+      "message": "Nueva pestaña Complementos (CEP): todos los complementos de pago por periodo, con PDF, XML y descarga en ZIP con su relación en Excel.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
+    },
+    {
+      "scope": "frontend",
+      "message": "Aplicar pagos: las cuentas de depósito se agregan ahí mismo, junto a «Cuenta donde cayó».",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
     }
   ]
 }

@@ -2,6 +2,14 @@
 
 Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
 
+## 2026-12-28 — Complementos (CEP)
+- Pestaña nueva (`components/payment-complements`, `?tab=complements`) con todos los complementos de pago, de cobranza, caja o la orden. Antes había que buscarlos orden por orden.
+- Periodo de emisión: hoy, semana, mes, mes pasado o rango. Búsqueda por cliente, RFC, folio, UUID o factura que cubre.
+- **Descargar**: todo en ZIP (PDF, XML y relación en Excel), solo PDF, solo XML o solo la relación. Baja lo marcado o, si no hay nada marcado, todo lo filtrado.
+- Los cancelados salen tachados, no suman y van en su carpeta del ZIP.
+- Pide el permiso `electronic_invoices:Read`. Sale en todas las organizaciones.
+- Aplicar pagos: enlace «Agregar» junto a «Cuenta donde cayó» que abre Cuentas de depósito.
+
 ## 2026-12-28 — Aplicar pagos (antes Remisiones)
 - La pestaña «Remisiones» salía vacía si nadie marcaba clientes. Ahora es **Aplicar pagos** (`components/payment-application`, `?tab=apply-payments&cliente=`); el enlace viejo sigue sirviendo.
 - Izquierda: razones sociales que deben, juntas por RFC aunque tengan muchos clientes. Derecha: sus facturas y remisiones de todas las sucursales.

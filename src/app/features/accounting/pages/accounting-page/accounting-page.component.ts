@@ -19,6 +19,8 @@ import { isMadereriaZonaNorte } from '../../../../core/config/organizations.cons
 import { ReceivablesTabComponent } from '../../components/receivables/receivables-tab/receivables-tab.component';
 import { AverageCostReportTabComponent } from '../../components/average-cost-report-tab/average-cost-report-tab.component';
 import { PaymentApplicationComponent } from '../../components/payment-application/payment-application.component';
+import { PaymentComplementsComponent } from '../../components/payment-complements/payment-complements.component';
+import { ELECTRONIC_INVOICING_PERMISSIONS } from '../../../sales-orders/config/electronic-invoicing-permissions.config';
 import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
 import { GlobalInvoicesTabComponent } from '../../components/global-invoices-tab/global-invoices-tab.component';
 import { branchQueryFromId, isAllBranchesQuery, sharedBranchIdFromParams } from '../../utils/branch-query.util';
@@ -35,7 +37,8 @@ export type AccountingTab =
   | 'receivable'
   | 'average-cost'
   | 'global-invoices'
-  | 'apply-payments';
+  | 'apply-payments'
+  | 'complements';
 
 @Component({
   selector: 'app-accounting-page',
@@ -53,6 +56,7 @@ export type AccountingTab =
     AverageCostReportTabComponent,
     GlobalInvoicesTabComponent,
     PaymentApplicationComponent,
+    PaymentComplementsComponent,
   ],
   templateUrl: './accounting-page.component.html',
   styleUrl: './accounting-page.component.scss',
@@ -159,12 +163,22 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
       points: ['Junta todas las sucursales de la razón social.', 'Las remisiones también se facturan desde aquí.'],
     },
   };
+  private readonly complementsTab: TabItem = {
+    id: 'complements',
+    title: 'Complementos (CEP)',
+    hint: {
+      summary: 'Todos los complementos de pago timbrados.',
+      points: ['De cobranza, de caja y de la orden.', 'Se descargan en ZIP por periodo.'],
+    },
+  };
   /** Se activa por organización en Configuración › Órdenes de venta. */
   readonly applyPaymentsEnabled = signal(false);
   readonly visibleTabs = computed(() =>
-    this.applyPaymentsEnabled()
-      ? this.menuTabs.flatMap((tab) => (tab.id === 'receivable' ? [tab, this.applyPaymentsTab] : [tab]))
-      : this.menuTabs,
+    this.menuTabs.flatMap((tab) =>
+      tab.id === 'receivable'
+        ? [tab, ...(this.applyPaymentsEnabled() ? [this.applyPaymentsTab] : []), ...(this.canSeeComplements() ? [this.complementsTab] : [])]
+        : [tab],
+    ),
   );
 
   constructor(
@@ -201,13 +215,18 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
   }
 
+  /** Los CEP son CFDI: piden el permiso de ver facturas electrónicas. */
+  private canSeeComplements(): boolean {
+    return this.authService.hasPermission(ELECTRONIC_INVOICING_PERMISSIONS.read);
+  }
+
   refreshView(): void {
     this.reloadActiveTab();
   }
 
   showPeriodFilters(): boolean {
     const tab = this.activeTab();
-    return tab !== 'receivable' && tab !== 'global-invoices' && tab !== 'apply-payments';
+    return tab !== 'receivable' && tab !== 'global-invoices' && tab !== 'apply-payments' && tab !== 'complements';
   }
 
   posDayOnlyFilters(): boolean {
@@ -568,6 +587,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
   }
 
   private isAccountingTab(tabId: string): tabId is AccountingTab {
+    if (tabId === this.complementsTab.id) return this.canSeeComplements();
     return tabId === this.applyPaymentsTab.id || this.menuTabs.some((tab) => tab.id === tabId);
   }
 

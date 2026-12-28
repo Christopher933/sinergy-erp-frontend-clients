@@ -1,0 +1,162 @@
+@use '../../styles/receivables' as rc;
+
+@include rc.base;
+
+.is-loading {
+  opacity: 0.6;
+}
+
+.pc-side {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pc-total {
+  margin: 0;
+  color: rc.$muted;
+  font-size: 0.8rem;
+  white-space: nowrap;
+
+  strong {
+    color: rc.$ink;
+    font-weight: 600;
+  }
+}
+
+.pc-download.is-busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.pc-check {
+  width: 32px;
+  text-align: center !important;
+
+  input {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: rc.$accent;
+    vertical-align: middle;
+    cursor: pointer;
+  }
+}
+
+.pc-day {
+  white-space: nowrap;
+}
+
+.pc-plain {
+  font-weight: 400;
+}
+
+.pc-off {
+  color: rc.$muted !important;
+  text-decoration: line-through;
+}
+
+.pc-doc {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  max-width: 230px;
+  white-space: nowrap;
+
+  span {
+    color: rc.$muted;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pc-actions {
+  text-align: right;
+  white-space: nowrap;
+
+  .rc-link + .rc-link {
+    margin-left: 0.75rem;
+  }
+}
+
+.lp-cell__main,
+.lp-cell__sub {
+  display: block;
+}
+
+.pc-card {
+  display: flex;
+  flex-direction: row;
+  gap: 0.6rem;
+
+  .lp-card__amount {
+    flex-shrink: 0;
+  }
+
+  &__check {
+    flex-shrink: 0;
+    padding: 2px 4px 8px 0;
+
+    input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: rc.$accent;
+    }
+  }
+
+  &__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 1;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+  }
+}
+
+@media (max-width: 1023px) {
+  .list-filters {
+    flex-wrap: wrap;
+  }
+
+  .list-filters__fields {
+    flex: 1 1 100%;
+  }
+
+  .pc-side {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .rc-menu > div {
+    right: 0 !important;
+    left: auto !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .rc-search:not(#x-none) {
+    width: 100% !important;
+  }
+
+  input[type='date'].rc-control,
+  select.rc-control:not(#x-none) {
+    flex: 1 1 40%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .rc-seg {
+    width: 100%;
+
+    button {
+      flex: 1;
+      padding: 0 0.25rem;
+    }
+  }
+}

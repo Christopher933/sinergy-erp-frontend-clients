@@ -22,13 +22,17 @@ export function localDay(offset = 0, base = new Date()): string {
   return [day.getFullYear(), String(day.getMonth() + 1).padStart(2, '0'), String(day.getDate()).padStart(2, '0')].join('-');
 }
 
-export type PaymentPeriod = 'today' | 'yesterday' | 'week' | 'month' | 'range';
+export type PaymentPeriod = 'today' | 'yesterday' | 'week' | 'month' | 'last-month' | 'range';
 
 export function periodRange(period: Exclude<PaymentPeriod, 'range'>, now = new Date()): { from: string; to: string } {
   const today = localDay(0, now);
   if (period === 'today') return { from: today, to: today };
   if (period === 'yesterday') return { from: localDay(-1, now), to: localDay(-1, now) };
   if (period === 'week') return { from: localDay(-((now.getDay() + 6) % 7), now), to: today };
+  if (period === 'last-month') {
+    const last = localDay(-now.getDate(), now);
+    return { from: `${last.slice(0, 8)}01`, to: last };
+  }
   return { from: `${today.slice(0, 8)}01`, to: today };
 }
 

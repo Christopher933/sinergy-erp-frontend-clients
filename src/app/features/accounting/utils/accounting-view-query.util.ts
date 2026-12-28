@@ -14,6 +14,7 @@ export const ACCOUNTING_TAB_IDS = [
   'average-cost',
   'global-invoices',
   'apply-payments',
+  'complements',
 ] as const;
 
 export type AccountingTabId = (typeof ACCOUNTING_TAB_IDS)[number];

@@ -11,6 +11,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { InventoryLocationFiscal } from '../../../inventory/models/inventory-location.model';
+import { BankAccountsDialogComponent } from '../receivables/bank-accounts-dialog/bank-accounts-dialog.component';
 import { SalesOrderDetailDialogComponent } from '../../../sales-orders/components/sales-order-detail-dialog/sales-order-detail-dialog.component';
 import { ELECTRONIC_INVOICING_PERMISSIONS } from '../../../sales-orders/config/electronic-invoicing-permissions.config';
 import { StampingEnvironmentService } from '../../../settings/services/stamping-environment.service';
@@ -219,13 +220,7 @@ export class PaymentApplicationComponent {
         if (!this.issuers().some((item) => item.id === this.issuerId())) this.setIssuer(this.issuers()[0]?.id ?? '');
       });
 
-    this.api.bankAccounts().subscribe({
-      next: (rows) => {
-        this.allAccounts.set(rows);
-        this.pickAccount();
-      },
-      error: () => this.allAccounts.set([]),
-    });
+    this.loadAccounts();
 
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const id = Number(params.get('cliente')) || null;
@@ -412,6 +407,24 @@ export class PaymentApplicationComponent {
   private reload(): void {
     if (this.customerId()) this.loadDetail$.next(this.customerId()!);
     this.loadCompanies$.next();
+  }
+
+  /** Las mismas cuentas de Cuentas por cobrar › Configurar. */
+  openBankAccounts(): void {
+    this.dialog
+      .open(BankAccountsDialogComponent, { data: { fiscalOptions: this.fiscalOptions() }, autoFocus: false })
+      .afterClosed()
+      .subscribe(() => this.loadAccounts());
+  }
+
+  private loadAccounts(): void {
+    this.api.bankAccounts().subscribe({
+      next: (rows) => {
+        this.allAccounts.set(rows);
+        if (!this.accounts().some((row) => row.id === this.accountId())) this.pickAccount();
+      },
+      error: () => this.allAccounts.set([]),
+    });
   }
 
   private resetPayment(): void {

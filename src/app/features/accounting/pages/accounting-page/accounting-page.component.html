@@ -142,6 +142,10 @@
       @if (activeTab() === 'apply-payments' && applyPaymentsEnabled()) {
         <app-payment-application [fiscalOptions]="fiscalOptions()" />
       }
+
+      @if (activeTab() === 'complements') {
+        <app-payment-complements [fiscalOptions]="fiscalOptions()" />
+      }
     </div>
   </div>
 </div>

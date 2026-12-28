@@ -29,6 +29,8 @@ describe('receivables util', () => {
     expect(periodRange('week', sunday)).toEqual({ from: '2026-12-21', to: '2026-12-27' });
     expect(periodRange('yesterday', new Date(2026, 11, 1))).toEqual({ from: '2026-11-30', to: '2026-11-30' });
     expect(periodRange('month', sunday)).toEqual({ from: '2026-12-01', to: '2026-12-27' });
+    expect(periodRange('last-month', sunday)).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+    expect(periodRange('last-month', new Date(2026, 0, 31))).toEqual({ from: '2025-12-01', to: '2025-12-31' });
   });
 
   it('valida CLABE', () => {

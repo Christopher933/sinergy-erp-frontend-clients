@@ -1,0 +1,131 @@
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-filters">
+  <div class="list-filters__fields">
+    <input type="search" class="rc-control rc-search" placeholder="Cliente, folio, factura o UUID" aria-label="Buscar complemento" (input)="onSearch($any($event.target).value)" />
+    <div class="rc-seg" role="group" aria-label="Periodo de emisión">
+      @for (item of periods; track item.id) {
+        <button type="button" [class.is-on]="period() === item.id" (click)="setPeriod(item.id)">{{ item.label }}</button>
+      }
+    </div>
+    @if (period() === 'range') {
+      <input type="date" class="rc-control" aria-label="Desde" [value]="from()" (change)="from.set($any($event.target).value)" />
+      <input type="date" class="rc-control" aria-label="Hasta" [value]="to()" (change)="to.set($any($event.target).value)" />
+    }
+    <select class="rc-control" aria-label="Estado" (change)="state.set($any($event.target).value)">
+      <option value="">Vigentes y cancelados</option>
+      <option value="live">Solo vigentes</option>
+      <option value="cancelled">Solo cancelados</option>
+    </select>
+    @if (fiscalOptions().length > 1) {
+      <select class="rc-control" aria-label="Razón social" (change)="fiscalId.set($any($event.target).value)">
+        <option value="">Todas las razones sociales</option>
+        @for (item of fiscalOptions(); track item.id) { <option [value]="item.id">{{ item.razon_social }}</option> }
+      </select>
+    }
+  </div>
+  <div class="pc-side">
+    @if (rows()?.length) {
+      <p class="pc-total">
+        {{ rows()!.length }} {{ rows()!.length === 1 ? 'complemento' : 'complementos' }}
+        @for (item of totals(); track item.currency) {
+          · <strong>${{ item.amount | number: '1.2-2' }}{{ item.currency === 'USD' ? ' USD' : '' }}</strong>
+        }
+      </p>
+      <details class="rc-menu" #menu>
+        <summary class="lp-btn pc-download" [class.is-busy]="downloading()">
+          {{ downloading() ? 'Preparando…' : picked().size ? 'Descargar ' + picked().size : 'Descargar' }}
+        </summary>
+        <div>
+          @for (item of downloads; track item.id) {
+            <button type="button" [disabled]="downloading()" (click)="download(item.id, menu)">{{ item.label }}<small>{{ item.hint }}</small></button>
+          }
+        </div>
+      </details>
+    }
+  </div>
+</div>
+
+@if (!validRange()) {
+  <p class="rc-empty" role="alert">Revisa el rango: la fecha inicial debe ser antes que la final.</p>
+} @else if (error()) {
+  <p class="rc-empty" role="alert">{{ error() }}</p>
+} @else if (!rows()) {
+  <p class="rc-empty">Cargando complementos…</p>
+} @else if (!rows()!.length) {
+  <p class="rc-empty">Sin complementos en este periodo.</p>
+} @else {
+  <div class="rc-table-wrap lp-desktop-only" [class.is-loading]="loading()">
+    <table class="rc-table">
+      <thead>
+        <tr>
+          <th class="pc-check"><input type="checkbox" aria-label="Marcar todos" [checked]="allPicked()" (change)="toggleAll()" /></th>
+          <th>Emisión</th>
+          <th>Complemento</th>
+          <th>Cliente</th>
+          <th>Pago</th>
+          <th class="rc-num">Importe</th>
+          <th>Facturas que cubre</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr class="is-click" (click)="openPdf(row)">
+            <td class="pc-check" (click)="$event.stopPropagation()">
+              <input type="checkbox" [attr.aria-label]="'Marcar ' + row.folio" [checked]="picked().has(row.id)" (change)="toggle(row.id)" />
+            </td>
+            <td class="pc-day">{{ row.issued_at | date: 'MMM d yy' }}</td>
+            <td>
+              <span class="lp-cell__main">{{ row.folio }}</span>
+              <span class="lp-cell__sub" [title]="row.uuid || ''">{{ row.uuid?.slice(0, 8) }}</span>
+            </td>
+            <td>
+              <span class="lp-cell__main">{{ row.customer }}</span>
+              <span class="lp-cell__sub">{{ row.rfc }}</span>
+            </td>
+            <td>
+              <span class="lp-cell__main pc-plain">{{ row.payment_date | date: 'MMM d yy' }} · {{ methods(row) }}</span>
+              @if (row.reference) { <span class="lp-cell__sub">{{ row.reference }}</span> }
+            </td>
+            <td class="rc-num rc-strong" [class.pc-off]="row.state === 'cancelled'">{{ row.amount | number: '1.2-2' }}{{ row.currency === 'USD' ? ' USD' : '' }}</td>
+            <td>
+              @for (item of row.documents.slice(0, 2); track $index) {
+                <span class="pc-doc">{{ item.folio }} <span>{{ item.paid | number: '1.2-2' }}{{ item.currency === 'USD' ? ' USD' : '' }}</span></span>
+              }
+              @if (row.documents.length > 2) { <span class="lp-cell__sub" [title]="folios(row)">y {{ row.documents.length - 2 }} más</span> }
+            </td>
+            <td><span class="lp-status" [attr.data-tone]="status(row).tone">{{ status(row).text }}</span></td>
+            <td class="pc-actions" (click)="$event.stopPropagation()">
+              <button type="button" class="rc-link" (click)="openPdf(row)">PDF</button>
+              <button type="button" class="rc-link" (click)="downloadXml(row)">XML</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="lp-cards lp-mobile-only" [class.is-loading]="loading()">
+    @for (row of rows(); track row.id) {
+      <article class="lp-card pc-card">
+        <label class="pc-card__check"><input type="checkbox" [attr.aria-label]="'Marcar ' + row.folio" [checked]="picked().has(row.id)" (change)="toggle(row.id)" /></label>
+        <div class="pc-card__body">
+          <span class="lp-card__row">
+            <span class="lp-card__title">{{ row.customer }}</span>
+            <span class="lp-card__amount" [class.pc-off]="row.state === 'cancelled'">${{ row.amount | number: '1.2-2' }}@if (row.currency === 'USD') { <small class="lp-card__cur">USD</small> }</span>
+          </span>
+          <span class="lp-card__row">
+            <span class="lp-card__side">{{ row.issued_at | date: 'MMM d yy' }} · {{ row.folio }}</span>
+            <span class="lp-status" [attr.data-tone]="status(row).tone">{{ status(row).text }}</span>
+          </span>
+          <span class="lp-card__meta">{{ folios(row) }}</span>
+          <span class="pc-card__actions">
+            <button type="button" class="lp-btn" (click)="openPdf(row)">Ver PDF</button>
+            <button type="button" class="lp-btn" (click)="downloadXml(row)">XML</button>
+          </span>
+        </div>
+      </article>
+    }
+  </div>
+  @if (hasMore()) { <p class="rc-empty">Se muestran los 1,000 más recientes. Acorta el periodo para ver y descargar los demás.</p> }
+}

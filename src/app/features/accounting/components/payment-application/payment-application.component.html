@@ -107,15 +107,18 @@
           <input type="date" [max]="today" [value]="date()" (input)="date.set($any($event.target).value)" />
         </label>
         @if (method() !== 'cash') {
-          <label class="pa-field">
-            <span>Cuenta donde cayó</span>
-            <select (change)="accountId.set($any($event.target).value)">
+          <div class="pa-field">
+            <span class="pa-field__top">
+              <label for="pa-account">Cuenta donde cayó</label>
+              @if (canPay) { <button type="button" class="rc-link" (click)="openBankAccounts()">{{ accounts().length ? 'Editar' : 'Agregar' }}</button> }
+            </span>
+            <select id="pa-account" (change)="accountId.set($any($event.target).value)">
               <option value="" [selected]="!accountId()">Sin especificar</option>
               @for (item of accounts(); track item.id) {
                 <option [value]="item.id" [selected]="accountId() === item.id">{{ item.name }} · {{ item.account_number.slice(-4) }}</option>
               }
             </select>
-          </label>
+          </div>
         }
         <label class="pa-field">
           <span>Referencia</span>
