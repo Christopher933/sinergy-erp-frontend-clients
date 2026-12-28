@@ -1,18 +1,12 @@
 {
-  "version": "0.0.519",
-  "buildId": "0.0.519-1798493904632",
-  "builtAt": "2026-12-28T21:38:24.632Z",
+  "version": "0.0.520",
+  "buildId": "0.0.520-1798496234310",
+  "builtAt": "2026-12-28T22:17:14.310Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Nueva pestaña Complementos (CEP): todos los complementos de pago por periodo, con PDF, XML y descarga en ZIP con su relación en Excel.",
-      "module": "accounting",
-      "moduleLabel": "Cobranza y pagos"
-    },
-    {
-      "scope": "frontend",
-      "message": "Aplicar pagos: las cuentas de depósito se agregan ahí mismo, junto a «Cuenta donde cayó».",
+      "message": "Cobranza: los Excel de antigüedad de saldos y estado de cuenta tienen el acomodo de los reportes originales y salen primero en Descargar Excel, con su nombre de siempre.",
       "module": "accounting",
       "moduleLabel": "Cobranza y pagos"
     }
