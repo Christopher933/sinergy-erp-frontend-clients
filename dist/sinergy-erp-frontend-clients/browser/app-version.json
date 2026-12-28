@@ -1,12 +1,57 @@
 {
-  "version": "0.0.520",
-  "buildId": "0.0.520-1798496234310",
-  "builtAt": "2026-12-28T22:17:14.310Z",
+  "version": "0.0.521",
+  "buildId": "0.0.521-1798496847051",
+  "builtAt": "2026-12-28T22:27:27.051Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Cobranza: los Excel de antigüedad de saldos y estado de cuenta tienen el acomodo de los reportes originales y salen primero en Descargar Excel, con su nombre de siempre.",
+      "message": "Facturación de envíos: genera la factura o remisión de cada orden armada antes de iniciar el viaje e imprime la hoja del chofer con sus documentos. Se activa por empresa.",
+      "module": "logistics",
+      "moduleLabel": "Logística",
+      "requires": [
+        "delivery_billing"
+      ]
+    },
+    {
+      "scope": "frontend",
+      "message": "Recepción de choferes en Caja: revisa documento por documento, muestra el efectivo que debe entregar y no libera la unidad hasta cerrar. Incluye recibo y reporte de choferes.",
+      "module": "logistics",
+      "moduleLabel": "Logística",
+      "requires": [
+        "driver_returns"
+      ]
+    },
+    {
+      "scope": "frontend",
+      "message": "Folios independientes para remisión (RE), contado (CN), crédito (CR) y notificación (N), con filtro y búsqueda.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta",
+      "requires": [
+        "delivery_billing"
+      ]
+    },
+    {
+      "scope": "frontend",
+      "message": "Al crear o modificar una orden con envío se indica si sale con factura o remisión y cómo se cobra.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta",
+      "requires": [
+        "delivery_billing"
+      ]
+    },
+    {
+      "scope": "frontend",
+      "message": "Nuevos interruptores en Proceso de Mesa de Control: Facturación antes de salir y Caja recibe al chofer.",
+      "module": "settings",
+      "moduleLabel": "Configuración",
+      "requires": [
+        "warehouse_control"
+      ]
+    },
+    {
+      "scope": "backend",
+      "message": "Corregido el timbrado de facturas a público en general.",
       "module": "accounting",
       "moduleLabel": "Cobranza y pagos"
     }
