@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { from, Observable, throwError } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
+import { ApplicationCompany, ApplicationDetail } from '../models/payment-application.model';
 import {
   AgingDetail,
   AgingQuery,
@@ -28,6 +29,17 @@ export class ReceivablesService {
 
   statement(query: StatementQuery): Observable<StatementReport> {
     return this.http.get<StatementReport>(`${this.api}/statement`, { params: toParams(query) });
+  }
+
+  /** Razones sociales con facturas o remisiones abiertas. */
+  applicationCompanies(search: string): Observable<ApplicationCompany[]> {
+    return this.http
+      .get<{ companies: ApplicationCompany[] }>(`${this.api}/application`, { params: toParams({ search }) })
+      .pipe(map((result) => result.companies));
+  }
+
+  applicationDetail(customerId: number): Observable<ApplicationDetail> {
+    return this.http.get<ApplicationDetail>(`${this.api}/application/${customerId}`);
   }
 
   payments(query: { date_from: string; date_to: string; fiscal_configuration_id?: string; search?: string }) {

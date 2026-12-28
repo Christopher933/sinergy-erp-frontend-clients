@@ -1,24 +1,30 @@
 {
-  "version": "0.0.516",
-  "buildId": "0.0.516-1798491708262",
-  "builtAt": "2026-12-28T21:01:48.262Z",
+  "version": "0.0.517",
+  "buildId": "0.0.517-1798492661254",
+  "builtAt": "2026-12-28T21:17:41.254Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Cuentas por cobrar: el agente se cambia con un clic y el nombre del cliente pregunta si quieres ir a su perfil.",
+      "message": "Nueva sección Aplicar pagos: elige la razón social (junta todas sus sucursales por RFC) y aplica un solo pago a varias facturas y remisiones. Reemplaza a Remisiones.",
       "module": "accounting",
       "moduleLabel": "Cobranza y pagos"
     },
     {
       "scope": "frontend",
-      "message": "El reporte de costo promedio solo aparece en Maderería.",
+      "message": "Varias remisiones, aunque sean de distintas sucursales, se facturan juntas desde Aplicar pagos.",
       "module": "accounting",
       "moduleLabel": "Cobranza y pagos"
     },
     {
       "scope": "frontend",
-      "message": "El aviso «Orden sin terminar» solo sale en Órdenes de venta.",
+      "message": "El recibo electrónico de pago (CEP) sale con el logo, el color y los datos de contacto de la empresa. Se configura en la razón social.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
+    },
+    {
+      "scope": "frontend",
+      "message": "La orden de venta tiene su nota de remisión en PDF, en Documentos.",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
     }

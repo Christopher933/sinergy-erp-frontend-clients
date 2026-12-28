@@ -37,6 +37,9 @@ export interface FiscalConfiguration {
   brand_color_end?: string | null;
   pos_sales_bar_color?: string | null;
   pos_cash_bar_color?: string | null;
+  /** Con color, el CEP sale con el formato de logo grande. */
+  payment_receipt_color?: string | null;
+  payment_receipt_contact?: string | null;
   status: 'active' | 'inactive';
   certificate_serial_number?: string;
   finkok_registration_status?: 'pending' | 'registered' | 'failed' | string;
@@ -80,6 +83,9 @@ export interface UpdateFiscalConfigurationDto extends Partial<CreateFiscalConfig
   brand_color_end?: string | null;
   pos_sales_bar_color?: string | null;
   pos_cash_bar_color?: string | null;
+  /** Con color, el CEP sale con el formato de logo grande. */
+  payment_receipt_color?: string | null;
+  payment_receipt_contact?: string | null;
 }
 
 export interface FiscalConfigurationListResponse {

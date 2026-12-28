@@ -1335,6 +1335,12 @@
           @if (activeTabIndex() === 2) {
             <div class="tab-content-wrapper">
               <div class="tab-header">
+                @if (orderRules().remissions) {
+                  <button class="btn-secondary" (click)="openRemission()">
+                    <i class="fi fi-rr-file-pdf"></i>
+                    Remisión
+                  </button>
+                }
                 <button class="btn-secondary" (click)="regeneratePDF()" [disabled]="regeneratingPDF()">
                   @if (regeneratingPDF()) {
                     <i class="fi fi-rr-spinner animate-spin"></i>

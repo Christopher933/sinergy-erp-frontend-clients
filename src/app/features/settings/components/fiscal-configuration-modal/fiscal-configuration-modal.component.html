@@ -733,6 +733,7 @@
             <p class="fd-hint">
               El menú y las barras de POS toman estos colores cuando esta razón social es la plantilla. Si una barra no está marcada, se queda en el tono oscuro de siempre. En el celular, la barra y el fondo usan el de arriba para verse continuos. Quedan guardados aquí; este navegador los pinta al entrar y, si alguien los cambia, al regresar a la pestaña.
             </p>
+            <app-payment-receipt-settings [config]="data.fiscalConfig!" (saved)="onReceiptSaved($event)" />
           </section>
         </div>
       }

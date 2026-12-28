@@ -139,10 +139,10 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
     },
     {
       title: 'Clientes',
-      hint: 'La confirmación se propone al crear la orden y se puede reenviar desde ella. Con remisión, varias órdenes se facturan juntas.',
+      hint: 'La confirmación se propone al crear la orden y se puede reenviar desde ella. Aplicar pagos agrega esa pestaña en Cobranza y pagos: un pago para varias facturas o remisiones, y remisiones que se facturan juntas.',
       rows: [
         { key: 'confirm_to_customer', label: 'Ofrecer confirmación al cliente' },
-        { key: 'remissions', label: 'Clientes que trabajan con remisión' },
+        { key: 'remissions', label: 'Aplicar pagos y remisiones' },
       ],
     },
     {

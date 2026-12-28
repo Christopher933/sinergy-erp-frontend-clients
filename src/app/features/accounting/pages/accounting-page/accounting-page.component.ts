@@ -18,7 +18,7 @@ import { AccountsPayableTabComponent } from '../../components/accounts-payable-t
 import { isMadereriaZonaNorte } from '../../../../core/config/organizations.constants';
 import { ReceivablesTabComponent } from '../../components/receivables/receivables-tab/receivables-tab.component';
 import { AverageCostReportTabComponent } from '../../components/average-cost-report-tab/average-cost-report-tab.component';
-import { RemissionsTabComponent } from '../../components/remissions-tab/remissions-tab.component';
+import { PaymentApplicationComponent } from '../../components/payment-application/payment-application.component';
 import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
 import { GlobalInvoicesTabComponent } from '../../components/global-invoices-tab/global-invoices-tab.component';
 import { branchQueryFromId, isAllBranchesQuery, sharedBranchIdFromParams } from '../../utils/branch-query.util';
@@ -35,7 +35,7 @@ export type AccountingTab =
   | 'receivable'
   | 'average-cost'
   | 'global-invoices'
-  | 'remissions';
+  | 'apply-payments';
 
 @Component({
   selector: 'app-accounting-page',
@@ -52,7 +52,7 @@ export type AccountingTab =
     ReceivablesTabComponent,
     AverageCostReportTabComponent,
     GlobalInvoicesTabComponent,
-    RemissionsTabComponent,
+    PaymentApplicationComponent,
   ],
   templateUrl: './accounting-page.component.html',
   styleUrl: './accounting-page.component.scss',
@@ -151,18 +151,20 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
     },
   ] satisfies TabItem[]).filter((tab) => this.showAverageCost || tab.id !== 'average-cost');
 
-  private readonly remissionsTab: TabItem = {
-    id: 'remissions',
-    title: 'Remisiones',
+  private readonly applyPaymentsTab: TabItem = {
+    id: 'apply-payments',
+    title: 'Aplicar pagos',
     hint: {
-      summary: 'Varias remisiones de un cliente en una factura y un pago.',
-      points: ['Clientes marcados «Trabaja con remisión».', 'Se elige qué órdenes facturar o cobrar.'],
+      summary: 'Un pago del cliente para varias facturas y remisiones.',
+      points: ['Junta todas las sucursales de la razón social.', 'Las remisiones también se facturan desde aquí.'],
     },
   };
-  /** Solo en organizaciones que trabajan con remisión. */
-  readonly remissionsEnabled = signal(false);
+  /** Se activa por organización en Configuración › Órdenes de venta. */
+  readonly applyPaymentsEnabled = signal(false);
   readonly visibleTabs = computed(() =>
-    this.remissionsEnabled() ? [...this.menuTabs, this.remissionsTab] : this.menuTabs,
+    this.applyPaymentsEnabled()
+      ? this.menuTabs.flatMap((tab) => (tab.id === 'receivable' ? [tab, this.applyPaymentsTab] : [tab]))
+      : this.menuTabs,
   );
 
   constructor(
@@ -191,8 +193,8 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
     this.loadBranches();
     this.loadFiscalOptions();
     this.salesOrders.getCreationSettings().subscribe((settings) => {
-      this.remissionsEnabled.set(settings.rules.remissions);
-      if (!settings.rules.remissions && this.activeTab() === 'remissions') this.onTabChange('pos');
+      this.applyPaymentsEnabled.set(settings.rules.remissions);
+      if (!settings.rules.remissions && this.activeTab() === 'apply-payments') this.onTabChange('pos');
     });
   }
 
@@ -205,7 +207,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
 
   showPeriodFilters(): boolean {
     const tab = this.activeTab();
-    return tab !== 'receivable' && tab !== 'global-invoices' && tab !== 'remissions';
+    return tab !== 'receivable' && tab !== 'global-invoices' && tab !== 'apply-payments';
   }
 
   posDayOnlyFilters(): boolean {
@@ -552,7 +554,8 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
       period: withPeriod ? this.period() : null,
       from: ranged ? this.dateFrom() || null : null,
       to: ranged ? this.dateTo() || null : null,
-      ...(this.activeTab() === 'receivable' ? {} : { cliente: null, cobranza: null }),
+      // El cliente abierto se conserva entre Cuentas por cobrar y Aplicar pagos.
+      ...(['receivable', 'apply-payments'].includes(this.activeTab()) ? {} : { cliente: null, cobranza: null }),
     };
   }
 
@@ -565,7 +568,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
   }
 
   private isAccountingTab(tabId: string): tabId is AccountingTab {
-    return tabId === this.remissionsTab.id || this.menuTabs.some((tab) => tab.id === tabId);
+    return tabId === this.applyPaymentsTab.id || this.menuTabs.some((tab) => tab.id === tabId);
   }
 
   private emptyPosSummary(): PosDaySummary {

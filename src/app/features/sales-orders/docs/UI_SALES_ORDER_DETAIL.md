@@ -2,6 +2,9 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-28 — Remisión en PDF
+- Documentos tiene el botón «Remisión» (regla `remissions`). También se puede elegir al enviar la orden al cliente.
+
 ## 2026-12-23 — Enviar al cliente
 
 - Botón de enviar en el encabezado (`confirm_to_customer`): WhatsApp (número o grupo), correo o ambos. Manda una foto con el folio y adjunta factura, remisión u orden en PDF.

@@ -145,10 +145,14 @@ export interface ReceivedPayment {
   account: string | null;
   complement_status: ComplementStatus | null;
   complement_message: string | null;
+  /** CEP para abrirlo. */
+  complement_id: string | null;
 }
 
 export interface CreateReceivablePayment {
   order_ids: string[];
+  /** Lo aplicado a cada venta, en el mismo orden. Sin esto se cubre primero lo que vence antes. */
+  amounts?: number[];
   amount: number;
   payment_method: ReceivablePaymentMethod;
   payment_date: string;
@@ -163,7 +167,7 @@ export interface ReceivablePaymentResult {
   amount: number;
   orders: Array<{ folio: string; amount: number; balance: number }>;
   failure: string | null;
-  complement: { status: ComplementStatus; message: string | null };
+  complement: { status: ComplementStatus; message: string | null; invoice_ids: string[] };
 }
 
 export interface BankAccount {

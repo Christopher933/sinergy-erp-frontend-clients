@@ -139,8 +139,8 @@
           (billingBranchChange)="onGlobalBranch($event)" />
       }
 
-      @if (activeTab() === 'remissions' && remissionsEnabled()) {
-        <app-remissions-tab />
+      @if (activeTab() === 'apply-payments' && applyPaymentsEnabled()) {
+        <app-payment-application [fiscalOptions]="fiscalOptions()" />
       }
     </div>
   </div>

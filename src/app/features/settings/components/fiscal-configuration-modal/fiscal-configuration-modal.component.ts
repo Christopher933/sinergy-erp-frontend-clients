@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { finalize } from 'rxjs/operators';
+import { PaymentReceiptSettingsComponent } from '../payment-receipt-settings/payment-receipt-settings.component';
 import { FiscalConfigurationService } from '../../services/fiscal-configuration.service';
 import { BranchService } from '../../services/branch.service';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -46,7 +47,8 @@ type FiscalModalTab = 'configuracion' | 'csd' | 'impuestos' | 'cotizaciones' | '
 @Component({
   selector: 'app-fiscal-configuration-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, SelectComponent, LucideAngularModule, SpinnerComponent],
+  imports: [
+    PaymentReceiptSettingsComponent,CommonModule, ReactiveFormsModule, FormsModule, SelectComponent, LucideAngularModule, SpinnerComponent],
   templateUrl: './fiscal-configuration-modal.component.html',
   styleUrl: './fiscal-configuration-modal.component.scss'
 })
@@ -717,6 +719,10 @@ export class FiscalConfigurationModalComponent implements OnInit {
 
   private desiredPosBar(id: 'sales' | 'cash'): string | null {
     return this.posBarEnabled[id] && isBrandHex(this.posBarColors[id]) ? this.posBarColors[id] : null;
+  }
+
+  onReceiptSaved(updated: FiscalConfiguration): void {
+    this.data.fiscalConfig = { ...this.data.fiscalConfig!, ...updated };
   }
 
   restoreBrandColors(): void {

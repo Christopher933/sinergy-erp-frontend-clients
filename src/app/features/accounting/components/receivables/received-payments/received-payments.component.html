@@ -64,7 +64,9 @@
               <span class="lp-cell__sub">{{ row.created_by }}</span>
             </td>
             <td>
-              @if (complement(row); as state) {
+              @if (row.complement_id) {
+                <button type="button" class="rc-link" (click)="openComplement($event, row)">Ver complemento</button>
+              } @else if (complement(row); as state) {
                 <span class="lp-status" [attr.data-tone]="state.tone" [title]="row.complement_message || ''">{{ state.text }}</span>
               }
             </td>

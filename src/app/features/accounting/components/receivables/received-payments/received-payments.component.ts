@@ -1,12 +1,16 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatDialog } from '@angular/material/dialog';
 import { catchError, of, Subject, switchMap } from 'rxjs';
+import { ToastService } from '../../../../../core/services/toast.service';
 import { resolveHttpErrorMessage } from '../../../../../core/utils/http-error-message.util';
 import { InventoryLocationFiscal } from '../../../../inventory/models/inventory-location.model';
 import { ReceivedPayment } from '../../../models/receivables.model';
+import { AccountingService } from '../../../services/accounting.service';
 import { ReceivablesService } from '../../../services/receivables.service';
 import { paymentMethodLabel, PaymentPeriod, periodRange, roundMoney } from '../../../utils/receivables.util';
+import { openInvoicePdfViewer } from '../../invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 
 /** Todos los pagos de clientes del periodo: los de cobranza, los de caja y los de la orden. */
 @Component({
@@ -22,6 +26,9 @@ export class ReceivedPaymentsComponent {
   readonly customer = output<number>();
 
   private readonly api = inject(ReceivablesService);
+  private readonly accounting = inject(AccountingService);
+  private readonly dialog = inject(MatDialog);
+  private readonly toast = inject(ToastService);
   private readonly load$ = new Subject<void>();
   readonly methodLabel = paymentMethodLabel;
   readonly periods: Array<{ id: PaymentPeriod; label: string }> = [
@@ -110,6 +117,14 @@ export class ReceivedPaymentsComponent {
       default:
         return null;
     }
+  }
+
+  openComplement(event: Event, row: ReceivedPayment): void {
+    event.stopPropagation();
+    this.accounting.getElectronicInvoicePdfUrl(row.complement_id!).subscribe({
+      next: (url) => openInvoicePdfViewer(this.dialog, url, `Complemento ${row.folio}`),
+      error: (error) => this.toast.error(resolveHttpErrorMessage(error, 'No se pudo abrir el complemento')),
+    });
   }
 
   private sum(currency: string): number {

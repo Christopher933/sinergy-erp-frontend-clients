@@ -1,0 +1,67 @@
+<div class="so-modal">
+  <div class="so-modal__header">
+    <div class="so-modal__heading">
+      <h2 class="so-modal__title">Facturar remisiones</h2>
+      <p class="so-modal__subtitle">{{ data.customer.name }}</p>
+    </div>
+    <button type="button" class="so-modal__close" aria-label="Cerrar" [disabled]="saving()" (click)="close()">×</button>
+  </div>
+
+  <div class="so-modal__body">
+    <div class="rad-sum">
+      <span>{{ orders.length }} {{ orders.length === 1 ? 'remisión' : 'remisiones' }} en una factura</span>
+      <strong>${{ total | number: '1.2-2' }}</strong>
+      <p>@for (order of orders; track order.sales_order_id) {{{ $first ? '' : ', ' }}{{ order.folio }}}</p>
+    </div>
+
+    @if (missing) {
+      <p class="rad-error">Al cliente le falta: {{ missing }}. Complétalo en su perfil para facturar.</p>
+    }
+
+    <label class="rad-field">
+      <span>Uso del CFDI</span>
+      <select (change)="uso.set($any($event.target).value)">
+        @for (option of usos; track option.id) { <option [value]="option.id" [selected]="uso() === option.id">{{ option.name }}</option> }
+      </select>
+    </label>
+    @if (needsRegimen) {
+      <label class="rad-field">
+        <span>Régimen fiscal del cliente</span>
+        <select (change)="regimen.set($any($event.target).value)">
+          <option value="">Selecciona</option>
+          @for (option of regimenes; track option.id) { <option [value]="option.id">{{ option.name }}</option> }
+        </select>
+      </label>
+    }
+
+    @if (!settled) {
+      <div class="rad-seg" role="group" aria-label="Método de pago">
+        <button type="button" [class.is-on]="paymentMethod() === 'PPD'" (click)="paymentMethod.set('PPD')">Crédito (PPD)</button>
+        <button type="button" [class.is-on]="paymentMethod() === 'PUE'" (click)="paymentMethod.set('PUE')">Contado (PUE)</button>
+      </div>
+    }
+    @if (paymentMethod() === 'PUE') {
+      <div class="rad-seg rad-seg--methods" role="group" aria-label="Forma de pago">
+        @for (item of methods; track item.id) {
+          <button type="button" [class.is-on]="method() === item.id" (click)="method.set(item.id)">{{ item.label }}</button>
+        }
+      </div>
+      <p class="rad-hint">No lleva complemento de pago.{{ settled ? '' : ' El pago se aplica después, aquí mismo.' }}</p>
+    } @else {
+      <p class="rad-hint">Al aplicar el pago se timbra su complemento.</p>
+      @if (partial.length) {
+        <p class="rad-hint">Ya tienen abonos: {{ partial.join(', ') }}. El complemento de esos abonos se genera desde cada orden, en Pagos.</p>
+      }
+    }
+
+    @if (environment() === 'demo') {
+      <p class="rad-hint">Timbrado en modo Demo: la factura no tiene validez fiscal.</p>
+    }
+    @if (error()) { <p class="rad-error" role="alert">{{ error() }}</p> }
+  </div>
+
+  <div class="so-modal__footer">
+    <button type="button" class="so-modal__btn so-modal__btn--ghost" [disabled]="saving()" (click)="close()">Cancelar</button>
+    <button type="button" class="so-modal__btn so-modal__btn--primary" [disabled]="!canSubmit()" (click)="submit()">{{ saving() ? 'Timbrando…' : 'Facturar' }}</button>
+  </div>
+</div>

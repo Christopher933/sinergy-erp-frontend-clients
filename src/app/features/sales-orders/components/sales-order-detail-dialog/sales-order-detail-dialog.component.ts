@@ -108,6 +108,7 @@ import { CreateSalesOrderModalComponent } from '../create-sales-order-modal/crea
 import { orderCloneDialogConfig } from '../../../../core/utils/order-clone.util';
 import { SALES_ORDER_PERMISSIONS } from '../../config/permissions.config';
 import { SalesOrderSubscriptionLinkComponent } from '../sales-order-subscription-link/sales-order-subscription-link.component';
+import { RemissionService } from '../../../accounting/services/remission.service';
 import { SalesOrderInvoiceService } from '../../services/sales-order-invoice.service';
 import {
   defaultStampEnvironment,
@@ -252,6 +253,7 @@ export class SalesOrderDetailDialogComponent {
   // ---------- Colores de la tabla de productos (a gusto de cada usuario) ----------
   private readonly viewColors = inject(ViewColorsService);
   readonly orderRules = inject(SalesOrderService).rules;
+  private readonly remissions = inject(RemissionService);
   private readonly loadColors = effect(() => {
     if (this.orderRules().row_colors) untracked(() => this.viewColors.load('sales-order-detail').subscribe());
   });
@@ -2279,6 +2281,16 @@ export class SalesOrderDetailDialogComponent {
 
   hasDocuments(): boolean {
     return this.documents().length > 0;
+  }
+
+  /** Nota de remisión de esta orden, sin guardarla como documento. */
+  openRemission(): void {
+    const order = this.order();
+    if (!order) return;
+    this.remissions.pdfUrl(order.id).subscribe({
+      next: (url) => openInvoicePdfViewer(this.dialog, url, `Remisión ${order.folio}`, `Remision-${order.folio}.pdf`),
+      error: (error) => this.toast.error(resolveHttpErrorMessage(error, 'No se pudo abrir la remisión')),
+    });
   }
 
   regeneratePDF(): void {

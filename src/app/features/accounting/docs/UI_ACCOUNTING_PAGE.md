@@ -2,6 +2,15 @@
 
 Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
 
+## 2026-12-28 — Aplicar pagos (antes Remisiones)
+- La pestaña «Remisiones» salía vacía si nadie marcaba clientes. Ahora es **Aplicar pagos** (`components/payment-application`, `?tab=apply-payments&cliente=`); el enlace viejo sigue sirviendo.
+- Izquierda: razones sociales que deben, juntas por RFC aunque tengan muchos clientes. Derecha: sus facturas y remisiones de todas las sucursales.
+- Remisión es toda venta sin factura; ya no hay que marcar al cliente. Las pagadas siguen saliendo (mes actual y anterior) hasta facturarlas.
+- **Repartir** aplica el importe recibido primero a lo que vence antes; cada renglón se puede cambiar. No deja aplicar si sobra o falta.
+- Las ventas de una misma factura son un renglón. **Facturar remisiones** las junta en una factura, aunque sean de varias sucursales del mismo RFC.
+- Si hay facturas PPD se timbra un solo complemento, que se abre ahí mismo o en Pagos recibidos.
+- Se activa con la regla `remissions` («Aplicar pagos y remisiones»).
+
 ## 2026-12-28 — Rep. Vent. Cost. Prom solo en Maderería
 - La pestaña se hizo para esa organización; en las demás ya no aparece y su enlace abre Caja del día.
 
