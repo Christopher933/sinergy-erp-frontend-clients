@@ -1,0 +1,64 @@
+<div class="so-modal">
+  <div class="so-modal__header">
+    <div class="so-modal__heading">
+      <h2 class="so-modal__title">{{ order.customer_name }}</h2>
+      <p class="so-modal__subtitle">{{ order.folio }} · ${{ order.total | number: '1.2-2' }} {{ order.currency }}</p>
+    </div>
+    <button type="button" class="so-modal__close" aria-label="Cerrar" [disabled]="saving()" (click)="close()">×</button>
+  </div>
+
+  <div class="so-modal__body">
+    <h3 class="od-label">¿Con qué sale?</h3>
+    <div class="od-seg" role="radiogroup" aria-label="Documento">
+      @for (item of documents; track item.value) {
+        <button type="button" role="radio" [class.is-on]="document() === item.value" [attr.aria-checked]="document() === item.value" (click)="document.set(item.value)">{{ item.label }}</button>
+      }
+    </div>
+
+    <h3 class="od-label">¿Cómo paga?</h3>
+    <div class="od-options" role="radiogroup" aria-label="Forma de cobro">
+      @for (item of payments(); track item.value) {
+        <button type="button" role="radio" [class.is-on]="currentPayment().value === item.value" [attr.aria-checked]="currentPayment().value === item.value" (click)="payment.set(item.value)">{{ item.label }}</button>
+      }
+    </div>
+    <p class="od-hint">{{ currentPayment().hint }}</p>
+    @if (currentPayment().value === 'cash') {
+      <p class="od-cash"><span>El chofer cobra</span><strong>${{ order.balance | number: '1.2-2' }}</strong></p>
+    }
+
+    @if (isInvoice()) {
+      @if (order.public_customer) {
+        <p class="od-hint">Sale a público en general.</p>
+      } @else {
+        <label class="od-field">
+          <span>Uso del CFDI</span>
+          <select (change)="uso.set($any($event.target).value)">
+            @for (option of usos; track option.id) { <option [value]="option.id" [selected]="uso() === option.id">{{ option.name }}</option> }
+          </select>
+        </label>
+      }
+      @if (needsRegimen()) {
+        <label class="od-field">
+          <span>Régimen fiscal del cliente</span>
+          <select (change)="regimen.set($any($event.target).value)">
+            <option value="">Selecciona</option>
+            @for (option of regimenes; track option.id) { <option [value]="option.id" [selected]="regimen() === option.id">{{ option.name }}</option> }
+          </select>
+        </label>
+      }
+      @if (missing()) { <p class="od-error">Al cliente le falta: {{ missing() }}. Complétalo en su perfil para facturar.</p> }
+      @if (order.has_advance) { <p class="od-hint">La orden tiene factura de anticipo; se descuenta al facturar desde la orden.</p> }
+      @if (environment() === 'demo') { <p class="od-hint">Timbrado en modo Demo: la factura no tiene validez fiscal.</p> }
+    } @else if (document() === 'remission') {
+      <p class="od-hint">Se puede facturar después, sola o junto con otras remisiones del cliente.</p>
+    }
+    @if (error()) { <p class="od-error" role="alert">{{ error() }}</p> }
+  </div>
+
+  <div class="so-modal__footer">
+    <button type="button" class="so-modal__btn so-modal__btn--ghost" [disabled]="saving()" (click)="close()">Cancelar</button>
+    <button type="button" class="so-modal__btn so-modal__btn--primary" [disabled]="!canSubmit()" (click)="submit()">
+      {{ saving() ? (isInvoice() ? 'Timbrando…' : 'Generando…') : 'Generar ' + nextFolio() }}
+    </button>
+  </div>
+</div>

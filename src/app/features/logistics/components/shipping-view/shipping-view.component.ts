@@ -38,7 +38,7 @@ import { UserDetailModalComponent } from '../../../rbac-tenant-ui/components/use
 import { UserService } from '../../../rbac-tenant-ui/services/user.service';
 import { DELIVERY_STATUS_LABELS, DELIVERY_STATUS_TONES } from '../../models/delivery.model';
 import { MoveStopDialogComponent, MoveStopDialogData } from '../move-stop-dialog/move-stop-dialog.component';
-import { GPS_TRACKING_PERMISSIONS, SHIPPING_PERMISSIONS } from '../../config/permissions.config';
+import { DELIVERY_BILLING_PERMISSIONS, GPS_TRACKING_PERMISSIONS, SHIPPING_PERMISSIONS } from '../../config/permissions.config';
 import { GpsTrackingService } from '../../services/gps-tracking.service';
 import { ShippingMapComponent, ShippingMapVehicle } from '../shipping-map/shipping-map.component';
 import {
@@ -53,6 +53,9 @@ import {
   normalizeShippingStatusKey,
 } from '../../models/shipping.model';
 import { ShippingService } from '../../services/shipping.service';
+import { DeliveryBillingService } from '../../services/delivery-billing.service';
+import { printPdfs } from '../../utils/print-pdfs.util';
+import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { operatorTruckQuery, userHasAssignedBranches } from '../../utils/truck-branch-scope.util';
 import { AddShippingStopsDialogComponent } from '../add-shipping-stops-dialog/add-shipping-stops-dialog.component';
 import { AddShippingTransfersDialogComponent } from '../add-shipping-transfers-dialog/add-shipping-transfers-dialog.component';
@@ -543,6 +546,43 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
     return getShippingStatusColors(status);
   }
 
+  // ---- Facturación antes de salir (solo empresas con esa etapa) ----
+  private readonly deliveryBilling = inject(DeliveryBillingService);
+  readonly printingSheet = signal(false);
+
+  /** Por qué todavía no puede iniciar. Vacío = puede salir, o la empresa no usa esta etapa. */
+  missingDocuments(): string {
+    const documents = this.shipping()?.departure_documents;
+    if (!documents?.missing.length || !this.isCreado()) return '';
+    return `Falta factura o remisión de ${documents.missing.join(', ')}. Facturación la genera antes de iniciar.`;
+  }
+
+  canPrintSheet(): boolean {
+    const documents = this.shipping()?.departure_documents;
+    return !!documents?.total && !documents.missing.length && this.auth.hasPermission(DELIVERY_BILLING_PERMISSIONS.read);
+  }
+
+  /** Hoja con los folios, seguida de cada factura y remisión. */
+  async printSheet(): Promise<void> {
+    if (this.printingSheet()) return;
+    this.printingSheet.set(true);
+    try {
+      const files = [await firstValueFrom(this.deliveryBilling.driverSheet(this.shippingId))];
+      for (const id of new Set(this.stops().map((stop) => stop.sales_order_id))) {
+        files.push(await firstValueFrom(this.deliveryBilling.documentPdf(id)));
+      }
+      await printPdfs(files);
+    } catch (error) {
+      this.toastService.notify({
+        message: resolveHttpErrorMessage(error as never, 'No se pudo preparar la hoja'),
+        type: 'error',
+        duration: 6000,
+      });
+    } finally {
+      this.printingSheet.set(false);
+    }
+  }
+
   nextStatuses(): ShippingStatus[] {
     return getNextShippingStatuses(this.shipping()?.status);
   }
@@ -648,6 +688,7 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
             type: 'success',
             duration: 4000,
           });
+          if (status === 'En Ruta' && this.canPrintSheet()) void this.printSheet();
         },
         error: (err) => {
           this.statusUpdating.set(false);

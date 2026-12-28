@@ -202,7 +202,11 @@
         }
       </div>
 
-      @if (isOpen() && canUpdate() && pendingCount() === 0) {
+      @if (isOpen() && pendingCount() === 0 && s.cash_return_pending) {
+        <footer class="ur-close">
+          <span>La mercancía ya está revisada. La unidad se libera cuando Caja reciba los documentos y el efectivo del chofer.</span>
+        </footer>
+      } @else if (isOpen() && canUpdate() && pendingCount() === 0) {
         <footer class="ur-close">
           <input type="text" class="ur-notes" maxlength="2000" placeholder="Nota del cierre (opcional)" aria-label="Nota del cierre" [value]="closeNotes()" (input)="closeNotes.set($any($event.target).value)" />
           <button type="button" class="ur-main" [disabled]="busy()" (click)="closeShipment()">{{ busy() ? 'Cerrando…' : 'Terminar y liberar unidad' }}</button>

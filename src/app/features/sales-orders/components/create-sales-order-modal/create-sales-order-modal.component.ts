@@ -460,6 +460,11 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     return !!this.editOrderId;
   }
 
+  /** Con qué sale y cómo se cobra (solo con Facturación antes de salir, en órdenes con envío). */
+  get showDeliveryBilling(): boolean {
+    return !this.asQuotation && !!this.creationSettings.delivery_billing && !!this.form.get('for_shipping')?.value;
+  }
+
   get rules() {
     return this.creationSettings.rules;
   }
@@ -566,6 +571,8 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       requires_selection_assembly: [false],
       for_shipping: [false],
       route_id: [''],
+      delivery_document: [''],
+      delivery_payment: [''],
       notes: ['']
     });
     this.cloneSource = readOrderCloneSource(data, this.asQuotation ? 'quotation' : 'sales-order');
@@ -979,7 +986,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
 
   private editingOrder: any = null;
   private readonly originalLines = new Map<string, EditableLineValues>();
-  private originalHeader = { date: '', time: '', notes: '' };
+  private originalHeader = { date: '', time: '', notes: '', document: '', payment: '' };
 
   private hydrateOrder(): Promise<void> {
     this.loading = true;
@@ -997,6 +1004,8 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
               date: fv.expected_delivery_date || '',
               time: fv.expected_delivery_time || '',
               notes: (fv.notes || '').trim(),
+              document: fv.delivery_document || '',
+              payment: fv.delivery_payment || '',
             };
             this.setTab('products');
             resolve();
@@ -1074,6 +1083,19 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     if (notes !== this.originalHeader.notes) {
       changes.notes = notes || null;
       summary.push('Notas de la orden');
+    }
+    if (this.showDeliveryBilling) {
+      const document = fv.delivery_document || '';
+      const payment = fv.delivery_payment || '';
+      if (document !== this.originalHeader.document) {
+        changes.delivery_document = document || null;
+        summary.push(`Sale con: ${document === 'invoice' ? 'factura' : document === 'remission' ? 'remisión' : 'lo que use el cliente'}`);
+      }
+      if (payment !== this.originalHeader.payment) {
+        changes.delivery_payment = payment || null;
+        const labels: Record<string, string> = { cash: 'efectivo al chofer', transfer: 'transferencia', credit: 'crédito' };
+        summary.push(`Cobro: ${labels[payment] ?? 'según el cliente'}`);
+      }
     }
     return summary.length ? { changes, summary } : null;
   }
@@ -1274,6 +1296,8 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       patch['for_shipping'] = shipping;
       patch['requires_selection_assembly'] = scope === 'services' ? false : !!header.requires_selection_assembly;
       patch['route_id'] = header.route_id || '';
+      patch['delivery_document'] = header.delivery_document || '';
+      patch['delivery_payment'] = header.delivery_payment || '';
     }
     this.form.patchValue(patch, { emitEvent: false });
     if (mode === 'clone' && !this.asQuotation) this.syncLogisticsValidators();
@@ -2592,6 +2616,9 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       requires_shipping: !!fv.for_shipping,
       estimated_delivery_date: fv.for_shipping ? fv.expected_delivery_date || null : null,
       route_id: this.showRouteField() ? fv.route_id || null : null,
+      ...(this.showDeliveryBilling
+        ? { delivery_document: fv.delivery_document || null, delivery_payment: fv.delivery_payment || null }
+        : {}),
       notes: (fv.notes || '').trim() || undefined,
       currency: (fv.currency === 'USD' ? 'USD' : 'MXN') as 'MXN' | 'USD',
       line_items: lineItems,

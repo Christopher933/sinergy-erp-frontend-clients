@@ -1,0 +1,116 @@
+// Recepción de choferes. Base global: src/app/core/styles/_list-page.scss. Aquí solo lo propio.
+$border: #e5e7eb;
+$ink: #0f172a;
+$body: #334155;
+$muted: #64748b;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.dr-field {
+  width: 168px;
+}
+
+@media (min-width: 1280px) {
+  .dr {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .dr-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+
+    > .list-filters { flex: none; }
+  }
+}
+
+.dr-table {
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.dr-table__scroll {
+  min-height: 0;
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 7px 10px;
+  border-bottom: 1px solid $border;
+  background: #f8fafc;
+  color: $muted;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #f1f5f9;
+  color: $body;
+  font-size: 0.8rem;
+  vertical-align: middle;
+  overflow: hidden;
+}
+
+tbody tr {
+  cursor: pointer;
+
+  &:hover { background: #f8fafc; }
+  &:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -2px; }
+  &:last-child td { border-bottom: 0; }
+}
+
+.dr-col-trip { width: 140px; }
+.dr-col-n { width: 80px; }
+.dr-col-num { width: 118px; color: $ink; text-align: right; }
+.dr-col-status { width: 148px; }
+.dr-col-go { width: 28px; text-align: right; }
+.is-short { color: #b91c1c; font-weight: 600; }
+
+// Dos renglones de folios; todos salen al pasar el cursor y al abrir.
+.dr-folios {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.dr-empty {
+  margin: 0;
+  padding: 32px 12px;
+  color: $muted;
+  font-size: 0.84rem;
+  text-align: center;
+}
+
+@media (max-width: 599.98px) {
+  .dr ::ng-deep .dr-strip .list-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+th.dr-col-num { text-align: right; }

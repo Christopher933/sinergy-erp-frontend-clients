@@ -1,0 +1,303 @@
+// Facturación de envíos. Base global: src/app/core/styles/_list-page.scss. Aquí solo lo propio.
+$border: #e5e7eb;
+$ink: #0f172a;
+$body: #334155;
+$muted: #64748b;
+$accent: #2563eb;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.db-field {
+  width: 168px;
+}
+
+// ---------- Semana ----------
+.db-week {
+  display: grid;
+  flex: none;
+  grid-template-columns: 32px repeat(7, minmax(0, 1fr)) 32px;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.db-week__nav,
+.db-day {
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+  color: $body;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 1px;
+  }
+}
+
+.db-week__nav {
+  font-size: 1.1rem;
+}
+
+.db-day {
+  display: grid;
+  gap: 1px;
+  padding: 6px 4px;
+  text-align: center;
+
+  span,
+  small {
+    color: $muted;
+    font-size: 0.72rem;
+  }
+
+  span {
+    text-transform: capitalize;
+  }
+
+  b {
+    color: $ink;
+    font-size: 0.84rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .is-pending { color: #b45309; font-weight: 600; }
+  .is-done { color: #047857; font-weight: 600; }
+
+  &.is-today b { color: $accent; }
+
+  &.is-on {
+    border-color: $accent;
+    background: #eff6ff;
+  }
+}
+
+// ---------- Envíos ----------
+.db-list {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.db-ship {
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &--skeleton {
+    height: 180px;
+    background: #f8fafc;
+  }
+}
+
+.db-ship__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border-bottom: 1px solid $border;
+  background: #f8fafc;
+}
+
+.db-ship__who {
+  min-width: 0;
+
+  h2 {
+    margin: 0;
+    color: $ink;
+    font-size: 0.92rem;
+    font-weight: 600;
+
+    span { margin-left: 5px; color: $body; font-weight: 500; }
+  }
+
+  p {
+    margin: 1px 0 0;
+    color: $muted;
+    font-size: 0.78rem;
+  }
+}
+
+.db-ship__side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+.db-order {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 120px 230px;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 6px 14px;
+
+  + .db-order {
+    border-top: 1px solid #f1f5f9;
+  }
+}
+
+.db-order__seq {
+  color: $muted;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.db-order__who {
+  min-width: 0;
+
+  b,
+  small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  b {
+    color: $ink;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  small {
+    color: $muted;
+    font-size: 0.75rem;
+  }
+
+  .is-waiting & b { color: $body; font-weight: 500; }
+}
+
+.db-order__total {
+  color: $ink;
+  font-size: 0.84rem;
+  text-align: right;
+
+  small { color: $muted; }
+}
+
+.db-order__do {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.db-wait {
+  color: $muted;
+  font-size: 0.78rem;
+}
+
+.db-doc {
+  display: grid;
+  min-width: 0;
+  padding: 3px 10px;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  background: #f0fdf4;
+  text-align: right;
+  cursor: pointer;
+
+  b { color: #166534; font-size: 0.84rem; font-weight: 600; }
+  small { color: #15803d; font-size: 0.72rem; }
+
+  &[data-kind='RE'] {
+    border-color: #bfdbfe;
+    background: #eff6ff;
+
+    b { color: #1e40af; }
+    small { color: #1d4ed8; }
+  }
+}
+
+.db-x {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: $muted;
+  cursor: pointer;
+
+  &:hover { background: #fef2f2; color: #b91c1c; }
+}
+
+.db-empty {
+  margin: 0;
+  padding: 32px 12px;
+  color: $muted;
+  font-size: 0.84rem;
+  text-align: center;
+}
+
+@media (min-width: 1280px) {
+  .db {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .db-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+
+    > .list-filters { flex: none; }
+  }
+
+  .db-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .db-week {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .db-week__nav { flex: 0 0 36px; }
+  .db-day { flex: 0 0 74px; }
+
+  .db-ship__head { flex-wrap: wrap; }
+  .db-ship__side { flex-wrap: wrap; }
+
+  .db-order {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    padding: 10px 12px;
+  }
+
+  .db-order__do {
+    grid-column: 2 / -1;
+    justify-content: stretch;
+
+    .lp-btn {
+      flex: 1;
+      justify-content: center;
+      height: 42px;
+    }
+  }
+
+  .db-doc { flex: 1; min-height: 42px; text-align: left; }
+  .db-x { width: 42px; height: 42px; }
+}

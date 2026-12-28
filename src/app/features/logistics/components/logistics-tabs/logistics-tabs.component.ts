@@ -5,6 +5,8 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { INVENTORY_PERMISSIONS, TRANSFER_PERMISSIONS } from '../../../inventory/config/permissions.config';
 import { PLANNER_PERMISSIONS } from '../../../planner/config/permissions.config';
 import {
+  DELIVERY_BILLING_PERMISSIONS,
+  DRIVER_RETURN_PERMISSIONS,
   GPS_TRACKING_PERMISSIONS,
   ROUTE_PERMISSIONS,
   SHIPPING_PERMISSIONS,
@@ -60,6 +62,12 @@ export class LogisticsTabsComponent {
     if (canTrips) tabs.push({ label: 'Viajes', route: '/logistics/trips' });
     if (can(PLANNER_PERMISSIONS.read) || can(PLANNER_PERMISSIONS.viewMenu)) {
       tabs.push({ label: 'Planificador', route: '/planner' });
+    }
+    if (can(DELIVERY_BILLING_PERMISSIONS.viewMenu) || can(DELIVERY_BILLING_PERMISSIONS.read)) {
+      tabs.push({ label: 'Facturación', route: '/logistics/billing' });
+    }
+    if (can(DRIVER_RETURN_PERMISSIONS.viewMenu) || can(DRIVER_RETURN_PERMISSIONS.read)) {
+      tabs.push({ label: 'Recepción en Caja', route: '/logistics/cash-returns' });
     }
     if (can(UNIT_RETURN_PERMISSIONS.viewMenu) || can(UNIT_RETURN_PERMISSIONS.read)) {
       tabs.push({ label: 'Retorno de unidad', route: '/logistics/returns' });

@@ -173,6 +173,8 @@ export interface Shipping {
   missing_location_count?: number;
   /** Avance de entregas (pre-reporte del chofer / aprobado en Retorno de unidad). */
   delivery_progress?: ShippingDeliveryProgress | null;
+  /** Órdenes con factura o remisión. null = la empresa no usa esta etapa. */
+  departure_documents?: { total: number; ready: number; missing: string[] } | null;
   returned_at?: string | null;
   return_started_at?: string | null;
   created_at?: string;

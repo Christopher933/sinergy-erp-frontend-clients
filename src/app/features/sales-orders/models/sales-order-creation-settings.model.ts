@@ -110,6 +110,8 @@ export interface SalesOrderCreationSettings {
   manual_caja?: ManualCajaSetting[];
   /** Se pueden crear órdenes sin stock: quedan «Creada» y se surten solas al llegar inventario. */
   allow_out_of_stock?: boolean;
+  /** Facturación antes de salir: cada orden dice con qué documento sale y cómo se cobra. */
+  delivery_billing?: boolean;
 }
 
 export function defaultSalesOrderCreationSettings(): SalesOrderCreationSettings {

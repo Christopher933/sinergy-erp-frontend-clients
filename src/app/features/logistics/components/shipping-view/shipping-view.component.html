@@ -41,6 +41,9 @@
       }
 
       <div class="sv-head__actions">
+        @if (canPrintSheet()) {
+          <button type="button" class="sv-btn" [disabled]="printingSheet()" (click)="printSheet()">{{ printingSheet() ? 'Preparando…' : 'Hoja del chofer' }}</button>
+        }
         @for (st of nextStatuses(); track st) {
           <button
             *hasPermission="permissions.update"
@@ -48,7 +51,8 @@
             class="sv-btn"
             [class.sv-btn--primary]="st !== 'Cancelado'"
             [class.sv-btn--danger]="st === 'Cancelado'"
-            [disabled]="statusUpdating()"
+            [disabled]="statusUpdating() || (st === 'En Ruta' && !!missingDocuments())"
+            [title]="st === 'En Ruta' ? missingDocuments() : ''"
             (click)="onStatusSelect(st)">
             {{ statusActionLabel(st) }}
           </button>
@@ -70,6 +74,10 @@
         </button>
       }
     </header>
+
+    @if (missingDocuments(); as message) {
+      <p class="sv-billing" role="status">{{ message }}</p>
+    }
 
     <!-- ================= Resumen: salida, chofer, camión, carta porte ================= -->
     <section class="sv-facts">

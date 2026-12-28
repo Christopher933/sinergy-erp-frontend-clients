@@ -40,6 +40,8 @@ export class ControlDeskSettingsService {
       realtime: data['realtime'] === true,
       backorder_on_shortage: data['backorder_on_shortage'] === true,
       redelivery_on_return: data['redelivery_on_return'] === true,
+      billing_before_departure: data['billing_before_departure'] === true,
+      cash_return: data['cash_return'] === true,
     };
   }
 }

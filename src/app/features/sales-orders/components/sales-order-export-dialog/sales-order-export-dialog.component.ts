@@ -112,6 +112,7 @@ export class SalesOrderExportDialogComponent {
     }
     if (listFilters.with_ai != null) filters.with_ai = listFilters.with_ai;
     if (listFilters.remission) filters.remission = true;
+    if (listFilters.document_kind) filters.document_kind = listFilters.document_kind;
     if (listFilters.is_credit === true) {
       filters.is_credit = true;
     }

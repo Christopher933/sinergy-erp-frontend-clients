@@ -206,8 +206,13 @@ export interface PosUserSummary {
   pos_user_type?: string | null;
 }
 
+/** RE remisión · CN factura contado · CR factura crédito · N notificación. */
+export type OrderDocumentKind = 'RE' | 'CN' | 'CR' | 'N';
+
 export interface SalesOrder {
   id: string;
+  /** Folios de sus documentos («RE-12», «CR-201202»). Solo con Facturación antes de salir. */
+  document_folios?: string[];
   tenant_id?: string;
   /** Orden por faltante con fecha de entrega por definir (la pone Ventas). */
   delivery_date_pending?: boolean;
@@ -466,6 +471,8 @@ export interface SalesOrderFilters {
   with_ai?: boolean;
   /** Clientes que trabajan con remisión. */
   remission?: boolean;
+  /** Serie del documento de entrega. */
+  document_kind?: OrderDocumentKind;
   /** Órdenes por atender (tarjetas de operación). */
   focus?: SalesOrderFocus;
   assigned_seller_user_id?: string;
@@ -488,6 +495,8 @@ export interface SalesOrderExportFilters {
   invoiced?: boolean;
   with_ai?: boolean;
   remission?: boolean;
+  /** Serie del documento de entrega. */
+  document_kind?: OrderDocumentKind;
   is_credit?: boolean;
 }
 
@@ -636,6 +645,8 @@ export interface SalesOrderFormData {
   currency?: 'MXN' | 'USD';
   requires_selection_assembly?: boolean;
   for_shipping?: boolean;
+  delivery_document?: 'invoice' | 'remission' | null;
+  delivery_payment?: 'cash' | 'transfer' | 'credit' | null;
   requires_shipping?: boolean;
   estimated_delivery_date?: string | null;
   route_id?: string | null;

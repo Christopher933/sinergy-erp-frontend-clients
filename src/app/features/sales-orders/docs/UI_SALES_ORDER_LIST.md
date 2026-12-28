@@ -1,5 +1,9 @@
 # UI — Listado de órdenes de venta
 
+## 2026-12-28 — Filtro Documento de entrega
+- En Filtros: RE, CN, CR o N. La búsqueda acepta el folio completo («CR-201202») y cada orden muestra los suyos. El Excel respeta el filtro.
+- Solo aparece si la empresa usa Facturación antes de salir.
+
 ## 2026-12-23 — Colores por usuario, marca IA y remisiones
 
 - **Colores** (`row_colors`): botón de paleta en el encabezado y en el detalle. Cada usuario elige color por valor (celda o fila) o por columna; se guarda en su cuenta (`GET/PUT tenant/user-view-settings/:viewKey`).

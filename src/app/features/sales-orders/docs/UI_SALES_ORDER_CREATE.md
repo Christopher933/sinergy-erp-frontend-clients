@@ -1,5 +1,9 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-28 — Sale con y Cobro
+- En órdenes con envío se indica si sale con factura o remisión y cómo se cobra. «Según el cliente» usa su configuración. También se cambia al modificar la orden.
+- Solo aparece si `creation-settings` manda `delivery_billing`.
+
 ## 2026-12-28 — «Orden sin terminar» solo en Órdenes de venta
 
 - La barra ya no sale en las demás pantallas porque tapaba contenido (totales de Cuentas por cobrar). El borrador se conserva igual y aparece al volver a Órdenes de venta.

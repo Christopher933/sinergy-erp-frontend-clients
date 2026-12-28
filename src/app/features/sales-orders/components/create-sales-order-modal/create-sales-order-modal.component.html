@@ -214,6 +214,26 @@
               </div>
             }
 
+            @if (showDeliveryBilling) {
+              <div class="oc-field oc-flow__half">
+                <label class="oc-label" for="so-delivery-document">Sale con</label>
+                <select id="so-delivery-document" data-nav="10.1" class="form-select" formControlName="delivery_document">
+                  <option value="">Según el cliente</option>
+                  <option value="invoice">Factura</option>
+                  <option value="remission">Remisión</option>
+                </select>
+              </div>
+              <div class="oc-field oc-flow__half">
+                <label class="oc-label" for="so-delivery-payment">Cobro</label>
+                <select id="so-delivery-payment" data-nav="10.2" class="form-select" formControlName="delivery_payment">
+                  <option value="">Según el cliente</option>
+                  <option value="cash">Efectivo al chofer</option>
+                  <option value="transfer">Transferencia</option>
+                  <option value="credit">Crédito</option>
+                </select>
+              </div>
+            }
+
             @if (showField('notes')) {
               <div class="oc-field oc-flow__full">
                 <label class="oc-label" for="so-notes">{{ asQuotation ? 'Observaciones' : 'Notas' }}{{ fieldRequired('notes') ? ' *' : '' }}</label>

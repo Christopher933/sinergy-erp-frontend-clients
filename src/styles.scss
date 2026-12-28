@@ -693,7 +693,7 @@ main,
 }
 
 /* Form dialogs (cliente, lote, contrato): fullscreen en móvil */
-@each $panel in customer-edit-dialog, property-edit-dialog, contract-create-dialog, unit-return-panel {
+@each $panel in customer-edit-dialog, property-edit-dialog, contract-create-dialog, unit-return-panel, driver-return-panel {
   .cdk-overlay-pane.#{$panel} .mat-mdc-dialog-container,
   .mat-mdc-dialog-panel.#{$panel} .mat-mdc-dialog-container {
     padding: 0 !important;
@@ -707,7 +707,7 @@ main,
 }
 
 @media (max-width: 767px) {
-  @each $panel in customer-edit-dialog, property-edit-dialog, contract-create-dialog, unit-return-panel {
+  @each $panel in customer-edit-dialog, property-edit-dialog, contract-create-dialog, unit-return-panel, driver-return-panel {
     .cdk-global-overlay-wrapper:has(.#{$panel}) {
       padding: 0;
       align-items: stretch !important;

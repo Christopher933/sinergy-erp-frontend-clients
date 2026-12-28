@@ -64,3 +64,17 @@ export type TruckPermission = (typeof TRUCK_PERMISSIONS)[keyof typeof TRUCK_PERM
 export type ShippingPermission = (typeof SHIPPING_PERMISSIONS)[keyof typeof SHIPPING_PERMISSIONS];
 export type GpsTrackingPermission =
   (typeof GPS_TRACKING_PERMISSIONS)[keyof typeof GPS_TRACKING_PERMISSIONS];
+
+/** Facturación antes de salir. Entidad RBAC: DeliveryBilling. */
+export const DELIVERY_BILLING_PERMISSIONS = {
+  viewMenu: 'DeliveryBilling:ViewMenu',
+  read: 'DeliveryBilling:Read',
+  create: 'DeliveryBilling:Create',
+} as const;
+
+/** Caja recibe al chofer. Entidad RBAC: DriverReturn. */
+export const DRIVER_RETURN_PERMISSIONS = {
+  viewMenu: 'DriverReturn:ViewMenu',
+  read: 'DriverReturn:Read',
+  update: 'DriverReturn:Update',
+} as const;

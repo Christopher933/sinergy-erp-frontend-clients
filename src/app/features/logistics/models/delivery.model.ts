@@ -114,6 +114,8 @@ export interface DeliveryShipment {
   notes: string | null;
   returned_at: string | null;
   return_notes: string | null;
+  /** Falta que Caja reciba documentos y efectivo (solo empresas con esa etapa). */
+  cash_return_pending?: boolean;
   progress: ShippingDeliveryProgress;
   stops: DeliveryStop[];
   /** La organización decide por producto qué se repone. */

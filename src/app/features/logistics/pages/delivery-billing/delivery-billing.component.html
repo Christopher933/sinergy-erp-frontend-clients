@@ -1,0 +1,125 @@
+<!-- Facturación de envíos. Estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page db">
+  <app-page-header title="Logística">
+    <app-logistics-tabs pageTabs />
+    @if (canCreate && series()) {
+      <button pageActions type="button" class="lp-btn" (click)="editSeries()">Folios</button>
+    }
+  </app-page-header>
+
+  <app-stat-strip
+    class="db-strip"
+    [items]="loading() ? [] : stats()"
+    [loading]="loading()"
+    [activeKey]="filter() === 'all' ? null : filter()"
+    (select)="onStat($event)"
+  ></app-stat-strip>
+
+  <div class="list-body db-body">
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        @if (branchScope.options().length > 1) {
+          <div class="lp-field db-field">
+            <select aria-label="Sucursal" (change)="onBranchChange($any($event.target).value)">
+              @for (option of branchScope.options(); track option.id) {
+                <option [value]="option.id" [selected]="option.id === branchScope.selectedId()">{{ option.label }}</option>
+              }
+            </select>
+          </div>
+        }
+        <div class="lp-field db-field">
+          <input type="date" aria-label="Día" [value]="day()" (change)="goDay($any($event.target).value)" />
+        </div>
+        @if (day() !== today) {
+          <button type="button" class="lp-btn" (click)="goDay(today)">Hoy</button>
+        }
+      </div>
+    </div>
+
+    <nav class="db-week" aria-label="Días de la semana">
+      <button type="button" class="db-week__nav" aria-label="Semana anterior" (click)="moveWeek(-1)">‹</button>
+      @for (item of days(); track item.date) {
+        <button type="button" class="db-day" [class.is-on]="item.date === day()" [class.is-today]="item.date === today" [attr.aria-pressed]="item.date === day()" (click)="goDay(item.date)">
+          <span>{{ item.weekday }}</span>
+          <b>{{ item.date | date: 'MMM d' : 'UTC' : 'en-US' }}</b>
+          <small [class.is-pending]="item.pending" [class.is-done]="item.total && !item.pending">
+            {{ item.pending ? item.pending + (item.pending === 1 ? ' falta' : ' faltan') : item.total ? 'Listo' : '—' }}
+          </small>
+        </button>
+      }
+      <button type="button" class="db-week__nav" aria-label="Semana siguiente" (click)="moveWeek(1)">›</button>
+    </nav>
+
+    <div class="db-list">
+      @if (loading() && !shipments().length) {
+        @for (slot of [0, 1]; track slot) { <div class="db-ship db-ship--skeleton" aria-hidden="true"></div> }
+      } @else if (failed()) {
+        <p class="db-empty">{{ failed() }} <button type="button" class="lp-btn" (click)="reload()">Reintentar</button></p>
+      } @else {
+        @for (item of visible(); track item.shipment.id) {
+          @let s = item.shipment;
+          <section class="db-ship" [attr.aria-label]="s.folio">
+            <header class="db-ship__head">
+              <div class="db-ship__who">
+                <h2>{{ s.driver_name || 'Sin chofer' }}@if (s.route) { <span>· {{ s.route }}</span> }</h2>
+                <p>{{ s.folio }}@if (s.unit) { · {{ s.unit }} }@if (item.summary) { · {{ item.summary }} }</p>
+              </div>
+              <div class="db-ship__side">
+                @if (s.status === 'En Ruta') { <span class="lp-status" data-tone="info">En ruta</span> }
+                @else if (s.status === 'Completado') { <span class="lp-status" data-tone="neutral">Terminado</span> }
+                @else if (s.ready === s.total) { <span class="lp-status">Listo para salir</span> }
+                @else { <span class="lp-status" data-tone="warn">{{ s.ready }} de {{ s.total }}</span> }
+                @if (s.ready === s.total) {
+                  <button type="button" class="lp-btn" [disabled]="!!printing()" (click)="printAll(s)">
+                    <lucide-icon [img]="Printer" [size]="14"></lucide-icon>
+                    {{ printing()?.id === s.id ? printing()?.label : 'Imprimir hoja y documentos' }}
+                  </button>
+                }
+              </div>
+            </header>
+
+            <ul>
+              @for (order of item.orders; track order.id) {
+                @let stage = stageOf(order);
+                <li class="db-order" [class.is-waiting]="stage === 'assembling'">
+                  <span class="db-order__seq" aria-hidden="true">{{ order.sequence }}</span>
+                  <div class="db-order__who">
+                    <b>{{ order.customer_name }}</b>
+                    <small>{{ order.folio }}@if (order.fiscal_name && order.fiscal_name !== order.customer_name) { · {{ order.fiscal_name }} }</small>
+                  </div>
+                  <span class="db-order__total lp-num">${{ order.total | number: '1.2-2' }}@if (order.currency !== 'MXN') { <small>{{ order.currency }}</small> }</span>
+                  <div class="db-order__do">
+                    @if (order.document; as doc) {
+                      <button type="button" class="db-doc" [attr.data-kind]="doc.kind" [attr.aria-label]="'Ver ' + doc.folio" (click)="view(order)">
+                        <b>{{ doc.folio }}</b>
+                        <small>{{ kindLabels[doc.kind] }}@if (doc.collects_cash) { · efectivo }</small>
+                      </button>
+                      @if (canCreate && s.status === 'Creado' && (doc.kind === 'RE' || doc.kind === 'N')) {
+                        <button type="button" class="db-x" [attr.aria-label]="'Cancelar ' + doc.folio" title="Cancelar documento" (click)="cancel(order)">
+                          <lucide-icon [img]="X" [size]="15"></lucide-icon>
+                        </button>
+                      }
+                    } @else if (order.to_weigh && order.assembled) {
+                      <span class="db-wait">Falta pesar productos</span>
+                    } @else if (stage === 'assembling') {
+                      <span class="db-wait">{{ order.status === 'En Selección' ? 'En armado' : 'Sin armar' }}</span>
+                    } @else if (canCreate) {
+                      <button type="button" class="lp-btn" [class.lp-btn--primary]="order.suggested.document === 'remission'" (click)="bill(order, 'remission')">Remisión</button>
+                      <button type="button" class="lp-btn" [class.lp-btn--primary]="order.suggested.document === 'invoice'" (click)="bill(order, 'invoice')">Facturar</button>
+                    } @else {
+                      <span class="db-wait">Por facturar</span>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          </section>
+        } @empty {
+          <p class="db-empty">
+            {{ filter() === 'all' ? 'No hay envíos este día.' : 'Ninguna orden en este estado.' }}
+          </p>
+        }
+      }
+    </div>
+  </div>
+</div>

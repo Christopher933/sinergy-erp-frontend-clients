@@ -60,6 +60,16 @@ export class ControlDeskProcessSettingsComponent implements OnInit {
       label: 'Entregar después lo que faltó',
       hint: 'Si un producto no se entregó completo, Retorno de unidad pregunta si se lleva en otra entrega de la misma orden (folio -R1) o si el cliente ya no lo quiere y no se cobra.',
     },
+    {
+      key: 'billing_before_departure',
+      label: 'Facturación antes de salir',
+      hint: 'El viaje no inicia hasta que cada orden tenga factura o remisión. Los folios RE, CN, CR y N llevan su propio consecutivo.',
+    },
+    {
+      key: 'cash_return',
+      label: 'Caja recibe al chofer',
+      hint: 'La unidad se libera cuando Caja recibe todos los documentos y el efectivo. Necesita Facturación antes de salir.',
+    },
   ];
 
   readonly settings = signal<ControlDeskSettings>({ ...DEFAULT_CONTROL_DESK_SETTINGS });
@@ -92,7 +102,13 @@ export class ControlDeskProcessSettingsComponent implements OnInit {
 
   onToggle(key: ControlDeskSettingKey, value: boolean): void {
     if (!this.canEdit()) return;
-    this.settings.update((current) => ({ ...current, [key]: value }));
+    this.settings.update((current) => {
+      const next = { ...current, [key]: value };
+      // Caja recibe los documentos que genera Facturación: una regla necesita la otra.
+      if (key === 'billing_before_departure' && !value) next.cash_return = false;
+      if (key === 'cash_return' && value) next.billing_before_departure = true;
+      return next;
+    });
   }
 
   save(): void {

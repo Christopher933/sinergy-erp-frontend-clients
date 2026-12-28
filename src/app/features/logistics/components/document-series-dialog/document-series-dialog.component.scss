@@ -1,0 +1,29 @@
+@use '../../../sales-orders/styles/dialog-sheet' as sheet;
+
+@include sheet.so-modal('app-document-series-dialog', 420px);
+
+.ds-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 130px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  color: #334155;
+  font-size: 13px;
+
+  b {
+    color: #0f172a;
+    font-weight: 600;
+  }
+
+  input {
+    width: 100%;
+    text-align: right;
+  }
+}
+
+.ds-error {
+  margin: 8px 0 0;
+  color: #b91c1c;
+  font-size: 12.5px;
+}

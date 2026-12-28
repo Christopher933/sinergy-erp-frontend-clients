@@ -1,0 +1,114 @@
+@use '../../../sales-orders/styles/dialog-sheet' as sheet;
+
+@include sheet.so-modal('app-order-document-dialog', 480px);
+
+.od-label {
+  margin: 0 0 6px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.od-seg {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 14px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #f1f5f9;
+
+  button {
+    flex: 1;
+    min-height: 34px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #475569;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .is-on {
+    background: #fff;
+    color: #1d4ed8;
+    font-weight: 600;
+  }
+}
+
+.od-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+
+  button {
+    min-height: 38px;
+    padding: 0 8px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    color: #334155;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .is-on {
+    border-color: #2563eb;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-weight: 600;
+  }
+}
+
+.od-hint,
+.od-error {
+  margin: 0 0 12px;
+  color: #64748b;
+  font-size: 12.5px;
+}
+
+.od-error {
+  color: #b91c1c;
+}
+
+.od-cash {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 13px;
+
+  strong {
+    font-size: 17px;
+    font-weight: 600;
+  }
+}
+
+.od-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin-bottom: 12px;
+
+  span {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  select {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .od-seg button,
+  .od-options button {
+    min-height: 44px;
+  }
+}

@@ -65,6 +65,8 @@ export class SalesOrderService {
 
   /** Últimas reglas leídas: la lista abre con ellas sin parpadear. */
   readonly rules = signal<SalesOrderRules>(defaultSalesOrderRules());
+  /** Facturación antes de salir encendida: folios RE, CN, CR y N. */
+  readonly deliveryBilling = signal(false);
 
   constructor(
     private http: HttpClient,
@@ -164,6 +166,9 @@ export class SalesOrderService {
     }
     if (filters.remission) {
       params = params.set('remission', 'true');
+    }
+    if (filters.document_kind) {
+      params = params.set('document_kind', filters.document_kind);
     }
     if (filters.with_ai != null) {
       params = params.set('with_ai', String(filters.with_ai));
@@ -398,7 +403,10 @@ export class SalesOrderService {
   getCreationSettings(): Observable<SalesOrderCreationSettings> {
     return this.http.get<SalesOrderCreationSettings>(`${this.baseUrl}/creation-settings`).pipe(
       map((body) => this.normalizeCreationSettings(body)),
-      tap((settings) => this.rules.set(settings.rules)),
+      tap((settings) => {
+        this.rules.set(settings.rules);
+        this.deliveryBilling.set(settings.delivery_billing === true);
+      }),
       catchError(() => of(defaultSalesOrderCreationSettings())),
     );
   }
@@ -445,6 +453,7 @@ export class SalesOrderService {
       routes,
       manual_caja: manualCaja,
       allow_out_of_stock: body?.allow_out_of_stock === true,
+      delivery_billing: body?.delivery_billing === true,
     };
   }
 
@@ -685,6 +694,7 @@ export class SalesOrderService {
       ['invoiced', filters.invoiced == null ? undefined : String(filters.invoiced)],
       ['with_ai', filters.with_ai == null ? undefined : String(filters.with_ai)],
       ['remission', filters.remission ? 'true' : undefined],
+      ['document_kind', filters.document_kind],
     ];
 
     for (const [key, value] of entries) {

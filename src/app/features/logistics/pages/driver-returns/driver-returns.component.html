@@ -1,0 +1,111 @@
+<!-- Recepción de choferes en Caja. Estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page dr">
+  <app-page-header title="Logística">
+    <app-logistics-tabs pageTabs />
+    <button pageActions type="button" class="lp-btn" [disabled]="reporting() || !rows().length" (click)="report()">
+      {{ reporting() ? 'Generando…' : 'Reporte de choferes' }}
+    </button>
+  </app-page-header>
+
+  <app-stat-strip class="dr-strip" [items]="loading() ? [] : stats()" [loading]="loading()"></app-stat-strip>
+
+  <div class="list-body dr-body">
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        @if (branchScope.options().length > 1) {
+          <div class="lp-field dr-field">
+            <select aria-label="Sucursal" (change)="onBranchChange($any($event.target).value)">
+              @for (option of branchScope.options(); track option.id) {
+                <option [value]="option.id" [selected]="option.id === branchScope.selectedId()">{{ option.label }}</option>
+              }
+            </select>
+          </div>
+        }
+        <div class="lp-field dr-field">
+          <select aria-label="Estado" (change)="onStatusChange($any($event.target).value)">
+            @for (option of statusOptions; track option.value) {
+              <option [value]="option.value" [selected]="option.value === status()">{{ option.label }}</option>
+            }
+          </select>
+        </div>
+        @if (status() !== 'pending') {
+          <div class="lp-field dr-field"><input type="date" aria-label="Desde" [value]="from()" (change)="onDate('from', $any($event.target).value)" /></div>
+          <div class="lp-field dr-field"><input type="date" aria-label="Hasta" [value]="to()" (change)="onDate('to', $any($event.target).value)" /></div>
+        }
+      </div>
+    </div>
+
+    @if (failed()) {
+      <p class="dr-empty">{{ failed() }} <button type="button" class="lp-btn" (click)="reload()">Reintentar</button></p>
+    } @else if (loading() && !rows().length) {
+      <div class="lp-cards" aria-busy="true">
+        @for (slot of [0, 1, 2]; track slot) { <div class="lp-card lp-card--skeleton" aria-hidden="true"></div> }
+      </div>
+    } @else if (!rows().length) {
+      <p class="dr-empty">{{ status() === 'pending' ? 'No hay choferes en ruta por recibir.' : 'Sin choferes con estos filtros.' }}</p>
+    } @else {
+      <!-- Tabla (≥1280px) -->
+      <div class="dr-table lp-desktop-only lp-flex">
+        <div class="dr-table__scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Chofer</th>
+                <th class="dr-col-trip">Envío</th>
+                @for (kind of kinds; track kind) { <th [class.dr-col-n]="kind === 'N'">{{ kind }}</th> }
+                <th class="dr-col-num">Debe entregar</th>
+                <th class="dr-col-num">Entregó</th>
+                <th class="dr-col-status">Estado</th>
+                <th class="dr-col-go" aria-hidden="true"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (v of views(); track v.row.id) {
+                <tr tabindex="0" (click)="open(v.row)" (keydown.enter)="open(v.row)">
+                  <td>
+                    <div class="lp-cell">
+                      <span class="lp-cell__main">{{ v.row.driver_name || 'Sin chofer' }}</span>
+                      <span class="lp-cell__sub">{{ v.row.unit || '' }}@if (v.row.route) { · {{ v.row.route }} }</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="lp-cell">
+                      <span class="lp-cell__main lp-num">{{ v.row.folio }}</span>
+                      <span class="lp-cell__sub">{{ v.row.date | date: 'MMM d yy' : 'UTC' : 'en-US' }}</span>
+                    </div>
+                  </td>
+                  @for (kind of kinds; track kind) {
+                    <td [title]="v.folios[kind]"><span class="dr-folios lp-num">{{ v.folios[kind] || '—' }}</span></td>
+                  }
+                  <td class="dr-col-num lp-num">${{ v.row.cash_expected | number: '1.2-2' }}</td>
+                  <td class="dr-col-num lp-num" [class.is-short]="v.row.closed_at && v.difference < 0">${{ v.row.cash_received | number: '1.2-2' }}</td>
+                  <td><span class="lp-status" [attr.data-tone]="v.tone">{{ v.state }}</span></td>
+                  <td class="dr-col-go"><span class="lp-row-go">›</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tarjetas (< 1280px) -->
+      <div class="lp-mobile-only">
+        <div class="lp-cards">
+          @for (v of views(); track v.row.id) {
+            <button type="button" class="lp-card" (click)="open(v.row)">
+              <span class="lp-card__row">
+                <span class="lp-card__title">{{ v.row.driver_name || 'Sin chofer' }}</span>
+                <span class="lp-status" [attr.data-tone]="v.tone">{{ v.state }}</span>
+              </span>
+              <span class="lp-card__row">
+                <span class="lp-card__amount">${{ v.row.cash_expected | number: '1.2-2' }}</span>
+                <span class="lp-card__side">{{ v.row.received }} de {{ v.row.documents.length }} documentos</span>
+              </span>
+              <span class="lp-card__meta">{{ v.row.folio }} · {{ v.row.date | date: 'MMM d yy' : 'UTC' : 'en-US' }} · {{ v.summary }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</div>

@@ -4,6 +4,8 @@ import { permissionGuard } from '../../core/guards/permission.guard';
 import { AuthService } from '../../core/services/auth.service';
 import { INVENTORY_PERMISSIONS, TRANSFER_PERMISSIONS } from '../inventory/config/permissions.config';
 import {
+  DELIVERY_BILLING_PERMISSIONS,
+  DRIVER_RETURN_PERMISSIONS,
   GPS_TRACKING_PERMISSIONS,
   ROUTE_PERMISSIONS,
   SHIPPING_PERMISSIONS,
@@ -116,6 +118,28 @@ export const LOGISTICS_ROUTES: Routes = [
           permissions: [UNIT_RETURN_PERMISSIONS.viewMenu, UNIT_RETURN_PERMISSIONS.read],
           permissionMode: 'any',
           title: 'Retorno de unidad',
+        },
+      },
+      {
+        path: 'billing',
+        loadComponent: () =>
+          import('./pages/delivery-billing/delivery-billing.component').then((m) => m.DeliveryBillingComponent),
+        canActivate: [permissionGuard],
+        data: {
+          permissions: [DELIVERY_BILLING_PERMISSIONS.viewMenu, DELIVERY_BILLING_PERMISSIONS.read],
+          permissionMode: 'any',
+          title: 'Facturación de envíos',
+        },
+      },
+      {
+        path: 'cash-returns',
+        loadComponent: () =>
+          import('./pages/driver-returns/driver-returns.component').then((m) => m.DriverReturnsComponent),
+        canActivate: [permissionGuard],
+        data: {
+          permissions: [DRIVER_RETURN_PERMISSIONS.viewMenu, DRIVER_RETURN_PERMISSIONS.read],
+          permissionMode: 'any',
+          title: 'Recepción de choferes',
         },
       },
       {

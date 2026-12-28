@@ -1,5 +1,10 @@
 # UI — Logística (lista y calendario)
 
+## 2026-12-28 — Documentos antes de salir
+- «Iniciar ruta» se bloquea y nombra las órdenes sin documento solo si la API manda `departure_documents`. Si llega `null` (empresas sin la regla) todo sigue igual.
+- Al iniciar se imprime la hoja del chofer con sus documentos; se repite con «Hoja del chofer».
+- Pestañas nuevas: `UI_DELIVERY_BILLING.md` y `UI_DRIVER_RETURNS.md`.
+
 ## 2026-12-23 — Pasar una orden a otro viaje
 - En el itinerario, cada entrega sin iniciar tiene un botón para pasarla a otro viaje abierto de la sucursal o quitarla (`components/move-stop-dialog/`). Funciona con el viaje en ruta y avisa a los choferes. Las que ya inició o reportó muestran su estado y no se pueden mover.
 

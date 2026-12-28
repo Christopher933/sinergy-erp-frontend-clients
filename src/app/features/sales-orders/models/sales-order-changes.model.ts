@@ -14,6 +14,8 @@ export interface SalesOrderChanges {
   expected_delivery_date?: string;
   expected_delivery_time?: string | null;
   notes?: string | null;
+  delivery_document?: 'invoice' | 'remission' | null;
+  delivery_payment?: 'cash' | 'transfer' | 'credit' | null;
   added?: Record<string, unknown>[];
   updated?: SalesOrderChangedLine[];
   removed?: string[];

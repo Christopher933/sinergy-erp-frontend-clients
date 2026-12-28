@@ -1,0 +1,110 @@
+<div class="dr">
+  <header class="dr-head">
+    <div class="dr-head__title">
+      <strong>{{ view()?.driver_name || 'Recepción de chofer' }}</strong>
+      @if (view(); as v) {
+        <span>{{ v.folio }}@if (v.unit) { · {{ v.unit }} }@if (v.route) { · {{ v.route }} } · {{ v.date | date: 'MMM d yy' : 'UTC' : 'en-US' }}</span>
+      }
+    </div>
+    @if (view()?.started_at) { <button type="button" class="dr-second" (click)="receipt()">Recibo</button> }
+    <button type="button" class="dr-x" aria-label="Cerrar" (click)="dismiss()">✕</button>
+  </header>
+
+  @if (view(); as v) {
+    <section class="dr-sum">
+      <div><span>Documentos</span><strong>{{ v.received }} de {{ v.documents.length }}</strong><small>{{ summary() }}</small></div>
+      <div><span>Debe entregar</span><strong>${{ v.cash_expected | number: '1.2-2' }}</strong><small>En efectivo</small></div>
+      <div [class.is-short]="allChecked() && difference() < 0" [class.is-over]="allChecked() && difference() > 0">
+        <span>Recibido</span><strong>${{ v.cash_received | number: '1.2-2' }}</strong>
+        <small>
+          @if (allChecked() && difference()) { {{ difference() < 0 ? 'Faltan' : 'Sobran' }} ${{ (difference() < 0 ? -difference() : difference()) | number: '1.2-2' }} }
+          @else if (allChecked()) { Completo }
+          @else { Hasta ahora }
+        </small>
+      </div>
+    </section>
+
+    @if (!v.started_at && !v.closed_at) {
+      <section class="dr-start">
+        <p>¿Ya llegó el chofer? Ten a la mano su hoja: debe traer {{ summary() || 'sus documentos' }}@if (v.cash_expected) { y ${{ v.cash_expected | number: '1.2-2' }} en efectivo }.</p>
+        @if (canUpdate) { <button type="button" class="dr-main" [disabled]="busy()" (click)="start()">{{ busy() ? 'Iniciando…' : 'Ya llegó, recibir' }}</button> }
+      </section>
+    }
+
+    <ul class="dr-docs" [class.is-idle]="!editable()">
+      @for (item of v.documents; track item.sales_order_id) {
+        <li [attr.data-status]="item.status">
+          <div class="dr-doc">
+            <b class="lp-num">{{ item.folio || 'Sin documento' }}</b>
+            <small>{{ item.kind ? kindLabels[item.kind] : 'Falta generarlo en Facturación' }}</small>
+          </div>
+          <div class="dr-who">
+            <b>{{ item.customer_name }}</b>
+            <small>{{ item.order_folio }} ·
+              @if (item.outcome) { <em [attr.data-tone]="outcomes[item.outcome].tone">{{ outcomes[item.outcome].label }}</em> } @else { Sin reporte de entrega }
+            </small>
+          </div>
+          <div class="dr-cash">
+            @if (item.collects_cash) {
+              @if (editable() && item.status !== 'received' && item.id) {
+                <label>
+                  <span>Entrega (debe ${{ item.expected | number: '1.2-2' }})</span>
+                  <input type="number" inputmode="decimal" min="0" step="0.01" [attr.aria-label]="'Efectivo de ' + item.folio" [value]="amountOf(item)" (input)="setAmount(item, $any($event.target).value)" />
+                </label>
+              } @else {
+                <b class="lp-num">${{ (item.status === 'received' ? item.amount_received : item.expected) | number: '1.2-2' }}</b>
+                <small>{{ item.status === 'received' && item.amount_received !== item.expected ? 'Debía $' + (item.expected | number: '1.2-2') : 'Efectivo' }}</small>
+              }
+            } @else {
+              <small>No trae efectivo</small>
+            }
+          </div>
+          <div class="dr-do">
+            @if (item.status === 'received') {
+              <span class="dr-ok">✓ Recibido</span>
+              @if (editable() && !item.payment_id) { <button type="button" class="dr-link" [disabled]="busy()" (click)="check(item, 'pending')">Cambiar</button> }
+            } @else if (editable() && item.id) {
+              <button type="button" class="dr-second" [class.is-missing]="item.status === 'missing'" [disabled]="busy() || item.status === 'missing'" (click)="check(item, 'missing')">No aparece</button>
+              <button type="button" class="dr-main" [disabled]="busy()" (click)="check(item, 'received')">Recibido</button>
+            } @else if (item.status === 'missing') {
+              <span class="dr-bad">No aparece</span>
+            }
+          </div>
+          @if (item.id && (item.notes || (editable() && item.status !== 'received' && (differs(item) || item.status === 'missing')))) {
+            <div class="dr-note">
+              @if (editable() && item.status !== 'received') {
+                <input
+                  type="text"
+                  maxlength="300"
+                  [placeholder]="differs(item) < 0 ? '¿Por qué falta dinero?' : differs(item) > 0 ? '¿Por qué sobra dinero?' : 'Nota (opcional)'"
+                  [attr.aria-label]="'Nota de ' + item.folio"
+                  [value]="reasonOf(item)"
+                  (input)="setReason(item, $any($event.target).value)"
+                />
+              } @else { {{ item.notes }} }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (v.closed_at) {
+      <footer class="dr-foot">
+        <p>Recibido {{ v.closed_at | date: 'MMM d yy, h:mm a' : undefined : 'en-US' }}@if (v.cashier_name) { por {{ v.cashier_name }} }@if (v.notes) { · {{ v.notes }} }
+          @if (!v.returned_at) { <br />Falta que Almacén revise la mercancía para liberar la unidad. }
+        </p>
+      </footer>
+    } @else if (editable()) {
+      <footer class="dr-foot">
+        @if (v.blockers.length) {
+          <p class="dr-block">{{ v.blockers[0] }}</p>
+        } @else {
+          <input type="text" class="dr-notes" maxlength="2000" placeholder="Nota del cierre (opcional)" aria-label="Nota del cierre" [value]="notes()" (input)="notes.set($any($event.target).value)" />
+        }
+        <button type="button" class="dr-main" [disabled]="busy() || !!v.blockers.length" (click)="close()">{{ busy() ? 'Guardando…' : 'Cerrar retorno' }}</button>
+      </footer>
+    }
+  } @else {
+    <p class="dr-empty">{{ failed() || 'Cargando…' }}</p>
+  }
+</div>

@@ -2,6 +2,9 @@
 
 Revisión del regreso del camión: aprobar el resultado de cada orden y cerrar el envío. API: `src/api/unit-returns/docs/API_UNIT_RETURNS.md` (backend).
 
+## 2026-12-28 — Falta Caja
+- Si la empresa usa la recepción en Caja, al terminar la revisión avisa que falta Caja. El envío se cierra solo cuando Almacén y Caja terminan, en cualquier orden.
+
 ## 2026-12-23 — Ventana rehecha: la orden primero, luego sus productos
 - Por qué: se mezclaba el resultado de la orden con la decisión de cada producto y la tabla no cabía.
 - Órdenes a la izquierda y la orden abierta a la derecha; en celular, una pantalla a la vez y a pantalla completa. Sin tablas.

@@ -127,6 +127,10 @@ export interface ControlDeskSettings {
   backorder_on_shortage: boolean;
   /** Retorno de unidad: reponer en otra entrega o bajar el total. */
   redelivery_on_return: boolean;
+  /** Cada orden necesita factura o remisión antes de iniciar el viaje. */
+  billing_before_departure: boolean;
+  /** Caja recibe documentos y efectivo del chofer antes de liberar la unidad. */
+  cash_return: boolean;
 }
 
 export const DEFAULT_CONTROL_DESK_SETTINGS: ControlDeskSettings = {
@@ -136,6 +140,8 @@ export const DEFAULT_CONTROL_DESK_SETTINGS: ControlDeskSettings = {
   realtime: false,
   backorder_on_shortage: false,
   redelivery_on_return: false,
+  billing_before_departure: false,
+  cash_return: false,
 };
 
 /** Envío planeado del Planificador (agrupa órdenes de un día). */

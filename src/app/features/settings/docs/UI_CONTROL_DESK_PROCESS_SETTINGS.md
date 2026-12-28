@@ -6,6 +6,9 @@ Permisos: ver la entrada y la página con `WarehouseControl:Read`; guardar con `
 
 Relacionado: Mesa de Control › Configurar posiciones (`warehouse-control/pages/warehouse-control-positions/`), tipo de posición y frío/seco de almacenes.
 
+## 2026-12-28 — Facturación antes de salir y Caja recibe al chofer
+- Interruptores `billing_before_departure` y `cash_return`, apagados por defecto. El segundo necesita el primero: apagar uno apaga el otro.
+
 ## 2026-12-11 — Interruptor «Faltantes en otra orden»
 
 - Nuevo interruptor por organización (`backorder_on_shortage`, apagado por defecto): el faltante al verificar en Mesa de Control pasa a una orden nueva relacionada que se aparta sola al recibir mercancía.

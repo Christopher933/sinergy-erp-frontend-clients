@@ -2,6 +2,8 @@ import { Component } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import {
+  DELIVERY_BILLING_PERMISSIONS,
+  DRIVER_RETURN_PERMISSIONS,
   GPS_TRACKING_PERMISSIONS,
   SHIPPING_PERMISSIONS,
   TRUCK_PERMISSIONS,
@@ -29,6 +31,12 @@ export function logisticsHomePath(auth: AuthService): string {
     auth.hasPermission(SHIPPING_PERMISSIONS.viewList) ||
     auth.hasPermission(SHIPPING_PERMISSIONS.viewMenu);
   if (canTrips) return '/logistics/trips';
+  if (auth.hasPermission(DELIVERY_BILLING_PERMISSIONS.viewMenu) || auth.hasPermission(DELIVERY_BILLING_PERMISSIONS.read)) {
+    return '/logistics/billing';
+  }
+  if (auth.hasPermission(DRIVER_RETURN_PERMISSIONS.viewMenu) || auth.hasPermission(DRIVER_RETURN_PERMISSIONS.read)) {
+    return '/logistics/cash-returns';
+  }
   if (
     auth.hasPermission(UNIT_RETURN_PERMISSIONS.viewMenu) ||
     auth.hasPermission(UNIT_RETURN_PERMISSIONS.read)

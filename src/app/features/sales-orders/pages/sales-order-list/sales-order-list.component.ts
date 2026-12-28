@@ -34,6 +34,7 @@ import {
   SalesOrderTrend,
   SalesPaymentStatus,
   PaginationParams,
+  OrderDocumentKind,
 } from '../../models/sales-order.model';
 import { SalesOrderTrendComponent } from '../../components/sales-order-trend/sales-order-trend.component';
 import { CreateSalesOrderModalComponent } from '../../components/create-sales-order-modal/create-sales-order-modal.component';
@@ -104,6 +105,13 @@ const INVOICED_LABELS: Record<Exclude<InvoicedFilter, ''>, string> = {
   'remission-invoiced': 'Remisiones facturadas',
 };
 
+const DOCUMENT_KINDS: Array<{ value: OrderDocumentKind; label: string }> = [
+  { value: 'RE', label: 'RE · Remisión' },
+  { value: 'CN', label: 'CN · Contado' },
+  { value: 'CR', label: 'CR · Crédito' },
+  { value: 'N', label: 'N · Notificación' },
+];
+
 interface ListFilterState {
   search: string;
   customer: CustomerFilterOption | null;
@@ -118,6 +126,8 @@ interface ListFilterState {
   invoiced: InvoicedFilter;
   /** '' | 'yes' (con IA) | 'no' (a mano) */
   ai: '' | 'yes' | 'no';
+  /** Serie del documento de entrega. */
+  kind: OrderDocumentKind | '';
   /** Tarjeta de operación elegida. */
   focus: SalesOrderFocus | '';
   dateRange: DateRange;
@@ -139,6 +149,7 @@ const EMPTY_FILTERS: ListFilterState = {
   credit: false,
   invoiced: '',
   ai: '',
+  kind: '',
   focus: '',
   dateRange: '',
   dateFrom: '',
@@ -210,6 +221,8 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
 
   /** Reglas de la organización: qué se ve en la lista. */
   readonly rules = this.salesOrdersApi.rules;
+  readonly deliveryBilling = this.salesOrdersApi.deliveryBilling;
+  readonly documentKinds = DOCUMENT_KINDS;
 
   readonly canViewStats = signal(this.authService.hasPermission(SALES_ORDER_PERMISSIONS.viewStats));
 
@@ -449,6 +462,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     if (f.channel) chips.push({ key: 'channel', label: `Cobro: ${this.optionLabel(this.collectionChannelOptions, f.channel)}` });
     if (f.credit) chips.push({ key: 'credit', label: 'Solo crédito' });
     if (f.invoiced) chips.push({ key: 'invoiced', label: INVOICED_LABELS[f.invoiced] });
+    if (f.kind) chips.push({ key: 'kind', label: `Documento: ${this.optionLabel(DOCUMENT_KINDS, f.kind)}` });
     if (f.ai) chips.push({ key: 'ai', label: f.ai === 'yes' ? 'Creadas con IA' : 'Capturadas a mano' });
     if (f.focus) chips.push({ key: 'focus', label: OPERATION_CARDS.find((card) => card.key === f.focus)?.label ?? f.focus });
     if (f.dateRange || f.dateFrom || f.dateTo) chips.push({ key: 'date', label: `Fecha: ${this.dateChipLabel(f)}` });
@@ -845,6 +859,10 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     this.patchFilters({ invoiced: value in INVOICED_LABELS ? (value as InvoicedFilter) : '' });
   }
 
+  onKindChange(value: string): void {
+    this.patchFilters({ kind: DOCUMENT_KINDS.find((item) => item.value === value)?.value ?? '' });
+  }
+
   onAiChange(value: string): void {
     this.patchFilters({ ai: value === 'yes' || value === 'no' ? value : '' });
   }
@@ -935,6 +953,9 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
       case 'invoiced':
         this.patchFilters({ invoiced: '' });
         break;
+      case 'kind':
+        this.patchFilters({ kind: '' });
+        break;
       case 'ai':
         this.patchFilters({ ai: '' });
         break;
@@ -1001,6 +1022,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     if (state.fiscalId) filters.fiscal_configuration_id = state.fiscalId;
     if (state.branchId) filters.billing_branch_id = state.branchId;
     if (state.credit) filters.is_credit = true;
+    if (state.kind) filters.document_kind = state.kind;
     if (state.ai) filters.with_ai = state.ai === 'yes';
     if (state.focus) filters.focus = state.focus;
     if (state.invoiced) filters.invoiced = state.invoiced === 'yes' || state.invoiced === 'remission-invoiced';
