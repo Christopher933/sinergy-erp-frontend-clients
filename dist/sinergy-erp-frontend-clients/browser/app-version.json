@@ -1,32 +1,20 @@
 {
-  "version": "0.0.514",
-  "buildId": "0.0.514-1798490965851",
-  "builtAt": "2026-12-28T20:49:25.851Z",
+  "version": "0.0.515",
+  "buildId": "0.0.515-1798491378409",
+  "builtAt": "2026-12-28T20:56:18.409Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "La ventana para quitar un almacén es más ancha y muestra cada cosa en su tarjeta, con sus folios.",
+      "message": "Ya se puede eliminar un producto o un proveedor desde su lista: el aviso no mostraba el botón para confirmar.",
       "module": "settings",
       "moduleLabel": "Configuración"
     },
     {
       "scope": "frontend",
-      "message": "La Góndola: el ticket en impresoras Star de computadora ahora se ajusta al ancho del papel (salía muy chico). En Impresoras se puede elegir el tamaño del ticket cuando la impresora es Star TSP100.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cuentas por cobrar: antigüedad de saldos con vencido y por vencer, estado de cuenta por razón social en PDF y Excel, y agente de cobranza por cliente. Sustituye a Flujo de deuda.",
-      "module": "accounting",
-      "moduleLabel": "Cobranza y pagos"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cobranza: marca varias ventas y registra un solo pago, con su cuenta de depósito y el complemento de las facturas PPD.",
-      "module": "accounting",
-      "moduleLabel": "Cobranza y pagos"
+      "message": "Los avisos para descartar, eliminar o cancelar tienen un diseño más claro, con el botón de borrar en rojo.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
     }
   ]
 }

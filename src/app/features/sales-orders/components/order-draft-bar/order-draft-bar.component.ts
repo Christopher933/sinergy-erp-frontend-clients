@@ -118,7 +118,7 @@ export class OrderDraftBarComponent {
   }
 
   discardAi(): void {
-    this.confirmDiscard('la conversación con la IA y sus productos').subscribe((ok) => {
+    this.confirmDiscard('la conversación con la IA y los productos que ya tenía').subscribe((ok) => {
       if (ok) this.ai.clear();
     });
   }
@@ -129,9 +129,9 @@ export class OrderDraftBarComponent {
         width: '400px',
         maxWidth: '92vw',
         data: {
-          title: 'Descartar borrador',
-          message: `Se borra ${what} que quedó sin terminar.`,
-          type: 'warning',
+          title: '¿Descartar el borrador?',
+          message: `Se borra ${what}. No se puede recuperar.`,
+          type: 'danger',
           text_accept: 'Descartar',
           text_cancel: 'Conservar',
         },

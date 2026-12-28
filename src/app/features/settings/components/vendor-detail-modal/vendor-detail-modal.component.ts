@@ -608,8 +608,8 @@ export class VendorDetailModalComponent implements OnDestroy {
         data: {
           title: 'Eliminar proveedor',
           message,
-          confirmText: 'Eliminar',
-          cancelText: 'Cancelar',
+          text_accept: 'Eliminar',
+          text_cancel: 'Cancelar',
           type: 'danger',
         },
       })

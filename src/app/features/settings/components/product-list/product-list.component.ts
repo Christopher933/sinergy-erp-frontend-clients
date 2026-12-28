@@ -698,10 +698,10 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
     const dialogRef = this.dialog.open(AlertDialogComponent, {
       width: '400px',
       data: {
-        title: 'Eliminar Producto',
-        message: `¿Estás seguro de que deseas eliminar el producto "${product.name}"? Esta acción no se puede deshacer.`,
-        confirmText: 'Eliminar',
-        cancelText: 'Cancelar',
+        title: 'Eliminar producto',
+        message: `¿Eliminar "${product.name}"? Esta acción no se puede deshacer.`,
+        text_accept: 'Eliminar',
+        text_cancel: 'Cancelar',
         type: 'danger'
       }
     });

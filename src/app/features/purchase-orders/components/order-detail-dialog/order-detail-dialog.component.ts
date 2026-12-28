@@ -362,7 +362,7 @@ export class OrderDetailDialogComponent {
         data: {
           title: 'Eliminar producto',
           message: `¿Eliminar ${name} de esta orden? Se recalcularán los totales.`,
-          type: 'warning',
+          type: 'danger',
           text_accept: 'Eliminar',
           text_cancel: 'Cancelar',
         },
@@ -965,7 +965,7 @@ export class OrderDetailDialogComponent {
           message: received
             ? 'Se cancela la orden y se da salida a lo que se ingresó. La entrada queda en el historial con su fecha, y la salida queda hoy. Si un lote ya no tiene toda la existencia, primero hay que auditarlo y reponerla.'
             : 'La orden pasará a Cancelada. No se movió inventario.',
-          type: 'warning',
+          type: 'danger',
           text_accept: 'Cancelar orden',
           text_cancel: 'Volver',
         },

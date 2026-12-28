@@ -784,7 +784,7 @@ export class SalesOrderDetailDialogComponent {
         data: {
           title: 'Eliminar producto',
           message: `¿Eliminar ${name} de esta orden? Se recalcularán los totales.`,
-          type: 'warning',
+          type: 'danger',
           text_accept: 'Eliminar',
           text_cancel: 'Cancelar',
         },

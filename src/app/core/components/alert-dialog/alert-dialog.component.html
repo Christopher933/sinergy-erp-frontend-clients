@@ -1,65 +1,21 @@
-<div class="container">
-  <div class="dialog_main">
-    <div class="body">
-      <div
-        class="icon_container animate__animated animate__heartBeat"
-        [ngClass]="{
-          icon_success: data.type == 'success' || data.type == 'success_confirm',
-          icon_error: data.type == 'error',
-          icon_warning: data.type == 'warning' || data.type == 'message'
-        }"
-        >
-        <i
-          class="fi"
-          [ngClass]="{
-            'fi-sr-shield-check': data.type == 'success' || data.type == 'success_confirm',
-            'fi-ss-shield-exclamation': data.type != 'success' && data.type != 'success_confirm'
-          }"
-        ></i>
-      </div>
-      @if (!data.title) {
-        <div>
-          @if (data.type == 'error') {
-            <span>Error!</span>
-          }
-          @if (data.type == 'success' || data.type == 'success_confirm') {
-            <span>Success!</span>
-          }
-          @if (data.type == 'warning' || data.type == 'message') {
-            <span>Warning!</span>
-          }
-        </div>
-      }
-      @if (data.title) {
-        <div>
-          <span>{{ data.title }}</span>
-        </div>
-      }
-      <div>
-        <p>{{ data.message }}</p>
-      </div>
+<div class="ad">
+  <div class="ad__body">
+    <span class="ad__icon" [attr.data-tone]="view.tone" aria-hidden="true">
+      <lucide-icon [img]="view.icon" [size]="20"></lucide-icon>
+    </span>
+    <div class="ad__text">
+      <h2>{{ data.title || view.title }}</h2>
+      <p>{{ data.message }}</p>
     </div>
-    @if (data.type == 'warning' || data.type == 'success_confirm') {
-      <div class="footer">
-        <button class="button-primary-outline" (click)="closeDialog(false)">
-          <span>{{ data.text_cancel ? data.text_cancel : 'CLOSE' }}</span>
-        </button>
-        @if (data.type == 'warning' || data.type == 'success_confirm') {
-          <button
-            class="button-primary-solid"
-            (click)="closeDialog(true)"
-            >
-            <span>{{ data.text_accept ? data.text_accept : 'ACCEPT' }}</span>
-          </button>
-        }
-      </div>
-    }
-    @if (data.type != 'warning' && data.type != 'success_confirm') {
-      <div class="footer">
-        <button class="button-primary-solid" (click)="closeDialog(false)">
-          <span>{{ data.text_cancel ? data.text_cancel : 'CLOSE' }}</span>
-        </button>
-      </div>
+  </div>
+  <div class="ad__footer">
+    @if (asks) {
+      <button type="button" class="ad__btn" (click)="close(false)">{{ data.text_cancel || 'Cancelar' }}</button>
+      <button type="button" class="ad__btn ad__btn--accept" [attr.data-tone]="view.tone" (click)="close(true)">
+        {{ data.text_accept || 'Aceptar' }}
+      </button>
+    } @else {
+      <button type="button" class="ad__btn ad__btn--accept" (click)="close(false)">{{ data.text_cancel || 'Entendido' }}</button>
     }
   </div>
 </div>
