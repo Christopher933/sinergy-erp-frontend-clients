@@ -216,6 +216,8 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   }
 
   canReassignCrew(shipping: Shipping): boolean {
+    // Transportista externo: no hay chofer ni camión que cambiar aquí.
+    if (shipping.is_external_carrier) return false;
     if (shipping.status !== 'Creado' && shipping.status !== 'En Ruta') return false;
     return !(shipping.carta_porte_uuid && shipping.carta_porte_environment !== 'demo');
   }
@@ -1334,6 +1336,7 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   }
 
   cartaLabel(shipping: Shipping): string {
+    if (shipping.is_external_carrier) return 'No aplica';
     if (this.cartaPorteIsFinal(shipping)) return 'Timbrada';
     if (shipping.carta_porte_uuid) return 'Demo';
     if (shipping.driver_carta_porte_ready && shipping.truck_carta_porte_ready) return 'Lista para timbrar';
@@ -1341,12 +1344,14 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   }
 
   cartaTone(shipping: Shipping): 'success' | 'info' | 'warning' {
+    if (shipping.is_external_carrier) return 'info';
     if (this.cartaPorteIsFinal(shipping)) return 'success';
     if (!shipping.carta_porte_uuid && shipping.driver_carta_porte_ready && shipping.truck_carta_porte_ready) return 'info';
     return 'warning';
   }
 
   cartaHint(shipping: Shipping): string {
+    if (shipping.is_external_carrier) return 'La emite el transportista';
     if (this.cartaPorteIsFinal(shipping)) return 'Ver y descargar';
     const missing = [
       shipping.driver_carta_porte_ready ? '' : 'chofer',

@@ -1,6 +1,10 @@
 # Transferencias de inventario (UI)
 
 
+## 2026-12-28 — Envío con transportista externo
+
+- En el detalle, «Nuevo envío» tiene la casilla «Transportista externo (contratado)»: oculta Unidad y Chofer y pide el nombre del transportista (RFC opcional). La carta porte la emite el transportista.
+
 ## 2026-12-17 — Nueva transferencia: agregar productos en ventana aparte
 
 - El buscador ya no está siempre abierto: botón «Agregar producto» abre una ventana encima con búsqueda y resultados; se pueden agregar varios y cerrar con «Listo» o Esc.

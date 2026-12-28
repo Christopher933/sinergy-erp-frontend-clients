@@ -81,6 +81,8 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
   form: FormGroup;
   step = signal<WizardStep>('info');
   infoTried = signal(false);
+  /** Transportista contratado: sin camión ni chofer propios. */
+  externalCarrier = signal(false);
   fiscalConfigurations = signal<FiscalConfiguration[]>([]);
   branches = signal<Branch[]>([]);
   trucks = signal<Truck[]>([]);
@@ -124,6 +126,9 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
       shipping_date: [data?.shippingDate || today, Validators.required],
       truck_id: ['', Validators.required],
       driver_id: ['', Validators.required],
+      is_external_carrier: [false],
+      external_carrier_name: [''],
+      external_carrier_rfc: [''],
       notes: [''],
       cargo_kind: ['order_delivery'],
     });
@@ -139,6 +144,23 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
       .get('billing_branch_id')
       ?.valueChanges.pipe(takeUntil(this.destroy$))
       .subscribe(() => this.onBranchChange());
+    this.form
+      .get('is_external_carrier')
+      ?.valueChanges.pipe(takeUntil(this.destroy$))
+      .subscribe((external: boolean) => this.onExternalCarrierChange(!!external));
+  }
+
+  /** Con transportista externo no se piden camión ni chofer, sino el nombre del transportista. */
+  private onExternalCarrierChange(external: boolean): void {
+    this.externalCarrier.set(external);
+    const crew = ['truck_id', 'driver_id'].map((name) => this.form.get(name)!);
+    const carrierName = this.form.get('external_carrier_name')!;
+    for (const control of crew) {
+      control.setValidators(external ? null : Validators.required);
+      control.updateValueAndValidity({ emitEvent: false });
+    }
+    carrierName.setValidators(external ? Validators.required : null);
+    carrierName.updateValueAndValidity({ emitEvent: false });
   }
 
   ngOnDestroy(): void {
@@ -858,8 +880,13 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
     const value = this.form.getRawValue();
     const body: CreateShippingDto = {
       shipping_date: value.shipping_date,
-      driver_id: value.driver_id,
-      truck_id: value.truck_id,
+      ...(value.is_external_carrier
+        ? {
+            is_external_carrier: true,
+            external_carrier_name: (value.external_carrier_name || '').trim(),
+            external_carrier_rfc: (value.external_carrier_rfc || '').trim() || undefined,
+          }
+        : { driver_id: value.driver_id, truck_id: value.truck_id }),
       billing_branch_id: value.billing_branch_id,
       notes: value.notes?.trim() || undefined,
       orders: this.cargoKind() === 'inventory_transfer' ? [] : this.buildOrdersPayloadFromPreview(),

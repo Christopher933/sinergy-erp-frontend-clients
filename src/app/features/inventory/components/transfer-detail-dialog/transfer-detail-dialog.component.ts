@@ -91,6 +91,10 @@ export class TransferDetailDialogComponent implements OnInit {
   shippingDate = signal(this.today());
   truckId = signal('');
   driverId = signal('');
+  /** Transportista contratado: no lleva unidad ni chofer propios. */
+  externalCarrier = signal(false);
+  carrierName = signal('');
+  carrierRfc = signal('');
   notes = signal('');
   existingShippingId = signal('');
 
@@ -487,12 +491,21 @@ export class TransferDetailDialogComponent implements OnInit {
       this.toast.error('La transferencia no tiene sucursal de origen');
       return;
     }
-    if (!this.truckId() || !this.driverId() || !this.shippingDate()) {
-      this.toast.error('Indica fecha, unidad y chofer');
+    const external = this.externalCarrier();
+    if (!this.shippingDate()) {
+      this.toast.error('Indica la fecha');
+      return;
+    }
+    if (external && !this.carrierName().trim()) {
+      this.toast.error('Indica el nombre del transportista');
+      return;
+    }
+    if (!external && (!this.truckId() || !this.driverId())) {
+      this.toast.error('Indica unidad y chofer, o marca transportista externo');
       return;
     }
     const truck = this.selectedTruck();
-    if (truck?.active_shipping_id) {
+    if (!external && truck?.active_shipping_id) {
       this.toast.error(`Esa unidad está ${truckBusyLabel(truck)}. Elige otra.`);
       return;
     }
@@ -500,8 +513,13 @@ export class TransferDetailDialogComponent implements OnInit {
     this.shippingService
       .createShipping({
         shipping_date: this.shippingDate(),
-        driver_id: this.driverId(),
-        truck_id: this.truckId(),
+        ...(external
+          ? {
+              is_external_carrier: true,
+              external_carrier_name: this.carrierName().trim(),
+              external_carrier_rfc: this.carrierRfc().trim() || undefined,
+            }
+          : { driver_id: this.driverId(), truck_id: this.truckId() }),
         billing_branch_id: branchId,
         notes: this.notes().trim() || undefined,
         orders: [],

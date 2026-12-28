@@ -1,59 +1,7 @@
 {
-  "version": "0.0.521",
-  "buildId": "0.0.521-1798496847051",
-  "builtAt": "2026-12-28T22:27:27.051Z",
+  "version": "0.0.522",
+  "buildId": "0.0.522-1798499102749",
+  "builtAt": "2026-12-28T23:05:02.749Z",
   "channel": "frontend",
-  "changes": [
-    {
-      "scope": "frontend",
-      "message": "Facturación de envíos: genera la factura o remisión de cada orden armada antes de iniciar el viaje e imprime la hoja del chofer con sus documentos. Se activa por empresa.",
-      "module": "logistics",
-      "moduleLabel": "Logística",
-      "requires": [
-        "delivery_billing"
-      ]
-    },
-    {
-      "scope": "frontend",
-      "message": "Recepción de choferes en Caja: revisa documento por documento, muestra el efectivo que debe entregar y no libera la unidad hasta cerrar. Incluye recibo y reporte de choferes.",
-      "module": "logistics",
-      "moduleLabel": "Logística",
-      "requires": [
-        "driver_returns"
-      ]
-    },
-    {
-      "scope": "frontend",
-      "message": "Folios independientes para remisión (RE), contado (CN), crédito (CR) y notificación (N), con filtro y búsqueda.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta",
-      "requires": [
-        "delivery_billing"
-      ]
-    },
-    {
-      "scope": "frontend",
-      "message": "Al crear o modificar una orden con envío se indica si sale con factura o remisión y cómo se cobra.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta",
-      "requires": [
-        "delivery_billing"
-      ]
-    },
-    {
-      "scope": "frontend",
-      "message": "Nuevos interruptores en Proceso de Mesa de Control: Facturación antes de salir y Caja recibe al chofer.",
-      "module": "settings",
-      "moduleLabel": "Configuración",
-      "requires": [
-        "warehouse_control"
-      ]
-    },
-    {
-      "scope": "backend",
-      "message": "Corregido el timbrado de facturas a público en general.",
-      "module": "accounting",
-      "moduleLabel": "Cobranza y pagos"
-    }
-  ]
+  "changes": []
 }
