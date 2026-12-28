@@ -87,6 +87,13 @@
         <span class="sv-fact__sub">{{ s.origin?.warehouse_name || s.origin_warehouse_name || 'Almacén sin nombre' }}</span>
       </div>
 
+      @if (s.is_external_carrier) {
+        <div class="sv-fact">
+          <span class="sv-fact__label">Transportista externo</span>
+          <strong class="sv-fact__value" [title]="s.external_carrier_name || ''">{{ s.external_carrier_name || 'Sin nombre' }}</strong>
+          <span class="sv-fact__sub">{{ s.external_carrier_rfc ? 'RFC ' + s.external_carrier_rfc : 'Sin unidad ni chofer propios' }}</span>
+        </div>
+      } @else {
       <div class="sv-fact" [class.is-editing]="editingCrew() === 'driver'">
         <span class="sv-fact__label">
           Chofer
@@ -153,6 +160,8 @@
         </span>
       </div>
 
+      }
+
       <button type="button" class="sv-fact sv-fact--btn" (click)="openCarta()">
         <span class="sv-fact__label">Carta porte</span>
         <span class="sv-pill" [attr.data-tone]="cartaTone(s)">{{ cartaLabel(s) }}</span>
@@ -177,7 +186,17 @@
         </div>
 
         <div class="sv-side__scroll">
-          @if (panel() === 'carta') {
+          @if (panel() === 'carta' && s.is_external_carrier) {
+            <section class="sv-carta">
+              <div class="sv-carta__head">
+                <div>
+                  <h3>Carta porte</h3>
+                  <p>Este viaje lo hace un transportista externo ({{ s.external_carrier_name }}). La carta porte la emite el transportista, no se genera aquí.</p>
+                </div>
+                <span class="sv-pill" [attr.data-tone]="cartaTone(s)">{{ cartaLabel(s) }}</span>
+              </div>
+            </section>
+          } @else if (panel() === 'carta') {
             <!-- ---------- Carta porte ---------- -->
             <section class="sv-carta">
               <div class="sv-carta__head">

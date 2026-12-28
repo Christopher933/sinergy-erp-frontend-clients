@@ -171,57 +171,73 @@
                     <span class="trf-field__label">Fecha</span>
                     <input type="date" class="trf-input" [ngModel]="shippingDate()" (ngModelChange)="shippingDate.set($event)" />
                   </label>
-                  <div class="trf-field">
-                    <span class="trf-field__label">
-                      <span>Unidad</span>
-                      <span class="ship-panel__actions">
-                        @if (selectedTruck(); as truck) {
-                          <span
-                            class="ship-panel__mark"
-                            [class.is-bad]="!truck.carta_porte_ready"
-                            [title]="markTitle(truck.carta_porte_ready, truck.carta_porte_missing)">
-                            <lucide-icon [img]="truck.carta_porte_ready ? Check : CircleAlert" [size]="15"></lucide-icon>
-                          </span>
-                        }
-                        <button type="button" class="trf-link" [disabled]="!truckId()" (click)="editTruck()">Editar</button>
+                  <label class="trf-field trf-check">
+                    <input type="checkbox" [ngModel]="externalCarrier()" (ngModelChange)="externalCarrier.set($event)" />
+                    <span>Transportista externo (contratado)</span>
+                  </label>
+                  @if (externalCarrier()) {
+                    <label class="trf-field">
+                      <span class="trf-field__label">Transportista</span>
+                      <input class="trf-input" maxlength="150" [ngModel]="carrierName()" (ngModelChange)="carrierName.set($event)" placeholder="Nombre o razón social" />
+                    </label>
+                    <label class="trf-field">
+                      <span class="trf-field__label">RFC del transportista (opcional)</span>
+                      <input class="trf-input" maxlength="13" [ngModel]="carrierRfc()" (ngModelChange)="carrierRfc.set($event)" placeholder="Ej. FPA010101AB1" />
+                    </label>
+                    <p class="ship-panel__hint trf-field--full">Sin unidad ni chofer propios. La carta porte la emite el transportista.</p>
+                  } @else {
+                    <div class="trf-field">
+                      <span class="trf-field__label">
+                        <span>Unidad</span>
+                        <span class="ship-panel__actions">
+                          @if (selectedTruck(); as truck) {
+                            <span
+                              class="ship-panel__mark"
+                              [class.is-bad]="!truck.carta_porte_ready"
+                              [title]="markTitle(truck.carta_porte_ready, truck.carta_porte_missing)">
+                              <lucide-icon [img]="truck.carta_porte_ready ? Check : CircleAlert" [size]="15"></lucide-icon>
+                            </span>
+                          }
+                          <button type="button" class="trf-link" [disabled]="!truckId()" (click)="editTruck()">Editar</button>
+                        </span>
                       </span>
-                    </span>
-                    <select class="trf-input" [ngModel]="truckId()" (ngModelChange)="truckId.set($event)" aria-label="Unidad">
-                      <option value="">Selecciona unidad</option>
-                      @for (truck of trucks(); track truck.id) {
-                        <option [value]="truck.id" [disabled]="!!truck.active_shipping_id">
-                          {{ truckSelectLabel(truck) }}{{ truck.active_shipping_id ? ' · ' + truckBusyLabel(truck) : '' }}
-                        </option>
-                      }
-                    </select>
-                    @if (showOtherBranchTrucks()) {
-                      <button type="button" class="trf-link ship-panel__toggle" (click)="toggleOtherTrucks()">
-                        {{ includeOtherTrucks() ? 'Solo mis sucursales' : 'Ver otras sucursales' }}
-                      </button>
-                    }
-                  </div>
-                  <div class="trf-field">
-                    <span class="trf-field__label">
-                      <span>Chofer</span>
-                      <span class="ship-panel__actions">
-                        @if (selectedDriver(); as driver) {
-                          <span
-                            class="ship-panel__mark"
-                            [class.is-bad]="!driver.carta_porte_ready"
-                            [title]="markTitle(driver.carta_porte_ready, driver.carta_porte_missing)">
-                            <lucide-icon [img]="driver.carta_porte_ready ? Check : CircleAlert" [size]="15"></lucide-icon>
-                          </span>
+                      <select class="trf-input" [ngModel]="truckId()" (ngModelChange)="truckId.set($event)" aria-label="Unidad">
+                        <option value="">Selecciona unidad</option>
+                        @for (truck of trucks(); track truck.id) {
+                          <option [value]="truck.id" [disabled]="!!truck.active_shipping_id">
+                            {{ truckSelectLabel(truck) }}{{ truck.active_shipping_id ? ' · ' + truckBusyLabel(truck) : '' }}
+                          </option>
                         }
-                        <button type="button" class="trf-link" [disabled]="!driverId()" (click)="editDriver()">Editar</button>
-                      </span>
-                    </span>
-                    <select class="trf-input" [ngModel]="driverId()" (ngModelChange)="driverId.set($event)" aria-label="Chofer">
-                      <option value="">Selecciona chofer</option>
-                      @for (driver of drivers(); track driver.id) {
-                        <option [value]="driver.id">{{ driverName(driver) }}</option>
+                      </select>
+                      @if (showOtherBranchTrucks()) {
+                        <button type="button" class="trf-link ship-panel__toggle" (click)="toggleOtherTrucks()">
+                          {{ includeOtherTrucks() ? 'Solo mis sucursales' : 'Ver otras sucursales' }}
+                        </button>
                       }
-                    </select>
-                  </div>
+                    </div>
+                    <div class="trf-field">
+                      <span class="trf-field__label">
+                        <span>Chofer</span>
+                        <span class="ship-panel__actions">
+                          @if (selectedDriver(); as driver) {
+                            <span
+                              class="ship-panel__mark"
+                              [class.is-bad]="!driver.carta_porte_ready"
+                              [title]="markTitle(driver.carta_porte_ready, driver.carta_porte_missing)">
+                              <lucide-icon [img]="driver.carta_porte_ready ? Check : CircleAlert" [size]="15"></lucide-icon>
+                            </span>
+                          }
+                          <button type="button" class="trf-link" [disabled]="!driverId()" (click)="editDriver()">Editar</button>
+                        </span>
+                      </span>
+                      <select class="trf-input" [ngModel]="driverId()" (ngModelChange)="driverId.set($event)" aria-label="Chofer">
+                        <option value="">Selecciona chofer</option>
+                        @for (driver of drivers(); track driver.id) {
+                          <option [value]="driver.id">{{ driverName(driver) }}</option>
+                        }
+                      </select>
+                    </div>
+                  }
                   <label class="trf-field trf-field--full">
                     <span class="trf-field__label">Notas</span>
                     <textarea class="trf-input" rows="2" [ngModel]="notes()" (ngModelChange)="notes.set($event)" placeholder="Salida de bodega…"></textarea>

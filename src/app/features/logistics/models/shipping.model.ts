@@ -11,8 +11,12 @@ export interface ShippingOrderInput {
 
 export interface CreateShippingDto {
   shipping_date: string;
-  driver_id: string;
-  truck_id: string;
+  /** Sin unidad ni chofer cuando es transportista externo. */
+  driver_id?: string;
+  truck_id?: string;
+  is_external_carrier?: boolean;
+  external_carrier_name?: string;
+  external_carrier_rfc?: string;
   billing_branch_id: string;
   notes?: string;
   orders?: ShippingOrderInput[];
@@ -142,6 +146,10 @@ export interface Shipping {
   short_id?: string;
   shipping_date: string;
   status: ShippingStatus | string;
+  /** Transportista contratado: sin unidad ni chofer; la carta porte la emite él. */
+  is_external_carrier?: boolean;
+  external_carrier_name?: string | null;
+  external_carrier_rfc?: string | null;
   driver_id?: string;
   driver_name?: string;
   truck_id?: string;
@@ -389,7 +397,10 @@ export function normalizeShipping(raw: any): Shipping {
       : '') ||
     undefined;
 
-  const truckName = raw.truck_name || truck?.name || undefined;
+  const truckName =
+    raw.truck_name ||
+    truck?.name ||
+    (raw.is_external_carrier ? `Externo: ${raw.external_carrier_name || 'transportista'}` : undefined);
   const truckPlaca = raw.truck_placa || truck?.placa || undefined;
   const truckTrailerType =
     raw.truck_trailer_type || truck?.subtipo_remolque1 || null;

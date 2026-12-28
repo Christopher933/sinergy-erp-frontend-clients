@@ -1,5 +1,9 @@
 # UI — Logística (lista y calendario)
 
+## 2026-12-28 — Transportista externo
+- «Crear viaje» tiene la casilla «Transportista externo (contratado)»: en lugar de camión y chofer pide el nombre del transportista y su RFC (opcional).
+- En la vista del viaje, Chofer y Camión se reemplazan por «Transportista externo» y la carta porte dice «No aplica · La emite el transportista». En las listas la unidad sale como «Externo: <nombre>».
+
 ## 2026-12-28 — Documentos antes de salir
 - «Iniciar ruta» se bloquea y nombra las órdenes sin documento solo si la API manda `departure_documents`. Si llega `null` (empresas sin la regla) todo sigue igual.
 - Al iniciar se imprime la hoja del chofer con sus documentos; se repite con «Hoja del chofer».

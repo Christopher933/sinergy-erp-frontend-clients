@@ -63,6 +63,21 @@
           <div class="field-label"><label class="lgm-label" for="cs-date">Fecha *</label></div>
           <input id="cs-date" class="trip-date" type="date" formControlName="shipping_date" />
         </div>
+        <label class="trip-field trip-field--third trip-check">
+          <input type="checkbox" formControlName="is_external_carrier" />
+          <span>Transportista externo (contratado)</span>
+        </label>
+        @if (externalCarrier()) {
+        <div class="trip-field trip-field--half">
+          <div class="field-label"><label class="lgm-label" for="cs-carrier">Transportista *</label></div>
+          <input id="cs-carrier" formControlName="external_carrier_name" maxlength="150" placeholder="Nombre o razón social" />
+        </div>
+        <div class="trip-field trip-field--half">
+          <div class="field-label"><label class="lgm-label" for="cs-carrier-rfc">RFC del transportista</label></div>
+          <input id="cs-carrier-rfc" formControlName="external_carrier_rfc" maxlength="13" placeholder="Opcional" />
+        </div>
+        <p class="cp-hint trip-field--full">Sin camión ni chofer propios. La carta porte la emite el transportista.</p>
+        } @else {
         <div class="trip-field trip-field--third">
           <div class="field-label">
             <label class="lgm-label" for="cs-truck">Camión *</label>
@@ -122,12 +137,13 @@
             }
           </select>
         </div>
+        }
         <div class="trip-field trip-field--full">
           <div class="field-label"><label class="lgm-label" for="cs-notes">Notas</label></div>
           <textarea id="cs-notes" formControlName="notes" rows="2" placeholder="Ruta matutina…"></textarea>
         </div>
         @if (infoTried() && form.invalid) {
-          <p class="cp-warn trip-field--full">Completa razón social, sucursal, fecha, camión y chofer.</p>
+          <p class="cp-warn trip-field--full">Completa razón social, sucursal, fecha y {{ externalCarrier() ? 'el transportista' : 'camión y chofer' }}.</p>
         }
       </form>
       }
