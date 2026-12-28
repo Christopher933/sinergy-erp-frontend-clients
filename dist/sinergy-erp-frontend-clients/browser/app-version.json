@@ -1,18 +1,24 @@
 {
-  "version": "0.0.515",
-  "buildId": "0.0.515-1798491378409",
-  "builtAt": "2026-12-28T20:56:18.409Z",
+  "version": "0.0.516",
+  "buildId": "0.0.516-1798491708262",
+  "builtAt": "2026-12-28T21:01:48.262Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Ya se puede eliminar un producto o un proveedor desde su lista: el aviso no mostraba el botón para confirmar.",
-      "module": "settings",
-      "moduleLabel": "Configuración"
+      "message": "Cuentas por cobrar: el agente se cambia con un clic y el nombre del cliente pregunta si quieres ir a su perfil.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
     },
     {
       "scope": "frontend",
-      "message": "Los avisos para descartar, eliminar o cancelar tienen un diseño más claro, con el botón de borrar en rojo.",
+      "message": "El reporte de costo promedio solo aparece en Maderería.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
+    },
+    {
+      "scope": "frontend",
+      "message": "El aviso «Orden sin terminar» solo sale en Órdenes de venta.",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
     }

@@ -22,6 +22,20 @@
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    button {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+
+      &:hover {
+        color: rc.$accent;
+        text-decoration: underline;
+      }
+    }
   }
 
   p {

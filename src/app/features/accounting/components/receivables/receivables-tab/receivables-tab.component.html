@@ -132,12 +132,12 @@
             </thead>
             <tbody>
               @for (row of rows(); track row.key) {
-                <tr class="is-click" (click)="openCustomer(row.customer_id)">
+                <tr class="is-click" tabindex="0" title="Ver estado de cuenta" (click)="openCustomer(row.customer_id)" (keydown.enter)="openCustomer(row.customer_id)">
                   <td class="rt-name">
-                    <button type="button" class="rt-name__main" (click)="openCustomer(row.customer_id); $event.stopPropagation()">{{ row.name }}</button>
+                    <button type="button" class="rt-name__main" title="Ir al perfil del cliente" (keydown.enter)="$event.stopPropagation()" (click)="profile.ask(row.customer_id, row.name); $event.stopPropagation()">{{ row.name }}</button>
                     <span class="rt-name__sub">
                       @if (row.branches.length > 1) {
-                        <button type="button" class="rc-link" [attr.aria-expanded]="open().has(row.key)" (click)="toggle(row, $event)">
+                        <button type="button" class="rc-link" [attr.aria-expanded]="open().has(row.key)" (keydown.enter)="$event.stopPropagation()" (click)="toggle(row, $event)">
                           {{ row.branches.length }} sucursales {{ open().has(row.key) ? '▴' : '▾' }}
                         </button>
                       } @else if (row.code !== row.name) {
@@ -146,17 +146,22 @@
                       @if (row.credit_days) { <span>{{ row.credit_days }} días de crédito</span> }
                     </span>
                   </td>
-                  <td (click)="$event.stopPropagation()">
-                    @if (canManage) {
-                      <select class="rt-agent" [attr.aria-label]="'Agente de ' + row.name" [disabled]="busy()" (change)="assign(row, $any($event.target).value)">
+                  <td #agentCell class="rt-agent-cell" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
+                    @if (canManage && editingAgent() === row.key) {
+                      <select class="rt-agent" [attr.aria-label]="'Agente de ' + row.name" (blur)="editingAgent.set(null)" (change)="assign(row, $any($event.target).value)">
                         @if (agentValue(row) === 'mixed') { <option value="mixed" selected>Varios</option> }
                         <option value="" [selected]="agentValue(row) === ''">Sin agente</option>
                         @for (item of agents(); track item.id) {
                           <option [value]="item.id" [selected]="agentValue(row) === item.id">{{ item.name }}</option>
                         }
                       </select>
+                    } @else if (canManage) {
+                      <button type="button" class="rt-agent-btn" [class.is-empty]="agentValue(row) === ''" [disabled]="busy()" title="Cambiar agente de cobranza" (click)="editAgent(row, agentCell)">
+                        @if (agentValue(row) === '') { <lucide-icon [img]="UserPlus" [size]="13" aria-hidden="true"></lucide-icon> }
+                        <span>{{ agentLabel(row) }}</span>
+                      </button>
                     } @else {
-                      {{ agentLabel(row) }}
+                      <span class="rt-agent-text">{{ agentLabel(row) }}</span>
                     }
                   </td>
                   @if (showOverdue()) {

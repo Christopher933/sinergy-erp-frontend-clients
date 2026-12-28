@@ -2,7 +2,7 @@
   <button type="button" class="lp-btn" (click)="closed.emit()">‹ Clientes</button>
   @if (report(); as data) {
     <div class="cs-who">
-      <h2>{{ data.customer.company }}</h2>
+      <h2><button type="button" title="Ir al perfil del cliente" (click)="profile.ask(data.customer.customer_id, data.customer.company)">{{ data.customer.company }}</button></h2>
       <p>
         {{ data.customer.rfc || 'Sin RFC' }}
         @if (data.customer.credit_days) { · {{ data.customer.credit_days }} días de crédito }

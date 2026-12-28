@@ -12,6 +12,7 @@ import { resolveHttpErrorMessage } from '../../../../../core/utils/http-error-me
 import { SalesOrderDetailDialogComponent } from '../../../../sales-orders/components/sales-order-detail-dialog/sales-order-detail-dialog.component';
 import { ACCOUNTING_PERMISSIONS } from '../../../config/permissions.config';
 import { CollectionAgent, StatementQuery, StatementReport, StatementRow, StatementSection } from '../../../models/receivables.model';
+import { CustomerProfilePromptService } from '../../../services/customer-profile-prompt.service';
 import { ReceivablesService } from '../../../services/receivables.service';
 import { roundMoney, statementConcept } from '../../../utils/receivables.util';
 import { ReceivablePaymentDialogComponent } from '../receivable-payment-dialog/receivable-payment-dialog.component';
@@ -36,6 +37,7 @@ export class CustomerStatementComponent {
   private readonly toast = inject(ToastService);
   private readonly load$ = new Subject<void>();
   readonly canManage = inject(AuthService).hasPermission(ACCOUNTING_PERMISSIONS.manageReceivables);
+  readonly profile = inject(CustomerProfilePromptService);
   readonly concept = statementConcept;
 
   readonly onlyPending = signal(true);

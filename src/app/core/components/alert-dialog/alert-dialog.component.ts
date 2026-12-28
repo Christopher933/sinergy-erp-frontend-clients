@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { CircleAlert, CircleCheck, LucideAngularModule, Trash2, TriangleAlert } from 'lucide-angular';
+import { CircleAlert, CircleCheck, CircleHelp, LucideAngularModule, Trash2, TriangleAlert } from 'lucide-angular';
 
 export interface AlertDialogData {
   message: string;
-  /** `danger`, `warning` y `success_confirm` preguntan (dos botones); los demás solo avisan. */
-  type: 'danger' | 'warning' | 'message' | 'success' | 'success_confirm' | 'error';
+  /** `danger`, `question`, `warning` y `success_confirm` preguntan (dos botones); los demás solo avisan. */
+  type: 'danger' | 'question' | 'warning' | 'message' | 'success' | 'success_confirm' | 'error';
   title?: string;
   text_accept?: string;
   text_cancel?: string;
@@ -13,6 +13,7 @@ export interface AlertDialogData {
 
 const VIEW = {
   danger: { icon: Trash2, tone: 'danger', title: '¿Eliminar?' },
+  question: { icon: CircleHelp, tone: 'info', title: 'Confirma para continuar' },
   warning: { icon: TriangleAlert, tone: 'warning', title: 'Confirma para continuar' },
   message: { icon: TriangleAlert, tone: 'warning', title: 'Aviso' },
   success: { icon: CircleCheck, tone: 'success', title: 'Listo' },
@@ -33,7 +34,7 @@ export class AlertDialogComponent {
   private readonly ref = inject<MatDialogRef<AlertDialogComponent, boolean>>(MatDialogRef);
   readonly data = inject<AlertDialogData>(MAT_DIALOG_DATA);
   readonly view = VIEW[this.data.type] ?? VIEW.message;
-  readonly asks = ['danger', 'warning', 'success_confirm'].includes(this.data.type);
+  readonly asks = ['danger', 'question', 'warning', 'success_confirm'].includes(this.data.type);
 
   close(accepted: boolean): void {
     this.ref.close(accepted);

@@ -8,13 +8,13 @@ import { AlertDialogComponent } from '../../../../core/components/alert-dialog/a
 import { SalesOrderDraft, SalesOrderDraftService } from '../../services/sales-order-draft.service';
 import { SalesOrderAiSessionService } from '../../services/sales-order-ai-session.service';
 
-/** Pantallas de operación donde el aviso taparía botones. */
-const HIDDEN_ON = [/^\/pos(\/|$|\?)/, /^\/driver/, /^\/warehouse-control/, /^\/logistics\/driver/];
+/** Solo en Órdenes de venta: en otras pantallas tapaba contenido. */
+const VISIBLE_ON = /^\/sales-orders(\/|$|\?|#)/;
 const AI_ROUTE = '/sales-orders/ai';
 
 /**
- * Ventanita de abajo: «Orden sin terminar». Sale si la captura se cerró sin crear la orden, en
- * cualquier vista. Solo hay borradores en organizaciones con la regla activa, así que en las demás
+ * Ventanita de abajo: «Orden sin terminar». Sale en Órdenes de venta si la captura se cerró
+ * sin crear la orden. Solo hay borradores en organizaciones con la regla activa, así que en las demás
  * nunca aparece.
  */
 @Component({
@@ -55,7 +55,7 @@ export class OrderDraftBarComponent {
     return this.ai.sending() ? 'La IA sigue leyendo el pedido…' : products;
   });
   readonly visible = computed(
-    () => !HIDDEN_ON.some((rule) => rule.test(this.url())) && (this.rows().length > 0 || this.aiPending()),
+    () => VISIBLE_ON.test(this.url()) && (this.rows().length > 0 || this.aiPending()),
   );
 
   constructor() {

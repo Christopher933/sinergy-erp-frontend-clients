@@ -5,6 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, switchMap, catchError, of, debounceTime } from 'rxjs';
 import { StatStripComponent, StatStripItem } from '../../../../../core/components/list-page';
+import { LucideAngularModule, UserPlus } from 'lucide-angular';
 import { AuthService } from '../../../../../core/services/auth.service';
 import { ToastService } from '../../../../../core/services/toast.service';
 import { resolveHttpErrorMessage } from '../../../../../core/utils/http-error-message.util';
@@ -19,6 +20,7 @@ import {
   ReceivableSaleType,
   ReceivableStatus,
 } from '../../../models/receivables.model';
+import { CustomerProfilePromptService } from '../../../services/customer-profile-prompt.service';
 import { ReceivablesService } from '../../../services/receivables.service';
 import { replaceQuery } from '../../../utils/accounting-view-query.util';
 import { AgingSort, filterAging, localDay, sortAging, sumAging } from '../../../utils/receivables.util';
@@ -30,7 +32,7 @@ import { ReceivedPaymentsComponent } from '../received-payments/received-payment
 @Component({
   selector: 'app-receivables-tab',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, StatStripComponent, CustomerStatementComponent, ReceivedPaymentsComponent],
+  imports: [DatePipe, DecimalPipe, LucideAngularModule, StatStripComponent, CustomerStatementComponent, ReceivedPaymentsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './receivables-tab.component.html',
   styleUrl: './receivables-tab.component.scss',
@@ -46,6 +48,11 @@ export class ReceivablesTabComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly load$ = new Subject<void>();
   readonly canManage = inject(AuthService).hasPermission(ACCOUNTING_PERMISSIONS.manageReceivables);
+
+  readonly profile = inject(CustomerProfilePromptService);
+  readonly UserPlus = UserPlus;
+  /** Fila cuyo agente se está cambiando; las demás muestran solo texto. */
+  readonly editingAgent = signal<string | null>(null);
 
   readonly today = localDay();
   readonly section = signal<'aging' | 'payments'>('aging');
@@ -210,7 +217,22 @@ export class ReceivablesTabComponent implements OnInit {
     return names.join(', ') || 'Sin agente';
   }
 
+  editAgent(row: AgingRow, cell: HTMLElement): void {
+    this.editingAgent.set(row.key);
+    // El selector aparece en el siguiente pintado; se abre sin pedir otro clic.
+    setTimeout(() => {
+      const select = cell.querySelector('select');
+      select?.focus();
+      try {
+        select?.showPicker();
+      } catch {
+        // Navegadores sin showPicker: queda enfocado.
+      }
+    });
+  }
+
   assign(row: AgingRow, userId: string): void {
+    this.editingAgent.set(null);
     if (userId === 'mixed') return;
     this.busy.set(true);
     this.api.assignAgent(row.customer_ids, userId || null).subscribe({

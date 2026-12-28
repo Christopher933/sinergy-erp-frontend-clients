@@ -121,6 +121,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
+
+  &:hover {
+    color: rc.$accent;
+    text-decoration: underline;
+  }
 }
 
 .rt-name__sub {
@@ -131,8 +136,46 @@
   white-space: nowrap;
 }
 
+.rt-agent-cell {
+  width: 140px;
+  min-width: 140px;
+}
+
+.rt-agent-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  height: 26px;
+  margin-left: -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rc.$body;
+  font: inherit;
+  font-size: 0.74rem;
+  cursor: pointer;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &.is-empty {
+    color: #94a3b8;
+    font-size: 0.68rem;
+  }
+
+  &:hover:not(:disabled) {
+    background: rc.$soft;
+    color: rc.$accent;
+  }
+}
+
 .rt-agent:not(#x-none) {
-  width: 122px;
+  width: 132px;
   height: 26px !important;
   min-height: 26px !important;
   padding: 0 18px 0 4px !important;

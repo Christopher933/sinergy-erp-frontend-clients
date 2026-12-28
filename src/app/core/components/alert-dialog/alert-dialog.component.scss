@@ -35,6 +35,11 @@
     color: #dc2626;
   }
 
+  &[data-tone='info'] {
+    background: #eef2ff;
+    color: #4f46e5;
+  }
+
   &[data-tone='success'] {
     background: #ecfdf5;
     color: #047857;

@@ -1,5 +1,9 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-28 — «Orden sin terminar» solo en Órdenes de venta
+
+- La barra ya no sale en las demás pantallas porque tapaba contenido (totales de Cuentas por cobrar). El borrador se conserva igual y aparece al volver a Órdenes de venta.
+
 ## 2026-12-23 — Productos del cliente y confirmación
 
 - `customer_products`: los productos ligados al cliente salen primero con la marca «Del cliente»; «Solo del cliente (N)» deja solo esos. El botón no aparece si el cliente no tiene.

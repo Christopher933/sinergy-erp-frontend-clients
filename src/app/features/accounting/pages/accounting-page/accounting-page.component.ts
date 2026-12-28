@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
+import { Component, computed, inject, DestroyRef, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -15,6 +15,7 @@ import { AccountingPeriod, PosDaySummary } from '../../models/accounting.model';
 import { PosSummaryTabComponent } from '../../components/pos-summary-tab/pos-summary-tab.component';
 import { PosCollectionsTabComponent } from '../../components/pos-collections-tab/pos-collections-tab.component';
 import { AccountsPayableTabComponent } from '../../components/accounts-payable-tab/accounts-payable-tab.component';
+import { isMadereriaZonaNorte } from '../../../../core/config/organizations.constants';
 import { ReceivablesTabComponent } from '../../components/receivables/receivables-tab/receivables-tab.component';
 import { AverageCostReportTabComponent } from '../../components/average-cost-report-tab/average-cost-report-tab.component';
 import { RemissionsTabComponent } from '../../components/remissions-tab/remissions-tab.component';
@@ -73,7 +74,10 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
   posSummary = signal<PosDaySummary>(this.emptyPosSummary());
   private queryReady = false;
 
-  readonly menuTabs: TabItem[] = [
+  /** «Rep. Vent. Cost. Prom» se hizo para Maderería; las demás organizaciones no lo ven. */
+  private readonly showAverageCost = isMadereriaZonaNorte(inject(AuthService).user_info?.tenant_id);
+
+  readonly menuTabs: TabItem[] = ([
     {
       id: 'pos',
       title: 'Caja del día',
@@ -145,7 +149,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
         ],
       },
     },
-  ];
+  ] satisfies TabItem[]).filter((tab) => this.showAverageCost || tab.id !== 'average-cost');
 
   private readonly remissionsTab: TabItem = {
     id: 'remissions',
@@ -501,7 +505,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
     const nextTab =
       accountingTabFromQuery(params.get('tab')) ??
       (typeof routeTab === 'string' && this.isAccountingTab(routeTab) ? routeTab : null);
-    if (nextTab && nextTab !== this.activeTab()) {
+    if (nextTab && nextTab !== this.activeTab() && this.isAccountingTab(nextTab)) {
       this.activeTab.set(nextTab);
       changed = true;
     }
