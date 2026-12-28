@@ -1,0 +1,245 @@
+// Cuentas por cobrar: controles y tablas compartidos por cartera, estado de cuenta y pagos.
+// Estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md
+
+$line: #e5e7eb;
+$soft: #f1f5f9;
+$ink: #0f172a;
+$body: #334155;
+$muted: #64748b;
+$accent: #4f46e5;
+$late: #be123c;
+
+@mixin base {
+  :host {
+    display: block;
+    min-width: 0;
+  }
+
+  // Segmentado de 28px (34px en táctil).
+  .rc-seg {
+    display: inline-flex;
+    height: 28px;
+    padding: 1px;
+    border: 1px solid $line;
+    border-radius: 6px;
+    background: #fff;
+
+    button {
+      padding: 0 0.6rem;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: $muted;
+      font: inherit;
+      font-size: 0.75rem;
+      font-weight: 560;
+      white-space: nowrap;
+      cursor: pointer;
+
+      &:hover:not(.is-on) {
+        color: $ink;
+      }
+    }
+
+    .is-on {
+      background: $accent;
+      color: #fff;
+    }
+  }
+
+  .rc-control:not(#x-none) {
+    width: auto !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 0.55rem !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 6px !important;
+    background-color: #fff;
+    color: $body;
+    font-size: 0.75rem !important;
+    box-shadow: none !important;
+
+    &:focus {
+      outline: none;
+      border-color: #a5b4fc !important;
+    }
+  }
+
+  select.rc-control:not(#x-none) {
+    max-width: 190px;
+    padding-right: 1.9rem !important;
+  }
+
+  .rc-search:not(#x-none) {
+    width: 230px !important;
+  }
+
+  .rc-menu {
+    position: relative;
+
+    summary {
+      list-style: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+    }
+
+    > div {
+      position: absolute;
+      top: calc(100% + 4px);
+      right: 0;
+      z-index: 30;
+      display: grid;
+      min-width: 250px;
+      padding: 4px;
+      border: 1px solid $line;
+      border-radius: 10px;
+      background: #fff;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    }
+
+    button {
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: $ink;
+      font: inherit;
+      font-size: 0.8rem;
+      text-align: left;
+      cursor: pointer;
+
+      &:hover:not(:disabled) {
+        background: $soft;
+      }
+
+      small {
+        display: block;
+        color: $muted;
+        font-size: 0.7rem;
+      }
+    }
+  }
+
+  .rc-table-wrap {
+    max-height: max(20rem, calc(var(--app-h, 100vh) - 15rem));
+    overflow: auto;
+    border: 1px solid $line;
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .rc-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.76rem;
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      padding: 6px 8px;
+      border-bottom: 1px solid $line;
+      background: #f9fafb;
+      color: $muted;
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 6px 8px;
+      border-bottom: 1px solid $soft;
+      color: $body;
+    }
+
+    tfoot td {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      border-top: 1px solid $line;
+      border-bottom: 0;
+      background: #f8fafc;
+      color: $ink;
+      font-weight: 600;
+    }
+
+    .is-click {
+      cursor: pointer;
+
+      &:hover td {
+        background: #f8fafc;
+      }
+    }
+  }
+
+  .rc-num {
+    text-align: right !important;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rc-strong {
+    color: $ink !important;
+    font-weight: 600;
+  }
+
+  .rc-late {
+    color: $late !important;
+  }
+
+  .rc-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: $accent;
+    font: inherit;
+    font-weight: 560;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .rc-empty {
+    margin: 0;
+    padding: 2rem 1rem;
+    color: $muted;
+    font-size: 0.82rem;
+    text-align: center;
+  }
+
+  @media (max-width: 1023px) {
+    .rc-seg {
+      height: 34px;
+    }
+
+    .rc-control:not(#x-none) {
+      height: 34px !important;
+      min-height: 34px !important;
+    }
+
+    .rc-search {
+      flex: 1 1 200px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .rc-search {
+      flex-basis: 100%;
+    }
+
+    input.rc-control:not(#x-none) {
+      font-size: 16px !important; // iOS no hace zoom al enfocar
+    }
+
+    .rc-menu > div {
+      right: auto;
+      left: 0;
+    }
+  }
+}

@@ -1,6 +1,14 @@
 # UI — Cobranza y pagos
 
-Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Flujo de deuda, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
+Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
+
+## 2026-12-28 — Cuentas por cobrar: proceso de cobranza
+- «Cuentas por cobrar» y «Flujo de deuda» son ahora una sola pestaña (`components/receivables`). El enlace viejo `flujo-deuda` lleva ahí. API: `UI_RECEIVABLES.md` del backend.
+- **Antigüedad de saldos**: vencido y por vencer en tramos de 7, 15 o 30 días, a una fecha de corte (Hoy, Ayer, Cierre del mes pasado u otra). Filtros por agente, crédito/contado y vencido/por vencer. El agente se asigna en la misma fila.
+- El clic en un cliente abre su **estado de cuenta** (`?cliente=`), no las órdenes. Junta todas sus sucursales; se puede ver una sola. Baja en PDF y Excel.
+- Ahí se marcan las ventas, abajo se ve la suma y **Registrar pago** muestra cómo baja cada saldo antes de guardar.
+- **Pagos recibidos**: por Hoy, Ayer, Semana, Mes o Rango (`?cobranza=pagos`).
+- **Configurar**: cuentas de depósito y lista de agentes en Excel. Pide `accounting:ManageReceivables`.
 
 ## 2026-12-23 — Pestaña Remisiones
 

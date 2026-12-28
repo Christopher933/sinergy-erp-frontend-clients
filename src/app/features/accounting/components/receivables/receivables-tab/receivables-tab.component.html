@@ -1,0 +1,245 @@
+@if (customerId(); as id) {
+  <app-customer-statement
+    [customerId]="id"
+    [fiscalConfigurationId]="fiscalId()"
+    [agents]="agents()"
+    (closed)="closeCustomer()" />
+} @else {
+  <div class="rt-top">
+    <div class="rc-seg" role="group" aria-label="Sección de cuentas por cobrar">
+      <button type="button" [class.is-on]="section() === 'aging'" (click)="showSection('aging')">Antigüedad de saldos</button>
+      <button type="button" [class.is-on]="section() === 'payments'" (click)="showSection('payments')">Pagos recibidos</button>
+    </div>
+    <div class="rt-actions">
+      @if (section() === 'aging') {
+        <details class="rc-menu" #excel>
+          <summary class="lp-btn">{{ busy() ? 'Un momento…' : 'Descargar Excel' }}</summary>
+          <div>
+            <button type="button" [disabled]="busy()" (click)="downloadAging('company', excel)">Por razón social<small>Un renglón por cliente, con totales</small></button>
+            <button type="button" [disabled]="busy()" (click)="downloadAging('branch', excel)">Por sucursal<small>Cada sucursal en su renglón</small></button>
+            <button type="button" [disabled]="busy()" (click)="downloadAging('document', excel)">Con documentos<small>Cada venta con su vencimiento</small></button>
+            <button type="button" [disabled]="busy()" (click)="downloadStatements(excel)">Estados de cuenta<small>Todos los clientes con saldo</small></button>
+          </div>
+        </details>
+      }
+      @if (canManage) {
+        <details class="rc-menu" #setup>
+          <summary class="lp-btn">Configurar</summary>
+          <div>
+            <button type="button" (click)="openBankAccounts(setup)">Cuentas de depósito<small>Dónde pagan los clientes</small></button>
+            <button type="button" [disabled]="busy()" (click)="downloadAgents(setup)">Bajar lista de agentes<small>Excel con todos los clientes para llenar</small></button>
+            <button type="button" [disabled]="busy()" (click)="file.click()">Subir lista de agentes<small>El mismo Excel ya lleno</small></button>
+          </div>
+        </details>
+        <input #file type="file" accept=".xlsx" hidden (change)="importAgents(file, setup)" />
+      }
+    </div>
+  </div>
+
+  @if (section() === 'payments') {
+    <app-received-payments [fiscalOptions]="fiscalOptions()" (customer)="openCustomer($event)" />
+  } @else {
+    <app-stat-strip class="rt-stats" [items]="stats()" [activeKey]="status()" [loading]="loading()" (select)="status.set($any($event))" />
+
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        <input
+          type="search"
+          class="rc-control rc-search"
+          placeholder="Cliente, RFC o folio"
+          aria-label="Buscar cliente"
+          [value]="search()"
+          (input)="onSearch($any($event.target).value)" />
+        <div class="rc-seg" role="group" aria-label="Fecha de corte">
+          @for (cut of cuts; track cut.label) {
+            <button type="button" [class.is-on]="cutDate() === cut.day" (click)="setCut(cut.day)">{{ cut.label }}</button>
+          }
+        </div>
+        <input
+          type="date"
+          class="rc-control"
+          aria-label="Fecha de corte"
+          title="Fecha de corte"
+          [value]="cutDate()"
+          (change)="setCut($any($event.target).value)" />
+        <select class="rc-control" aria-label="Agente de cobranza" (change)="agent.set($any($event.target).value)">
+          <option value="" [selected]="!agent()">Todos los agentes</option>
+          <option value="none" [selected]="agent() === 'none'">Sin agente</option>
+          @for (item of agents(); track item.id) {
+            @if (item.customers) {
+              <option [value]="item.id" [selected]="agent() === item.id">{{ item.name }} ({{ item.customers }})</option>
+            }
+          }
+        </select>
+        <select class="rc-control" aria-label="Tipo de venta" (change)="saleType.set($any($event.target).value)">
+          <option value="all">Crédito y contado</option>
+          <option value="credit">Solo crédito</option>
+          <option value="cash">Solo contado</option>
+        </select>
+        <select class="rc-control" aria-label="Agrupar saldos" title="Cada cuántos días se agrupan los saldos" (change)="bucketDays.set(+$any($event.target).value)">
+          @for (days of [7, 15, 30]; track days) {
+            <option [value]="days" [selected]="bucketDays() === days">Cada {{ days }} días</option>
+          }
+        </select>
+        @if (fiscalOptions().length > 1) {
+          <select class="rc-control" aria-label="Razón social" (change)="fiscalId.set($any($event.target).value)">
+            <option value="">Todas las razones sociales</option>
+            @for (item of fiscalOptions(); track item.id) {
+              <option [value]="item.id" [selected]="fiscalId() === item.id">{{ item.razon_social }}</option>
+            }
+          </select>
+        }
+        @if (currencies().length > 1) {
+          <div class="rc-seg" role="group" aria-label="Moneda">
+            @for (item of currencies(); track item) {
+              <button type="button" [class.is-on]="currency() === item" (click)="currency.set(item)">{{ item }}</button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (error()) {
+      <p class="rc-empty" role="alert">{{ error() }} <button type="button" class="rc-link" (click)="reload()">Reintentar</button></p>
+    } @else if (!report()) {
+      <p class="rc-empty">Cargando saldos…</p>
+    } @else {
+      @if (rows().length) {
+        <div class="rc-table-wrap lp-desktop-only" [class.is-loading]="loading()">
+          <table class="rc-table rt-table">
+            <thead>
+              <tr class="rt-groups">
+                <th colspan="2"></th>
+                @if (showOverdue()) { <th colspan="5" class="rt-group rt-group--late">Vencido (días)</th> }
+                @if (showUpcoming()) { <th colspan="5" class="rt-group">Por vencer (días)</th> }
+                @if (status() === 'all') { <th></th> }
+              </tr>
+              <tr>
+                <th><button type="button" (click)="setSort('name')">Razón social{{ sortMark('name') }}</button></th>
+                <th>Agente</th>
+                @if (showOverdue()) {
+                  @for (label of report()!.bucket_labels; track label) { <th class="rc-num" [class.rt-first]="$first">{{ label }}</th> }
+                  <th class="rc-num"><button type="button" (click)="setSort('overdue')">Total{{ sortMark('overdue') }}</button></th>
+                }
+                @if (showUpcoming()) {
+                  @for (label of report()!.bucket_labels; track label) { <th class="rc-num" [class.rt-first]="$first">{{ label }}</th> }
+                  <th class="rc-num"><button type="button" (click)="setSort('upcoming')">Total{{ sortMark('upcoming') }}</button></th>
+                }
+                @if (status() === 'all') {
+                  <th class="rc-num rt-first"><button type="button" (click)="setSort('total')">Saldo{{ sortMark('total') }}</button></th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.key) {
+                <tr class="is-click" (click)="openCustomer(row.customer_id)">
+                  <td class="rt-name">
+                    <button type="button" class="rt-name__main" (click)="openCustomer(row.customer_id); $event.stopPropagation()">{{ row.name }}</button>
+                    <span class="rt-name__sub">
+                      @if (row.branches.length > 1) {
+                        <button type="button" class="rc-link" [attr.aria-expanded]="open().has(row.key)" (click)="toggle(row, $event)">
+                          {{ row.branches.length }} sucursales {{ open().has(row.key) ? '▴' : '▾' }}
+                        </button>
+                      } @else if (row.code !== row.name) {
+                        {{ row.code }}
+                      }
+                      @if (row.credit_days) { <span>{{ row.credit_days }} días de crédito</span> }
+                    </span>
+                  </td>
+                  <td (click)="$event.stopPropagation()">
+                    @if (canManage) {
+                      <select class="rt-agent" [attr.aria-label]="'Agente de ' + row.name" [disabled]="busy()" (change)="assign(row, $any($event.target).value)">
+                        @if (agentValue(row) === 'mixed') { <option value="mixed" selected>Varios</option> }
+                        <option value="" [selected]="agentValue(row) === ''">Sin agente</option>
+                        @for (item of agents(); track item.id) {
+                          <option [value]="item.id" [selected]="agentValue(row) === item.id">{{ item.name }}</option>
+                        }
+                      </select>
+                    } @else {
+                      {{ agentLabel(row) }}
+                    }
+                  </td>
+                  @if (showOverdue()) {
+                    @for (value of row.overdue_buckets; track $index) {
+                      <td class="rc-num" [class.rt-first]="$first" [class.rt-zero]="!value">{{ value ? (value | number: '1.2-2') : '–' }}</td>
+                    }
+                    <td class="rc-num rc-strong" [class.rc-late]="row.overdue > 0" [class.rt-zero]="!row.overdue">{{ row.overdue ? (row.overdue | number: '1.2-2') : '–' }}</td>
+                  }
+                  @if (showUpcoming()) {
+                    @for (value of row.upcoming_buckets; track $index) {
+                      <td class="rc-num" [class.rt-first]="$first" [class.rt-zero]="!value">{{ value ? (value | number: '1.2-2') : '–' }}</td>
+                    }
+                    <td class="rc-num rc-strong" [class.rt-zero]="!row.upcoming">{{ row.upcoming ? (row.upcoming | number: '1.2-2') : '–' }}</td>
+                  }
+                  @if (status() === 'all') { <td class="rc-num rc-strong rt-first">{{ row.total | number: '1.2-2' }}</td> }
+                </tr>
+                @if (row.branches.length > 1 && open().has(row.key)) {
+                  @for (branch of row.branches; track branch.key) {
+                    <tr class="is-click rt-branch" (click)="openCustomer(branch.customer_id)">
+                      <td class="rt-name">{{ branch.code }}</td>
+                      <td class="rt-branch__agent">{{ agentLabel(branch) }}</td>
+                      @if (showOverdue()) {
+                        @for (value of branch.overdue_buckets; track $index) { <td class="rc-num" [class.rt-first]="$first" [class.rt-zero]="!value">{{ value ? (value | number: '1.2-2') : '–' }}</td> }
+                        <td class="rc-num" [class.rt-zero]="!branch.overdue">{{ branch.overdue ? (branch.overdue | number: '1.2-2') : '–' }}</td>
+                      }
+                      @if (showUpcoming()) {
+                        @for (value of branch.upcoming_buckets; track $index) { <td class="rc-num" [class.rt-first]="$first" [class.rt-zero]="!value">{{ value ? (value | number: '1.2-2') : '–' }}</td> }
+                        <td class="rc-num" [class.rt-zero]="!branch.upcoming">{{ branch.upcoming ? (branch.upcoming | number: '1.2-2') : '–' }}</td>
+                      }
+                      @if (status() === 'all') { <td class="rc-num rt-first">{{ branch.total | number: '1.2-2' }}</td> }
+                    </tr>
+                  }
+                }
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td class="rt-name">Total · {{ rows().length }} {{ rows().length === 1 ? 'cliente' : 'clientes' }}</td>
+                <td></td>
+                @if (showOverdue()) {
+                  @for (value of totals().overdue_buckets; track $index) { <td class="rc-num" [class.rt-first]="$first">{{ value | number: '1.2-2' }}</td> }
+                  <td class="rc-num rc-late">{{ totals().overdue | number: '1.2-2' }}</td>
+                }
+                @if (showUpcoming()) {
+                  @for (value of totals().upcoming_buckets; track $index) { <td class="rc-num" [class.rt-first]="$first">{{ value | number: '1.2-2' }}</td> }
+                  <td class="rc-num">{{ totals().upcoming | number: '1.2-2' }}</td>
+                }
+                @if (status() === 'all') { <td class="rc-num rt-first">{{ totals().total | number: '1.2-2' }}</td> }
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="lp-cards lp-mobile-only">
+          @for (row of rows(); track row.key) {
+            <button type="button" class="lp-card" [class.lp-card--alert]="row.overdue > 0" (click)="openCustomer(row.customer_id)">
+              <span class="lp-card__row">
+                <span class="lp-card__title">{{ row.name }}</span>
+                <span class="lp-card__amount">{{ money(row.total) }}</span>
+              </span>
+              <span class="lp-card__row">
+                <span class="lp-card__side" [class.lp-card__side--bad]="row.overdue > 0">Vencido {{ money(row.overdue) }}</span>
+                <span class="lp-card__side">Por vencer {{ money(row.upcoming) }}</span>
+              </span>
+              <span class="lp-card__meta">
+                {{ row.branches.length > 1 ? row.branches.length + ' sucursales' : row.code }} · {{ agentLabel(row) }}
+                @if (row.max_days_overdue) { · {{ row.max_days_overdue }} días de atraso }
+              </span>
+            </button>
+          }
+        </div>
+      } @else if (!report()!.settled_customers.length) {
+        <p class="rc-empty">{{ search() || agent() || status() !== 'all' ? 'Nadie debe con estos filtros.' : 'No hay saldos pendientes al ' + (report()!.cut_date | date: 'MMM d yy') + '.' }}</p>
+      }
+
+      @if (report()!.settled_customers.length) {
+        <div class="rt-settled">
+          <span>Sin saldo:</span>
+          @for (item of report()!.settled_customers; track item.customer_id) {
+            <button type="button" class="rc-link" (click)="openCustomer(item.customer_id)">{{ item.code }}</button>
+          }
+        </div>
+      }
+    }
+  }
+}

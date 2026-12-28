@@ -231,43 +231,6 @@ export interface AccountsPayableOrderRow {
   general_status?: string;
 }
 
-export interface AccountsReceivableRow {
-  razon_social: string;
-  fiscal_rfc?: string | null;
-  pending_order_count: number;
-  pending_order_count_mxn?: number;
-  pending_order_count_usd?: number;
-  amount_pending: number;
-  amount_pending_mxn?: number;
-  amount_pending_usd?: number;
-  amount_pending_total_mxn?: number | null;
-  customer_count?: number;
-}
-
-export interface AccountsReceivableDetail {
-  razon_social: string;
-  fiscal_rfc?: string;
-  amount_pending: number;
-  amount_pending_mxn?: number;
-  amount_pending_usd?: number;
-  pending_order_count: number;
-  pending_order_count_mxn?: number;
-  pending_order_count_usd?: number;
-  orders: AccountsReceivableOrderRow[];
-}
-
-export interface AccountsReceivableOrderRow {
-  id: string;
-  folio?: string;
-  currency?: 'MXN' | 'USD' | string;
-  created_at?: string;
-  customer_display_name?: string;
-  seller_user?: PosUserSummary | null;
-  total?: number | string;
-  expected_delivery_date?: string;
-  delivery_date?: string;
-}
-
 export interface AccountingDailyShiftPartial {
   id: string;
   partial_number?: number;
@@ -315,19 +278,6 @@ export interface AccountsPayableListSummary {
   total_amount_pending_total_mxn?: number | null;
   total_credit_balance_mxn?: number;
   total_credit_balance_usd?: number;
-}
-
-export interface AccountsReceivableListSummary {
-  currency?: PayableCurrencyView;
-  total_accounts?: number;
-  total_amount_pending?: number;
-  total_amount_pending_mxn?: number;
-  total_amount_pending_usd?: number;
-  total_pending_orders_mxn?: number;
-  total_pending_orders_usd?: number;
-  exchange_rate?: number | null;
-  exchange_rate_date?: string | null;
-  total_amount_pending_total_mxn?: number | null;
 }
 
 export interface AverageCostReportRow {

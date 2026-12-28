@@ -15,8 +15,7 @@ import { AccountingPeriod, PosDaySummary } from '../../models/accounting.model';
 import { PosSummaryTabComponent } from '../../components/pos-summary-tab/pos-summary-tab.component';
 import { PosCollectionsTabComponent } from '../../components/pos-collections-tab/pos-collections-tab.component';
 import { AccountsPayableTabComponent } from '../../components/accounts-payable-tab/accounts-payable-tab.component';
-import { AccountsReceivableTabComponent } from '../../components/accounts-receivable-tab/accounts-receivable-tab.component';
-import { CustomerDebtFlowComponent } from '../../components/customer-debt-flow/customer-debt-flow.component';
+import { ReceivablesTabComponent } from '../../components/receivables/receivables-tab/receivables-tab.component';
 import { AverageCostReportTabComponent } from '../../components/average-cost-report-tab/average-cost-report-tab.component';
 import { RemissionsTabComponent } from '../../components/remissions-tab/remissions-tab.component';
 import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
@@ -33,7 +32,6 @@ export type AccountingTab =
   | 'pos-collections'
   | 'payable'
   | 'receivable'
-  | 'debt-flow'
   | 'average-cost'
   | 'global-invoices'
   | 'remissions';
@@ -50,8 +48,7 @@ export type AccountingTab =
     PosSummaryTabComponent,
     PosCollectionsTabComponent,
     AccountsPayableTabComponent,
-    AccountsReceivableTabComponent,
-    CustomerDebtFlowComponent,
+    ReceivablesTabComponent,
     AverageCostReportTabComponent,
     GlobalInvoicesTabComponent,
     RemissionsTabComponent,
@@ -62,7 +59,6 @@ export type AccountingTab =
 export class AccountingPageComponent implements OnInit, OnDestroy {
   @ViewChild(PosSummaryTabComponent) posTab?: PosSummaryTabComponent;
   @ViewChild(AccountsPayableTabComponent) payableTab?: AccountsPayableTabComponent;
-  @ViewChild(AccountsReceivableTabComponent) receivableTab?: AccountsReceivableTabComponent;
 
   activeTab = signal<AccountingTab>('pos');
   period = signal<AccountingPeriod>('today');
@@ -75,9 +71,6 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
   branches = signal<Branch[]>([]);
   fiscalOptions = signal<InventoryLocationFiscal[]>([]);
   posSummary = signal<PosDaySummary>(this.emptyPosSummary());
-  receivableSearchDraft = '';
-  receivableSearch = signal('');
-  private receivableSearchTimer: ReturnType<typeof setTimeout> | null = null;
   private queryReady = false;
 
   readonly menuTabs: TabItem[] = [
@@ -123,19 +116,9 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
       hint: {
         summary: 'Lo que los clientes todavía deben.',
         points: [
-          'Saldo pendiente por razón social.',
-          'El clic en la fila abre las órdenes de esa cuenta.',
-        ],
-      },
-    },
-    {
-      id: 'debt-flow',
-      title: 'Flujo de deuda',
-      hint: {
-        summary: 'Antigüedad de saldos y abonos.',
-        points: [
-          'Quién debe y desde cuándo.',
-          'El flujo lista los movimientos de cada cliente.',
+          'Vencido y por vencer, por razón social.',
+          'El clic en un cliente abre su estado de cuenta.',
+          'Ahí se marcan las ventas y se registra el pago.',
         ],
       },
     },
@@ -210,16 +193,6 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.receivableSearchTimer) clearTimeout(this.receivableSearchTimer);
-  }
-
-  onReceivableSearch(value: string): void {
-    this.receivableSearchDraft = value;
-    if (this.receivableSearchTimer) clearTimeout(this.receivableSearchTimer);
-    this.receivableSearchTimer = setTimeout(() => {
-      this.receivableSearch.set(value.trim());
-      void replaceQuery(this.router, this.route, { rq: value.trim() || null, rpage: null });
-    }, 300);
   }
 
   refreshView(): void {
@@ -228,25 +201,16 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
 
   showPeriodFilters(): boolean {
     const tab = this.activeTab();
-    return tab !== 'debt-flow' && tab !== 'global-invoices' && tab !== 'remissions';
+    return tab !== 'receivable' && tab !== 'global-invoices' && tab !== 'remissions';
   }
 
   posDayOnlyFilters(): boolean {
     return this.activeTab() === 'pos';
   }
 
-  /** Cuentas por cobrar y por pagar: solo Mes y Rango. */
+  /** Cuentas por pagar: solo Mes y Rango. */
   monthAndRangeFilters(): boolean {
-    const tab = this.activeTab();
-    return tab === 'receivable' || tab === 'payable';
-  }
-
-  /** En cuentas por cobrar, Hoy y Semana no se muestran: se ve Mes hasta que elijan un rango. */
-  selectorPeriod(): AccountingPeriod {
-    if (this.activeTab() === 'receivable' && (this.period() === 'today' || this.period() === 'week')) {
-      return 'month';
-    }
-    return this.period();
+    return this.activeTab() === 'payable';
   }
 
   branchRequired(): boolean {
@@ -262,8 +226,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
   }
 
   showRazonFilter(): boolean {
-    const tab = this.activeTab();
-    return tab === 'payable' || tab === 'receivable';
+    return this.activeTab() === 'payable';
   }
 
   onTabChange(tabId: string): void {
@@ -289,23 +252,10 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
     if (tab === 'average-cost' || (tab === 'pos-collections' && previousTab !== 'pos-collections')) {
       this.applyCurrentMonth();
     }
-    if (tab === 'receivable') {
-      const q = this.route.snapshot.queryParamMap.get('rq') ?? '';
-      this.receivableSearchDraft = q;
-      this.receivableSearch.set(q.trim());
-    }
-    const leavingDebtRoute = this.route.snapshot.routeConfig?.path === 'flujo-deuda' && tab !== 'debt-flow';
     this.activeTab.set(tab);
     this.restoreBranchFromUrl();
     if (this.branchRequired() && !this.billingBranchId()) {
       this.applyDefaultBranch();
-    }
-    if (leavingDebtRoute) {
-      void this.router.navigate(['/accounting'], {
-        queryParams: this.sharedQueryPatch(),
-        queryParamsHandling: 'merge',
-      });
-      return;
     }
     this.syncSharedQuery();
     this.reloadActiveTab();
@@ -450,9 +400,9 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
           this.persistBranchQuery();
           return;
         }
-        // Sin sucursal en la URL, flujo de deuda y "Todas" no heredan la de la sesión.
+        // Sin sucursal en la URL, cuentas por cobrar y "Todas" no heredan la de la sesión.
         const raw = this.route.snapshot.queryParamMap.get('billing_branch_id');
-        if (this.activeTab() === 'debt-flow' || (isAllBranchesQuery(raw) && !this.branchRequired())) {
+        if (this.activeTab() === 'receivable' || (isAllBranchesQuery(raw) && !this.branchRequired())) {
           if (current) {
             this.billingBranchId.set('');
             if (!isAllBranchesQuery(raw)) this.persistBranchQuery();
@@ -577,14 +527,6 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
       }
     }
 
-    if (this.activeTab() === 'receivable') {
-      const q = params.get('rq') ?? '';
-      if (q !== this.receivableSearch() && q !== this.receivableSearchDraft) {
-        this.receivableSearchDraft = q;
-        this.receivableSearch.set(q.trim());
-        changed = true;
-      }
-    }
     if (period) return changed;
 
     if (
@@ -606,6 +548,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
       period: withPeriod ? this.period() : null,
       from: ranged ? this.dateFrom() || null : null,
       to: ranged ? this.dateTo() || null : null,
+      ...(this.activeTab() === 'receivable' ? {} : { cliente: null, cobranza: null }),
     };
   }
 

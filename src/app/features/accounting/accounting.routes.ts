@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { permissionGuard } from '../../core/guards/permission.guard';
 import { ACCOUNTING_PERMISSIONS } from './config/permissions.config';
 
@@ -14,16 +15,9 @@ export const ACCOUNTING_ROUTES: Routes = [
     },
   },
   {
+    // Enlace viejo de «Flujo de deuda»: ahora es Cuentas por cobrar.
     path: 'flujo-deuda',
-    loadComponent: () =>
-      import('./pages/accounting-page/accounting-page.component').then(
-        (m) => m.AccountingPageComponent,
-      ),
-    canActivate: [permissionGuard],
-    data: {
-      permissions: [ACCOUNTING_PERMISSIONS.read],
-      title: 'Flujo de deuda',
-      tab: 'debt-flow',
-    },
+    pathMatch: 'full',
+    redirectTo: () => inject(Router).createUrlTree(['/accounting'], { queryParams: { tab: 'receivable' } }),
   },
 ];

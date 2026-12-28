@@ -1,0 +1,211 @@
+@use '../../../styles/receivables' as rc;
+
+@include rc.base;
+
+.cs-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+
+.cs-who {
+  flex: 1 1 220px;
+  min-width: 0;
+
+  h2 {
+    margin: 0;
+    overflow: hidden;
+    color: rc.$ink;
+    font-size: 0.98rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  p {
+    margin: 0;
+    color: rc.$muted;
+    font-size: 0.75rem;
+  }
+}
+
+.cs-agent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rc.$muted;
+  font-size: 0.75rem;
+}
+
+.cs-files,
+.cs-pick {
+  display: flex;
+  gap: 6px;
+}
+
+.cs-pick {
+  flex: none;
+  gap: 14px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.cs-stats {
+  margin-bottom: 8px;
+}
+
+:host ::ng-deep .cs-stats .list-strip {
+  overflow: hidden;
+  border: 1px solid rc.$line;
+  border-radius: 10px;
+}
+
+// Selector de periodo al alto de los demás filtros.
+:host ::ng-deep .cs-period {
+  .zn-period-panel {
+    min-height: 0;
+    padding: 0;
+    border: 1px solid rc.$line;
+    border-radius: 6px;
+    box-shadow: none;
+  }
+
+  .zn-period-toggle {
+    gap: 1px;
+    padding: 1px;
+  }
+
+  .zn-period-toggle__btn {
+    height: 24px;
+    min-height: 24px;
+    padding: 0 0.55rem;
+    border-radius: 5px;
+    font-size: 0.75rem;
+  }
+
+  .zn-period-toggle__btn--active {
+    background: rc.$accent;
+    box-shadow: none;
+  }
+}
+
+.is-loading {
+  opacity: 0.6;
+}
+
+.cs-wrap {
+  max-height: max(20rem, calc(var(--app-h, 100vh) - 17rem));
+}
+
+.cs-check {
+  width: 1%;
+  padding-right: 0 !important;
+
+  input {
+    display: block;
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: rc.$accent;
+    cursor: pointer;
+  }
+}
+
+.cs-day {
+  white-space: nowrap;
+
+  small {
+    margin-left: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+}
+
+.cs-in {
+  color: #047857 !important;
+}
+
+.cs-ref {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-section td {
+  background: #f8fafc;
+  color: rc.$ink;
+  font-weight: 600;
+}
+
+.cs-opening td {
+  color: rc.$muted;
+}
+
+.is-picked td {
+  background: #eef2ff;
+}
+
+.cs-mobile-section {
+  display: flex;
+  justify-content: space-between;
+  margin: 12px 2px 6px;
+  color: rc.$ink;
+  font-size: 0.82rem;
+}
+
+.cs-box {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: rc.$accent;
+}
+
+// Barra con lo seleccionado, siempre a la vista.
+.cs-bar {
+  position: sticky;
+  bottom: 8px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 10px auto 0;
+  padding: 8px 10px 8px 16px;
+  border: 1px solid #c7d2fe;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  color: rc.$muted;
+  font-size: 0.8rem;
+
+  strong {
+    margin-right: 8px;
+    color: rc.$ink;
+    font-size: 1rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (max-width: 640px) {
+  .cs-who {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .cs-agent {
+    order: 4;
+  }
+
+  .cs-files {
+    margin-left: auto;
+  }
+
+  :host .list-filters {
+    flex-wrap: wrap;
+  }
+}

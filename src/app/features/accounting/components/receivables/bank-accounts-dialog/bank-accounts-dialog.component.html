@@ -1,0 +1,73 @@
+<div class="so-modal">
+  <div class="so-modal__header">
+    <div class="so-modal__heading">
+      <h2 class="so-modal__title">{{ editing() === null ? 'Cuentas de depósito' : editing() ? 'Editar cuenta' : 'Nueva cuenta' }}</h2>
+      <p class="so-modal__subtitle">Donde pagan los clientes. Sale en el complemento de pago.</p>
+    </div>
+    <button type="button" class="so-modal__close" aria-label="Cerrar" (click)="close()">×</button>
+  </div>
+
+  <div class="so-modal__body">
+    @if (accounts() === null) {
+      <p class="ba-hint">Cargando cuentas…</p>
+    } @else if (editing() === null) {
+      <ul class="ba-list">
+        @for (item of accounts(); track item.id) {
+          <li [class.is-off]="!item.is_active">
+            <div>
+              <strong>{{ item.name }}</strong>
+              <span>{{ item.bank_name }} · {{ item.account_number }}</span>
+              @if (data.fiscalOptions.length > 1) { <span>{{ fiscalName(item.fiscal_configuration_id) }}</span> }
+            </div>
+            <button type="button" (click)="edit(item)">Editar</button>
+            <button type="button" (click)="setActive(item, !item.is_active)">{{ item.is_active ? 'Desactivar' : 'Activar' }}</button>
+          </li>
+        }
+      </ul>
+    } @else {
+      @if (data.fiscalOptions.length > 1) {
+        <label class="ba-field">
+          <span>Razón social</span>
+          <select (change)="fiscalId.set($any($event.target).value)">
+            @for (item of data.fiscalOptions; track item.id) {
+              <option [value]="item.id" [selected]="fiscalId() === item.id">{{ item.razon_social }}</option>
+            }
+          </select>
+        </label>
+      }
+      <div class="ba-grid">
+        <label class="ba-field">
+          <span>Banco</span>
+          <input type="text" list="ba-banks" maxlength="80" autocomplete="off" [value]="bank()" (input)="setBank($any($event.target).value)" />
+          <datalist id="ba-banks">
+            @for (item of banks; track item.rfc) { <option [value]="item.name"></option> }
+          </datalist>
+        </label>
+        <label class="ba-field">
+          <span>RFC del banco</span>
+          <input type="text" maxlength="12" autocomplete="off" [value]="rfc()" (input)="rfc.set($any($event.target).value)" />
+        </label>
+        <label class="ba-field">
+          <span>CLABE o número de cuenta</span>
+          <input type="text" inputmode="numeric" maxlength="22" autocomplete="off" [value]="number()" (input)="number.set($any($event.target).value)" />
+        </label>
+        <label class="ba-field">
+          <span>Nombre para reconocerla</span>
+          <input type="text" maxlength="80" autocomplete="off" [value]="name()" (input)="name.set($any($event.target).value)" />
+        </label>
+      </div>
+      @if (numberError()) { <p class="ba-error">{{ numberError() }}</p> }
+    }
+    @if (error()) { <p class="ba-error" role="alert">{{ error() }}</p> }
+  </div>
+
+  <div class="so-modal__footer">
+    @if (editing() === null) {
+      <button type="button" class="so-modal__btn so-modal__btn--ghost" (click)="close()">Cerrar</button>
+      <button type="button" class="so-modal__btn so-modal__btn--primary" [disabled]="accounts() === null" (click)="edit(null)">Agregar cuenta</button>
+    } @else {
+      <button type="button" class="so-modal__btn so-modal__btn--ghost" [disabled]="saving()" (click)="accounts()?.length ? back() : close()">Cancelar</button>
+      <button type="button" class="so-modal__btn so-modal__btn--primary" [disabled]="!canSave()" (click)="save()">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>
+    }
+  </div>
+</div>

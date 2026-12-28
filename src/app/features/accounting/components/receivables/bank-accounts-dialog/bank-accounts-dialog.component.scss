@@ -1,0 +1,86 @@
+@use '../../../../sales-orders/styles/dialog-sheet' as sheet;
+
+@include sheet.so-modal('app-bank-accounts-dialog', 560px);
+
+.ba-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  div {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    color: #64748b;
+    font-size: 12.5px;
+  }
+
+  strong {
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #4f46e5;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .is-off div {
+    opacity: 0.5;
+  }
+}
+
+.ba-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+
+.ba-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin-bottom: 12px;
+
+  span {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  input,
+  select {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.ba-hint,
+.ba-error {
+  margin: 0;
+  color: #64748b;
+  font-size: 12.5px;
+}
+
+.ba-error {
+  color: #b91c1c;
+}
+
+@media (max-width: 639.98px) {
+  .ba-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

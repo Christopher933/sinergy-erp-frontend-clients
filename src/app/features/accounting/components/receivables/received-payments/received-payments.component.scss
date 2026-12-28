@@ -1,0 +1,39 @@
+@use '../../../styles/receivables' as rc;
+
+@include rc.base;
+
+.is-loading {
+  opacity: 0.6;
+}
+
+.rp-total {
+  margin: 0;
+  color: rc.$muted;
+  font-size: 0.8rem;
+  white-space: nowrap;
+
+  strong {
+    color: rc.$ink;
+    font-weight: 600;
+  }
+}
+
+.rp-day {
+  white-space: nowrap;
+}
+
+.rp-plain {
+  font-weight: 400;
+}
+
+.rp-folios {
+  max-width: 230px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lp-cell__main,
+.lp-cell__sub {
+  display: block;
+}

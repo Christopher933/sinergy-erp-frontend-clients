@@ -1,0 +1,186 @@
+<div class="cs-top">
+  <button type="button" class="lp-btn" (click)="closed.emit()">‹ Clientes</button>
+  @if (report(); as data) {
+    <div class="cs-who">
+      <h2>{{ data.customer.company }}</h2>
+      <p>
+        {{ data.customer.rfc || 'Sin RFC' }}
+        @if (data.customer.credit_days) { · {{ data.customer.credit_days }} días de crédito }
+        @if (data.customer_ids.length > 1) { · {{ data.customer_ids.length }} sucursales }
+      </p>
+    </div>
+    @if (canManage) {
+      <label class="cs-agent">
+        <span>Agente</span>
+        <select class="rc-control" [disabled]="busy()" (change)="assign($any($event.target).value)">
+          <option value="" [selected]="!data.customer.agent_id">Sin agente</option>
+          @for (item of agents(); track item.id) {
+            <option [value]="item.id" [selected]="data.customer.agent_id === item.id">{{ item.name }}</option>
+          }
+        </select>
+      </label>
+    }
+  }
+  <div class="cs-files">
+    <button type="button" class="lp-btn" [disabled]="busy() || !report()" (click)="download('pdf')">PDF</button>
+    <button type="button" class="lp-btn" [disabled]="busy() || !report()" (click)="download('excel')">Excel</button>
+  </div>
+</div>
+
+<app-stat-strip class="cs-stats" [items]="stats()" [loading]="loading()" />
+
+<div class="list-filters">
+  <div class="list-filters__fields">
+    <div class="rc-seg" role="group" aria-label="Qué mostrar">
+      <button type="button" [class.is-on]="onlyPending()" (click)="onlyPending.set(true)">Con saldo pendiente</button>
+      <button type="button" [class.is-on]="!onlyPending()" (click)="onlyPending.set(false)">Todos los movimientos</button>
+    </div>
+    <div class="rc-seg" role="group" aria-label="Periodo completo">
+      <button type="button" [class.is-on]="!dateFrom()" (click)="clearPeriod()">Todo</button>
+    </div>
+    <app-report-period-selector
+      class="zn-period-drop cs-period"
+      [period]="period() ?? $any('none')"
+      [dateFrom]="dateFrom()"
+      [dateTo]="dateTo()"
+      [monthAndRange]="true"
+      [includeYear]="true"
+      dateFromId="statement-from"
+      dateToId="statement-to"
+      ariaLabel="Periodo del estado de cuenta"
+      (periodChange)="onPeriod($event)"
+      (rangeChange)="onRange($event)" />
+    @if (branches().length > 1) {
+      <select class="rc-control" aria-label="Sucursal" (change)="branchId.set(+$any($event.target).value || null)">
+        <option value="" [selected]="!branchId()">Todas las sucursales</option>
+        @for (item of branches(); track item.id) {
+          <option [value]="item.id" [selected]="branchId() === item.id">{{ item.code }}</option>
+        }
+      </select>
+    }
+  </div>
+  @if (canManage && payable().length) {
+    <div class="cs-pick">
+      @if (overdueRows().length && overdueRows().length < payable().length) {
+        <button type="button" class="rc-link" (click)="pick(overdueRows())">Marcar vencidas</button>
+      }
+      <button type="button" class="rc-link" (click)="pick(picked().length === payable().length ? [] : payable())">
+        {{ picked().length === payable().length ? 'Quitar todas' : 'Marcar todas' }}
+      </button>
+    </div>
+  }
+</div>
+
+@if (error()) {
+  <p class="rc-empty" role="alert">{{ error() }} <button type="button" class="rc-link" (click)="reload()">Reintentar</button></p>
+} @else if (!report()) {
+  <p class="rc-empty">Cargando estado de cuenta…</p>
+} @else if (!sections().length) {
+  <p class="rc-empty">{{ onlyPending() ? 'No debe nada en este periodo.' : 'Sin movimientos en este periodo.' }}</p>
+} @else {
+  <div class="rc-table-wrap cs-wrap lp-desktop-only" [class.is-loading]="loading()">
+    <table class="rc-table">
+      <thead>
+        <tr>
+          <th class="cs-check"></th>
+          <th>Fecha</th>
+          <th>Venta</th>
+          <th>Factura</th>
+          <th>Concepto</th>
+          <th class="rc-num">Cargos</th>
+          <th class="rc-num">Abonos</th>
+          <th class="rc-num">Saldo</th>
+          <th>Vence</th>
+          <th>Referencia</th>
+        </tr>
+      </thead>
+      @for (section of sections(); track section.key) {
+        <tbody>
+          @if (branches().length > 1 || sections().length > 1) {
+            <tr class="cs-section">
+              <td class="cs-check">
+                @if (canManage && hasPayable(section)) {
+                  <input type="checkbox" [checked]="allPicked(section)" [attr.aria-label]="'Marcar todo ' + section.code" (change)="toggleSection(section)" />
+                }
+              </td>
+              <td colspan="4">{{ section.code }}{{ section.currency === 'USD' ? ' · USD' : '' }}</td>
+              <td class="rc-num">{{ section.charges | number: '1.2-2' }}</td>
+              <td class="rc-num">{{ section.payments | number: '1.2-2' }}</td>
+              <td class="rc-num">{{ section.closing | number: '1.2-2' }}</td>
+              <td colspan="2">
+                @if (section.overdue) { <span class="rc-late">Vencido {{ section.overdue | number: '1.2-2' }}</span> }
+              </td>
+            </tr>
+          }
+          @if (section.opening) {
+            <tr class="cs-opening">
+              <td></td>
+              <td colspan="6">Saldo inicial</td>
+              <td class="rc-num">{{ section.opening | number: '1.2-2' }}</td>
+              <td colspan="2"></td>
+            </tr>
+          }
+          @for (row of section.rows; track row.id) {
+            <tr [class.is-picked]="selected().has(row.sales_order_id) && isPayable(row, section)">
+              <td class="cs-check">
+                @if (canManage && isPayable(row, section)) {
+                  <input type="checkbox" [checked]="selected().has(row.sales_order_id)" [attr.aria-label]="'Marcar ' + row.folio" (change)="toggle(row)" />
+                }
+              </td>
+              <td class="cs-day">{{ row.date | date: 'MMM d yy' }}</td>
+              <td><button type="button" class="rc-link" title="Ver la venta" (click)="openOrder(row)">{{ row.folio }}</button></td>
+              <td class="cs-day">{{ row.invoice || '–' }} @if (row.payment_method && row.kind === 'charge') { <span class="lp-tag">{{ row.payment_method }}</span> }</td>
+              <td>{{ concept(row) }}</td>
+              <td class="rc-num">{{ row.charge ? (row.charge | number: '1.2-2') : '' }}</td>
+              <td class="rc-num cs-in">{{ row.payment ? (row.payment | number: '1.2-2') : '' }}</td>
+              <td class="rc-num rc-strong">{{ row.balance === null ? '' : (row.balance | number: '1.2-2') }}</td>
+              <td class="cs-day" [class.rc-late]="(row.days_overdue ?? 0) > 0">
+                {{ row.due_date | date: 'MMM d yy' }}
+                @if ((row.days_overdue ?? 0) > 0) { <small>{{ row.days_overdue }} d</small> }
+              </td>
+              <td class="cs-ref">{{ row.reference }}</td>
+            </tr>
+          }
+        </tbody>
+      }
+    </table>
+  </div>
+
+  <div class="lp-mobile-only">
+    @for (section of sections(); track section.key) {
+      @if (branches().length > 1 || sections().length > 1) {
+        <div class="cs-mobile-section"><strong>{{ section.code }}</strong><span>{{ section.closing | number: '1.2-2' }}{{ section.currency === 'USD' ? ' USD' : '' }}</span></div>
+      }
+      <div class="lp-cards">
+        @for (row of section.rows; track row.id) {
+          <div class="lp-card lp-card--static" [class.lp-card--alert]="(row.days_overdue ?? 0) > 0" [class.lp-card--active]="selected().has(row.sales_order_id) && isPayable(row, section)">
+            <div class="lp-card__row">
+              @if (canManage && isPayable(row, section)) {
+                <input type="checkbox" class="cs-box" [checked]="selected().has(row.sales_order_id)" [attr.aria-label]="'Marcar ' + row.folio" (change)="toggle(row)" />
+              }
+              <button type="button" class="lp-card__title" (click)="openOrder(row)">{{ row.folio }}{{ row.invoice ? ' · ' + row.invoice : '' }}</button>
+              <span class="lp-card__amount">{{ row.kind === 'charge' ? '' : '−' }}{{ (row.kind === 'charge' ? (row.balance ?? row.charge) : row.payment) | number: '1.2-2' }}</span>
+            </div>
+            <div class="lp-card__row">
+              <span class="lp-card__meta">{{ row.date | date: 'MMM d yy' }} · {{ concept(row) }}</span>
+              @if (row.due_date) {
+                <span class="lp-card__side" [class.lp-card__side--bad]="(row.days_overdue ?? 0) > 0">
+                  {{ (row.days_overdue ?? 0) > 0 ? row.days_overdue + ' días vencida' : 'Vence ' + (row.due_date | date: 'MMM d yy') }}
+                </span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+}
+
+@if (picked().length) {
+  <div class="cs-bar" role="status">
+    <span>{{ picked().length }} {{ picked().length === 1 ? 'venta' : 'ventas' }}</span>
+    <strong>${{ pickedTotal() | number: '1.2-2' }}</strong>
+    <button type="button" class="lp-btn" (click)="pick([])">Quitar</button>
+    <button type="button" class="lp-btn lp-btn--primary" (click)="registerPayment()">Registrar pago</button>
+  </div>
+}

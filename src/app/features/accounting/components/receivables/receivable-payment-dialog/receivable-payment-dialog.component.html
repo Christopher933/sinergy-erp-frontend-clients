@@ -1,0 +1,91 @@
+<div class="so-modal">
+  <div class="so-modal__header">
+    <div class="so-modal__heading">
+      <h2 class="so-modal__title">Registrar pago</h2>
+      <p class="so-modal__subtitle">{{ data.customer }}</p>
+    </div>
+    <button type="button" class="so-modal__close" aria-label="Cerrar" [disabled]="saving()" (click)="close()">×</button>
+  </div>
+
+  <div class="so-modal__body">
+    <div class="pd-seg" role="group" aria-label="Forma de pago">
+      @for (item of methods; track item.id) {
+        <button type="button" [class.is-on]="method() === item.id" (click)="method.set(item.id)">{{ item.label }}</button>
+      }
+    </div>
+    <div class="pd-grid">
+      <label class="pd-field">
+        <span>Importe recibido</span>
+        <input type="number" inputmode="decimal" min="0.01" step="0.01" [max]="pending" [value]="amount()" (input)="amount.set(+$any($event.target).value)" />
+      </label>
+      <label class="pd-field">
+        <span>Fecha del pago</span>
+        <input type="date" [max]="today" [value]="date()" (input)="date.set($any($event.target).value)" />
+      </label>
+      @if (method() !== 'cash') {
+        <label class="pd-field">
+          <span>Cuenta donde cayó</span>
+          <select (change)="accountId.set($any($event.target).value)">
+            <option value="" [selected]="!accountId()">Sin especificar</option>
+            @for (item of accounts(); track item.id) {
+              <option [value]="item.id" [selected]="accountId() === item.id">{{ item.name }} · {{ item.account_number.slice(-4) }}</option>
+            }
+          </select>
+        </label>
+      }
+      <label class="pd-field">
+        <span>Referencia{{ needsReference() ? '' : ' (opcional)' }}</span>
+        <input type="text" maxlength="100" autocomplete="off" [value]="reference()" (input)="reference.set($any($event.target).value)" />
+      </label>
+    </div>
+
+    <div class="pd-list">
+      <table>
+        <thead>
+          <tr><th>Venta</th><th>Vence</th><th class="pd-num">Saldo</th><th class="pd-num">Paga</th><th class="pd-num">Queda</th></tr>
+        </thead>
+        <tbody>
+          @for (item of split(); track item.row.sales_order_id) {
+            <tr [class.is-off]="!item.paid">
+              <td>{{ item.row.folio }} @if (item.row.payment_method) { <small>{{ item.row.payment_method }}</small> }</td>
+              <td>{{ item.row.due_date | date: 'MMM d yy' }}</td>
+              <td class="pd-num">{{ item.row.balance | number: '1.2-2' }}</td>
+              <td class="pd-num">{{ item.paid | number: '1.2-2' }}</td>
+              <td class="pd-num" [class.pd-left]="item.left > 0">{{ item.left | number: '1.2-2' }}</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="2">Total</td>
+            <td class="pd-num">{{ pending | number: '1.2-2' }}</td>
+            <td class="pd-num">{{ amount() | number: '1.2-2' }}</td>
+            <td class="pd-num" [class.pd-left]="left() !== 0">{{ left() | number: '1.2-2' }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    @if (left() < 0) {
+      <p class="pd-error">El importe pasa del saldo de estas ventas. Marca más ventas o baja el importe.</p>
+    } @else if (left() > 0) {
+      <p class="pd-hint">Se paga primero lo que vence antes.</p>
+    }
+    <p class="pd-hint">
+      @if (complements()) {
+        Se timbra el complemento de {{ complements() }} {{ complements() === 1 ? 'factura' : 'facturas' }} PPD.
+        @if (environment() === 'demo') { Timbrado en modo Demo: no tiene validez fiscal. }
+      } @else {
+        No lleva complemento: ninguna es factura PPD.
+      }
+    </p>
+    @if (error()) { <p class="pd-error" role="alert">{{ error() }}</p> }
+  </div>
+
+  <div class="so-modal__footer">
+    <button type="button" class="so-modal__btn so-modal__btn--ghost" [disabled]="saving()" (click)="close()">Cancelar</button>
+    <button type="button" class="so-modal__btn so-modal__btn--primary" [disabled]="!canSave()" (click)="save()">
+      {{ saving() ? 'Registrando…' : 'Registrar pago' }}
+    </button>
+  </div>
+</div>

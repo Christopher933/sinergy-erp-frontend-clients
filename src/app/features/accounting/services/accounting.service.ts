@@ -11,10 +11,6 @@ import {
   AccountsPayableVendorDetail,
   AccountsPayableVendorRow,
   PayableCurrencyView,
-  AccountsReceivableDetail,
-  AccountsReceivableListSummary,
-  AccountsReceivableOrderRow,
-  AccountsReceivableRow,
   AverageCostReportRow,
   AverageCostReportSummary,
   AccountingDailyShiftRow,
@@ -292,87 +288,6 @@ export class AccountingService {
       if (dateTo) next = next.set('date_to', dateTo);
     }
     return next;
-  }
-
-  getAccountsReceivable(
-    fiscalConfigurationId: string | undefined,
-    search: string | undefined,
-    page = 1,
-    limit = 20,
-    currency: PayableCurrencyView = 'all'
-  ): Observable<AccountingPaginatedResponse<AccountsReceivableRow, AccountsReceivableListSummary>> {
-    let params = new HttpParams()
-      .set('page', String(page))
-      .set('limit', String(limit))
-      .set('currency', currency);
-    if (fiscalConfigurationId) {
-      params = params.set('fiscal_configuration_id', fiscalConfigurationId);
-    }
-    if (search?.trim()) {
-      params = params.set('search', search.trim());
-    }
-
-    return this.http.get<unknown>(`${this.api}/accounts-receivable`, { params }).pipe(
-      map((raw) => {
-        const parsed = this.parsePaginated<AccountsReceivableRow, AccountsReceivableListSummary>(raw);
-        return {
-          ...parsed,
-          data: parsed.data.map((row) => this.normalizeReceivableRow(row)),
-          summary: this.normalizeReceivableSummary(parsed.summary),
-        };
-      })
-    );
-  }
-
-  exportAccountsReceivableExcel(
-    fiscalConfigurationId: string | undefined,
-    search: string | undefined,
-    currency: PayableCurrencyView
-  ): Observable<{ blob: Blob; filename: string }> {
-    let params = new HttpParams().set('currency', currency);
-    if (fiscalConfigurationId) {
-      params = params.set('fiscal_configuration_id', fiscalConfigurationId);
-    }
-    if (search?.trim()) {
-      params = params.set('search', search.trim());
-    }
-
-    const fallbackName =
-      currency === 'all'
-        ? `cuentas-por-cobrar-${new Date().toISOString().slice(0, 10)}.xlsx`
-        : `cuentas-por-cobrar-${currency}-${new Date().toISOString().slice(0, 10)}.xlsx`;
-
-    return this.http
-      .get(`${this.api}/accounts-receivable/export/excel`, {
-        params,
-        responseType: 'blob',
-        observe: 'response',
-      })
-      .pipe(
-        map((response) => {
-          const disposition = response.headers.get('content-disposition') ?? undefined;
-          return {
-            blob: response.body as Blob,
-            filename: this.parseFilenameFromDisposition(disposition) ?? fallbackName,
-          };
-        }),
-        catchError(() => throwError(() => new Error('No se pudo descargar el Excel')))
-      );
-  }
-
-  getAccountsReceivableOrders(
-    razonSocial: string,
-    fiscalConfigurationId?: string
-  ): Observable<AccountsReceivableDetail> {
-    let params = new HttpParams();
-    if (fiscalConfigurationId) {
-      params = params.set('fiscal_configuration_id', fiscalConfigurationId);
-    }
-
-    const encoded = encodeURIComponent(razonSocial);
-    return this.http
-      .get<unknown>(`${this.api}/accounts-receivable/by-razon-social/${encoded}/orders`, { params })
-      .pipe(map((raw) => this.parseReceivableDetail(raw)));
   }
 
   getAverageCostReport(
@@ -795,51 +710,6 @@ export class AccountingService {
         vendor['pending_order_count'] ?? body['pending_order_count'] ?? orders.length
       ),
       orders,
-    };
-  }
-
-  /** CxC detalle: razon_social, fiscal_rfc, amount_pending, orders[] en la raíz. */
-  private parseReceivableDetail(raw: unknown): AccountsReceivableDetail {
-    const body = this.asRecord(raw);
-
-    return {
-      razon_social: String(body['razon_social'] ?? ''),
-      fiscal_rfc: body['fiscal_rfc'] as string | undefined,
-      amount_pending: Number(body['amount_pending'] ?? 0),
-      amount_pending_mxn: Number(body['amount_pending_mxn'] ?? body['amount_pending'] ?? 0),
-      amount_pending_usd: Number(body['amount_pending_usd'] ?? 0),
-      pending_order_count: Number(body['pending_order_count'] ?? 0),
-      pending_order_count_mxn: Number(body['pending_order_count_mxn'] ?? 0),
-      pending_order_count_usd: Number(body['pending_order_count_usd'] ?? 0),
-      orders: this.asArray<AccountsReceivableOrderRow>(body['orders']),
-    };
-  }
-
-  private normalizeReceivableRow(raw: AccountsReceivableRow): AccountsReceivableRow {
-    return {
-      ...raw,
-      amount_pending_mxn: Number(raw.amount_pending_mxn ?? raw.amount_pending ?? 0) || 0,
-      amount_pending_usd: Number(raw.amount_pending_usd ?? 0) || 0,
-      pending_order_count_mxn: Number(raw.pending_order_count_mxn ?? raw.pending_order_count ?? 0) || 0,
-      pending_order_count_usd: Number(raw.pending_order_count_usd ?? 0) || 0,
-      amount_pending_total_mxn: this.optionalMoney(raw.amount_pending_total_mxn),
-    };
-  }
-
-  private normalizeReceivableSummary(
-    raw: AccountsReceivableListSummary | undefined
-  ): AccountsReceivableListSummary | undefined {
-    if (!raw) return raw;
-    return {
-      ...raw,
-      total_accounts: Number(raw.total_accounts ?? 0),
-      total_amount_pending_mxn: Number(raw.total_amount_pending_mxn ?? raw.total_amount_pending ?? 0),
-      total_amount_pending_usd: Number(raw.total_amount_pending_usd ?? 0),
-      total_pending_orders_mxn: Number(raw.total_pending_orders_mxn ?? 0),
-      total_pending_orders_usd: Number(raw.total_pending_orders_usd ?? 0),
-      exchange_rate: this.optionalMoney(raw.exchange_rate),
-      exchange_rate_date: raw.exchange_rate_date ?? null,
-      total_amount_pending_total_mxn: this.optionalMoney(raw.total_amount_pending_total_mxn),
     };
   }
 

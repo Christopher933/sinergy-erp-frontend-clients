@@ -13,6 +13,7 @@ import {
 describe('vista de cobranza en la URL', () => {
   it('reconoce la pestaña y el periodo', () => {
     expect(accountingTabFromQuery('pos-collections')).toBe('pos-collections');
+    expect(accountingTabFromQuery('debt-flow')).toBe('receivable');
     expect(accountingTabFromQuery('otra')).toBeNull();
     expect(accountingPeriodFromQuery('range')).toBe('range');
     expect(accountingPeriodFromQuery('year')).toBeNull();

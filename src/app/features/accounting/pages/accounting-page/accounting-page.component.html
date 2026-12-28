@@ -25,19 +25,6 @@
       <!-- Filtros de 28px (34px en táctil): búsqueda, razón social o sucursal, periodo. -->
       <div class="list-filters acc-filters">
         <div class="list-filters__fields">
-          @if (activeTab() === 'receivable') {
-            <div class="lp-field acc-field acc-field--search">
-              <input
-                id="accounting-receivable-search"
-                type="search"
-                class="acc-input"
-                [ngModel]="receivableSearchDraft"
-                (ngModelChange)="onReceivableSearch($event)"
-                placeholder="Buscar razón social o RFC"
-                aria-label="Buscar cuentas por cobrar" />
-            </div>
-          }
-
           @if (showRazonFilter()) {
             <div class="lp-field acc-field">
               <select
@@ -77,7 +64,7 @@
 
           <app-report-period-selector
             class="zn-period-drop acc-period"
-            [period]="selectorPeriod()"
+            [period]="period()"
             [dateFrom]="dateFrom()"
             [dateTo]="dateTo()"
             [includeYear]="activeTab() === 'payable'"
@@ -134,14 +121,7 @@
       }
 
       @if (activeTab() === 'receivable') {
-        <app-accounts-receivable-tab
-          [fiscalConfigurationId]="fiscalConfigurationId() || undefined"
-          [search]="receivableSearch()"
-          [reloadToken]="reloadToken()" />
-      }
-
-      @if (activeTab() === 'debt-flow') {
-        <app-customer-debt-flow [embedded]="true" />
+        <app-receivables-tab [fiscalOptions]="fiscalOptions()" />
       }
 
       @if (activeTab() === 'average-cost') {

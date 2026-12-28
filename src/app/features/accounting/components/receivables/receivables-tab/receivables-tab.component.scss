@@ -1,0 +1,175 @@
+@use '../../../styles/receivables' as rc;
+
+@include rc.base;
+
+.rt-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.rt-actions {
+  display: flex;
+  gap: 6px;
+
+  summary {
+    cursor: pointer;
+  }
+}
+
+.rt-stats {
+  margin-bottom: 8px;
+}
+
+:host ::ng-deep .rt-stats .list-strip {
+  overflow: hidden;
+  border: 1px solid rc.$line;
+  border-radius: 10px;
+}
+
+.is-loading {
+  opacity: 0.6;
+}
+
+.rt-table {
+  thead th button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      color: rc.$ink;
+    }
+  }
+
+  // Dos renglones de encabezado fijos: el segundo queda debajo del primero (24px).
+  .rt-groups th {
+    height: 24px;
+    padding: 0 8px;
+    border-bottom: 0;
+  }
+
+  tr + tr th {
+    top: 24px;
+  }
+
+  // El nombre se queda a la vista si la tabla se desplaza.
+  .rt-name,
+  tr + tr th:first-child {
+    position: sticky;
+    left: 0;
+    background: #fff;
+  }
+
+  .rt-name {
+    z-index: 1;
+    min-width: 200px;
+    max-width: 290px;
+  }
+
+  tr + tr th:first-child {
+    z-index: 4;
+    background: #f9fafb;
+  }
+
+  tfoot .rt-name {
+    z-index: 3;
+    background: #f8fafc;
+  }
+
+  .is-click:hover .rt-name {
+    background: #f8fafc;
+  }
+}
+
+.rt-group {
+  border-left: 1px solid rc.$line;
+  text-align: center !important;
+
+  &--late {
+    color: rc.$late !important;
+  }
+}
+
+.rt-first {
+  border-left: 1px solid rc.$line;
+}
+
+.rt-zero {
+  color: #cbd5e1 !important;
+  font-weight: 400;
+}
+
+.rt-name__main {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rc.$ink;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rt-name__sub {
+  display: flex;
+  gap: 8px;
+  color: rc.$muted;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.rt-agent:not(#x-none) {
+  width: 122px;
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 18px 0 4px !important;
+  border: 1px solid transparent !important;
+  border-radius: 6px !important;
+  background-color: transparent;
+  color: rc.$body;
+  font-size: 0.74rem !important;
+  text-overflow: ellipsis;
+  box-shadow: none !important;
+  cursor: pointer;
+
+  &:hover,
+  &:focus {
+    border-color: rc.$line !important;
+    background-color: #fff;
+  }
+}
+
+.rt-branch td {
+  background: #fcfcfd;
+}
+
+.rt-branch .rt-name {
+  padding-left: 22px;
+  background: #fcfcfd;
+}
+
+.rt-branch__agent {
+  color: rc.$muted !important;
+}
+
+.rt-settled {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 10px;
+  color: rc.$muted;
+  font-size: 0.78rem;
+}

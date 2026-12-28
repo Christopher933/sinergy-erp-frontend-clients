@@ -5,14 +5,12 @@ import {
   PayableCurrencyView,
   PosCollectionPaymentMethodKey,
 } from '../models/accounting.model';
-import { DebtFlowPeriod, DebtFlowView } from '../models/customer-debt-flow.model';
 
 export const ACCOUNTING_TAB_IDS = [
   'pos',
   'pos-collections',
   'payable',
   'receivable',
-  'debt-flow',
   'average-cost',
   'global-invoices',
   'remissions',
@@ -24,13 +22,13 @@ const PERIODS: AccountingPeriod[] = ['today', 'week', 'month', 'range'];
 const CUSTOMER_TYPES: CollectionCustomerType[] = ['all', 'walk_in', 'invoiced'];
 const PAYMENT_METHODS: PosCollectionPaymentMethodKey[] = ['cash', 'transfer', 'card', 'check', 'credit'];
 const CURRENCIES: PayableCurrencyView[] = ['all', 'mxn', 'usd'];
-const DEBT_VIEWS: DebtFlowView[] = ['aging', 'ledger'];
-const DEBT_PERIODS: DebtFlowPeriod[] = ['today', 'week', 'month', 'year', 'range'];
 
 export type QueryPatch = Record<string, string | number | null | undefined>;
 
 export function accountingTabFromQuery(raw: string | null | undefined): AccountingTabId | null {
   const value = raw?.trim() || '';
+  // «Flujo de deuda» se juntó con Cuentas por cobrar; los enlaces viejos siguen sirviendo.
+  if (value === 'debt-flow') return 'receivable';
   return ACCOUNTING_TAB_IDS.includes(value as AccountingTabId) ? (value as AccountingTabId) : null;
 }
 
@@ -54,16 +52,6 @@ export function paymentMethodFromQuery(raw: string | null | undefined): PosColle
 export function currencyViewFromQuery(raw: string | null | undefined): PayableCurrencyView {
   const value = raw?.trim() || '';
   return CURRENCIES.includes(value as PayableCurrencyView) ? (value as PayableCurrencyView) : 'all';
-}
-
-export function debtViewFromQuery(raw: string | null | undefined): DebtFlowView | null {
-  const value = raw?.trim() || '';
-  return DEBT_VIEWS.includes(value as DebtFlowView) ? (value as DebtFlowView) : null;
-}
-
-export function debtPeriodFromQuery(raw: string | null | undefined): DebtFlowPeriod | null {
-  const value = raw?.trim() || '';
-  return DEBT_PERIODS.includes(value as DebtFlowPeriod) ? (value as DebtFlowPeriod) : null;
 }
 
 export function monthFromQuery(raw: string | null | undefined): string | null {

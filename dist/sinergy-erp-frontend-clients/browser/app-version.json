@@ -1,7 +1,7 @@
 {
-  "version": "0.0.513",
-  "buildId": "0.0.513-1798402212688",
-  "builtAt": "2026-12-27T20:10:12.688Z",
+  "version": "0.0.514",
+  "buildId": "0.0.514-1798490965851",
+  "builtAt": "2026-12-28T20:49:25.851Z",
   "channel": "frontend",
   "changes": [
     {
@@ -15,6 +15,18 @@
       "message": "La Góndola: el ticket en impresoras Star de computadora ahora se ajusta al ancho del papel (salía muy chico). En Impresoras se puede elegir el tamaño del ticket cuando la impresora es Star TSP100.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cuentas por cobrar: antigüedad de saldos con vencido y por vencer, estado de cuenta por razón social en PDF y Excel, y agente de cobranza por cliente. Sustituye a Flujo de deuda.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cobranza: marca varias ventas y registra un solo pago, con su cuenta de depósito y el complemento de las facturas PPD.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
     }
   ]
 }

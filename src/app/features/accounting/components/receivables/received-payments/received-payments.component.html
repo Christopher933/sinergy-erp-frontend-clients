@@ -1,0 +1,92 @@
+<div class="list-filters">
+  <div class="list-filters__fields">
+    <input type="search" class="rc-control rc-search" placeholder="Cliente, folio o referencia" aria-label="Buscar pago" (input)="onSearch($any($event.target).value)" />
+    <div class="rc-seg" role="group" aria-label="Periodo">
+      @for (item of periods; track item.id) {
+        <button type="button" [class.is-on]="period() === item.id" (click)="setPeriod(item.id)">{{ item.label }}</button>
+      }
+    </div>
+    @if (period() === 'range') {
+      <input type="date" class="rc-control" aria-label="Desde" [value]="from()" (change)="from.set($any($event.target).value)" />
+      <input type="date" class="rc-control" aria-label="Hasta" [value]="to()" (change)="to.set($any($event.target).value)" />
+    }
+    @if (fiscalOptions().length > 1) {
+      <select class="rc-control" aria-label="Razón social" (change)="fiscalId.set($any($event.target).value)">
+        <option value="">Todas las razones sociales</option>
+        @for (item of fiscalOptions(); track item.id) { <option [value]="item.id">{{ item.razon_social }}</option> }
+      </select>
+    }
+  </div>
+  @if (rows()?.length) {
+    <p class="rp-total">
+      {{ rows()!.length }} {{ rows()!.length === 1 ? 'pago' : 'pagos' }} · <strong>${{ total() | number: '1.2-2' }}</strong>
+      @if (totalUsd()) { · <strong>${{ totalUsd() | number: '1.2-2' }} USD</strong> }
+    </p>
+  }
+</div>
+
+@if (error()) {
+  <p class="rc-empty" role="alert">{{ error() }}</p>
+} @else if (!rows()) {
+  <p class="rc-empty">Cargando pagos…</p>
+} @else if (!rows()!.length) {
+  <p class="rc-empty">Sin pagos en este periodo.</p>
+} @else {
+  <div class="rc-table-wrap lp-desktop-only" [class.is-loading]="loading()">
+    <table class="rc-table">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Cliente</th>
+          <th class="rc-num">Importe</th>
+          <th>Forma de pago</th>
+          <th>Ventas que cubre</th>
+          <th>Registro</th>
+          <th>Complemento</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr class="is-click" (click)="customer.emit(row.customer_id)">
+            <td class="rp-day">{{ row.date | date: 'MMM d yy' }}</td>
+            <td>
+              <span class="lp-cell__main">{{ row.customer }}</span>
+              @if (row.codes !== row.customer) { <span class="lp-cell__sub">{{ row.codes }}</span> }
+            </td>
+            <td class="rc-num rc-strong">{{ row.amount | number: '1.2-2' }}{{ row.currency === 'USD' ? ' USD' : '' }}</td>
+            <td>
+              <span class="lp-cell__main rp-plain">{{ methodLabel(row.method) }}{{ row.account ? ' · ' + row.account : '' }}</span>
+              @if (row.reference) { <span class="lp-cell__sub">{{ row.reference }}</span> }
+            </td>
+            <td class="rp-folios" [title]="row.folios">{{ row.documents > 1 ? row.documents + ': ' : '' }}{{ row.folios }}</td>
+            <td>
+              <span class="lp-cell__main rp-plain">{{ origin(row) }}</span>
+              <span class="lp-cell__sub">{{ row.created_by }}</span>
+            </td>
+            <td>
+              @if (complement(row); as state) {
+                <span class="lp-status" [attr.data-tone]="state.tone" [title]="row.complement_message || ''">{{ state.text }}</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="lp-cards lp-mobile-only">
+    @for (row of rows(); track row.id) {
+      <button type="button" class="lp-card" (click)="customer.emit(row.customer_id)">
+        <span class="lp-card__row">
+          <span class="lp-card__title">{{ row.customer }}</span>
+          <span class="lp-card__amount">${{ row.amount | number: '1.2-2' }}</span>
+        </span>
+        <span class="lp-card__row">
+          <span class="lp-card__side">{{ row.date | date: 'MMM d yy' }} · {{ methodLabel(row.method) }}</span>
+          @if (complement(row); as state) { <span class="lp-status" [attr.data-tone]="state.tone">{{ state.text }}</span> }
+        </span>
+        <span class="lp-card__meta">{{ row.folios }}</span>
+      </button>
+    }
+  </div>
+  @if (hasMore()) { <p class="rc-empty">Se muestran los 500 más recientes. Acorta el periodo para ver los demás.</p> }
+}
