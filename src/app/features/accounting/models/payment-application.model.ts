@@ -34,8 +34,6 @@ export interface ApplicationDocument {
   total: number;
   paid: number;
   balance: number;
-  /** La empresa usa folios RE y esta todavía no lo recibe porque no ha salido. */
-  awaits_folio: boolean;
   /** Tiene productos sin kilos: aún no se factura. */
   to_weigh: boolean;
 }
@@ -51,6 +49,8 @@ export interface ApplicationCustomer {
 
 export interface ApplicationDetail {
   customer: ApplicationCustomer;
+  /** Órdenes sin factura que no han salido: no se listan. */
+  not_out: number;
   documents: ApplicationDocument[];
 }
 

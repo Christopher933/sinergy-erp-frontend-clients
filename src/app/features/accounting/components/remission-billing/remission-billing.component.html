@@ -104,7 +104,6 @@
             <span class="pa-c-doc">
               <button type="button" class="rc-link" title="Ver o modificar la orden" (click)="openOrder(row)">{{ row.folio }}</button>
               @if (row.folio !== row.orders[0].folio) { <small>{{ row.orders[0].folio }}</small> }
-              @if (row.orders[0].awaits_folio) { <span class="pa-tag" title="Recibe su folio RE al salir o entregarse, si no se factura antes">Aún no sale</span> }
               @if (row.orders[0].to_weigh) { <span class="pa-tag pa-tag--rem">Por pesar</span> }
               @if (row.balance <= 0.009) { <span class="pa-tag">Pagada</span> }
               @if (row.currency === 'USD') { <small>Se factura desde la orden</small> }
@@ -118,6 +117,9 @@
           </div>
         } @empty {
           <p class="rc-empty">{{ rows().length ? 'Nada coincide con los filtros.' : 'No tiene remisiones por facturar.' }}</p>
+        }
+        @if (detail()!.not_out) {
+          <p class="rb-not-out">{{ plural(detail()!.not_out, 'orden todavía no sale', 'órdenes todavía no salen') }}. {{ detail()!.not_out === 1 ? 'Aparecerá' : 'Aparecerán' }} aquí con su folio RE al salir como remisión.</p>
         }
       </div>
 

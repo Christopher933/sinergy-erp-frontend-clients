@@ -17,6 +17,7 @@ import { ExchangeRateSettingsComponent } from '../settings/components/exchange-r
 import { SalesOrderCreationSettingsComponent } from '../settings/pages/sales-order-creation-settings/sales-order-creation-settings.component';
 import { PosSettingsComponent, POS_SETTINGS_PERMISSIONS } from '../settings/pages/pos-settings/pos-settings.component';
 import { AiSettingsComponent, AI_SETTINGS_PERMISSIONS } from '../settings/pages/ai-settings/ai-settings.component';
+import { DocumentFormatsComponent } from '../settings/pages/document-formats/document-formats.component';
 import { ControlDeskProcessSettingsComponent } from '../settings/pages/control-desk-process-settings/control-desk-process-settings.component';
 import { BackgroundProcessesComponent } from '../settings/pages/background-processes/background-processes.component';
 import { WAREHOUSE_CONTROL_PERMISSIONS } from '../warehouse-control/config/permissions.config';
@@ -174,6 +175,16 @@ export const RBAC_TENANT_UI_ROUTES: Routes = [
           permissions: [SALES_ORDER_PERMISSIONS.viewList, SALES_ORDER_PERMISSIONS.update],
           permissionMode: 'any',
           title: 'Procesos en segundo plano',
+        },
+      },
+      {
+        path: 'document-formats',
+        component: DocumentFormatsComponent,
+        canActivate: [permissionGuard],
+        data: {
+          permissions: [SETTINGS_PERMISSIONS.fiscalConfig.view],
+          permissionMode: 'any',
+          title: 'Formatos de documentos',
         },
       },
       {

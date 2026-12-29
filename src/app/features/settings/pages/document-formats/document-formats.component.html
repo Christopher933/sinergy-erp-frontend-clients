@@ -1,0 +1,78 @@
+<div class="df">
+  <header class="df-head">
+    <div>
+      <a routerLink="/settings" class="df-back">Configuración</a>
+      <h1>Formatos de documentos</h1>
+      <p>Cada razón social imprime con el suyo. Cambiar una no afecta a las demás.</p>
+    </div>
+    @if (data()) {
+      <div class="df-actions">
+        <button type="button" class="lp-btn" [disabled]="previewing() || !issuerId()" (click)="preview()">{{ previewing() ? 'Abriendo…' : 'Ver muestra' }}</button>
+        <button type="button" class="lp-btn lp-btn--primary" [disabled]="!canEdit || saving() || !dirty()" (click)="save()">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>
+      </div>
+    }
+  </header>
+
+  @if (error()) {
+    <p class="df-note" role="alert">{{ error() }}</p>
+  } @else if (!data()) {
+    <p class="df-note">Cargando…</p>
+  } @else if (!data()!.issuers.length) {
+    <p class="df-note">Registra primero una razón social.</p>
+  } @else {
+    @if (!canEdit) { <p class="df-note">Solo lectura: necesitas permiso para modificar razones sociales.</p> }
+    <section class="df-card">
+      <div class="df-row">
+        <label class="df-field">
+          <span>Razón social</span>
+          <select [disabled]="saving()" (change)="selectIssuer($any($event.target).value)">
+            @for (item of data()!.issuers; track item.id) { <option [value]="item.id" [selected]="item.id === issuerId()">{{ item.name }}</option> }
+          </select>
+        </label>
+        <label class="df-field">
+          <span>Documento</span>
+          <select [disabled]="saving()" (change)="selectDocument($any($event.target).value)">
+            @for (item of data()!.documents; track item.key) { <option [value]="item.key" [selected]="item.key === documentKey()">{{ item.label }}</option> }
+          </select>
+        </label>
+      </div>
+
+      <div class="df-formats" role="radiogroup" aria-label="Formato">
+        @for (item of document()?.formats; track item.key) {
+          <button type="button" class="df-format" role="radio" [attr.aria-checked]="formatKey() === item.key" [class.is-on]="formatKey() === item.key" [disabled]="!canEdit || saving()" (click)="selectFormat(item)">
+            <strong>{{ item.label }}</strong>
+            <span>{{ item.hint }}</span>
+          </button>
+        }
+      </div>
+
+      @if (visibleOptions().length) {
+        <div class="df-options">
+          @for (option of visibleOptions(); track option.key) {
+            <label class="df-field" [class.df-field--toggle]="option.type === 'toggle'" [class.df-field--wide]="option.type === 'textarea'">
+              <span>{{ option.label }}</span>
+              @switch (option.type) {
+                @case ('toggle') { <input type="checkbox" [checked]="options()[option.key] === true" [disabled]="!canEdit" (change)="setOption(option, $any($event.target).checked)" /> }
+                @case ('textarea') { <textarea rows="2" [maxLength]="option.max ?? 200" [value]="options()[option.key]" [disabled]="!canEdit" (input)="setOption(option, $any($event.target).value)"></textarea> }
+                @case ('select') {
+                  <select [disabled]="!canEdit" (change)="setOption(option, $any($event.target).value)">
+                    @for (choice of option.choices; track choice.value) { <option [value]="choice.value" [selected]="choice.value === options()[option.key]">{{ choice.label }}</option> }
+                  </select>
+                }
+                @case ('number') { <input type="number" min="0" step="0.1" [max]="option.max ?? null" [value]="options()[option.key]" [disabled]="!canEdit" (input)="setOption(option, $any($event.target).value)" /> }
+                @case ('color') { <input type="color" [value]="options()[option.key]" [disabled]="!canEdit" (input)="setOption(option, $any($event.target).value)" /> }
+                @default { <input type="text" [maxLength]="option.max ?? 200" [value]="options()[option.key]" [disabled]="!canEdit" (input)="setOption(option, $any($event.target).value)" /> }
+              }
+              @if (option.hint) { <small>{{ option.hint }}</small> }
+            </label>
+          }
+        </div>
+        @if (!issuer()?.has_logo) { <p class="df-note">Esta razón social no tiene logo: la hoja sale sin él.</p> }
+      }
+
+      @if (saved()?.updated_at; as at) {
+        <p class="df-note">Último cambio: {{ at | date: 'MMM d yy' }}{{ saved()!.updated_by ? ' · ' + saved()!.updated_by : '' }}</p>
+      }
+    </section>
+  }
+</div>

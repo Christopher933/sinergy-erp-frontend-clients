@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Contact,
   FileDown,
+  FileText,
   FolderOpen,
   History,
   Bug,
@@ -448,6 +449,14 @@ export class SettingsComponent implements OnInit, OnDestroy {
       icon: Monitor,
       route: 'pos',
       permissions: ['settings:ViewMenu'],
+    },
+    {
+      id: 'document-formats',
+      title: 'Formatos de documentos',
+      description: 'Cómo imprime cada razón social sus remisiones',
+      icon: FileText,
+      route: 'document-formats',
+      permissions: ['FiscalConfiguration:Read'],
     },
     {
       id: 'control-desk-process',
