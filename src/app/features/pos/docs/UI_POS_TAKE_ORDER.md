@@ -2,6 +2,10 @@
 
 
 
+## 2026-12-29 — El flete aparece sin salir del punto de venta
+- Al activar el flete en un producto con el punto de venta abierto, el botón «Agregar flete» no salía: las listas solo se leían al entrar.
+- Ahora se vuelven a leer al cerrar la «i» del producto, al usar Actualizar y al regresar a la pestaña del navegador.
+
 ## 2026-12-23 — Botón «i» en la lista
 - La vista de lista trae la «i» junto al nombre (en celular, junto al precio): abre la configuración del producto sin agregarlo, igual que en la cuadrícula. También en los productos en 0.
 - El renglón dejó de ser `<button>` para poder llevar el botón adentro. Enter sigue agregando el producto marcado.

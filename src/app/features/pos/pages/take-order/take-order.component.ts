@@ -680,9 +680,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       this.posService.replaceCart(this.posService.cart().items.map((item) => ({ ...item, iva_percentage: 0, ieps_percentage: 0 })));
     }
     void this.posSettings.load(true);
-    if (this.authService.hasFeature(SUBMODULES.productFreight)) {
-      this.posService.loadFreightConfig().pipe(takeUntil(this.destroy$)).subscribe({ error: () => undefined });
-    }
+    this.refreshFreight();
+    document.addEventListener('visibilitychange', this.onTabVisible);
     this.sidebar.enterPosWorkbench('ventas');
     this.cartDrawer.setAvailable(true);
     this.watchLayoutQueries();
@@ -824,6 +823,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.destroy$.next();
     this.destroy$.complete();
     document.removeEventListener('fullscreenchange', this.onFullscreenChange);
+    document.removeEventListener('visibilitychange', this.onTabVisible);
   }
 
   terminalLabel(): string {
@@ -1328,6 +1328,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     this.loadData();
+    this.refreshFreight();
     if (this.posState.seller()) {
       this.loadProducts(this.searchTerm());
     }
@@ -2431,6 +2432,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       })
       .afterClosed()
       .subscribe(() => {
+        this.refreshFreight();
         // Precios pudieron cambiar en el detalle: olvidar la caché y refrescar los renglones del carrito.
         for (const key of [...this.productPricingCache.keys()]) {
           if (key.startsWith(`${productId}:`)) this.productPricingCache.delete(key);
@@ -2674,6 +2676,16 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   canFreight(item: POSCartItem): boolean {
     return !item.is_freight && (!!item.freight_list_id || !!this.posService.freightListFor(item.product_id));
   }
+
+  /** Vuelve a pedir qué productos llevan flete: se puede activar con el punto de venta abierto. */
+  private refreshFreight(): void {
+    if (!this.authService.hasFeature(SUBMODULES.productFreight)) return;
+    this.posService.loadFreightConfig().pipe(takeUntil(this.destroy$)).subscribe({ error: () => undefined });
+  }
+
+  private readonly onTabVisible = (): void => {
+    if (document.visibilityState === 'visible') this.refreshFreight();
+  };
 
   /** Las listas no cargaron: se piden otra vez y no se deja guardar sin cobrar el flete. */
   private retryFreight(): void {
