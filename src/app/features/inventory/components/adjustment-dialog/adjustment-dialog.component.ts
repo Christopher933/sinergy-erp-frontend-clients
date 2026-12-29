@@ -1,4 +1,6 @@
 import { Component, ElementRef, Inject, OnInit, ViewChild, computed, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable, Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -93,6 +95,11 @@ export class AdjustmentDialogComponent implements OnInit {
   productSearch = signal('');
   productCandidates = signal<AdjustmentProductOption[]>([]);
   searchingProduct = signal(false);
+  /** Ya hubo al menos una búsqueda (para mostrar "sin resultados" sin toast). */
+  sourceSearched = signal(false);
+  productSearched = signal(false);
+  private readonly sourceQuery$ = new Subject<{ term: string; immediate: boolean }>();
+  private readonly productQuery$ = new Subject<string>();
 
   // Acciones
   actionPanel = signal<ActionPanel>(null);
@@ -122,6 +129,42 @@ export class AdjustmentDialogComponent implements OnInit {
     private toast: ToastService,
   ) {
     this.dialogRef.addPanelClass('aud-modal-panel');
+
+    // Búsquedas en vivo: al escribir (con pausa) o al abrir el formulario; switchMap descarta respuestas viejas.
+    this.sourceQuery$
+      .pipe(
+        switchMap(({ term, immediate }) =>
+          (immediate ? of(term) : of(term).pipe(debounceTime(300))).pipe(
+            switchMap((value) => this.fetchSources(value)),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((batches) => {
+        this.searchingSource.set(false);
+        this.sourceSearched.set(true);
+        this.sourceCandidates.set(batches);
+      });
+
+    this.productQuery$
+      .pipe(
+        debounceTime(300),
+        tap((term) => {
+          if (term.length < 2) {
+            this.productCandidates.set([]);
+            this.productSearched.set(false);
+            this.searchingProduct.set(false);
+          }
+        }),
+        switchMap((term) => (term.length < 2 ? of(null) : this.fetchProducts(term))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((products) => {
+        if (!products) return;
+        this.searchingProduct.set(false);
+        this.productSearched.set(true);
+        this.productCandidates.set(products);
+      });
   }
 
   get canCreate(): boolean {
@@ -205,6 +248,7 @@ export class AdjustmentDialogComponent implements OnInit {
       quantity: '',
       unit_cost_mxn: '',
     });
+    if (type === 'reclassification') this.loadSources();
   }
 
   editLine(line: InventoryAdjustmentLine): void {
@@ -254,24 +298,35 @@ export class AdjustmentDialogComponent implements OnInit {
       source: null,
       source_quantity: '',
       unit_cost_mxn: '',
-    });
+    });    if (type === 'reclassification') this.loadSources();
   }
 
-  searchSources(): void {
-    const adjustment = this.adjustment();
-    if (!adjustment) return;
+  onSourceSearch(term: string): void {
+    this.sourceSearch.set(term);
     this.searchingSource.set(true);
-    this.adjustments.searchSourceBatches(adjustment.warehouse.id, this.sourceSearch().trim()).subscribe({
-      next: (batches) => {
-        this.searchingSource.set(false);
-        this.sourceCandidates.set(batches);
-        if (!batches.length) this.toast.info('No hay lotes con existencia que coincidan en este almacén');
-      },
-      error: (err) => {
-        this.searchingSource.set(false);
+    this.sourceQuery$.next({ term: term.trim(), immediate: false });
+  }
+
+  /** Lotes con existencia del almacén (sin texto: los primeros). */
+  loadSources(): void {
+    this.searchingSource.set(true);
+    this.sourceQuery$.next({ term: this.sourceSearch().trim(), immediate: true });
+  }
+
+  changeSource(): void {
+    this.patchDraft({ source: null });
+    this.loadSources();
+  }
+
+  private fetchSources(term: string): Observable<InventoryAdjustmentSourceBatch[]> {
+    const adjustment = this.adjustment();
+    if (!adjustment) return of([]);
+    return this.adjustments.searchSourceBatches(adjustment.warehouse.id, term).pipe(
+      catchError((err) => {
         this.toast.error(err?.message || 'No se pudieron buscar lotes');
-      },
-    });
+        return of([]);
+      }),
+    );
   }
 
   pickSource(batch: InventoryAdjustmentSourceBatch): void {
@@ -279,24 +334,19 @@ export class AdjustmentDialogComponent implements OnInit {
     this.sourceCandidates.set([]);
   }
 
-  searchProducts(): void {
-    const term = this.productSearch().trim();
-    if (term.length < 2) {
-      this.toast.info('Escribe al menos 2 letras del nombre o SKU');
-      return;
-    }
-    this.searchingProduct.set(true);
-    this.adjustments.searchProducts(term).subscribe({
-      next: (products) => {
-        this.searchingProduct.set(false);
-        this.productCandidates.set(products);
-        if (!products.length) this.toast.info('No se encontraron productos activos');
-      },
-      error: (err) => {
-        this.searchingProduct.set(false);
+  onProductSearch(term: string): void {
+    this.productSearch.set(term);
+    this.searchingProduct.set(term.trim().length >= 2);
+    this.productQuery$.next(term.trim());
+  }
+
+  private fetchProducts(term: string): Observable<AdjustmentProductOption[]> {
+    return this.adjustments.searchProducts(term).pipe(
+      catchError((err) => {
         this.toast.error(err?.message || 'No se pudieron buscar productos');
-      },
-    });
+        return of([]);
+      }),
+    );
   }
 
   pickProduct(product: AdjustmentProductOption): void {
@@ -593,5 +643,9 @@ export class AdjustmentDialogComponent implements OnInit {
     this.sourceCandidates.set([]);
     this.productSearch.set('');
     this.productCandidates.set([]);
+    this.sourceSearched.set(false);
+    this.productSearched.set(false);
+    this.searchingSource.set(false);
+    this.searchingProduct.set(false);
   }
 }

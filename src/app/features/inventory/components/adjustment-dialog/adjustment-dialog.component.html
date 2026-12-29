@@ -157,7 +157,7 @@
                     <strong>{{ s.product_name }}</strong>
                     <span>{{ s.product_sku }} · lote {{ s.batch_number }} · disponible {{ s.available_quantity | removeTrailingZeros }} {{ s.uom_name }} · costo {{ money(s.unit_cost_mxn) }}</span>
                   </div>
-                  <button type="button" class="aud-link" (click)="patchDraft({ source: null })">Cambiar</button>
+                  <button type="button" class="aud-link" (click)="changeSource()">Cambiar</button>
                 </div>
                 <div class="aud-grid">
                   <div class="aud-field">
@@ -169,10 +169,13 @@
                 <div class="adj-search">
                   <div class="adj-search__field">
                     <lucide-icon [img]="Search" [size]="14" class="adj-search__icon"></lucide-icon>
-                    <input type="text" class="aud-input adj-search__input" placeholder="Lote, producto o SKU del código mal capturado" [ngModel]="sourceSearch()" (ngModelChange)="sourceSearch.set($event)" (keyup.enter)="searchSources()" />
+                    <input type="text" class="aud-input adj-search__input" placeholder="Lote, producto o SKU del código mal capturado" [ngModel]="sourceSearch()" (ngModelChange)="onSourceSearch($event)" />
                   </div>
-                  <button type="button" class="aud-btn" (click)="searchSources()" [disabled]="searchingSource()">{{ searchingSource() ? 'Buscando…' : 'Buscar' }}</button>
+                  @if (searchingSource()) { <span class="adj-search__status">Buscando…</span> }
                 </div>
+                @if (sourceSearched() && !searchingSource() && !sourceCandidates().length) {
+                  <p class="adj-search__empty">No hay lotes con existencia que coincidan en este almacén.</p>
+                }
                 @if (sourceCandidates().length) {
                   <div class="aud-table-wrap adj-candidates">
                     <table class="aud-table">
@@ -209,10 +212,15 @@
               <div class="adj-search">
                 <div class="adj-search__field">
                   <lucide-icon [img]="Search" [size]="14" class="adj-search__icon"></lucide-icon>
-                  <input type="text" class="aud-input adj-search__input" placeholder="Producto correcto: nombre o SKU (aunque no tenga existencia)" [ngModel]="productSearch()" (ngModelChange)="productSearch.set($event)" (keyup.enter)="searchProducts()" />
+                  <input type="text" class="aud-input adj-search__input" placeholder="Producto correcto: nombre o SKU (aunque no tenga existencia)" [ngModel]="productSearch()" (ngModelChange)="onProductSearch($event)" />
                 </div>
-                <button type="button" class="aud-btn" (click)="searchProducts()" [disabled]="searchingProduct()">{{ searchingProduct() ? 'Buscando…' : 'Buscar' }}</button>
+                @if (searchingProduct()) { <span class="adj-search__status">Buscando…</span> }
               </div>
+              @if (productSearched() && !searchingProduct() && !productCandidates().length) {
+                <p class="adj-search__empty">No se encontraron productos activos con ese nombre o SKU.</p>
+              } @else if (!productSearched() && !searchingProduct()) {
+                <p class="adj-search__empty">Escribe al menos 2 letras del nombre o SKU.</p>
+              }
               @if (productCandidates().length) {
                 <div class="aud-table-wrap adj-candidates">
                   <table class="aud-table">

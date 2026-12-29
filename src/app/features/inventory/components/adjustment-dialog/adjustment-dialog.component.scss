@@ -391,3 +391,16 @@ $accent: #4f46e5;
     text-align: left;
   }
 }
+
+.adj-search__status {
+  align-self: center;
+  font-size: 0.75rem;
+  color: $muted;
+  white-space: nowrap;
+}
+
+.adj-search__empty {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  color: $muted;
+}
