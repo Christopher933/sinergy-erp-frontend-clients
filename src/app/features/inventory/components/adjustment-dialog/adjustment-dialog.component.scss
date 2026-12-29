@@ -251,6 +251,15 @@ $accent: #4f46e5;
 }
 
 .adj-form__foot {
+  // Fijo al fondo del cuerpo con scroll: Guardar renglón siempre visible.
+  position: sticky;
+  bottom: -16px;
+  z-index: 2;
+  margin: 0 -0.85rem -0.85rem;
+  padding: 0.65rem 0.85rem;
+  border-top: 1px solid #c7d2fe;
+  border-radius: 0 0 12px 12px;
+  background: #fafaff;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
