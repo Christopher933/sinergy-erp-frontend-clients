@@ -1,18 +1,12 @@
 {
-  "version": "0.0.530",
-  "buildId": "0.0.530-1798508520675",
-  "builtAt": "2026-12-29T01:42:00.675Z",
+  "version": "0.0.531",
+  "buildId": "0.0.531-1798509067960",
+  "builtAt": "2026-12-29T01:51:07.960Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Formatos de documentos: cada razón social elige cómo imprime sus remisiones, con vista previa. Nuevo formato con pagaré, copias, color y lema.",
-      "module": "settings",
-      "moduleLabel": "Configuración"
-    },
-    {
-      "scope": "frontend",
-      "message": "Facturar remisiones muestra solo las que ya tienen folio RE; las órdenes que no han salido entran cuando salen.",
+      "message": "Al abrir una remisión, factura o complemento, el botón queda en espera: varios clics ya no abren varios recuadros.",
       "module": "accounting",
       "moduleLabel": "Cobranza y pagos"
     }
