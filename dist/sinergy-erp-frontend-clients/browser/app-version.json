@@ -1,54 +1,38 @@
 {
-  "version": "0.0.534",
-  "buildId": "0.0.534-1798544887752",
-  "builtAt": "2026-12-29T11:48:07.752Z",
+  "version": "0.0.535",
+  "buildId": "0.0.535-1798572283870",
+  "builtAt": "2026-12-29T19:24:43.870Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Lo que se repone al cliente sale con su propia N, generada sola al cerrar el retorno, y se imprime solo con esos productos.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "message": "Las facturas de proveedores llegan solas del SAT: se conecta la empresa con su e.firma y solo se confirma a qué gasto va cada una",
+      "module": "general-ledger",
+      "moduleLabel": "Contabilidad"
     },
     {
-      "scope": "backend",
-      "message": "Dos personas ya no pueden generar dos facturas o dos remisiones de la misma orden al mismo tiempo.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "scope": "frontend",
+      "message": "Cierre del mes con instrucciones arriba; cada aviso explica qué significa y cómo se corrige",
+      "module": "general-ledger",
+      "moduleLabel": "Contabilidad"
     },
     {
-      "scope": "backend",
-      "message": "Al verificar con faltantes, la orden por lo que faltó vuelve a crearse sin pedir fecha de entrega.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "scope": "frontend",
+      "message": "Nueva pestaña «Cómo funciona»: guía visual de la contabilidad paso a paso",
+      "module": "general-ledger",
+      "moduleLabel": "Contabilidad"
     },
     {
-      "scope": "backend",
-      "message": "Solo el equipo del almacén o quien coordina la Mesa puede surtir; quien verifica ya no cierra ese paso.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "scope": "frontend",
+      "message": "Pólizas del mes en XML para cuando el SAT las pide en una revisión, devolución o compensación",
+      "module": "general-ledger",
+      "moduleLabel": "Contabilidad"
     },
     {
-      "scope": "backend",
-      "message": "Un pago o una factura con complemento vigente ya no se puede borrar ni cancelar hasta cancelar el complemento.",
-      "module": "accounting",
-      "moduleLabel": "Cobranza y pagos"
-    },
-    {
-      "scope": "backend",
-      "message": "El crédito vence el día correcto aunque la venta se capture por la tarde, y una remisión se factura antes de cobrarse.",
-      "module": "accounting",
-      "moduleLabel": "Cobranza y pagos"
-    },
-    {
-      "scope": "backend",
-      "message": "Al cancelar una orden ya cargada, sale sola del viaje para que las demás puedan salir. No se guardan órdenes sin productos.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta",
-      "requires": [
-        "shippings",
-        "trucks"
-      ]
+      "scope": "frontend",
+      "message": "Los textos de Contabilidad usan nombres completos en lugar de siglas",
+      "module": "general-ledger",
+      "moduleLabel": "Contabilidad"
     }
   ]
 }
