@@ -18,6 +18,7 @@ export class LedgerPageComponent implements OnInit {
   readonly context = inject(LedgerContextService);
   readonly tabs = [
     { path: 'polizas', label: 'Pólizas' },
+    { path: 'cierre', label: 'Cierre del mes' },
     { path: 'estado-de-resultados', label: 'Estado de resultados' },
     { path: 'balance-general', label: 'Balance general' },
     { path: 'balanza', label: 'Balanza' },

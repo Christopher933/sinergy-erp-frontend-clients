@@ -16,6 +16,11 @@ export const GENERAL_LEDGER_ROUTES: Routes = [
         data: { title: 'Pólizas' },
       },
       {
+        path: 'cierre',
+        loadComponent: () => import('./pages/closing/closing.component').then((m) => m.ClosingComponent),
+        data: { title: 'Cierre del mes' },
+      },
+      {
         path: 'estado-de-resultados',
         loadComponent: () =>
           import('./pages/income-statement/income-statement.component').then((m) => m.IncomeStatementComponent),

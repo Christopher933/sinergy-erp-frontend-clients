@@ -68,9 +68,9 @@ export class LedgerSettingsComponent {
     const draft = this.draft();
     if (!draft || this.saving()) return;
     this.saving.set(true);
-    const { cost_method, numbering, customer_accounts, vendor_accounts, accounts, rules } = draft;
+    const { cost_method, numbering, customer_accounts, vendor_accounts, accounts, rules, auto_generate } = draft;
     this.api
-      .saveSettings(this.context.fiscalId(), { cost_method, numbering, customer_accounts, vendor_accounts, accounts, rules })
+      .saveSettings(this.context.fiscalId(), { cost_method, numbering, customer_accounts, vendor_accounts, accounts, rules, auto_generate })
       .subscribe({
         next: (settings) => {
           this.saving.set(false);

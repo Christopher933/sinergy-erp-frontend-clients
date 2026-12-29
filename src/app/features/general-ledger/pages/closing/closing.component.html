@@ -1,0 +1,159 @@
+<app-stat-strip [items]="stats()" [loading]="!summary()" />
+
+<div class="list-body">
+  <div class="list-filters">
+    <div class="list-filters__fields">
+      <div class="lg-step" role="group" aria-label="Mes">
+        <button type="button" aria-label="Mes anterior" (click)="move(-1)"><lucide-icon [img]="icons.ChevronLeft" [size]="15" /></button>
+        <span>{{ label() }}</span>
+        <button type="button" aria-label="Mes siguiente" (click)="move(1)"><lucide-icon [img]="icons.ChevronRight" [size]="15" /></button>
+      </div>
+      @if (summary()?.drafts; as drafts) {
+        <span class="hint">Los importes ya suman {{ drafts }} {{ drafts === 1 ? 'borrador' : 'borradores' }}</span>
+      }
+    </div>
+  </div>
+
+  @if (summary(); as data) {
+    <div class="board" [class.is-loading]="loading()">
+      <div class="column">
+        <section class="panel">
+          <header>
+            <h2>Antes de declarar</h2>
+            <span class="lp-status" [attr.data-tone]="missing() ? 'warn' : 'good'">{{ missing() ? 'Faltan ' + missing() : 'Listo' }}</span>
+          </header>
+          <ul class="checks">
+            @for (check of checks(); track check.key) {
+              <li [class.is-ok]="check.ok">
+                <lucide-icon [img]="check.ok ? icons.Check : icons.TriangleAlert" [size]="15" aria-hidden="true" />
+                <div>
+                  <span>{{ check.text }}</span>
+                  @for (detail of check.details; track $index) {
+                    <small>{{ detail }}</small>
+                  }
+                </div>
+                @if (!check.ok) {
+                  @if (check.key === 'closed') {
+                    @if (context.canPost) {
+                      <button type="button" class="lp-btn" [disabled]="busy() || !!data.drafts" [title]="data.drafts ? 'Primero contabiliza los borradores' : ''" (click)="closeMonth()">Cerrar mes</button>
+                    }
+                  } @else if (check.link) {
+                    <a class="lp-btn" [routerLink]="['..', check.link]">Revisar</a>
+                  }
+                }
+              </li>
+            }
+          </ul>
+        </section>
+        <section class="panel">
+          <header>
+            <h2>Cómo sale el IVA</h2>
+            @if (context.canCreate && !data.closed && !data.vat_settled && (data.taxes.vat.collected || data.taxes.vat.paid)) {
+              <button type="button" class="lp-btn" [disabled]="busy() || !!data.drafts" [title]="data.drafts ? 'Primero contabiliza los borradores' : ''" (click)="createVatEntry()">Crear póliza de IVA</button>
+            }
+          </header>
+          <dl class="sum">
+            <div><dt>IVA que cobraste a clientes</dt><dd>{{ formatMoney(data.taxes.vat.collected) }}</dd></div>
+            <div><dt>Menos IVA que pagaste</dt><dd>{{ formatMoney(-data.taxes.vat.paid) }}</dd></div>
+            @if (data.taxes.vat.credit_used) {
+              <div><dt>Menos saldo a favor de otros meses</dt><dd>{{ formatMoney(-data.taxes.vat.credit_used) }}</dd></div>
+            }
+            <div class="is-total"><dt>Por pagar</dt><dd>{{ formatMoney(data.taxes.vat.payable) }}</dd></div>
+            @if (data.taxes.vat.credit_left) {
+              <div><dt>A favor para los siguientes meses</dt><dd>{{ formatMoney(data.taxes.vat.credit_left) }}</dd></div>
+            }
+          </dl>
+        </section>
+      </div>
+      <div class="column">
+        <section class="panel">
+          <header><h2>Qué se presenta</h2></header>
+          <ul class="filings">
+            @for (item of data.obligations; track item.kind) {
+              @let info = filings[item.kind];
+              <li>
+                <div class="filings__text">
+                  <strong>{{ info.label }}</strong>
+                  <small>{{ info.help }}</small>
+                  @if (item.filing; as filing) {
+                    <span class="lp-status" data-tone="good">Presentada {{ formatDay(filing.filed_on) }}{{ filing.reference ? ' · ' + filing.reference : '' }}</span>
+                  } @else {
+                    <span class="lp-status" [attr.data-tone]="isLate(item) ? 'bad' : 'neutral'">{{ isLate(item) ? 'Venció' : 'Vence' }} {{ formatDay(item.due_on) }}</span>
+                  }
+                </div>
+                <div class="filings__actions">
+                  @if (info.file; as file) {
+                    <button type="button" class="lp-btn" [disabled]="busy()" (click)="download(file)">Descargar {{ info.download }}</button>
+                  }
+                  @if (context.canPost) {
+                    <button type="button" class="lp-btn" (click)="file(item)">{{ item.filing ? 'Ver acuse' : 'Ya la presenté' }}</button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+        <section class="panel">
+          <header>
+            <h2>Cómo sale el ISR</h2>
+            @if (context.canPost && data.taxes.income_tax_supported) {
+              <button type="button" class="lp-btn" (click)="editProfile()">Datos de {{ year() }}</button>
+            }
+          </header>
+          @if (data.taxes.income_tax; as tax) {
+            <dl class="sum">
+              <div><dt>Ingresos de enero a {{ monthName(+context.period().slice(5) - 1).toLowerCase() }}</dt><dd>{{ formatMoney(tax.income) }}</dd></div>
+              <div><dt>Por coeficiente de utilidad</dt><dd>{{ tax.coefficient }}</dd></div>
+              @if (tax.losses) {
+                <div><dt>Menos pérdidas de otros años</dt><dd>{{ formatMoney(-tax.losses) }}</dd></div>
+              }
+              <div><dt>Utilidad estimada</dt><dd>{{ formatMoney(tax.base) }}</dd></div>
+              <div><dt>30% de ISR</dt><dd>{{ formatMoney(tax.tax) }}</dd></div>
+              <div><dt>Menos pagos de meses anteriores</dt><dd>{{ formatMoney(-tax.previous_payments) }}</dd></div>
+              <div class="is-total"><dt>Por pagar</dt><dd>{{ formatMoney(tax.payable) }}</dd></div>
+            </dl>
+          } @else if (data.taxes.income_tax_supported) {
+            <p class="empty">Falta el coeficiente de utilidad de {{ year() }}. Tu contador lo saca de la última declaración anual.</p>
+          } @else {
+            <p class="empty">El régimen de esta empresa usa otro cálculo. Lo prepara tu contador con el estado de resultados.</p>
+          }
+          @if (data.taxes.withholdings.length) {
+            <h3>Retenciones que también se pagan</h3>
+            <dl class="sum">
+              @for (row of data.taxes.withholdings; track row.name) {
+                <div><dt>{{ row.name }}</dt><dd>{{ formatMoney(row.amount) }}</dd></div>
+              }
+            </dl>
+          }
+        </section>
+      </div>
+      <section class="panel panel--wide">
+        <header><h2>Proveedores en la DIOT</h2><span class="count">{{ data.diot.vendors.length }}</span></header>
+        @if (data.diot.vendors.length) {
+          <div class="lg-table-wrap">
+            <table class="lg-table">
+              <thead><tr><th>Proveedor</th><th class="hide-phone">Tipo</th><th class="is-num hide-phone">Base con IVA</th><th class="is-num hide-phone">Tasa 0% y exento</th><th class="is-num">IVA</th><th class="is-num hide-phone">IVA retenido</th></tr></thead>
+              <tbody>
+                @for (vendor of data.diot.vendors; track vendor.rfc + vendor.operation) {
+                  <tr>
+                    <td><div class="lp-cell"><span class="lp-cell__main">{{ vendor.name }}</span><span class="lp-cell__sub">{{ vendor.rfc }}</span></div></td>
+                    <td class="hide-phone">{{ operations[vendor.operation] }}</td>
+                    <td class="is-num hide-phone">{{ formatMoney(vendor.base_16 + vendor.base_8) }}</td>
+                    <td class="is-num hide-phone">{{ formatMoney(vendor.base_0 + vendor.exempt) }}</td>
+                    <td class="is-num">{{ formatMoney(vendor.vat_16 + vendor.vat_8) }}</td>
+                    <td class="is-num hide-phone">{{ formatMoney(vendor.vat_withheld) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty">Este mes no tiene pagos a proveedores con factura.</p>
+        }
+      </section>
+    </div>
+    <p class="note">Los importes son una estimación con lo que hay en el sistema. Antes de pagar, confírmalos con tu contador.</p>
+  } @else if (loading()) {
+    <div class="lg-empty"><app-spinner /></div>
+  }
+</div>

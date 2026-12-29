@@ -4,7 +4,7 @@ import { LucideAngularModule, X } from 'lucide-angular';
 import { Observable } from 'rxjs';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { ToastService } from '../../../../core/services/toast.service';
-import { ENTRY_STATUSES, ENTRY_TYPES, RULES } from '../../config/labels.config';
+import { ENTRY_STATUSES, ENTRY_TYPES, originOf } from '../../config/labels.config';
 import type { LedgerEntryDetail } from '../../models/general-ledger.model';
 import { GeneralLedgerService } from '../../services/general-ledger.service';
 import type { LedgerContextService } from '../../services/ledger-context.service';
@@ -36,7 +36,7 @@ export class EntryDetailDialogComponent {
   readonly X = X;
   readonly types = ENTRY_TYPES;
   readonly statuses = ENTRY_STATUSES;
-  readonly rules = RULES;
+  readonly originOf = originOf;
   readonly formatDay = formatDay;
   readonly formatMoney = formatMoney;
   readonly entry = signal<LedgerEntryDetail | null>(null);
@@ -100,6 +100,14 @@ export class EntryDetailDialogComponent {
     this.run(this.api.cancel(entry.id, reason), 'No se pudo cancelar la póliza', (result) => {
       this.toast.success('Póliza cancelada. Sus documentos se pueden volver a contabilizar');
       this.asking.set(null);
+      this.apply(result);
+    });
+  }
+
+  repeat(entry: LedgerEntryDetail): void {
+    const repeat = !entry.repeat_monthly;
+    this.run(this.api.setRepeat(entry.id, repeat), 'No se pudo cambiar', (result) => {
+      this.toast.success(repeat ? 'Cada mes saldrá una copia en borrador' : 'Ya no se repetirá');
       this.apply(result);
     });
   }

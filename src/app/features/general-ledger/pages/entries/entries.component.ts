@@ -8,8 +8,9 @@ import { SearchComponent } from '../../../../core/components/search/search.compo
 import { ToastService } from '../../../../core/services/toast.service';
 import { EntryDetailDialogComponent } from '../../components/entry-detail-dialog/entry-detail-dialog.component';
 import { EntryEditorDialogComponent } from '../../components/entry-editor-dialog/entry-editor-dialog.component';
+import { ExpensesDialogComponent } from '../../components/expenses-dialog/expenses-dialog.component';
 import { GenerateEntriesDialogComponent } from '../../components/generate-entries-dialog/generate-entries-dialog.component';
-import { ENTRY_STATUSES, ENTRY_TYPES, RULES } from '../../config/labels.config';
+import { ENTRY_STATUSES, ENTRY_TYPES, originOf } from '../../config/labels.config';
 import type { EntriesPage, EntryStatus, EntryType, LedgerEntry, PendingSummary } from '../../models/general-ledger.model';
 import { GeneralLedgerService } from '../../services/general-ledger.service';
 import { LedgerContextService } from '../../services/ledger-context.service';
@@ -33,7 +34,6 @@ export class EntriesComponent {
   readonly icons = { ChevronLeft, ChevronRight, Lock, LockOpen };
   readonly types = ENTRY_TYPES;
   readonly statuses = ENTRY_STATUSES;
-  readonly rules = RULES;
   readonly formatDay = formatDay;
   readonly formatMoney = formatMoney;
 
@@ -202,6 +202,23 @@ export class EntriesComponent {
       .subscribe((saved) => saved && this.reload());
   }
 
+  uploadExpenses(): void {
+    this.dialog
+      .open(ExpensesDialogComponent, {
+        width: '1080px',
+        maxWidth: '95vw',
+        autoFocus: false,
+        disableClose: true,
+        data: { context: this.context },
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (!saved) return;
+        this.context.loadAccounts();
+        this.reload();
+      });
+  }
+
   postAll(): void {
     const drafts = this.drafts();
     this.confirm(
@@ -249,9 +266,14 @@ export class EntriesComponent {
   }
 
   originLabel(entry: LedgerEntry): string {
-    if (!entry.rule_key) return 'Captura manual';
-    const documents = `${entry.document_count} ${entry.document_count === 1 ? 'documento' : 'documentos'}`;
-    return `${RULES[entry.rule_key].label} · ${documents}${entry.is_edited ? ' · editada' : ''}`;
+    // Los gastos por XML no vienen de una regla, pero sí traen su factura.
+    const origin = !entry.rule_key && entry.document_count ? 'Gasto con factura' : originOf(entry.rule_key);
+    const documents = entry.document_count
+      ? ` · ${entry.document_count} ${entry.document_count === 1 ? 'documento' : 'documentos'}`
+      : '';
+    const repeated = entry.repeat_monthly ? ' · se repite cada mes' : entry.repeated_from ? ' · copia del mes' : '';
+    const edited = entry.is_edited && entry.rule_key && entry.document_count ? ' · editada' : '';
+    return `${origin}${documents}${repeated}${edited}`;
   }
 
   private count(match: (stat: { type: EntryType; status: EntryStatus }) => boolean): number {

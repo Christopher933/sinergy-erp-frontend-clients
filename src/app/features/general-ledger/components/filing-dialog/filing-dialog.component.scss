@@ -1,0 +1,11 @@
+@use '../../../accounting/styles/acc-modal' as modal;
+@use '../../styles/dialog-fields' as dialog;
+
+@include modal.panel;
+@include modal.chrome;
+@include dialog.fields;
+
+.remove {
+  margin-right: auto;
+  color: #be123c;
+}

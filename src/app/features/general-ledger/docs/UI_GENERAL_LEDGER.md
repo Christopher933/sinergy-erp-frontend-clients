@@ -2,6 +2,14 @@
 
 Menú Finanzas → Contabilidad (`/general-ledger`). Una razón social a la vez, elegida en el encabezado. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/general-ledger/docs/API_GENERAL_LEDGER.md` del backend.
 
+## 2026-12-29 — Cierre del mes y gastos por XML
+
+- **Cierre del mes** (`pages/closing`): qué falta antes de declarar, qué se presenta y cuándo vence, cómo salen el IVA y el ISR, y los proveedores de la DIOT. Descarga el catálogo, la balanza y la DIOT. «Ya la presenté» guarda fecha y folio del acuse; no envía nada al SAT.
+- «Datos del año» guarda lo que da el contador: coeficiente de utilidad, pérdidas e IVA a favor.
+- **Subir gastos** (`components/expenses-dialog`), en Pólizas: se arrastran los XML, se elige cuenta y fecha de pago, y queda un borrador por factura.
+- En una póliza capturada a mano, «Repetir cada mes» deja una copia en borrador cada mes.
+- Configuración → General → «Pólizas automáticas»: cada noche deja listos los borradores.
+
 ## 2026-12-23 — Balance general, balanza, IVA y auxiliar
 
 - **Balance general** (`pages/balance-sheet`): activo a la izquierda, pasivo y capital a la derecha, al cierre del mes. La utilidad del año ya entra en el capital.

@@ -1,0 +1,42 @@
+// Campos en una columna para los modales chicos de Contabilidad.
+@mixin fields {
+  .fields {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    label > span {
+      display: block;
+      margin-bottom: 5px;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    input:not(#x-none) {
+      width: 100%;
+      height: 36px !important;
+      min-height: 36px !important;
+      padding: 0 10px !important;
+      border: 1px solid #e5e7eb !important;
+      border-radius: 8px !important;
+      background: #fff;
+      color: #0f172a;
+      font: inherit;
+      font-size: 14px !important;
+
+      &:focus {
+        border-color: #a5b4fc !important;
+        outline: 2px solid rgba(99, 102, 241, 0.18);
+      }
+    }
+
+    small {
+      display: block;
+      margin-top: 4px;
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+  }
+}

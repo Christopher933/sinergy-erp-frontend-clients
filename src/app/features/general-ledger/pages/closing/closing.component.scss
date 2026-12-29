@@ -1,0 +1,239 @@
+@use '../../styles/ledger' as ledger;
+
+@include ledger.tab;
+@include ledger.table;
+
+// Un solo scroll: el tablero completo.
+.list-body {
+  overflow-y: auto;
+}
+
+.is-loading {
+  opacity: 0.6;
+}
+
+.hint {
+  color: ledger.$muted;
+  font-size: 0.76rem;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.column {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.panel {
+  min-width: 0;
+  border: 1px solid ledger.$border;
+  border-radius: 10px;
+  background: #fff;
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.45rem 0.9rem;
+    border-bottom: 1px solid ledger.$soft;
+  }
+
+  h2,
+  h3 {
+    margin: 0;
+    color: ledger.$ink;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  h3 {
+    padding: 0.6rem 0.9rem 0;
+    font-size: 0.8rem;
+  }
+
+  .lg-table-wrap {
+    border: 0;
+    border-radius: 0 0 10px 10px;
+  }
+}
+
+.panel--wide {
+  grid-column: 1 / -1;
+}
+
+.count {
+  color: ledger.$muted;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.checks,
+.filings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 44px;
+    padding: 0.45rem 0.9rem;
+
+    & + li {
+      border-top: 1px solid ledger.$soft;
+    }
+  }
+
+  small {
+    display: block;
+    margin-top: 0.1rem;
+    color: ledger.$muted;
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+}
+
+.checks {
+  lucide-icon {
+    flex-shrink: 0;
+    color: #b45309;
+  }
+
+  li > div {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: ledger.$ink;
+    font-size: 0.82rem;
+    overflow-wrap: anywhere;
+  }
+
+  .is-ok {
+    lucide-icon {
+      color: #15803d;
+    }
+
+    > div {
+      color: ledger.$muted;
+    }
+  }
+}
+
+.filings li {
+  justify-content: space-between;
+  padding-block: 0.65rem;
+}
+
+.filings__text {
+  min-width: 0;
+
+  strong {
+    color: ledger.$ink;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .lp-status {
+    margin-top: 0.35rem;
+  }
+}
+
+.filings__actions {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 0.35rem;
+
+  .lp-btn {
+    justify-content: center;
+  }
+}
+
+.sum {
+  margin: 0;
+  padding: 0.5rem 0.9rem 0.7rem;
+
+  div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.28rem 0;
+  }
+
+  dt {
+    color: ledger.$muted;
+    font-size: 0.8rem;
+  }
+
+  dd {
+    margin: 0;
+    color: ledger.$body;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .is-total {
+    margin-top: 0.2rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid ledger.$border;
+
+    dt,
+    dd {
+      color: ledger.$ink;
+      font-weight: 600;
+    }
+  }
+}
+
+.empty {
+  margin: 0;
+  padding: 0.9rem;
+  color: ledger.$muted;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.note {
+  margin: 0.75rem 0 1rem;
+  color: ledger.$muted;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 1023px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel .lp-btn {
+    height: 34px;
+  }
+}
+
+@media (max-width: 720px) {
+  .hide-phone {
+    display: none;
+  }
+
+  .filings li {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filings__actions {
+    flex-direction: row;
+
+    .lp-btn {
+      flex: 1 1 0;
+    }
+  }
+}

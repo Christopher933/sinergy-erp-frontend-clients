@@ -3,7 +3,9 @@ import type {
   EntryStatus,
   EntryType,
   Grouping,
+  FilingKind,
   RuleKey,
+  SatFileKind,
   StatementSection,
 } from '../models/general-ledger.model';
 
@@ -24,6 +26,44 @@ export const RULES: Record<RuleKey, { label: string; help: string }> = {
   vendor_payments: { label: 'Pagos a proveedores', help: 'Baja lo que se debe y pasa el IVA a acreditable pagado.' },
   cash_outflows: { label: 'Salidas de caja', help: 'Gastos y vales que salieron de la caja.' },
 };
+
+/** De dónde salió una póliza, para mostrarlo junto a su concepto. */
+export const originOf = (ruleKey: RuleKey | 'vat_settlement' | null): string => {
+  if (!ruleKey) return 'Captura manual';
+  return ruleKey === 'vat_settlement' ? 'Cierre de IVA' : RULES[ruleKey].label;
+};
+
+/** Qué es cada obligación, dónde se presenta y el archivo que se descarga. */
+export const FILINGS: Record<FilingKind, { label: string; help: string; file?: SatFileKind; download?: string }> = {
+  monthly_taxes: { label: 'Pago de IVA e ISR', help: 'Se declara en el portal del SAT y se paga con la línea de captura.' },
+  diot: {
+    label: 'DIOT',
+    help: 'Lo que pagaste a cada proveedor con su IVA. Se sube el archivo en el portal del SAT.',
+    file: 'diot',
+    download: 'TXT',
+  },
+  catalog: {
+    label: 'Catálogo de cuentas',
+    help: 'Se envía la primera vez y cuando cambia, por Buzón Tributario.',
+    file: 'catalog',
+    download: 'XML',
+  },
+  trial_balance: {
+    label: 'Balanza de comprobación',
+    help: 'Se envía cada mes por Buzón Tributario.',
+    file: 'trial_balance',
+    download: 'XML',
+  },
+  annual: { label: 'Declaración anual', help: 'Junta todo el año. La prepara tu contador con los reportes de aquí.' },
+};
+
+export const EXPENSE_KINDS: Array<[string, string]> = [
+  ['85', 'Otros gastos'],
+  ['02', 'Mercancía o bienes'],
+  ['03', 'Honorarios'],
+  ['06', 'Renta'],
+];
+export const DIOT_OPERATIONS: Record<string, string> = { ...Object.fromEntries(EXPENSE_KINDS), '87': 'Público en general' };
 
 export const GROUPINGS: Record<Grouping, string> = {
   document: 'Una por documento',

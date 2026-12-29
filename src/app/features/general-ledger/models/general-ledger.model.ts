@@ -49,6 +49,8 @@ export interface LedgerSettings {
   /** Concepto → id de la cuenta. */
   accounts: Record<string, string>;
   rules: LedgerRule[];
+  /** Prepara los borradores cada noche. */
+  auto_generate: boolean;
 }
 
 export interface LedgerSettingsResponse {
@@ -81,11 +83,14 @@ export interface LedgerEntry {
   period: string;
   concept: string;
   status: EntryStatus;
-  rule_key: RuleKey | null;
+  /** `vat_settlement` = la que salda el IVA del mes, creada desde el cierre. */
+  rule_key: RuleKey | 'vat_settlement' | null;
   is_edited: boolean;
   total_debit: number;
   total_credit: number;
   document_count: number;
+  repeat_monthly: boolean;
+  repeated_from: string | null;
 }
 
 export interface LedgerEntryLine {
@@ -286,4 +291,118 @@ export interface VatSummary {
   months: Array<{ period: string; collected: number; paid: number; difference: number }>;
   accounts: { collected: string; paid: string };
   drafts: number;
+}
+
+export type FilingKind = 'monthly_taxes' | 'diot' | 'catalog' | 'trial_balance' | 'annual';
+export type SatFileKind = 'catalog' | 'trial_balance' | 'diot';
+export type ClosingCheckKey =
+  | 'pending'
+  | 'issues'
+  | 'drafts'
+  | 'balanced'
+  | 'sat_codes'
+  | 'diot'
+  | 'vat_vendor'
+  | 'closed';
+
+export interface ClosingCheck {
+  key: ClosingCheckKey;
+  ok: boolean;
+  count?: number;
+  amount?: number;
+  details?: string[];
+}
+
+export interface TaxProfile {
+  /** null = el contador todavía no lo da. */
+  profit_coefficient: number | null;
+  tax_losses: number;
+  vat_credit: number;
+}
+
+export interface Filing {
+  filed_on: string;
+  reference: string | null;
+  amount: number | null;
+}
+
+export interface Obligation {
+  kind: FilingKind;
+  due_on: string;
+  filing: Filing | null;
+}
+
+export interface DiotVendor {
+  rfc: string;
+  name: string;
+  /** 02 bienes, 03 servicios profesionales, 06 renta, 85 otros, 87 global. */
+  operation: string;
+  documents: number;
+  base_16: number;
+  base_8: number;
+  base_0: number;
+  exempt: number;
+  vat_16: number;
+  vat_8: number;
+  vat_withheld: number;
+}
+
+export interface ClosingSummary {
+  period: string;
+  closed: boolean;
+  drafts: number;
+  /** Ya existe la póliza que salda el IVA del mes. */
+  vat_settled: boolean;
+  checks: ClosingCheck[];
+  taxes: {
+    profile: TaxProfile;
+    vat: { collected: number; paid: number; credit_used: number; payable: number; credit_left: number };
+    income: number;
+    /** false = el régimen usa otro cálculo. */
+    income_tax_supported: boolean;
+    income_tax: {
+      income: number;
+      coefficient: number;
+      losses: number;
+      previous_payments: number;
+      profit: number;
+      base: number;
+      tax: number;
+      payable: number;
+    } | null;
+    withholdings: Array<{ name: string; amount: number }>;
+    total: number;
+  };
+  diot: { vendors: DiotVendor[]; issues: number };
+  obligations: Obligation[];
+}
+
+export interface ExpensePreview {
+  file: string;
+  error: string | null;
+  cfdi: {
+    uuid: string;
+    date: string;
+    folio: string;
+    rfc: string;
+    name: string;
+    description: string;
+    payment_method: string;
+    total: number;
+    vat: number;
+    vat_withheld: number;
+    income_tax_withheld: number;
+    expense: number;
+    tax_detail: { operation: string };
+  } | null;
+  account_id: string | null;
+  is_vendor: boolean;
+}
+
+export interface ExpenseChoice {
+  uuid: string;
+  account_id: string;
+  paid_with: 'bank' | 'cash';
+  paid_on: string;
+  operation: string;
 }

@@ -4,8 +4,9 @@
       @if (entry(); as e) {
         <h2 class="acc-modal__title">{{ types[e.type] }} {{ e.number ?? '' }} · {{ e.concept }}</h2>
         <p class="acc-modal__sub">
-          {{ formatDay(e.date) }} · {{ e.rule_key ? rules[e.rule_key].label : 'Captura manual' }}
-          @if (e.is_edited && e.rule_key) { · editada }
+          {{ formatDay(e.date) }} · {{ !e.rule_key && e.documents.length ? 'Gasto con factura' : originOf(e.rule_key) }}
+          @if (e.is_edited && e.rule_key && e.documents.length) { · editada }
+          @if (e.repeat_monthly) { · se repite cada mes }
         </p>
       } @else {
         <h2 class="acc-modal__title">Póliza</h2>
@@ -112,6 +113,9 @@
         <span class="left">
           <button type="button" class="acc-btn acc-btn--ghost" (click)="print(e)">Imprimir</button>
           <button type="button" class="acc-btn acc-btn--ghost" [disabled]="busy()" (click)="excel(e)">Excel</button>
+          @if (data.context.canCreate && e.status !== 'cancelled' && !e.rule_key && !e.documents.length && !e.repeated_from) {
+            <button type="button" class="acc-btn acc-btn--ghost" [disabled]="busy()" [attr.aria-pressed]="e.repeat_monthly" (click)="repeat(e)">{{ e.repeat_monthly ? 'Dejar de repetir' : 'Repetir cada mes' }}</button>
+          }
         </span>
         @if (!data.closed) {
           @if (e.status === 'draft') {

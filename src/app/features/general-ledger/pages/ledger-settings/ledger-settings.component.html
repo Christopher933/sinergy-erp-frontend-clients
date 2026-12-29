@@ -84,6 +84,13 @@
       @case ('general') {
         <div class="card">
           <label class="general">
+            <span><strong>Pólizas automáticas</strong><small>Cada noche deja listos los borradores del mes. Tú los revisas y los contabilizas.</small></span>
+            <select (change)="set('auto_generate', $any($event.target).value === '1')">
+              <option value="0" [selected]="!d.auto_generate">Apagadas: las genero yo</option>
+              <option value="1" [selected]="d.auto_generate">Encendidas</option>
+            </select>
+          </label>
+          <label class="general">
             <span><strong>Costo de la mercancía</strong><small>Cuándo cuenta como gasto lo que compras. Define la utilidad de cada mes.</small></span>
             <select (change)="set('cost_method', $any($event.target).value)">
               <option value="purchases" [selected]="d.cost_method === 'purchases'">Cuando la compras (directo al costo)</option>

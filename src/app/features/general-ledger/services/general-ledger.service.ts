@@ -5,9 +5,14 @@ import { environment } from '../../../../environments/environment';
 import {
   AccountMovements,
   BalanceSheet,
+  ClosingSummary,
   EntriesPage,
   EntriesQuery,
   EntryInput,
+  ExpenseChoice,
+  ExpensePreview,
+  Filing,
+  FilingKind,
   IncomeStatement,
   LedgerAccount,
   LedgerAccountInput,
@@ -18,6 +23,8 @@ import {
   PendingSummary,
   ReportQuery,
   RuleKey,
+  SatFileKind,
+  TaxProfile,
   TrialBalance,
   VatSummary,
 } from '../models/general-ledger.model';
@@ -142,6 +149,44 @@ export class GeneralLedgerService {
     return this.download('income-statement/export/excel', { year, drafts: drafts ? '1' : '0', ...scope(fiscalId) });
   }
 
+  closing(fiscalId: string, period: string): Observable<ClosingSummary> {
+    return this.http.get<ClosingSummary>(`${this.api}/closing`, { params: { period, ...scope(fiscalId) } });
+  }
+
+  satFile(fiscalId: string, period: string, kind: SatFileKind): Observable<void> {
+    return this.download('closing/file', { period, kind, ...scope(fiscalId) });
+  }
+
+  saveTaxProfile(fiscalId: string, year: number, profile: TaxProfile): Observable<TaxProfile> {
+    return this.http.put<TaxProfile>(`${this.api}/closing/profile`, { ...profile, year, ...scope(fiscalId) });
+  }
+
+  saveFiling(fiscalId: string, period: string, kind: FilingKind, filing: Filing): Observable<void> {
+    return this.http.post<void>(`${this.api}/closing/filings`, { ...filing, period, kind, ...scope(fiscalId) });
+  }
+
+  removeFiling(fiscalId: string, period: string, kind: FilingKind): Observable<void> {
+    return this.http.delete<void>(`${this.api}/closing/filings`, { params: { period, kind, ...scope(fiscalId) } });
+  }
+
+  createVatEntry(fiscalId: string, period: string): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(`${this.api}/closing/vat-entry`, { period, ...scope(fiscalId) });
+  }
+
+  setRepeat(id: string, repeat: boolean): Observable<LedgerEntryDetail> {
+    return this.http.put<LedgerEntryDetail>(`${this.api}/entries/${id}/repeat`, { repeat });
+  }
+
+  previewExpenses(fiscalId: string, files: File[]): Observable<ExpensePreview[]> {
+    return this.http.post<ExpensePreview[]>(`${this.api}/expenses/preview`, expenseForm(fiscalId, files));
+  }
+
+  saveExpenses(fiscalId: string, files: File[], items: ExpenseChoice[]): Observable<{ entries: number }> {
+    const form = expenseForm(fiscalId, files);
+    form.append('items', JSON.stringify(items));
+    return this.http.post<{ entries: number }>(`${this.api}/expenses`, form);
+  }
+
   private download(path: string, params: Params): Observable<void> {
     return this.http
       .get(`${this.api}/${path}`, { params, responseType: 'blob', observe: 'response' })
@@ -150,6 +195,13 @@ export class GeneralLedgerService {
 }
 
 const scope = (fiscalId: string) => ({ fiscal_configuration_id: fiscalId });
+
+function expenseForm(fiscalId: string, files: File[]): FormData {
+  const form = new FormData();
+  form.append('fiscal_configuration_id', fiscalId);
+  files.forEach((file) => form.append('files', file, file.name));
+  return form;
+}
 
 function saveFile(response: HttpResponse<Blob>): void {
   const name = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1];
