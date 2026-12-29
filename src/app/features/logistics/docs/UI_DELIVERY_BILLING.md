@@ -2,6 +2,10 @@
 
 Etapa entre Mesa de control e «Iniciar viaje». Proceso completo y reglas: backend `src/api/delivery-billing/docs/PROCESS_DELIVERY_PIPELINE.md`.
 
+## 2026-12-28 — Clasificación del cliente
+- Cada orden muestra con qué trabaja el cliente o «Sin clasificar», y de ahí se propone el documento y el cobro. Lo que diga la orden manda.
+- Público en general a crédito: el SAT no lo permite; al facturar se propone transferencia y se explica.
+
 ## 2026-12-28 — Creación
 - Por qué: antes de salir, cada orden debe llevar su factura, remisión o notificación.
 - Semana por días (como el planificador) y debajo los envíos del día con sus órdenes. Cada orden armada ofrece «Remisión» y «Facturar»; se resalta lo que pide la orden o el cliente. Las demás dicen por qué no se puede: en armado o falta pesar.

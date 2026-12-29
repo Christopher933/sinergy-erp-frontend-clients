@@ -1,3 +1,5 @@
+import type { CustomerBillingClass } from '../../customers/models/customer-billing-class.model';
+
 export type OrderDocumentKind = 'RE' | 'CN' | 'CR' | 'N';
 export type BillingDocument = 'invoice' | 'remission' | 'notice';
 export type BillingPayment = 'cash' | 'transfer' | 'pending' | 'credit';
@@ -33,6 +35,8 @@ export interface BillingOrder {
   total: number;
   balance: number;
   currency: string;
+  /** Con qué trabaja el cliente. null = sin clasificar. */
+  billing_class: CustomerBillingClass | null;
   suggested: { document: 'invoice' | 'remission'; payment: BillingPayment };
   missing_fiscal: string[];
   public_customer: boolean;

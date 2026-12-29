@@ -1,3 +1,6 @@
+import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
+import { CustomerBillingClass } from '../../models/customer-billing-class.model';
+import { CustomerBillingClassComponent } from '../customer-billing-class/customer-billing-class.component';
 import { Component, computed, DestroyRef, Inject, inject, signal, ViewEncapsulation } from '@angular/core';
 import { regimenOptionsForPerson } from '../../../sales-orders/models/sales-order-electronic-invoice.model';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -63,6 +66,7 @@ import {
     SlimSwitchComponent,
     CustomerAssignmentHistoryComponent,
     CustomerFiscalCreditsComponent,
+    CustomerBillingClassComponent,
   ],
   templateUrl: './customer-edit-modal.html',
   styleUrls: ['./customer-edit-modal.scss'],
@@ -75,12 +79,13 @@ export class CustomerEditModalComponent {
   isCreateMode = signal(false);
   /** Leyendo el PDF de la constancia del SAT. */
   satReading = signal(false);
-  activeTab = signal<'customer' | 'fiscal' | 'registration' | 'credit'>('customer');
+  activeTab = signal<'customer' | 'fiscal' | 'additional' | 'registration' | 'credit'>('customer');
 
   get tabs(): TabItem[] {
     const items: TabItem[] = [
       { id: 'customer', title: 'Información del Cliente' },
       { id: 'fiscal', title: 'Información Fiscal' },
+      ...(this.classifies() ? [{ id: 'additional', title: 'Información adicional' }] : []),
       { id: 'registration', title: 'Registro' },
     ];
     if (!this.isCreateMode() && this.data?.customer?.id) {
@@ -88,6 +93,9 @@ export class CustomerEditModalComponent {
     }
     return items;
   }
+  /** La organización trabaja con remisiones: el cliente lleva clasificación. */
+  readonly classifies = signal(false);
+  readonly billingClass = signal<CustomerBillingClass | null>(null);
   registrationFiscals = signal<CustomerRegistrationFiscalOption[]>([]);
   registrationUsers = signal<CustomerRegistrationUserOption[]>([]);
   registrationSellers = signal<CustomerRegistrationSellerOption[]>([]);
@@ -113,7 +121,7 @@ export class CustomerEditModalComponent {
     public dialog_ref: MatDialogRef<CustomerEditModalComponent>,
     @Inject(MAT_DIALOG_DATA) public data: {
       customer: Customer | null;
-      initialTab?: 'customer' | 'fiscal' | 'registration' | 'credit';
+      initialTab?: 'customer' | 'fiscal' | 'additional' | 'registration' | 'credit';
       onlyCredit?: boolean;
     },
     private customerService: CustomerService,
@@ -155,6 +163,13 @@ export class CustomerEditModalComponent {
       assigned_seller_user_id: [''],
     });
 
+    this.billingClass.set(this.data?.customer?.billing_class ?? null);
+    if (['sales_orders', 'pos'].some((entity) => this.authService.hasEntityAccess(entity))) {
+      inject(SalesOrderService)
+        .getCreationSettings()
+        .pipe(takeUntilDestroyed())
+        .subscribe({ next: ({ rules }) => this.classifies.set(rules.remissions), error: () => undefined });
+    }
     if (this.data?.customer) {
       this.isCreateMode.set(false);
       // Clean phone number to remove country code if present
@@ -492,7 +507,7 @@ export class CustomerEditModalComponent {
   }
 
   setActiveTab(tab: string): void {
-    if (tab === 'customer' || tab === 'fiscal' || tab === 'registration' || tab === 'credit') {
+    if (tab === 'customer' || tab === 'fiscal' || tab === 'additional' || tab === 'registration' || tab === 'credit') {
       this.activeTab.set(tab);
     }
   }
@@ -767,6 +782,7 @@ export class CustomerEditModalComponent {
       country: v.phone_country,
       company_name: trim(v.company_name) || undefined,
       auto_generate_invoice: !!v.auto_generate_invoice,
+      ...(this.classifies() ? { billing_class: this.billingClass() } : {}),
       ...this.buildFiscalApiFields('update'),
       group_id: this.selectedGroup()?.id ?? null,
       registered_fiscal_configuration_id: this.emptyToNull(v.registered_fiscal_configuration_id),
@@ -876,6 +892,7 @@ export class CustomerEditModalComponent {
       phone_country: v.phone_country,
       company_name: trim(v.company_name) || undefined,
       auto_generate_invoice: !!v.auto_generate_invoice,
+      ...(this.classifies() ? { billing_class: this.billingClass() } : {}),
       ...this.buildFiscalApiFields('create'),
       group_id: this.selectedGroup()?.id ?? undefined,
       registered_fiscal_configuration_id: this.emptyToNull(v.registered_fiscal_configuration_id),

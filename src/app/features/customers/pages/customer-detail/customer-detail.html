@@ -587,19 +587,15 @@
                   (checkedChange)="onAutoGenerateInvoiceChange($event)">
                 </app-slim-switch>
                 <p class="text-xs text-gray-400 mt-2">Preferencia al cobrar en POS. No timbra al guardar el cliente.</p>
-                @if (orderRules().remissions) {
-                  <div class="mt-3">
-                    <app-slim-switch
-                      label="Trabaja con remisión"
-                      [checked]="!!customer()!.uses_remissions"
-                      [disabled]="!canEditStatus || invoicePrefSaving()"
-                      (checkedChange)="onUsesRemissionsChange($event)">
-                    </app-slim-switch>
-                    <p class="text-xs text-gray-400 mt-2">Se le propone la remisión al enviarle su orden. Se cobran y se facturan juntas en Cobranza y pagos › Aplicar pagos.</p>
-                  </div>
-                }
               </div>
             </div>
+          }
+
+          @if (infoTab === 'additional') {
+            <app-customer-billing-class
+              [value]="customer()!.billing_class"
+              [disabled]="!canEditStatus || invoicePrefSaving()"
+              (valueChange)="onBillingClassChange($event)" />
           }
 
           @if (infoTab === 'route') {

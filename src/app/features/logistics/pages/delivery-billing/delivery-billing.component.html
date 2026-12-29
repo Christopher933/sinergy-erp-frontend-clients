@@ -85,7 +85,7 @@
                   <span class="db-order__seq" aria-hidden="true">{{ order.sequence }}</span>
                   <div class="db-order__who">
                     <b>{{ order.customer_name }}</b>
-                    <small>{{ order.folio }}@if (order.fiscal_name && order.fiscal_name !== order.customer_name) { · {{ order.fiscal_name }} }</small>
+                    <small><span class="db-class" [class.is-none]="!order.billing_class">{{ order.billing_class ? classLabels[order.billing_class] : 'Sin clasificar' }}</span> · {{ order.folio }}@if (order.fiscal_name && order.fiscal_name !== order.customer_name) { · {{ order.fiscal_name }} }</small>
                   </div>
                   <span class="db-order__total lp-num">${{ order.total | number: '1.2-2' }}@if (order.currency !== 'MXN') { <small>{{ order.currency }}</small> }</span>
                   <div class="db-order__do">

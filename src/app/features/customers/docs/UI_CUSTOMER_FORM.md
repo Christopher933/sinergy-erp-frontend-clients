@@ -2,6 +2,9 @@
 
 Componente `app-customer-edit-modal` (`components/customer-edit-modal/`). Se abre con `CUSTOMER_FORM_DIALOG_CONFIG` (panelClass `customer-edit-dialog`) desde el listado, el detalle, contratos y POS.
 
+## 2026-12-28 — Información adicional
+- Pestaña nueva al crear y editar: con qué trabaja el cliente (`billing_class`). Mismo componente que la ficha.
+
 ## 2026-12-18 — Elegir régimen fiscal
 - Pestaña Información Fiscal: select «Régimen fiscal» filtrado por tipo de persona (catálogo SAT completo). Vacío = según el RFC (601 / 612).
 - Cargar constancia SAT lo llena solo. Facturas, anticipos y POS lo usan al timbrar.

@@ -48,7 +48,10 @@ export class OrderDocumentDialogComponent {
   ];
 
   readonly document = signal<BillingDocument>(this.data.document);
-  readonly payment = signal<BillingPayment>(this.order.suggested.payment);
+  /** Público a crédito: se propone transferencia para que el chofer no cobre. */
+  readonly payment = signal<BillingPayment>(
+    this.order.public_customer && this.data.document === 'invoice' && this.order.suggested.payment === 'credit' ? 'transfer' : this.order.suggested.payment,
+  );
   readonly uso = signal('G01');
   readonly regimen = signal('');
   readonly saving = signal(false);

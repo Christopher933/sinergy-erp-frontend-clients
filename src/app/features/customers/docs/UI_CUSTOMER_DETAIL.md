@@ -3,6 +3,12 @@
 ## 2026-12-28 — Envío de estado de cuenta
 - Pestaña Crédito: cada cuándo se le envía su estado de cuenta. Lo ve cobranza; lo cambia su agente o el administrador de cobranza.
 
+## 2026-12-28 — Pestaña «Información adicional»
+
+- «Este cliente trabaja con»: factura, remisión o factura a público en general, a crédito o de contado (`components/customer-billing-class/`, campo `billing_class`). Se guarda al elegir y se puede quitar.
+- Sale solo si la organización trabaja con remisiones (regla `remissions`).
+- Por qué: «Trabaja con remisión» estaba en Información Fiscal y se confundía con «Generar factura», que es del punto de venta. Se quitó de ahí.
+
 ## 2026-12-23 — Productos del cliente y remisión
 
 - Pestaña Productos (`customer_products`): lo que el cliente suele pedir; se busca, se agrega y se quita.

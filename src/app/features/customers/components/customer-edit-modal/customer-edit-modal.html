@@ -342,6 +342,10 @@
         </div>
       }
 
+      @if (activeTab() === 'additional') {
+        <app-customer-billing-class class="col-span-2" [value]="billingClass()" [disabled]="loading()" (valueChange)="billingClass.set($event)" />
+      }
+
       @if (activeTab() === 'registration') {
         <div class="col-span-2">
           <label class="block text-sm font-medium text-gray-700 mb-1" for="customer-registered-fiscal">

@@ -28,7 +28,7 @@
 
     @if (isInvoice()) {
       @if (order.public_customer) {
-        <p class="od-hint">Sale a público en general.</p>
+        <p class="od-hint">Sale a público en general. El SAT no permite facturarle a crédito: si paga después, usa remisión.</p>
       } @else {
         <label class="od-field">
           <span>Uso del CFDI</span>

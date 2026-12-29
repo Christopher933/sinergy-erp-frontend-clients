@@ -180,6 +180,13 @@ $accent: #2563eb;
   .is-waiting & b { color: $body; font-weight: 500; }
 }
 
+.db-order__who .db-class {
+  color: $body;
+  font-weight: 600;
+
+  &.is-none { color: #92400e; }
+}
+
 .db-order__total {
   color: $ink;
   font-size: 0.84rem;

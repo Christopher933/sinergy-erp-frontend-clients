@@ -1,3 +1,4 @@
+import type { CustomerBillingClass } from './customer-billing-class.model';
 /**
  * Customer Group Model
  * Represents a group that customers can be assigned to
@@ -106,6 +107,8 @@ export interface Customer {
   auto_generate_invoice?: boolean;
   /** Se le entrega con remisión y después se facturan varias órdenes juntas. */
   uses_remissions?: boolean | number;
+  /** Con qué trabaja: factura, remisión o público en general, a crédito o de contado. */
+  billing_class?: CustomerBillingClass | null;
   fiscal_ready_for_invoice?: boolean;
   fiscal_missing_fields?: string[];
   is_walk_in?: boolean;
@@ -290,7 +293,7 @@ export interface UpdateCustomerDto {
   credit_days?: number | null;
   credit_amount?: number | null;
   auto_generate_invoice?: boolean;
-  uses_remissions?: boolean;
+  billing_class?: CustomerBillingClass | null;
   fiscal_rfc?: string;
   /** Vacío o null borra la razón social en edición. */
   fiscal_razon_social?: string | null;

@@ -10,6 +10,8 @@ import { PolluxErrorStateComponent } from '../../../../core/components/pollux-er
 import { MatDialog } from '@angular/material/dialog';
 import { CustomerService, CustomerSalesStats } from '../../../../core/services/customer.service';
 import { PropertyService } from '../../../properties/services/property.service';
+import { CustomerBillingClassComponent } from '../../components/customer-billing-class/customer-billing-class.component';
+import { CustomerBillingClass } from '../../models/customer-billing-class.model';
 import { CustomerEditModalComponent } from '../../components/customer-edit-modal/customer-edit-modal.component';
 import { CustomerDocumentsComponent } from '../../components/customer-documents/customer-documents.component';
 import { CustomerScheduleComponent } from '../../../accounting/components/customer-schedule/customer-schedule.component';
@@ -69,6 +71,7 @@ import { CustomerSubscriptionsComponent } from '../../components/customer-subscr
   imports: [
     CommonModule,
     CustomerScheduleComponent,
+    CustomerBillingClassComponent,
     RouterLink,
     ApiDatePipe,
     FormsModule,
@@ -105,7 +108,7 @@ export class CustomerDetail implements OnInit, OnDestroy {
   error = signal<any>(null);
   /** Persona adicional en detalle: colapsable (mismo criterio que el modal). */
   additionalPersonExpanded = signal(false);
-  activeInfoTab = signal<'customer' | 'credit' | 'price-lists' | 'products' | 'fiscal' | 'route' | 'registration'>('customer');
+  activeInfoTab = signal<'customer' | 'credit' | 'price-lists' | 'products' | 'fiscal' | 'additional' | 'route' | 'registration'>('customer');
   statuses = signal<CustomerStatus[]>([]);
   statusUpdating = signal(false);
   private readonly infoTabs: TabItem[] = [
@@ -114,6 +117,7 @@ export class CustomerDetail implements OnInit, OnDestroy {
     { id: 'price-lists', title: 'Listas de precio' },
     { id: 'products', title: 'Productos' },
     { id: 'fiscal', title: 'Información Fiscal' },
+    { id: 'additional', title: 'Información adicional' },
     { id: 'route', title: 'Ruta' },
     { id: 'registration', title: 'Registro' }
   ];
@@ -263,6 +267,7 @@ export class CustomerDetail implements OnInit, OnDestroy {
 
   visibleInfoTabs(): TabItem[] {
     return this.infoTabs.filter((tab) => {
+      if (tab.id === 'additional') return this.orderRules().remissions;
       if (tab.id === 'products') return this.orderRules().customer_products;
       if (tab.id === 'credit') return this.authService.hasPermission(this.permissions.viewCredit);
       if (tab.id === 'route') return this.authService.hasPermission(this.permissions.viewRoute);
@@ -292,7 +297,7 @@ export class CustomerDetail implements OnInit, OnDestroy {
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((query) => {
       const tab = query.get('tab');
       if (tab && this.visibleInfoTabs().some((item) => item.id === tab)) {
-        this.activeInfoTab.set(tab as 'customer' | 'credit' | 'price-lists' | 'products' | 'fiscal' | 'route' | 'registration');
+        this.activeInfoTab.set(tab as 'customer' | 'credit' | 'price-lists' | 'products' | 'fiscal' | 'additional' | 'route' | 'registration');
       }
     });
   }
@@ -522,7 +527,7 @@ export class CustomerDetail implements OnInit, OnDestroy {
 
   setActiveInfoTab(tab: string): void {
     if (this.visibleInfoTabs().some((item) => item.id === tab)) {
-      this.activeInfoTab.set(tab as 'customer' | 'credit' | 'price-lists' | 'products' | 'fiscal' | 'route' | 'registration');
+      this.activeInfoTab.set(tab as 'customer' | 'credit' | 'price-lists' | 'products' | 'fiscal' | 'additional' | 'route' | 'registration');
     }
   }
 
@@ -566,7 +571,7 @@ export class CustomerDetail implements OnInit, OnDestroy {
     const tab = this.visibleInfoTabs()[index];
     if (tab) {
       // Mantiene la misma tab si la pantalla vuelve a tablet/escritorio.
-      this.activeInfoTab.set(tab.id as 'customer' | 'credit' | 'price-lists' | 'products' | 'fiscal' | 'route' | 'registration');
+      this.activeInfoTab.set(tab.id as 'customer' | 'credit' | 'price-lists' | 'products' | 'fiscal' | 'additional' | 'route' | 'registration');
     }
     if (this.infoSlideTarget !== null) {
       if (index !== this.infoSlideTarget) return;
@@ -733,17 +738,17 @@ export class CustomerDetail implements OnInit, OnDestroy {
       });
   }
 
-  onUsesRemissionsChange(enabled: boolean): void {
+  onBillingClassChange(billingClass: CustomerBillingClass | null): void {
     const customer = this.customer();
     if (!customer || !this.canEditStatus || this.invoicePrefSaving()) return;
     this.invoicePrefSaving.set(true);
     this.customerService
-      .updateCustomer(String(customer.id), { uses_remissions: enabled })
+      .updateCustomer(String(customer.id), { billing_class: billingClass })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: () => {
           this.invoicePrefSaving.set(false);
-          this.customer.set({ ...customer, uses_remissions: enabled });
+          this.customer.set({ ...customer, billing_class: billingClass });
         },
         error: (error) => {
           this.invoicePrefSaving.set(false);

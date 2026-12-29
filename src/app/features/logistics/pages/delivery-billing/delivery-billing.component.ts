@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { CUSTOMER_BILLING_CLASS_LABELS } from '../../../customers/models/customer-billing-class.model';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
@@ -61,6 +62,7 @@ export class DeliveryBillingComponent {
   readonly Printer = Printer;
   readonly X = X;
   readonly kindLabels = DOCUMENT_KIND_LABELS;
+  readonly classLabels = CUSTOMER_BILLING_CLASS_LABELS;
   readonly stageOf = stageOf;
   readonly today = isoDay(new Date());
 
