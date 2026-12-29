@@ -66,10 +66,12 @@ export class LogisticsTabsComponent {
     if (can(DELIVERY_BILLING_PERMISSIONS.viewMenu) || can(DELIVERY_BILLING_PERMISSIONS.read)) {
       tabs.push({ label: 'Facturación', route: '/logistics/billing' });
     }
-    if (can(DRIVER_RETURN_PERMISSIONS.viewMenu) || can(DRIVER_RETURN_PERMISSIONS.read)) {
-      tabs.push({ label: 'Recepción en Caja', route: '/logistics/cash-returns' });
-    }
-    if (can(UNIT_RETURN_PERMISSIONS.viewMenu) || can(UNIT_RETURN_PERMISSIONS.read)) {
+    if (
+      can(UNIT_RETURN_PERMISSIONS.viewMenu) ||
+      can(UNIT_RETURN_PERMISSIONS.read) ||
+      can(DRIVER_RETURN_PERMISSIONS.viewMenu) ||
+      can(DRIVER_RETURN_PERMISSIONS.read)
+    ) {
       tabs.push({ label: 'Retorno de unidad', route: '/logistics/returns' });
     }
     if (can(GPS_TRACKING_PERMISSIONS.viewMenu) || can(GPS_TRACKING_PERMISSIONS.read)) {

@@ -98,6 +98,8 @@ export interface DriverReturn {
   cashier_name: string | null;
   notes: string | null;
   returned_at: string | null;
+  /** Órdenes con la mercancía ya revisada. */
+  goods_done: number;
   goods_reviewed: boolean;
   documents: ReturnDocument[];
   counts: Record<OrderDocumentKind, number>;

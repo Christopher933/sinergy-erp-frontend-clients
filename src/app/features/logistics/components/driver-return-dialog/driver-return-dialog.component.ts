@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -16,7 +16,7 @@ const OUTCOMES: Record<string, { label: string; tone: string }> = {
   not_delivered: { label: 'No entregada', tone: 'bad' },
 };
 
-/** Caja revisa documento por documento, cuenta el efectivo y cierra el retorno del chofer. */
+/** Paso «Facturas y efectivo» del retorno: documento por documento, cuenta el efectivo y cierra Caja. */
 @Component({
   selector: 'app-driver-return-dialog',
   standalone: true,
@@ -27,7 +27,6 @@ const OUTCOMES: Record<string, { label: string; tone: string }> = {
 })
 export class DriverReturnDialogComponent {
   private readonly data = inject<{ shippingId: string }>(MAT_DIALOG_DATA);
-  private readonly ref = inject(MatDialogRef<DriverReturnDialogComponent>);
   private readonly dialog = inject(MatDialog);
   private readonly api = inject(DeliveryBillingService);
   private readonly toast = inject(ToastService);
@@ -36,6 +35,7 @@ export class DriverReturnDialogComponent {
   readonly outcomes = OUTCOMES;
   readonly canUpdate = inject(AuthService).hasPermission(DRIVER_RETURN_PERMISSIONS.update);
 
+  readonly changed = output<DriverReturn>();
   readonly view = signal<DriverReturn | null>(null);
   readonly failed = signal('');
   readonly busy = signal(false);
@@ -110,7 +110,7 @@ export class DriverReturnDialogComponent {
   close(): void {
     this.run(this.api.close(this.data.shippingId, this.notes().trim()), 'No se pudo cerrar', (view) => {
       if (view.warnings?.length) this.notify(view.warnings.join(' '), 'error');
-      else this.notify(view.returned_at ? 'Retorno cerrado. La unidad ya está libre.' : 'Caja cerrada. Falta que Almacén revise la mercancía.', 'success');
+      else this.notify(view.returned_at ? 'Retorno cerrado. La unidad ya está libre.' : 'Caja cerrada. Falta revisar la mercancía.', 'success');
       this.receipt();
     });
   }
@@ -122,10 +122,6 @@ export class DriverReturnDialogComponent {
       next: (blob) => openInvoicePdfViewer(this.dialog, URL.createObjectURL(blob), `Retorno ${view.folio ?? ''}`, `Retorno ${view.folio ?? ''}.pdf`),
       error: (error) => this.notify(resolveHttpErrorMessage(error, 'No se pudo abrir el recibo'), 'error'),
     });
-  }
-
-  dismiss(): void {
-    this.ref.close();
   }
 
   private run(
@@ -140,6 +136,7 @@ export class DriverReturnDialogComponent {
       next: (view) => {
         this.busy.set(false);
         this.view.set(view);
+        this.changed.emit(view);
         done(view);
       },
       error: (error) => {

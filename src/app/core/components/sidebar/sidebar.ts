@@ -45,7 +45,6 @@ import {
   Tags,
   PackageCheck,
   ReceiptText,
-  HandCoins,
   ChevronDown,
   Search,
   Receipt,
@@ -165,7 +164,7 @@ const MENU_SECTIONS: MenuSection[] = [
         label: 'Logística',
         icon: Truck,
         // Solo lo del día a día; Rastreo, Flota, Choferes, Rutas e Instrucciones están en las pestañas de Logística.
-        itemIds: ['menu-logistics-trips', 'menu-planner', 'menu-logistics-billing', 'menu-logistics-cash-returns', 'menu-logistics-returns'],
+        itemIds: ['menu-logistics-trips', 'menu-planner', 'menu-logistics-billing', 'menu-logistics-returns'],
       },
       { group: 'catalog', label: 'Catálogo', icon: Tags, itemIds: ['menu-products', 'menu-price-update', 'menu-purchase-costs'] },
     ],
@@ -421,20 +420,12 @@ export class Sidebar implements OnInit, OnDestroy {
       permissions: ['DeliveryBilling:ViewMenu', 'DeliveryBilling:Read'],
     },
     {
-      label: 'Recepción de choferes',
-      route: '/logistics/cash-returns',
-      icon: HandCoins,
-      id: 'menu-logistics-cash-returns',
-      exact: false,
-      permissions: ['DriverReturn:ViewMenu', 'DriverReturn:Read'],
-    },
-    {
       label: 'Retorno de unidad',
       route: '/logistics/returns',
       icon: PackageCheck,
       id: 'menu-logistics-returns',
       exact: false,
-      permissions: ['UnitReturn:ViewMenu', 'UnitReturn:Read'],
+      permissions: ['UnitReturn:ViewMenu', 'UnitReturn:Read', 'DriverReturn:ViewMenu', 'DriverReturn:Read'],
     },
     {
       label: 'Instrucciones',

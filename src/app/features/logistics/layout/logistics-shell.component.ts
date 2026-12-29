@@ -35,7 +35,7 @@ export function logisticsHomePath(auth: AuthService): string {
     return '/logistics/billing';
   }
   if (auth.hasPermission(DRIVER_RETURN_PERMISSIONS.viewMenu) || auth.hasPermission(DRIVER_RETURN_PERMISSIONS.read)) {
-    return '/logistics/cash-returns';
+    return '/logistics/returns';
   }
   if (
     auth.hasPermission(UNIT_RETURN_PERMISSIONS.viewMenu) ||

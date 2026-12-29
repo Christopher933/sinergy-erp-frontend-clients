@@ -2,39 +2,52 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { merge } from 'rxjs';
+import { forkJoin, merge } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
-import { PageHeaderComponent, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
+import { PageHeaderComponent } from '../../../../core/components/list-page';
+import { AuthService } from '../../../../core/services/auth.service';
 import { RealtimeService } from '../../../../core/services/realtime.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
-import { DriverReturnDialogComponent } from '../../components/driver-return-dialog/driver-return-dialog.component';
+import { UnitReturnProcessDialogComponent } from '../../components/unit-return-process-dialog/unit-return-process-dialog.component';
 import { LogisticsTabsComponent } from '../../components/logistics-tabs/logistics-tabs.component';
+import { DRIVER_RETURN_PERMISSIONS, UNIT_RETURN_PERMISSIONS } from '../../config/permissions.config';
 import { SHIPPING_DELIVERY_EVENT } from '../../models/delivery.model';
 import {
   DELIVERY_BILLING_EVENT,
   DriverReturn,
-  DriverReturnStatus,
-  OrderDocumentKind,
   documentCounts,
 } from '../../models/delivery-billing.model';
 import { DeliveryBillingService } from '../../services/delivery-billing.service';
 import { LogisticsBranchScopeService } from '../../services/logistics-branch-scope.service';
-import { isoDay } from '../../utils/week.util';
+import { addDays, isoDay, weekOf } from '../../utils/week.util';
 
-const KINDS: OrderDocumentKind[] = ['RE', 'CN', 'CR', 'N'];
-const STATUS_OPTIONS: Array<{ value: DriverReturnStatus; label: string }> = [
-  { value: 'pending', label: 'Por recibir' },
-  { value: 'closed', label: 'Recibidos' },
-  { value: 'all', label: 'Todos' },
-];
+const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
-/** Recepción de choferes: Caja recibe documentos y efectivo de cada viaje en ruta. */
+/** Termina cuando se revisó la mercancía y Caja recibió las facturas y el efectivo. */
+const isDone = (row: DriverReturn) => row.status !== 'En Ruta';
+
+function toView(row: DriverReturn) {
+  const done = isDone(row);
+  const orders = row.documents.length;
+  return {
+    row,
+    orders: `${orders} ${orders === 1 ? 'orden' : 'órdenes'}`,
+    summary: documentCounts(row.documents.map((item) => item.kind)),
+    folios: row.documents.map((item) => item.folio).filter(Boolean).join(', '),
+    done,
+    tone: done ? 'good' : row.missing ? 'bad' : row.started_at ? 'info' : 'warn',
+    left: done || !row.started_at ? '' : row.closed_at ? 'Falta mercancía' : row.goods_reviewed ? 'Falta Caja' : 'Faltan mercancía y Caja',
+    state: done ? 'Terminado' : row.missing ? 'Faltan facturas' : row.started_at ? 'Recibiendo' : 'En camino',
+  };
+}
+
+/** Retorno de unidad con Caja, día por día: qué envíos siguen en camino y cuáles ya terminaron. Un retorno por envío. */
 @Component({
   selector: 'app-driver-returns',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, LogisticsTabsComponent, PageHeaderComponent, StatStripComponent],
+  imports: [DatePipe, DecimalPipe, LogisticsTabsComponent, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './driver-returns.component.html',
   styleUrl: './driver-returns.component.scss',
@@ -46,51 +59,39 @@ export class DriverReturnsComponent {
   private readonly destroyRef = inject(DestroyRef);
   readonly branchScope = inject(LogisticsBranchScopeService);
 
-  readonly kinds = KINDS;
-  readonly statusOptions = STATUS_OPTIONS;
-  readonly status = signal<DriverReturnStatus>('pending');
-  readonly from = signal('');
-  readonly to = signal('');
-  readonly rows = signal<DriverReturn[]>([]);
+  readonly today = isoDay(new Date());
+  private readonly auth = inject(AuthService);
+  readonly canUpdate =
+    this.auth.hasPermission(DRIVER_RETURN_PERMISSIONS.update) || this.auth.hasPermission(UNIT_RETURN_PERMISSIONS.update);
+  readonly day = signal(this.today);
+  /** Envíos de la semana, en camino o recibidos. */
+  private readonly weekRows = signal<DriverReturn[]>([]);
+  /** Todo lo que falta recibir, de cualquier fecha: lo atrasado no se pierde al cambiar de día. */
+  private readonly pendingRows = signal<DriverReturn[]>([]);
   readonly loading = signal(true);
   readonly failed = signal('');
   readonly reporting = signal(false);
 
-  readonly views = computed(() =>
-    this.rows().map((row) => {
-      const folios = Object.fromEntries(
-        KINDS.map((kind) => [kind, row.documents.filter((item) => item.kind === kind).map((item) => item.folio).join(', ')]),
-      ) as Record<OrderDocumentKind, string>;
-      return {
-        row,
-        folios,
-        summary: documentCounts(row.documents.map((item) => item.kind)),
-        difference: Math.round((row.cash_received - row.cash_expected) * 100) / 100,
-        tone: row.closed_at ? 'good' : row.missing ? 'bad' : row.started_at ? 'info' : 'warn',
-        state: row.closed_at ? 'Recibido' : row.missing ? 'Faltan documentos' : row.started_at ? 'Recibiendo' : 'En ruta',
-      };
+  readonly week = computed(() => weekOf(this.day()));
+  readonly days = computed(() =>
+    this.week().map((date, index) => {
+      const rows = this.weekRows().filter((row) => row.date === date);
+      return { date, weekday: WEEKDAYS[index], total: rows.length, pending: rows.filter((row) => !isDone(row)).length };
     }),
   );
-
-  readonly stats = computed<StatStripItem[]>(() => {
-    const rows = this.rows();
-    const sum = (pick: (row: DriverReturn) => number) => rows.reduce((total, row) => total + pick(row), 0);
-    const money = (value: number) => `$${value.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    const missing = sum((row) => row.missing);
-    return [
-      { key: 'drivers', label: 'Choferes', count: String(rows.length), meta: 'En esta lista', clickable: false },
-      {
-        key: 'documents',
-        label: 'Documentos recibidos',
-        count: `${sum((row) => row.received)}/${sum((row) => row.documents.length)}`,
-        meta: missing ? `${missing} ${missing === 1 ? 'no aparece' : 'no aparecen'}` : 'Facturas y remisiones',
-        tone: missing ? 'late' : 'default',
-        clickable: false,
-      },
-      { key: 'expected', label: 'Efectivo por entregar', count: money(sum((row) => row.cash_expected)), meta: 'Según lo entregado', clickable: false },
-      { key: 'received', label: 'Efectivo recibido', count: money(sum((row) => row.cash_received)), meta: 'Contado en Caja', tone: 'good', clickable: false },
-    ];
-  });
+  readonly dayRows = computed(() => this.weekRows().filter((row) => row.date === this.day()));
+  readonly views = computed(() => this.dayRows().map(toView));
+  /** Días anteriores a hoy sin recibir; el día que se está viendo ya sale en su lista. */
+  readonly late = computed(() =>
+    this.pendingRows()
+      .filter((row) => row.date < this.today && row.date !== this.day())
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map(toView),
+  );
+  readonly groups = computed(() => [
+    { key: 'day', title: '', views: this.views() },
+    { key: 'late', title: 'Pendientes de días anteriores', views: this.late() },
+  ]);
 
   private request = 0;
 
@@ -108,13 +109,18 @@ export class DriverReturnsComponent {
   reload(quiet = false): void {
     const request = ++this.request;
     if (!quiet) this.loading.set(true);
-    this.api
-      .driverReturns(this.params())
+    const week = this.week();
+    const billing_branch_id = this.branchScope.selectedId() || undefined;
+    forkJoin({
+      week: this.api.driverReturns({ status: 'all', billing_branch_id, date_from: week[0], date_to: week[6] }),
+      pending: this.api.driverReturns({ status: 'pending', billing_branch_id }),
+    })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (rows) => {
+        next: ({ week: rows, pending }) => {
           if (request !== this.request) return;
-          this.rows.set(rows ?? []);
+          this.weekRows.set(rows ?? []);
+          this.pendingRows.set(pending ?? []);
           this.failed.set('');
           this.loading.set(false);
         },
@@ -122,8 +128,9 @@ export class DriverReturnsComponent {
           if (request !== this.request) return;
           this.loading.set(false);
           if (quiet) return;
-          this.rows.set([]);
-          this.failed.set(resolveHttpErrorMessage(error, 'No se pudieron cargar los choferes'));
+          this.weekRows.set([]);
+          this.pendingRows.set([]);
+          this.failed.set(resolveHttpErrorMessage(error, 'No se pudieron cargar los retornos'));
         },
       });
   }
@@ -134,29 +141,32 @@ export class DriverReturnsComponent {
     this.reload();
   }
 
-  onStatusChange(value: string): void {
-    const status = (value as DriverReturnStatus) || 'pending';
-    this.status.set(status);
-    // Los recibidos se revisan por día; los pendientes salen todos, aunque sean de días pasados.
-    if (status === 'pending') this.setDates('', '');
-    else if (!this.from() && !this.to()) this.setDates(isoDay(new Date()), isoDay(new Date()));
-    this.reload();
+  goDay(day: string): void {
+    if (!day) return;
+    const sameWeek = this.week().includes(day);
+    this.day.set(day);
+    if (!sameWeek) this.reload();
   }
 
-  onDate(which: 'from' | 'to', value: string): void {
-    this[which].set(value);
-    this.reload();
+  moveWeek(step: number): void {
+    this.goDay(addDays(this.day(), step * 7));
   }
 
-  open(row: DriverReturn): void {
+  action(row: DriverReturn): string {
+    if (isDone(row) || !this.canUpdate) return 'Ver';
+    return row.started_at ? 'Continuar' : 'Iniciar retorno';
+  }
+
+  /** `start`: abre e inicia el retorno en un solo clic. */
+  open(row: DriverReturn, start = false): void {
     this.dialog
-      .open(DriverReturnDialogComponent, {
-        panelClass: 'driver-return-panel',
-        width: '980px',
+      .open(UnitReturnProcessDialogComponent, {
+        panelClass: 'unit-return-panel',
+        width: '1100px',
         maxWidth: '100vw',
         maxHeight: '100dvh',
         autoFocus: false,
-        data: { shippingId: row.id },
+        data: { shippingId: row.id, start: start && !isDone(row) && !row.started_at },
       })
       .afterClosed()
       .subscribe(() => this.reload(true));
@@ -165,7 +175,12 @@ export class DriverReturnsComponent {
   report(): void {
     if (this.reporting()) return;
     this.reporting.set(true);
-    this.api.reportPdf(this.params()).subscribe({
+    this.api.reportPdf({
+      status: 'all',
+      billing_branch_id: this.branchScope.selectedId() || undefined,
+      date_from: this.day(),
+      date_to: this.day(),
+    }).subscribe({
       next: (blob) => {
         this.reporting.set(false);
         openInvoicePdfViewer(this.dialog, URL.createObjectURL(blob), 'Choferes y folios', 'Choferes y folios.pdf');
@@ -175,19 +190,5 @@ export class DriverReturnsComponent {
         this.toast.notify({ message: resolveHttpErrorMessage(error, 'No se pudo generar el reporte'), type: 'error', duration: 6000 });
       },
     });
-  }
-
-  private setDates(from: string, to: string): void {
-    this.from.set(from);
-    this.to.set(to);
-  }
-
-  private params() {
-    return {
-      status: this.status(),
-      billing_branch_id: this.branchScope.selectedId() || undefined,
-      date_from: this.from() || undefined,
-      date_to: this.to() || undefined,
-    };
   }
 }

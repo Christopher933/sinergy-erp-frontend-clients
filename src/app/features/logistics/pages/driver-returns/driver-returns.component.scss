@@ -1,8 +1,9 @@
-// Recepción de choferes. Base global: src/app/core/styles/_list-page.scss. Aquí solo lo propio.
+// Retorno de unidad con Caja. Base global: src/app/core/styles/_list-page.scss. Aquí solo lo propio.
 $border: #e5e7eb;
 $ink: #0f172a;
 $body: #334155;
 $muted: #64748b;
+$accent: #2563eb;
 
 :host {
   display: block;
@@ -11,6 +12,129 @@ $muted: #64748b;
 
 .dr-field {
   width: 168px;
+}
+
+// ---------- Semana: una sola línea, junto a los filtros ----------
+.dr-week {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dr-week__nav,
+.dr-day {
+  height: 28px;
+  border: 1px solid $border;
+  border-radius: 8px;
+  background: #fff;
+  color: $muted;
+  font-size: 0.76rem;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: 1px;
+  }
+}
+
+.dr-week__nav { flex: 0 0 28px; font-size: 1rem; }
+
+.dr-day {
+  flex: 1 1 0;
+  padding: 0 6px;
+
+  b { color: $body; font-weight: 600; }
+
+  small { margin-left: 4px; font-size: 0.74rem; font-weight: 600; }
+
+  .is-pending {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .is-done { color: #047857; }
+
+  &.is-today b { color: $accent; }
+
+  &.is-on {
+    border-color: $accent;
+    background: #eff6ff;
+  }
+}
+
+// ---------- Unidades ----------
+.dr-list {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.dr-title {
+  margin: 12px 0 0;
+  color: #b45309;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.dr-unit {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) 170px 160px 128px;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 14px;
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+
+  &:hover { background: #f8fafc; }
+
+  &--skeleton { height: 60px; background: #f8fafc; }
+
+  b,
+  small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  b { color: $ink; font-size: 0.84rem; font-weight: 600; }
+  small { color: $muted; font-size: 0.75rem; }
+}
+
+.dr-unit__who,
+.dr-unit__docs { min-width: 0; }
+
+.dr-unit__cash { text-align: right; }
+
+// Toda la tarjeta abre el detalle; el botón de la derecha queda encima.
+.dr-unit__open {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+
+  &:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 1px; }
+}
+
+.dr-unit__go {
+  position: relative;
+  justify-content: center;
+}
+
+.dr-empty {
+  margin: 0;
+  padding: 32px 12px;
+  color: $muted;
+  font-size: 0.84rem;
+  text-align: center;
 }
 
 @media (min-width: 1280px) {
@@ -29,88 +153,40 @@ $muted: #64748b;
 
     > .list-filters { flex: none; }
   }
-}
 
-.dr-table {
-  flex: 0 1 auto;
-  flex-direction: column;
-  min-height: 0;
-  border: 1px solid $border;
-  border-radius: 10px;
-  background: #fff;
-  overflow: hidden;
-}
-
-.dr-table__scroll {
-  min-height: 0;
-  overflow: auto;
-}
-
-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  table-layout: fixed;
-}
-
-thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: 7px 10px;
-  border-bottom: 1px solid $border;
-  background: #f8fafc;
-  color: $muted;
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-align: left;
-  white-space: nowrap;
-}
-
-tbody td {
-  padding: 7px 10px;
-  border-bottom: 1px solid #f1f5f9;
-  color: $body;
-  font-size: 0.8rem;
-  vertical-align: middle;
-  overflow: hidden;
-}
-
-tbody tr {
-  cursor: pointer;
-
-  &:hover { background: #f8fafc; }
-  &:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -2px; }
-  &:last-child td { border-bottom: 0; }
-}
-
-.dr-col-trip { width: 140px; }
-.dr-col-n { width: 80px; }
-.dr-col-num { width: 118px; color: $ink; text-align: right; }
-.dr-col-status { width: 148px; }
-.dr-col-go { width: 28px; text-align: right; }
-.is-short { color: #b91c1c; font-weight: 600; }
-
-// Dos renglones de folios; todos salen al pasar el cursor y al abrir.
-.dr-folios {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.dr-empty {
-  margin: 0;
-  padding: 32px 12px;
-  color: $muted;
-  font-size: 0.84rem;
-  text-align: center;
-}
-
-@media (max-width: 599.98px) {
-  .dr ::ng-deep .dr-strip .list-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .dr-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
   }
 }
 
-th.dr-col-num { text-align: right; }
+@media (max-width: 1023.98px) {
+  .dr-unit {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+  }
+
+  .dr-unit__docs { grid-column: 1 / -1; order: 1; }
+  .dr-unit__cash { order: 2; text-align: left; }
+  .dr-unit__go { order: 3; min-height: 42px; }
+}
+
+@media (max-width: 1279.98px) {
+  .dr-body > .list-filters { flex-wrap: wrap; }
+  .dr-week { flex-basis: 100%; }
+}
+
+@media (max-width: 767.98px) {
+  .dr-week {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .dr-week__nav,
+  .dr-day { height: 36px; }
+
+  .dr-week__nav { flex: 0 0 36px; }
+  .dr-day { flex: 0 0 auto; padding: 0 10px; }
+}

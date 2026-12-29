@@ -2,6 +2,9 @@
 
 Revisión del regreso del camión: aprobar el resultado de cada orden y cerrar el envío. API: `src/api/unit-returns/docs/API_UNIT_RETURNS.md` (backend).
 
+## 2026-12-28 — Una sola sección con Caja
+- Donde Caja recibe al chofer, esta revisión es el paso 1 de la misma ventana (`embedded`). Ver `UI_DRIVER_RETURNS.md`. En las demás empresas no cambia.
+
 ## 2026-12-28 — Falta Caja
 - Si la empresa usa la recepción en Caja, al terminar la revisión avisa que falta Caja. El envío se cierra solo cuando Almacén y Caja terminan, en cualquier orden.
 
