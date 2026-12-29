@@ -13,7 +13,7 @@
       font-weight: 500;
     }
 
-    input:not(#x-none) {
+    :is(input, select):not(#x-none) {
       width: 100%;
       height: 36px !important;
       min-height: 36px !important;

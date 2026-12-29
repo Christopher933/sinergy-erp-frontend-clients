@@ -10,17 +10,23 @@ import { SpinnerComponent } from '../../../../core/components/spinner/spinner.co
 import { ToastService } from '../../../../core/services/toast.service';
 import { EntryDetailDialogComponent } from '../../components/entry-detail-dialog/entry-detail-dialog.component';
 import { FilingDialogComponent } from '../../components/filing-dialog/filing-dialog.component';
+import { SatEntriesDialogComponent } from '../../components/sat-entries-dialog/sat-entries-dialog.component';
 import { TaxProfileDialogComponent } from '../../components/tax-profile-dialog/tax-profile-dialog.component';
-import { DIOT_OPERATIONS, FILINGS } from '../../config/labels.config';
+import { VENDOR_OPERATIONS, FILINGS } from '../../config/labels.config';
 import type { ClosingCheck, ClosingSummary, Obligation, SatFileKind } from '../../models/general-ledger.model';
 import { GeneralLedgerService } from '../../services/general-ledger.service';
 import { LedgerContextService } from '../../services/ledger-context.service';
 import { formatDay, formatMoney, monthName, movePeriod, periodLabel } from '../../utils/ledger-format.util';
+import { readBlobError } from '../../utils/read-blob-error.util';
+
+const HOWTO_KEY = 'general-ledger:closing-howto';
 
 interface CheckView {
   key: string;
   ok: boolean;
   text: string;
+  /** Qué significa y qué hacer. Solo si falta. */
+  help: string;
   details: string[];
   /** Pestaña donde se corrige. */
   link?: string;
@@ -42,13 +48,14 @@ export class ClosingComponent {
 
   readonly icons = { Check, ChevronLeft, ChevronRight, TriangleAlert };
   readonly filings = FILINGS;
-  readonly operations = DIOT_OPERATIONS;
+  readonly operations = VENDOR_OPERATIONS;
   readonly formatDay = formatDay;
   readonly formatMoney = formatMoney;
   readonly monthName = monthName;
   readonly summary = signal<ClosingSummary | null>(null);
   readonly loading = signal(false);
   readonly busy = signal(false);
+  readonly howto = signal(localStorage.getItem(HOWTO_KEY) !== 'hidden');
 
   readonly label = computed(() => periodLabel(this.context.period()));
   readonly year = computed(() => this.context.period().slice(0, 4));
@@ -71,7 +78,7 @@ export class ClosingComponent {
       },
       {
         key: 'income_tax',
-        label: 'ISR del mes',
+        label: 'Impuesto sobre la renta',
         amount: incomeTax ? formatMoney(incomeTax.payable) : '—',
         meta: incomeTax ? 'Estimado' : data?.taxes.income_tax_supported ? 'Falta el coeficiente' : 'Lo calcula tu contador',
         clickable: false,
@@ -103,6 +110,20 @@ export class ClosingComponent {
         this.summary.set(null);
         this.load();
       });
+    });
+  }
+
+  toggleHowto(): void {
+    this.howto.update((open) => !open);
+    localStorage.setItem(HOWTO_KEY, this.howto() ? 'open' : 'hidden');
+  }
+
+  downloadEntries(): void {
+    this.dialog.open(SatEntriesDialogComponent, {
+      width: '480px',
+      maxWidth: '95vw',
+      autoFocus: false,
+      data: { context: this.context },
     });
   }
 
@@ -230,33 +251,77 @@ export class ClosingComponent {
 const isLate = (obligation: Obligation): boolean =>
   !obligation.filing && obligation.due_on < formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
 
-/** Al descargar un archivo, el mensaje de error llega como Blob: se lee para mostrarlo. */
-async function readBlobError(error: any): Promise<unknown> {
-  if (!(error?.error instanceof Blob)) return error;
-  try {
-    return { status: error.status, error: JSON.parse(await error.error.text()) };
-  } catch {
-    return error;
-  }
-}
-
 function checkView(check: ClosingCheck): CheckView {
   const count = check.count ?? 0;
+  const amount = check.amount ?? 0;
   const many = (one: string, other: string) => `${count} ${count === 1 ? one : other}`;
-  const text: Record<ClosingCheck['key'], [string, string, string?]> = {
-    pending: ['Todo tiene su póliza', many('documento sin póliza', 'documentos sin póliza'), 'polizas'],
-    issues: ['Ningún documento con problemas', many('documento necesita atención', 'documentos necesitan atención'), 'polizas'],
-    drafts: ['Sin borradores pendientes', many('borrador por contabilizar', 'borradores por contabilizar'), 'polizas'],
-    balanced: ['La balanza cuadra', `Hay ${formatMoney(Math.abs(check.amount ?? 0))} por revisar en la balanza`, 'balanza'],
-    sat_codes: ['Las cuentas tienen su código del SAT', many('cuenta sin código válido', 'cuentas sin código válido'), 'cuentas'],
-    diot: ['Los proveedores tienen su RFC', many('pago no entra a la DIOT', 'pagos no entran a la DIOT')],
-    vat_vendor: [
-      'El IVA pagado coincide con la DIOT',
-      `${formatMoney(Math.abs(check.amount ?? 0))} de IVA pagado sin factura ligada: no saldrá en la DIOT`,
-      'iva',
-    ],
-    closed: ['Mes cerrado', 'El mes sigue abierto'],
+  const text: Record<ClosingCheck['key'], { good: string; bad: string; help: string; link?: string }> = {
+    received: {
+      good: 'Las facturas de proveedores están registradas',
+      bad: many('factura del SAT sin registrar', 'facturas del SAT sin registrar'),
+      help: 'Un proveedor te facturó y ese gasto todavía no tiene póliza. Regístralo o descártalo.',
+      link: 'facturas-recibidas',
+    },
+    pending: {
+      good: 'Todo tiene su póliza',
+      bad: many('documento sin póliza', 'documentos sin póliza'),
+      help: 'Son ventas, cobros, compras o pagos del mes que aún no pasan a contabilidad. En Pólizas usa «Generar pólizas».',
+      link: 'polizas',
+    },
+    issues: {
+      good: 'Ningún documento con problemas',
+      bad: many('documento necesita atención', 'documentos necesitan atención'),
+      help: 'Les falta un dato, como el costo de un producto. Mientras no se corrija, no se puede hacer su póliza.',
+      link: 'polizas',
+    },
+    drafts: {
+      good: 'Sin borradores pendientes',
+      bad: many('borrador por contabilizar', 'borradores por contabilizar'),
+      help: 'Un borrador es una póliza lista que nadie ha revisado. Ábrela y, si está bien, usa «Contabilizar» para dejarla firme.',
+      link: 'polizas',
+    },
+    balanced: {
+      good: 'La balanza cuadra',
+      bad: `Hay ${formatMoney(Math.abs(amount))} por revisar en la balanza`,
+      help: 'Cargos y abonos deben sumar lo mismo. Busca la cuenta o la póliza con la diferencia.',
+      link: 'balanza',
+    },
+    sat_codes: {
+      good: 'Las cuentas tienen su código del SAT',
+      bad: many('cuenta sin código válido', 'cuentas sin código válido'),
+      help: 'El SAT pide que cada cuenta lleve un código de su lista. Sin él rechaza el catálogo y la balanza.',
+      link: 'cuentas',
+    },
+    diot: {
+      good: 'Los proveedores tienen su RFC',
+      bad: many('pago a un proveedor sin RFC válido', 'pagos a proveedores sin RFC válido'),
+      help: 'Sin su RFC, el pago no entra en la Declaración Informativa de Operaciones con Terceros. Captúralo en el proveedor.',
+    },
+    vat_vendor: {
+      good: 'El IVA pagado tiene sus facturas',
+      bad:
+        amount >= 0
+          ? `${formatMoney(amount)} de IVA pagado sin factura`
+          : `${formatMoney(-amount)} de IVA con factura que falta en la cuenta de IVA pagado`,
+      help:
+        amount >= 0
+          ? 'Estas pólizas se escribieron a mano, sin la factura del proveedor. Sin ella no puedes restar ese IVA ni sale en la declaración de proveedores. Registra el gasto desde su factura y quita la póliza escrita a mano.'
+          : 'Una póliza se modificó o le falta el IVA. Revisa los movimientos de la cuenta.',
+      link: amount >= 0 ? 'polizas' : 'iva',
+    },
+    closed: {
+      good: 'Mes cerrado',
+      bad: 'El mes sigue abierto',
+      help: 'Al cerrarlo ya nadie cambia sus pólizas. Es el último paso, después de declarar.',
+    },
   };
-  const [good, bad, link] = text[check.key];
-  return { key: check.key, ok: check.ok, text: check.ok ? good : bad, details: check.ok ? [] : (check.details ?? []), link };
+  const { good, bad, help, link } = text[check.key];
+  return {
+    key: check.key,
+    ok: check.ok,
+    text: check.ok ? good : bad,
+    help: check.ok ? '' : help,
+    details: check.ok ? [] : (check.details ?? []),
+    link,
+  };
 }

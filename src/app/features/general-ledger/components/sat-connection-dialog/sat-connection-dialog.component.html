@@ -1,0 +1,62 @@
+<form class="acc-modal" autocomplete="off" (submit)="$event.preventDefault(); save()">
+  <div class="acc-modal__head">
+    <div class="acc-modal__heading">
+      <h2 class="acc-modal__title">Conexión con el SAT</h2>
+      <p class="acc-modal__sub">{{ company?.razon_social }} · {{ company?.rfc }}</p>
+    </div>
+    <button type="button" class="acc-modal__close" aria-label="Cerrar" (click)="ref.close(false)"><lucide-icon [img]="X" [size]="18" /></button>
+  </div>
+
+  <div class="acc-modal__body fields">
+    @if (editing()) {
+      <p class="intro">Se usa la <strong>e.firma</strong> de la empresa. No es el sello digital con el que se factura: con ese, el SAT no deja bajar facturas.</p>
+      <label class="file">
+        <span>Certificado (.cer)</span>
+        <input type="file" accept=".cer" (change)="certificate.set($any($event.target).files[0] ?? null)" />
+        <b [class.is-empty]="!certificate()">{{ certificate()?.name ?? 'Elegir archivo' }}</b>
+      </label>
+      <label class="file">
+        <span>Llave privada (.key)</span>
+        <input type="file" accept=".key" (change)="privateKey.set($any($event.target).files[0] ?? null)" />
+        <b [class.is-empty]="!privateKey()">{{ privateKey()?.name ?? 'Elegir archivo' }}</b>
+      </label>
+      <label>
+        <span>Contraseña de la e.firma</span>
+        <input type="password" autocomplete="new-password" maxlength="200" [value]="password()" (input)="password.set($any($event.target).value)" />
+        <small>La llave y la contraseña se guardan cifradas. Solo se usan para pedirle al SAT las facturas recibidas.</small>
+      </label>
+      <label>
+        <span>Traer facturas desde</span>
+        <input type="date" required [value]="since()" (input)="since.set($any($event.target).value)" />
+      </label>
+    } @else if (connection) {
+      <dl>
+        <div><dt>Trae facturas desde</dt><dd>{{ formatDay(connection.since) }}</dd></div>
+        <div><dt>La e.firma vence</dt><dd>{{ formatDay(connection.rfc_expires_on) }}</dd></div>
+      </dl>
+    }
+    <label class="check">
+      <input type="checkbox" [checked]="autoDraft()" (change)="autoDraft.set($any($event.target).checked)" />
+      <div>
+        <strong>Dejar listo el borrador del gasto</strong>
+        <small>Solo si ya registraste antes una factura de ese proveedor y se sabe cuándo se pagó. Nadie lo contabiliza por ti.</small>
+      </div>
+    </label>
+    @if (connection && !editing()) {
+      <div class="actions">
+        <button type="button" class="acc-btn acc-btn--ghost" [disabled]="busy()" (click)="editing.set(true)">Cambiar e.firma</button>
+        <button type="button" class="acc-btn acc-btn--ghost is-danger" [disabled]="busy()" (click)="disconnect()">{{ confirming() ? 'Sí, borrar la e.firma' : 'Desconectar' }}</button>
+      </div>
+      @if (confirming()) {
+        <p class="intro">Se borra la e.firma guardada y ya no llegan facturas nuevas. Las que ya están se quedan.</p>
+      }
+    }
+  </div>
+
+  <div class="acc-modal__foot">
+    <button type="button" class="acc-btn acc-btn--ghost" (click)="ref.close(false)">Cancelar</button>
+    <button type="submit" class="acc-btn acc-btn--primary" [disabled]="busy() || (editing() && (!certificate() || !privateKey() || !password() || !since()))">
+      {{ busy() ? 'Revisando…' : editing() ? 'Conectar' : 'Guardar' }}
+    </button>
+  </div>
+</form>

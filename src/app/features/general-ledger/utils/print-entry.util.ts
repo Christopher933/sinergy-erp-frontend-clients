@@ -49,7 +49,7 @@ export function entryPrintHtml(entry: LedgerEntryDetail, company: string, rfc: s
     )}</td><td class="n">${amount.format(entry.total_credit)}</td></tr></tfoot></table>
     ${
       documents
-        ? `<h2>Documentos y CFDI de la póliza</h2><table><thead><tr><th>Fecha</th><th>Folio</th><th>Factura</th><th>UUID</th><th>RFC</th><th>Razón social</th><th class="n">Total</th></tr></thead><tbody>${documents}</tbody></table>`
+        ? `<h2>Documentos y facturas de la póliza</h2><table><thead><tr><th>Fecha</th><th>Folio</th><th>Factura</th><th>UUID</th><th>RFC</th><th>Razón social</th><th class="n">Total</th></tr></thead><tbody>${documents}</tbody></table>`
         : ''
     }</body></html>`;
 }

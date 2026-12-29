@@ -2,6 +2,15 @@
 
 Menú Finanzas → Contabilidad (`/general-ledger`). Una razón social a la vez, elegida en el encabezado. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/general-ledger/docs/API_GENERAL_LEDGER.md` del backend.
 
+## 2026-12-29 — Facturas recibidas, guía visual y textos sin siglas
+
+- **Facturas recibidas** (`pages/received`): lo que los proveedores facturaron, traído del SAT. Se eligen las que faltan y «Registrar» abre `expenses-dialog` ya lleno. Se pueden descartar y descargar. Subir el XML a mano sigue disponible.
+- **Conexión con el SAT** (`components/sat-connection-dialog`): e.firma de la empresa, desde qué día y si deja borradores. Solo con permiso Configurar.
+- **Cierre del mes**: instrucciones arriba (se pueden ocultar) y cada aviso dice qué significa y qué hacer.
+- **Pólizas para el SAT** (`components/sat-entries-dialog`): XML con el número de la solicitud. Solo cuando el SAT las pide.
+- **Cómo funciona** (`pages/guide`): guía de 10 láminas; se avanza con botones o flechas.
+- Los textos usan el nombre completo: «Declaración Informativa de Operaciones con Terceros», «impuesto sobre la renta», «complemento de pago». Se quedan IVA, SAT, RFC y XML.
+
 ## 2026-12-29 — Cierre del mes y gastos por XML
 
 - **Cierre del mes** (`pages/closing`): qué falta antes de declarar, qué se presenta y cuándo vence, cómo salen el IVA y el ISR, y los proveedores de la DIOT. Descarga el catálogo, la balanza y la DIOT. «Ya la presenté» guarda fecha y folio del acuse; no envía nada al SAT.

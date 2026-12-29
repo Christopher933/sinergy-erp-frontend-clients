@@ -1,0 +1,146 @@
+<app-stat-strip [items]="stats()" [activeKey]="filter() ?? ''" [loading]="!result()" (select)="selectStat($event)" />
+
+<div class="list-body">
+  <div class="list-filters">
+    <div class="list-filters__fields">
+      <div class="lg-step" role="group" aria-label="Mes">
+        <button type="button" aria-label="Mes anterior" (click)="move(-1)"><lucide-icon [img]="icons.ChevronLeft" [size]="15" /></button>
+        <span>{{ label() }}</span>
+        <button type="button" aria-label="Mes siguiente" (click)="move(1)"><lucide-icon [img]="icons.ChevronRight" [size]="15" /></button>
+      </div>
+      @if (connection(); as sat) {
+        <p class="sat" [attr.data-tone]="sat.status === 'rejected' ? 'bad' : sat.last_error || sat.failed.length ? 'warn' : 'good'">
+          @if (sat.last_error) {
+            {{ sat.last_error }}
+          } @else if (sat.failed.length) {
+            El SAT no entregó las del {{ formatDay(sat.failed[0].from_date) }} al {{ formatDay(sat.failed[0].to_date) }}. Usa «Buscar ahora» para reintentar
+          } @else {
+            {{ sat.updated_to ? 'Al día hasta ' + formatDay(sat.updated_to) : 'Conectado' }}{{ sat.waiting ? ' · el SAT está preparando más' : ' · busca solo cada día' }}
+          }
+        </p>
+      }
+    </div>
+    <div class="lg-side">
+      @if (context.canCreate) {
+        <button type="button" class="lp-btn" (click)="register()">Subir XML a mano</button>
+      }
+      @if (connection()) {
+        @if (context.canConfigure) {
+          <button type="button" class="lp-btn" (click)="connect()">Conexión</button>
+        }
+        @if (context.canCreate) {
+          <button type="button" class="lp-btn" [disabled]="busy()" (click)="sync()">Buscar ahora</button>
+        }
+      }
+      @if (selected().size) {
+        <button type="button" class="lp-btn lp-btn--primary" (click)="register([...selected()])">Registrar {{ selected().size }} {{ selected().size === 1 ? 'gasto' : 'gastos' }}</button>
+      }
+    </div>
+  </div>
+
+  @if (result(); as page) {
+    @if (!page.connection) {
+      <section class="connect">
+        <div>
+          <h2>Que las facturas de tus proveedores lleguen solas</h2>
+          <p>Conecta la empresa con el SAT una vez. El sistema trae cada día lo que te facturaron y tú solo confirmas a qué gasto va.</p>
+          @if (context.canConfigure) {
+            <button type="button" class="lp-btn lp-btn--primary" (click)="connect()">Conectar con el SAT</button>
+          } @else {
+            <p>Pídele a quien administra la contabilidad que haga la conexión.</p>
+          }
+        </div>
+        <ul>
+          <li><strong>Qué se necesita</strong> La e.firma de la empresa: el archivo .cer, el .key y su contraseña.</li>
+          <li><strong>Cuánto tarda</strong> El SAT entrega las primeras en minutos u horas.</li>
+          <li><strong>Mientras tanto</strong> Puedes subir los XML a mano.</li>
+        </ul>
+      </section>
+    }
+    @if (rows().length) {
+      <div class="lg-table-wrap lp-desktop-only" [class.is-loading]="loading()">
+        <table class="lg-table">
+          <thead>
+            <tr>
+              <th class="pick">
+                @if (selectable().length) {
+                  <input type="checkbox" aria-label="Elegir todas las que faltan" [checked]="allSelected()" (change)="toggleAll()" />
+                }
+              </th>
+              <th>Fecha</th>
+              <th>Proveedor</th>
+              <th>Concepto</th>
+              <th>Tipo</th>
+              <th class="is-num">Total</th>
+              <th>Estado</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.uuid) {
+              <tr>
+                <td class="pick">
+                  @if (row.state === 'pending' && context.canCreate) {
+                    <input type="checkbox" [attr.aria-label]="'Elegir ' + row.name + ' ' + row.folio" [checked]="selected().has(row.uuid)" (change)="toggle(row.uuid)" />
+                  }
+                </td>
+                <td class="date">{{ formatDay(row.date) }}</td>
+                <td class="wide"><div class="lp-cell"><span class="lp-cell__main" [title]="row.name">{{ row.name }}</span><span class="lp-cell__sub">{{ row.rfc }} · {{ row.folio }}</span></div></td>
+                <td class="wide"><div class="lp-cell"><span class="lp-cell__main" [title]="row.description ?? ''">{{ row.description || '—' }}</span></div></td>
+                <td>{{ types[row.type] ?? 'Otro' }}</td>
+                <td class="is-num">{{ amount(row) }}</td>
+                <td><span class="lp-status" [attr.data-tone]="states[row.state].tone">{{ states[row.state].label }}</span></td>
+                <td class="row-actions"><ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: row }" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="lp-cards lp-mobile-only">
+        @for (row of rows(); track row.uuid) {
+          <article class="lp-card">
+            <span class="lp-card__row">
+              <span class="lp-card__title">{{ row.name }}</span>
+              <span class="lp-status" [attr.data-tone]="states[row.state].tone">{{ states[row.state].label }}</span>
+            </span>
+            <span class="lp-card__row">
+              <span class="lp-card__amount">{{ amount(row) }}</span>
+              <span class="lp-card__side">{{ formatDay(row.date) }}</span>
+            </span>
+            <span class="lp-card__meta">{{ types[row.type] ?? 'Otro' }} · {{ row.description || row.folio }}</span>
+            <span class="card-actions"><ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: row }" /></span>
+          </article>
+        }
+      </div>
+    } @else if (page.connection || filter()) {
+      <div class="lg-empty">
+        <strong>{{ filter() ? 'Nada en este grupo' : 'No hay facturas de ' + label().toLowerCase() }}</strong>
+        @if (page.connection?.waiting) {
+          <span>El SAT todavía está preparando algunas. Aparecen aquí solas.</span>
+        }
+      </div>
+    }
+  } @else if (loading()) {
+    <div class="lp-cards lp-cards--single" aria-busy="true">
+      @for (slot of [1, 2, 3, 4]; track slot) {
+        <div class="lp-card lp-card--skeleton"></div>
+      }
+    </div>
+  }
+</div>
+
+<ng-template #actions let-row>
+  @if (row.entry_id) {
+    <button type="button" class="lp-btn" (click)="openEntry(row)">Ver póliza</button>
+  } @else if (context.canCreate) {
+    @if (row.state === 'dismissed') {
+      <button type="button" class="lp-btn" [disabled]="busy()" (click)="dismiss(row, false)">Recuperar</button>
+    } @else if (row.state === 'pending') {
+      <button type="button" class="lp-btn" [disabled]="busy()" (click)="dismiss(row, true)">Descartar</button>
+      <button type="button" class="lp-btn" (click)="register([row.uuid])">Registrar</button>
+    } @else if (row.state === 'purchase') {
+      <button type="button" class="lp-btn" (click)="register([row.uuid])">Es un gasto</button>
+    }
+  }
+  <button type="button" class="lp-btn" [disabled]="busy()" (click)="download(row)">XML</button>
+</ng-template>

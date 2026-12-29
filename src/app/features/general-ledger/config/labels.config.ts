@@ -3,6 +3,7 @@ import type {
   EntryStatus,
   EntryType,
   Grouping,
+  ReceivedState,
   FilingKind,
   RuleKey,
   SatFileKind,
@@ -35,12 +36,12 @@ export const originOf = (ruleKey: RuleKey | 'vat_settlement' | null): string => 
 
 /** Qué es cada obligación, dónde se presenta y el archivo que se descarga. */
 export const FILINGS: Record<FilingKind, { label: string; help: string; file?: SatFileKind; download?: string }> = {
-  monthly_taxes: { label: 'Pago de IVA e ISR', help: 'Se declara en el portal del SAT y se paga con la línea de captura.' },
+  monthly_taxes: { label: 'Pago de IVA e impuesto sobre la renta', help: 'Se declara en el portal del SAT y se paga con la línea de captura.' },
   diot: {
-    label: 'DIOT',
-    help: 'Lo que pagaste a cada proveedor con su IVA. Se sube el archivo en el portal del SAT.',
+    label: 'Declaración Informativa de Operaciones con Terceros',
+    help: 'Lo que le pagaste a cada proveedor y con cuánto IVA. Se sube el archivo en el portal del SAT.',
     file: 'diot',
-    download: 'TXT',
+    download: 'archivo',
   },
   catalog: {
     label: 'Catálogo de cuentas',
@@ -63,7 +64,23 @@ export const EXPENSE_KINDS: Array<[string, string]> = [
   ['03', 'Honorarios'],
   ['06', 'Renta'],
 ];
-export const DIOT_OPERATIONS: Record<string, string> = { ...Object.fromEntries(EXPENSE_KINDS), '87': 'Público en general' };
+export const VENDOR_OPERATIONS: Record<string, string> = { ...Object.fromEntries(EXPENSE_KINDS), '87': 'Público en general' };
+
+export const RECEIVED_TYPES: Record<string, string> = {
+  I: 'Factura',
+  E: 'Nota de crédito',
+  P: 'Complemento de pago',
+  T: 'Traslado',
+};
+
+export const RECEIVED_STATES: Record<ReceivedState, { label: string; tone: string }> = {
+  pending: { label: 'Por registrar', tone: 'warn' },
+  purchase: { label: 'De Compras', tone: 'neutral' },
+  recorded: { label: 'Con póliza', tone: 'good' },
+  dismissed: { label: 'Descartada', tone: 'neutral' },
+  other: { label: 'Informativa', tone: 'neutral' },
+  cancelled: { label: 'Cancelada', tone: 'bad' },
+};
 
 export const GROUPINGS: Record<Grouping, string> = {
   document: 'Una por documento',
@@ -137,10 +154,10 @@ export const CONCEPT_GROUPS: Array<{ title: string; concepts: Array<[string, str
       ['output_vat_collected', 'IVA cobrado'],
       ['input_vat_pending', 'IVA por acreditar'],
       ['input_vat_paid', 'IVA acreditable pagado'],
-      ['output_ieps_pending', 'IEPS por cobrar'],
-      ['output_ieps_collected', 'IEPS cobrado'],
-      ['input_ieps_pending', 'IEPS por acreditar'],
-      ['input_ieps_paid', 'IEPS acreditable pagado'],
+      ['output_ieps_pending', 'Impuesto especial por cobrar'],
+      ['output_ieps_collected', 'Impuesto especial cobrado'],
+      ['input_ieps_pending', 'Impuesto especial por acreditar'],
+      ['input_ieps_paid', 'Impuesto especial acreditable pagado'],
     ],
   },
   {

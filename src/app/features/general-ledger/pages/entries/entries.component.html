@@ -54,7 +54,7 @@
       }
       @if (!closed()) {
         @if (context.canCreate) {
-          <button type="button" class="lp-btn" (click)="uploadExpenses()">Subir gastos</button>
+          <button type="button" class="lp-btn" (click)="uploadExpenses()">Registrar gastos</button>
           <button type="button" class="lp-btn" (click)="create()">Nueva póliza</button>
         }
         @if (context.canPost && drafts()) {

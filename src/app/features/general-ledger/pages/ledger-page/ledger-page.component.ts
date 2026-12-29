@@ -18,6 +18,7 @@ export class LedgerPageComponent implements OnInit {
   readonly context = inject(LedgerContextService);
   readonly tabs = [
     { path: 'polizas', label: 'Pólizas' },
+    { path: 'facturas-recibidas', label: 'Facturas recibidas' },
     { path: 'cierre', label: 'Cierre del mes' },
     { path: 'estado-de-resultados', label: 'Estado de resultados' },
     { path: 'balance-general', label: 'Balance general' },
@@ -25,6 +26,7 @@ export class LedgerPageComponent implements OnInit {
     { path: 'iva', label: 'IVA' },
     { path: 'cuentas', label: 'Cuentas' },
     ...(this.context.canConfigure ? [{ path: 'configuracion', label: 'Configuración' }] : []),
+    { path: 'guia', label: 'Cómo funciona' },
   ];
 
   ngOnInit(): void {

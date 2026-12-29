@@ -21,6 +21,16 @@ export const GENERAL_LEDGER_ROUTES: Routes = [
         data: { title: 'Cierre del mes' },
       },
       {
+        path: 'facturas-recibidas',
+        loadComponent: () => import('./pages/received/received.component').then((m) => m.ReceivedComponent),
+        data: { title: 'Facturas recibidas' },
+      },
+      {
+        path: 'guia',
+        loadComponent: () => import('./pages/guide/guide.component').then((m) => m.GuideComponent),
+        data: { title: 'Cómo funciona la contabilidad' },
+      },
+      {
         path: 'estado-de-resultados',
         loadComponent: () =>
           import('./pages/income-statement/income-statement.component').then((m) => m.IncomeStatementComponent),

@@ -34,7 +34,7 @@ export interface TaxProfileData {
         <label>
           <span>Pérdidas fiscales por aplicar</span>
           <input type="number" min="0" step="0.01" inputmode="decimal" [value]="losses()" (input)="losses.set($any($event.target).value)" />
-          <small>De años anteriores. Bajan el ISR. Si no hay, déjalo en 0.</small>
+          <small>De años anteriores. Bajan el impuesto sobre la renta. Si no hay, déjalo en 0.</small>
         </label>
         <label>
           <span>IVA a favor al empezar {{ data.year }}</span>

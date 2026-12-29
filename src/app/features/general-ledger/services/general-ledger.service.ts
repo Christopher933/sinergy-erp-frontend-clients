@@ -8,6 +8,7 @@ import {
   ClosingSummary,
   EntriesPage,
   EntriesQuery,
+  EntriesRequestType,
   EntryInput,
   ExpenseChoice,
   ExpensePreview,
@@ -21,8 +22,11 @@ import {
   LedgerSettings,
   LedgerSettingsResponse,
   PendingSummary,
+  ReceivedPage,
   ReportQuery,
   RuleKey,
+  SatConnection,
+  SatConnectionInput,
   SatFileKind,
   TaxProfile,
   TrialBalance,
@@ -185,6 +189,62 @@ export class GeneralLedgerService {
     const form = expenseForm(fiscalId, files);
     form.append('items', JSON.stringify(items));
     return this.http.post<{ entries: number }>(`${this.api}/expenses`, form);
+  }
+
+  entriesFile(fiscalId: string, period: string, type: EntriesRequestType, number: string): Observable<void> {
+    return this.download('closing/file', {
+      period,
+      kind: 'entries',
+      request_type: type,
+      request_number: number,
+      ...scope(fiscalId),
+    });
+  }
+
+  received(fiscalId: string, period: string): Observable<ReceivedPage> {
+    return this.http.get<ReceivedPage>(`${this.api}/received`, { params: { period, ...scope(fiscalId) } });
+  }
+
+  connectSat(fiscalId: string, input: SatConnectionInput): Observable<SatConnection> {
+    const form = new FormData();
+    form.append('fiscal_configuration_id', fiscalId);
+    form.append('certificate', input.certificate, input.certificate.name);
+    form.append('private_key', input.private_key, input.private_key.name);
+    form.append('password', input.password);
+    form.append('since', input.since);
+    form.append('auto_draft', String(input.auto_draft));
+    return this.http.post<SatConnection>(`${this.api}/received/connection`, form);
+  }
+
+  setSatOptions(fiscalId: string, autoDraft: boolean): Observable<void> {
+    return this.http.put<void>(`${this.api}/received/connection`, { auto_draft: autoDraft, ...scope(fiscalId) });
+  }
+
+  disconnectSat(fiscalId: string): Observable<void> {
+    return this.http.delete<void>(`${this.api}/received/connection`, { params: scope(fiscalId) });
+  }
+
+  syncSat(fiscalId: string): Observable<SatConnection> {
+    return this.http.post<SatConnection>(`${this.api}/received/sync`, scope(fiscalId));
+  }
+
+  previewReceived(fiscalId: string, uuids: string[]): Observable<ExpensePreview[]> {
+    return this.http.post<ExpensePreview[]>(`${this.api}/received/preview`, { uuids, ...scope(fiscalId) });
+  }
+
+  saveReceived(fiscalId: string, items: ExpenseChoice[]): Observable<{ entries: number }> {
+    return this.http.post<{ entries: number }>(`${this.api}/received/expenses`, {
+      items: JSON.stringify(items),
+      ...scope(fiscalId),
+    });
+  }
+
+  dismissReceived(fiscalId: string, uuids: string[], dismissed: boolean): Observable<void> {
+    return this.http.post<void>(`${this.api}/received/dismiss`, { uuids, dismissed, ...scope(fiscalId) });
+  }
+
+  receivedXml(fiscalId: string, uuid: string): Observable<void> {
+    return this.download(`received/${uuid}/xml`, scope(fiscalId));
   }
 
   private download(path: string, params: Params): Observable<void> {

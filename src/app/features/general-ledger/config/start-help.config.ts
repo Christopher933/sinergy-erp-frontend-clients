@@ -22,7 +22,7 @@ const REGIMES: Record<string, string> = {
   '603': 'Personas Morales con Fines no Lucrativos',
   '612': 'Personas Físicas con Actividad Empresarial',
   '621': 'Incorporación Fiscal',
-  '626': 'Simplificado de Confianza (RESICO)',
+  '626': 'Simplificado de Confianza',
 };
 
 /** En estos regímenes la compra se deduce al pagarla (LISR 105, 208 y 210) o no se lleva costo de lo vendido. */
@@ -55,11 +55,11 @@ export const START_HELP: Record<StartHelpTopic, StartHelp> = {
     sections: [
       {
         title: '¿Qué tiene que ver con las deducciones?',
-        text: 'Deducir es restar un gasto de tus ingresos para pagar menos ISR. El momento en que puedes restar la mercancía depende de tu régimen:',
+        text: 'Deducir es restar un gasto de tus ingresos para pagar menos impuesto sobre la renta. El momento en que puedes restar la mercancía depende de tu régimen:',
         items: [
           { name: 'Régimen General (personas morales)', text: 'La deduces cuando la vendes. En el ejemplo, en enero restas $50,000, no los $100,000 que compraste. Elige «Cuando la vendes».' },
-          { name: 'RESICO de personas morales y personas físicas con actividad empresarial', text: 'La deduces cuando la pagas. Lo más parecido es «Cuando la compras».' },
-          { name: 'RESICO de personas físicas', text: 'El ISR se paga sobre lo cobrado, sin restar compras. Elige según cómo quieras ver tu utilidad.' },
+          { name: 'Régimen Simplificado de Confianza de personas morales y personas físicas con actividad empresarial', text: 'La deduces cuando la pagas. Lo más parecido es «Cuando la compras».' },
+          { name: 'Régimen Simplificado de Confianza de personas físicas', text: 'El impuesto sobre la renta se paga sobre lo cobrado, sin restar compras. Elige según cómo quieras ver tu utilidad.' },
         ],
       },
       {

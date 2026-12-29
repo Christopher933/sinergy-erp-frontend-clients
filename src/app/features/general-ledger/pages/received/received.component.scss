@@ -1,0 +1,138 @@
+@use '../../styles/ledger' as ledger;
+
+@include ledger.tab;
+@include ledger.table;
+
+.is-loading {
+  opacity: 0.6;
+}
+
+.sat {
+  margin: 0;
+  color: ledger.$muted;
+  font-size: 0.78rem;
+  line-height: 1.4;
+
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 0.4rem;
+    border-radius: 50%;
+    background: #16a34a;
+  }
+
+  &[data-tone='warn']::before {
+    background: #d97706;
+  }
+
+  &[data-tone='bad'] {
+    color: #be123c;
+
+    &::before {
+      background: #e11d48;
+    }
+  }
+}
+
+.connect {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 1.5rem;
+  flex-shrink: 0;
+  margin-bottom: 0.75rem;
+  padding: 1.4rem;
+  border: 1px solid ledger.$border;
+  border-radius: 12px;
+  background: #fff;
+
+  h2 {
+    margin: 0 0 0.4rem;
+    color: ledger.$ink;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  p,
+  li {
+    margin: 0 0 0.9rem;
+    color: ledger.$body;
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li strong {
+    display: block;
+    color: ledger.$ink;
+    font-weight: 600;
+  }
+
+  li:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.pick {
+  width: 34px;
+
+  input {
+    width: 15px;
+    height: 15px;
+    accent-color: ledger.$accent;
+    vertical-align: middle;
+  }
+}
+
+.date {
+  white-space: nowrap;
+}
+
+.wide {
+  width: 30%;
+  max-width: 0;
+}
+
+.row-actions {
+  text-align: right;
+  white-space: nowrap;
+
+  .lp-btn {
+    margin-left: 0.3rem;
+  }
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+
+  .lp-btn {
+    height: 36px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .list-filters {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 720px) {
+  .connect {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .sat {
+    flex: 1 1 100%;
+  }
+}

@@ -296,6 +296,7 @@ export interface VatSummary {
 export type FilingKind = 'monthly_taxes' | 'diot' | 'catalog' | 'trial_balance' | 'annual';
 export type SatFileKind = 'catalog' | 'trial_balance' | 'diot';
 export type ClosingCheckKey =
+  | 'received'
   | 'pending'
   | 'issues'
   | 'drafts'
@@ -397,6 +398,8 @@ export interface ExpensePreview {
   } | null;
   account_id: string | null;
   is_vendor: boolean;
+  /** Solo en las que vienen del SAT: el día que se pagó, si ya se sabe. */
+  paid_on?: string | null;
 }
 
 export interface ExpenseChoice {
@@ -405,4 +408,51 @@ export interface ExpenseChoice {
   paid_with: 'bank' | 'cash';
   paid_on: string;
   operation: string;
+}
+
+/** Por qué pide el SAT las pólizas. AF y FC llevan número de orden; DE y CO, de trámite. */
+export type EntriesRequestType = 'AF' | 'FC' | 'DE' | 'CO';
+
+export type ReceivedState = 'pending' | 'purchase' | 'recorded' | 'dismissed' | 'other' | 'cancelled';
+
+export interface ReceivedInvoice {
+  uuid: string;
+  /** I factura, E nota de crédito, P complemento de pago, T traslado. */
+  type: string;
+  date: string;
+  folio: string | null;
+  rfc: string;
+  name: string;
+  description: string | null;
+  payment_method: string | null;
+  currency: string;
+  total: number;
+  state: ReceivedState;
+  entry_id: string | null;
+}
+
+export interface SatConnection {
+  rfc_expires_on: string;
+  since: string;
+  updated_to: string | null;
+  auto_draft: boolean;
+  /** rejected: el SAT no aceptó la e.firma y la búsqueda está detenida. */
+  status: 'active' | 'rejected';
+  last_sync_at: string | null;
+  last_error: string | null;
+  waiting: number;
+  failed: Array<{ id: string; from_date: string; to_date: string; message: string | null }>;
+}
+
+export interface ReceivedPage {
+  connection: SatConnection | null;
+  invoices: ReceivedInvoice[];
+}
+
+export interface SatConnectionInput {
+  certificate: File;
+  private_key: File;
+  password: string;
+  since: string;
+  auto_draft: boolean;
 }

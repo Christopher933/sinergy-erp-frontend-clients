@@ -12,7 +12,26 @@
         <span class="hint">Los importes ya suman {{ drafts }} {{ drafts === 1 ? 'borrador' : 'borradores' }}</span>
       }
     </div>
+    <div class="lg-side">
+      <button type="button" class="lp-btn" [attr.aria-expanded]="howto()" aria-controls="howto" (click)="toggleHowto()">{{ howto() ? 'Ocultar instrucciones' : 'Ver instrucciones' }}</button>
+    </div>
   </div>
+
+  @if (howto()) {
+    <section id="howto" class="howto">
+      <header>
+        <h2>Cómo cerrar el mes</h2>
+        <a routerLink="../guia">Ver la guía completa</a>
+      </header>
+      <ol>
+        <li><strong>Corrige lo que falta</strong>En «Antes de declarar» cada aviso dice qué es y qué hacer.</li>
+        <li><strong>Contabiliza los borradores</strong>Son pólizas listas que alguien debe revisar.</li>
+        <li><strong>Compara los impuestos</strong>Revisa con tu contador el IVA y el impuesto sobre la renta.</li>
+        <li><strong>Descarga y presenta</strong>Los archivos salen de aquí y se envían en el portal del SAT.</li>
+        <li><strong>Anota el acuse y cierra</strong>Usa «Ya la presenté» y después «Cerrar mes».</li>
+      </ol>
+    </section>
+  }
 
   @if (summary(); as data) {
     <div class="board" [class.is-loading]="loading()">
@@ -28,8 +47,15 @@
                 <lucide-icon [img]="check.ok ? icons.Check : icons.TriangleAlert" [size]="15" aria-hidden="true" />
                 <div>
                   <span>{{ check.text }}</span>
-                  @for (detail of check.details; track $index) {
-                    <small>{{ detail }}</small>
+                  @if (check.help) {
+                    <small>{{ check.help }}</small>
+                  }
+                  @if (check.details.length) {
+                    <ul>
+                      @for (detail of check.details; track $index) {
+                        <li>{{ detail }}</li>
+                      }
+                    </ul>
                   }
                 </div>
                 @if (!check.ok) {
@@ -91,11 +117,20 @@
                 </div>
               </li>
             }
+            <li>
+              <div class="filings__text">
+                <strong>Pólizas del mes</strong>
+                <small>No se mandan cada mes. Solo si el SAT las pide en una revisión, una devolución o una compensación.</small>
+              </div>
+              <div class="filings__actions">
+                <button type="button" class="lp-btn" (click)="downloadEntries()">Descargar XML</button>
+              </div>
+            </li>
           </ul>
         </section>
         <section class="panel">
           <header>
-            <h2>Cómo sale el ISR</h2>
+            <h2>Cómo sale el impuesto sobre la renta</h2>
             @if (context.canPost && data.taxes.income_tax_supported) {
               <button type="button" class="lp-btn" (click)="editProfile()">Datos de {{ year() }}</button>
             }
@@ -108,7 +143,7 @@
                 <div><dt>Menos pérdidas de otros años</dt><dd>{{ formatMoney(-tax.losses) }}</dd></div>
               }
               <div><dt>Utilidad estimada</dt><dd>{{ formatMoney(tax.base) }}</dd></div>
-              <div><dt>30% de ISR</dt><dd>{{ formatMoney(tax.tax) }}</dd></div>
+              <div><dt>30% de impuesto</dt><dd>{{ formatMoney(tax.tax) }}</dd></div>
               <div><dt>Menos pagos de meses anteriores</dt><dd>{{ formatMoney(-tax.previous_payments) }}</dd></div>
               <div class="is-total"><dt>Por pagar</dt><dd>{{ formatMoney(tax.payable) }}</dd></div>
             </dl>
@@ -128,7 +163,7 @@
         </section>
       </div>
       <section class="panel panel--wide">
-        <header><h2>Proveedores en la DIOT</h2><span class="count">{{ data.diot.vendors.length }}</span></header>
+        <header><h2>Proveedores en la Declaración Informativa de Operaciones con Terceros</h2><span class="count">{{ data.diot.vendors.length }}</span></header>
         @if (data.diot.vendors.length) {
           <div class="lg-table-wrap">
             <table class="lg-table">

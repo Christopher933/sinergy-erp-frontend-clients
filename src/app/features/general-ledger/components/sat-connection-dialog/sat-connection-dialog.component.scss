@@ -1,0 +1,103 @@
+@use '../../../accounting/styles/acc-modal' as modal;
+@use '../../styles/dialog-fields' as dialog;
+
+@include modal.panel;
+@include modal.chrome;
+@include dialog.fields;
+
+.intro {
+  margin: 0;
+  color: #475569;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.file {
+  position: relative;
+  cursor: pointer;
+
+  input:not(#x-none) {
+    position: absolute;
+    width: 1px !important;
+    height: 1px !important;
+    min-height: 0 !important;
+    opacity: 0;
+  }
+
+  b {
+    display: block;
+    padding: 9px 12px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .is-empty {
+    color: #4f46e5;
+  }
+
+  &:hover b,
+  &:focus-within b {
+    border-color: #6366f1;
+    background: #eef2ff;
+  }
+}
+
+.fields .check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+
+  input:not(#x-none) {
+    flex-shrink: 0;
+    width: 17px;
+    height: 17px !important;
+    min-height: 17px !important;
+    margin: 2px 0 0;
+    padding: 0 !important;
+    accent-color: #4f46e5;
+  }
+
+  strong {
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+
+dl {
+  margin: 0;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 0;
+  }
+
+  dt {
+    color: #64748b;
+    font-size: 13.5px;
+  }
+
+  dd {
+    margin: 0;
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.is-danger {
+  color: #be123c;
+}

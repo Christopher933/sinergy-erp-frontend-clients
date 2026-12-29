@@ -13,7 +13,7 @@ const MAX_SIZE = 1024 * 1024;
 
 type Row = ExpenseChoice & { cfdi: NonNullable<ExpensePreview['cfdi']>; is_vendor: boolean };
 
-/** Sube los XML de los gastos y deja una póliza en borrador por cada factura. */
+/** Registra gastos y deja una póliza en borrador por cada factura. Parte de las que llegaron del SAT o de XML subidos a mano. */
 @Component({
   selector: 'app-expenses-dialog',
   imports: [LucideAngularModule],
@@ -25,9 +25,10 @@ export class ExpensesDialogComponent {
   private readonly api = inject(GeneralLedgerService);
   private readonly toast = inject(ToastService);
   readonly ref = inject(MatDialogRef<ExpensesDialogComponent, boolean>);
-  readonly data = inject<{ context: LedgerContextService }>(MAT_DIALOG_DATA);
+  readonly data = inject<{ context: LedgerContextService; uuids?: string[] }>(MAT_DIALOG_DATA);
 
   readonly icons = { FileUp, X };
+  readonly fromSat = !!this.data.uuids?.length;
   readonly kinds = EXPENSE_KINDS;
   readonly formatDay = formatDay;
   readonly formatMoney = formatMoney;
@@ -52,6 +53,7 @@ export class ExpensesDialogComponent {
 
   constructor() {
     this.ref.addPanelClass('acc-modal-panel');
+    if (this.fromSat) this.readReceived(this.data.uuids!);
   }
 
   drop(event: DragEvent): void {
@@ -92,7 +94,11 @@ export class ExpensesDialogComponent {
       paid_on,
       operation,
     }));
-    this.api.saveExpenses(this.data.context.fiscalId(), this.files(), items).subscribe({
+    const fiscalId = this.data.context.fiscalId();
+    const request = this.fromSat
+      ? this.api.saveReceived(fiscalId, items)
+      : this.api.saveExpenses(fiscalId, this.files(), items);
+    request.subscribe({
       next: ({ entries }) => {
         this.toast.success(`${entries} ${entries === 1 ? 'gasto quedó' : 'gastos quedaron'} en borrador`);
         this.ref.close(true);
@@ -106,6 +112,44 @@ export class ExpensesDialogComponent {
 
   private rfcOf(uuid: string): string | undefined {
     return this.rows().find((row) => row.uuid === uuid)?.cfdi.rfc;
+  }
+
+  private readReceived(uuids: string[]): void {
+    this.busy.set(true);
+    this.api.previewReceived(this.data.context.fiscalId(), uuids).subscribe({
+      next: (items) => {
+        this.busy.set(false);
+        this.add(items);
+      },
+      error: (error) => {
+        this.data.context.showError(error, 'No se pudieron leer las facturas');
+        this.ref.close(false);
+      },
+    });
+  }
+
+  private add(items: ExpensePreview[], wrong: Array<{ file: string; error: string }> = []): void {
+    const current = new Set(this.rows().map((row) => row.uuid));
+    const added = items.filter((item) => item.cfdi && !item.error && !current.has(item.cfdi.uuid));
+    this.rejected.set([
+      ...wrong,
+      ...items
+        .filter((item) => item.error)
+        .map((item) => ({ file: item.cfdi ? `${item.cfdi.name} ${item.cfdi.folio}` : item.file, error: item.error! })),
+    ]);
+    this.rows.update((rows) => [
+      ...rows,
+      ...added.map((item) => ({
+        uuid: item.cfdi!.uuid,
+        account_id: item.account_id ?? '',
+        paid_with: 'bank' as const,
+        // PPD se paga después: la fecha sale de su complemento de pago o la pone quien captura.
+        paid_on: item.paid_on ?? (item.cfdi!.payment_method === 'PPD' ? '' : item.cfdi!.date),
+        operation: item.cfdi!.tax_detail.operation,
+        cfdi: item.cfdi!,
+        is_vendor: item.is_vendor,
+      })),
+    ]);
   }
 
   private read(chosen: File[]): void {
@@ -128,25 +172,7 @@ export class ExpensesDialogComponent {
       next: (items) => {
         this.busy.set(false);
         this.files.set(files);
-        const current = new Set(this.rows().map((row) => row.uuid));
-        const added = items.filter((item) => item.cfdi && !item.error && !current.has(item.cfdi.uuid));
-        this.rejected.set([
-          ...wrong,
-          ...items.filter((item) => item.error).map((item) => ({ file: item.file, error: item.error! })),
-        ]);
-        this.rows.update((rows) => [
-          ...rows,
-          ...added.map((item) => ({
-            uuid: item.cfdi!.uuid,
-            account_id: item.account_id ?? '',
-            paid_with: 'bank' as const,
-            // PPD se paga después: la fecha la pone quien captura.
-            paid_on: item.cfdi!.payment_method === 'PPD' ? '' : item.cfdi!.date,
-            operation: item.cfdi!.tax_detail.operation,
-            cfdi: item.cfdi!,
-            is_vendor: item.is_vendor,
-          })),
-        ]);
+        this.add(items, wrong);
       },
       error: (error) => {
         this.busy.set(false);
