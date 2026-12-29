@@ -2,6 +2,9 @@
 
 Etapa entre Mesa de control e «Iniciar viaje». Proceso completo y reglas: backend `src/api/delivery-billing/docs/PROCESS_DELIVERY_PIPELINE.md`.
 
+## 2026-12-28 — Cambiar el documento en cada venta
+- El diálogo ofrece Factura, Factura público, Remisión y Notificación; abre con el default del cliente. Un cliente con RFC de público en general no ofrece «Factura».
+
 ## 2026-12-28 — Clasificación del cliente
 - Cada orden muestra con qué trabaja el cliente o «Sin clasificar», y de ahí se propone el documento y el cobro. Lo que diga la orden manda.
 - Público en general a crédito: el SAT no lo permite; al facturar se propone transferencia y se explica.

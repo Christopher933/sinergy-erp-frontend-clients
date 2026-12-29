@@ -1,19 +1,11 @@
-/** Con qué trabaja el cliente. De aquí parte Facturación. */
-export type CustomerBillingClass =
-  | 'invoice_credit'
-  | 'invoice_cash'
-  | 'remission_credit'
-  | 'remission_cash'
-  | 'public_credit'
-  | 'public_cash';
+/** Con qué trabaja el cliente por default. Al facturar se puede cambiar en cada orden. */
+export type CustomerBillingClass = 'invoice_credit' | 'invoice_cash' | 'remission' | 'public';
 
 export const CUSTOMER_BILLING_CLASSES: Array<{ value: CustomerBillingClass; label: string }> = [
   { value: 'invoice_credit', label: 'Factura crédito' },
   { value: 'invoice_cash', label: 'Factura contado' },
-  { value: 'remission_credit', label: 'Remisión crédito' },
-  { value: 'remission_cash', label: 'Remisión contado' },
-  { value: 'public_credit', label: 'Factura público crédito' },
-  { value: 'public_cash', label: 'Factura público contado' },
+  { value: 'remission', label: 'Remisión' },
+  { value: 'public', label: 'Factura público' },
 ];
 
 export const CUSTOMER_BILLING_CLASS_LABELS = Object.fromEntries(

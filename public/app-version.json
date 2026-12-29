@@ -1,18 +1,18 @@
 {
-  "version": "0.0.526",
-  "buildId": "0.0.526-1798504828094",
-  "builtAt": "2026-12-29T00:40:28.094Z",
+  "version": "0.0.527",
+  "buildId": "0.0.527-1798506733829",
+  "builtAt": "2026-12-29T01:12:13.829Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Nueva pestaña «Información adicional»: indica si el cliente trabaja con factura, remisión o público en general, a crédito o de contado",
+      "message": "La clasificación del cliente queda en cuatro: factura crédito, factura contado, remisión y factura público",
       "module": "customers",
       "moduleLabel": "Clientes"
     },
     {
       "scope": "frontend",
-      "message": "Facturación propone el documento y el cobro según con qué trabaja cada cliente, y lo muestra en la orden",
+      "message": "Al facturar se puede cambiar en cada venta entre factura, factura público, remisión y notificación",
       "module": "logistics",
       "moduleLabel": "Logística"
     }

@@ -8,6 +8,8 @@ import { StampingEnvironmentService } from '../../../settings/services/stamping-
 import { BillingDocument, BillingOrder, BillingPayment, DocumentSeries } from '../../models/delivery-billing.model';
 import { DeliveryBillingService } from '../../services/delivery-billing.service';
 
+type DocumentChoice = BillingDocument | 'public';
+
 export interface OrderDocumentDialogData {
   order: BillingOrder;
   document: BillingDocument;
@@ -41,17 +43,21 @@ export class OrderDocumentDialogComponent {
   readonly environment = this.stamping.environment;
   readonly usos = CFDI_USO_OPTIONS;
   readonly regimenes = CFDI_REGIMEN_RECEPTOR_OPTIONS;
-  readonly documents: Array<{ value: BillingDocument; label: string }> = [
-    { value: 'invoice', label: 'Factura' },
+  /** Lo del cliente es el default; aquí se cambia para esta venta. */
+  readonly documents: Array<{ value: DocumentChoice; label: string }> = [
+    ...(this.order.public_customer ? [] : [{ value: 'invoice' as const, label: 'Factura' }]),
+    { value: 'public', label: 'Factura público' },
     { value: 'remission', label: 'Remisión' },
     { value: 'notice', label: 'Notificación' },
   ];
 
-  readonly document = signal<BillingDocument>(this.data.document);
-  /** Público a crédito: se propone transferencia para que el chofer no cobre. */
-  readonly payment = signal<BillingPayment>(
-    this.order.public_customer && this.data.document === 'invoice' && this.order.suggested.payment === 'credit' ? 'transfer' : this.order.suggested.payment,
-  );
+  readonly choice = signal<DocumentChoice>(this.data.document === 'invoice' && this.order.suggested.as_public ? 'public' : this.data.document);
+  readonly isPublic = computed(() => this.choice() === 'public');
+  readonly document = computed<BillingDocument>(() => {
+    const choice = this.choice();
+    return choice === 'public' ? 'invoice' : choice;
+  });
+  readonly payment = signal<BillingPayment>(this.order.suggested.payment);
   readonly uso = signal('G01');
   readonly regimen = signal('');
   readonly saving = signal(false);
@@ -61,14 +67,18 @@ export class OrderDocumentDialogComponent {
   /** Al público en general el SAT no permite crédito ni pago por definir. */
   readonly payments = computed(() =>
     PAYMENTS.filter(({ value }) =>
-      this.isInvoice() ? !this.order.public_customer || value === 'cash' || value === 'transfer' : value !== 'pending',
+      this.isInvoice() ? !this.isPublic() || value === 'cash' || value === 'transfer' : value !== 'pending',
     ),
   );
-  readonly currentPayment = computed(() => this.payments().find((item) => item.value === this.payment()) ?? this.payments()[0]);
-  readonly needsRegimen = computed(() => this.isInvoice() && this.order.missing_fiscal.includes('régimen fiscal'));
+  /** Público a crédito: se propone transferencia para que el chofer no cobre. */
+  readonly currentPayment = computed(() => {
+    const wanted = this.isPublic() && this.payment() === 'credit' ? 'transfer' : this.payment();
+    return this.payments().find((item) => item.value === wanted) ?? this.payments()[0];
+  });
+  readonly needsRegimen = computed(() => this.isInvoice() && !this.isPublic() && this.order.missing_fiscal.includes('régimen fiscal'));
   /** Lo que no se puede capturar aquí. */
   readonly missing = computed(() =>
-    this.isInvoice() ? this.order.missing_fiscal.filter((item) => item !== 'régimen fiscal').join(', ') : '',
+    this.isInvoice() && !this.isPublic() ? this.order.missing_fiscal.filter((item) => item !== 'régimen fiscal').join(', ') : '',
   );
   readonly nextFolio = computed(() => {
     const series = this.data.series;
@@ -91,8 +101,9 @@ export class OrderDocumentDialogComponent {
       .create(this.order.id, {
         document: this.document(),
         payment: this.currentPayment().value,
-        uso_cfdi: invoice && !this.order.public_customer ? this.uso() : undefined,
-        regimen_fiscal: (invoice && this.regimen()) || undefined,
+        as_public: invoice ? this.isPublic() : undefined,
+        uso_cfdi: invoice && !this.isPublic() ? this.uso() : undefined,
+        regimen_fiscal: (this.needsRegimen() && this.regimen()) || undefined,
       })
       .subscribe({
         next: ({ folio }) => {

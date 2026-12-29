@@ -1,5 +1,8 @@
 # UI — Ficha de cliente
 
+## 2026-12-28 — Clasificación con cuatro opciones
+- Factura crédito, Factura contado, Remisión y Factura público. Remisión y público ya no se separan en crédito y contado: así trabaja la organización. Es el default; se cambia al facturar cada venta.
+
 ## 2026-12-28 — Envío de estado de cuenta
 - Pestaña Crédito: cada cuándo se le envía su estado de cuenta. Lo ve cobranza; lo cambia su agente o el administrador de cobranza.
 

@@ -107,7 +107,7 @@ export interface Customer {
   auto_generate_invoice?: boolean;
   /** Se le entrega con remisión y después se facturan varias órdenes juntas. */
   uses_remissions?: boolean | number;
-  /** Con qué trabaja: factura, remisión o público en general, a crédito o de contado. */
+  /** Con qué trabaja por default: factura crédito, factura contado, remisión o factura público. */
   billing_class?: CustomerBillingClass | null;
   fiscal_ready_for_invoice?: boolean;
   fiscal_missing_fields?: string[];

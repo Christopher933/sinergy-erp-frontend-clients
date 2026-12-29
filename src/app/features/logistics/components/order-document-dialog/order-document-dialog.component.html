@@ -11,7 +11,7 @@
     <h3 class="od-label">¿Con qué sale?</h3>
     <div class="od-seg" role="radiogroup" aria-label="Documento">
       @for (item of documents; track item.value) {
-        <button type="button" role="radio" [class.is-on]="document() === item.value" [attr.aria-checked]="document() === item.value" (click)="document.set(item.value)">{{ item.label }}</button>
+        <button type="button" role="radio" [class.is-on]="choice() === item.value" [attr.aria-checked]="choice() === item.value" (click)="choice.set(item.value)">{{ item.label }}</button>
       }
     </div>
 
@@ -27,7 +27,7 @@
     }
 
     @if (isInvoice()) {
-      @if (order.public_customer) {
+      @if (isPublic()) {
         <p class="od-hint">Sale a público en general. El SAT no permite facturarle a crédito: si paga después, usa remisión.</p>
       } @else {
         <label class="od-field">

@@ -23,7 +23,7 @@ import { CUSTOMER_BILLING_CLASSES, CustomerBillingClass } from '../../models/cus
       }
     </div>
     <p>
-      Facturación lo propone al preparar sus envíos.
+      Es lo que sale por default. Al facturar se puede cambiar en cada venta.
       @if (value() && !disabled()) { <button type="button" class="cbc__clear" (click)="valueChange.emit(null)">Quitar clasificación</button> }
       @else if (!value()) { <b>Sin clasificar.</b> }
     </p>

@@ -37,7 +37,7 @@ export interface BillingOrder {
   currency: string;
   /** Con qué trabaja el cliente. null = sin clasificar. */
   billing_class: CustomerBillingClass | null;
-  suggested: { document: 'invoice' | 'remission'; payment: BillingPayment };
+  suggested: { document: 'invoice' | 'remission'; payment: BillingPayment; as_public: boolean };
   missing_fiscal: string[];
   public_customer: boolean;
   has_advance: boolean;
@@ -63,6 +63,8 @@ export interface CreateOrderDocumentPayload {
   document: BillingDocument;
   payment: BillingPayment;
   uso_cfdi?: string;
+  /** A público en general, o a nombre del cliente. */
+  as_public?: boolean;
   regimen_fiscal?: string;
 }
 

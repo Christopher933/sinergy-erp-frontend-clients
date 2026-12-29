@@ -1,0 +1,1 @@
+var l=[{value:"invoice_credit",label:"Factura cr\xE9dito"},{value:"invoice_cash",label:"Factura contado"},{value:"remission",label:"Remisi\xF3n"},{value:"public",label:"Factura p\xFAblico"}],a=Object.fromEntries(l.map(({value:e,label:i})=>[e,i]));export{l as a,a as b};
