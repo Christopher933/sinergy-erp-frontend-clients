@@ -91,13 +91,13 @@
         <div class="sv-fact">
           <span class="sv-fact__label">Transportista externo</span>
           <strong class="sv-fact__value" [title]="s.external_carrier_name || ''">{{ s.external_carrier_name || 'Sin nombre' }}</strong>
-          <span class="sv-fact__sub">{{ s.external_carrier_rfc ? 'RFC ' + s.external_carrier_rfc : 'Sin unidad ni chofer propios' }}</span>
+          <span class="sv-fact__sub">{{ s.external_carrier_rfc ? 'RFC ' + s.external_carrier_rfc : 'Unidad externa' }}</span>
         </div>
-      } @else {
+      }
       <div class="sv-fact" [class.is-editing]="editingCrew() === 'driver'">
         <span class="sv-fact__label">
           Chofer
-          @if (s.driver_id) {
+          @if (s.driver_id && !s.is_external_carrier) {
             <span class="sv-check" [class.is-bad]="!crewDriverReady(s)" [matTooltip]="crewDriverStatus(s)">
               <lucide-icon [img]="crewDriverReady(s) ? Check : CircleAlert" [size]="12" [strokeWidth]="2.5"></lucide-icon>
             </span>
@@ -110,7 +110,7 @@
             }
           </select>
         } @else {
-          <strong class="sv-fact__value" [title]="s.driver_name || ''">{{ s.driver_name || 'Sin chofer' }}</strong>
+          <strong class="sv-fact__value" [title]="s.driver_name || ''">{{ s.driver_name || (s.is_external_carrier ? 'Del transportista' : 'Sin chofer') }}</strong>
         }
         <span class="sv-fact__links" *hasPermission="permissions.update">
           @if (canReassignCrew(s)) {
@@ -125,7 +125,7 @@
       <div class="sv-fact" [class.is-editing]="editingCrew() === 'truck'">
         <span class="sv-fact__label">
           Camión
-          @if (s.truck_id) {
+          @if (s.truck_id && !s.is_external_carrier) {
             <span class="sv-check" [class.is-bad]="!crewTruckReady(s)" [matTooltip]="crewTruckStatus(s)">
               <lucide-icon [img]="crewTruckReady(s) ? Check : CircleAlert" [size]="12" [strokeWidth]="2.5"></lucide-icon>
             </span>
@@ -160,8 +160,6 @@
         </span>
       </div>
 
-      }
-
       <button type="button" class="sv-fact sv-fact--btn" (click)="openCarta()">
         <span class="sv-fact__label">Carta porte</span>
         <span class="sv-pill" [attr.data-tone]="cartaTone(s)">{{ cartaLabel(s) }}</span>
@@ -190,10 +188,39 @@
             <section class="sv-carta">
               <div class="sv-carta__head">
                 <div>
-                  <h3>Carta porte</h3>
-                  <p>Este viaje lo hace un transportista externo ({{ s.external_carrier_name }}). La carta porte la emite el transportista, no se genera aquí.</p>
+                  <h3>Carta porte del transportista</h3>
+                  <p>Unidad externa ({{ s.external_carrier_name }}): la carta porte la emite el transportista. Sube aquí su PDF y XML.</p>
                 </div>
                 <span class="sv-pill" [attr.data-tone]="cartaTone(s)">{{ cartaLabel(s) }}</span>
+              </div>
+              <div class="sv-ext">
+                @for (kind of externalKinds; track kind) {
+                  <div class="sv-ext__row">
+                    <span class="sv-ext__kind">{{ kind | uppercase }}</span>
+                    @if (externalKey(s, kind)) {
+                      <button type="button" class="sv-ext__link" [disabled]="externalBusy()" (click)="openExternalCartaPorte(kind)">Ver / descargar</button>
+                      <ng-container *hasPermission="permissions.update">
+                        <button type="button" class="sv-ext__link" [disabled]="externalBusy()" (click)="pickExternal(kind)">Reemplazar</button>
+                        <button type="button" class="sv-ext__link sv-ext__link--danger" [disabled]="externalBusy()" (click)="removeExternalCartaPorte(kind)">Quitar</button>
+                      </ng-container>
+                    } @else {
+                      <span class="sv-ext__none">Sin archivo</span>
+                      <ng-container *hasPermission="permissions.update">
+                        @if (s.status !== 'Cancelado') {
+                          <button type="button" class="sv-ext__link" [disabled]="externalBusy()" (click)="pickExternal(kind)">Subir</button>
+                        }
+                      </ng-container>
+                    }
+                  </div>
+                }
+                @if (s.external_carta_porte_uuid) {
+                  <p class="sv-ext__meta">Folio fiscal {{ s.external_carta_porte_uuid }}</p>
+                }
+                @if (s.external_carta_porte_uploaded_at) {
+                  <p class="sv-ext__meta">Subida {{ s.external_carta_porte_uploaded_at | apiDate }}</p>
+                }
+                <input #externalPdf type="file" accept="application/pdf,.pdf" hidden (change)="uploadExternal('pdf', $event)" />
+                <input #externalXml type="file" accept="text/xml,application/xml,.xml" hidden (change)="uploadExternal('xml', $event)" />
               </div>
             </section>
           } @else if (panel() === 'carta') {

@@ -1,6 +1,9 @@
 # Transferencias de inventario (UI)
 
 
+## 2026-12-29 — Nuevo envío con unidad externa
+- Se quitó la casilla «Transportista externo». Ahora se elige una unidad marcada como externa en Unidades: el chofer pasa a «Chofer (opcional)» y se explica que la carta porte la emite el transportista y se sube en el viaje.
+
 ## 2026-12-28 — Envío con transportista externo
 
 - En el detalle, «Nuevo envío» tiene la casilla «Transportista externo (contratado)»: oculta Unidad y Chofer y pide el nombre del transportista (RFC opcional). La carta porte la emite el transportista.

@@ -7,7 +7,7 @@ import { HasPermissionDirective } from '../../../../core/directives/has-permissi
 import { AuthService } from '../../../../core/services/auth.service';
 import { TRUCK_PERMISSIONS } from '../../config/permissions.config';
 import { GPS_TRACKING_PERMISSIONS } from '../../config/permissions.config';
-import { CreateTruckDto, Truck } from '../../models/truck.model';
+import { CreateTruckDto, Truck, isExternalTruck } from '../../models/truck.model';
 import { GpsCatalogUnit } from '../../models/gps-unit.model';
 import { TruckService } from '../../services/truck.service';
 import { BranchService } from '../../../settings/services/branch.service';
@@ -67,6 +67,8 @@ export class TruckFormModalComponent implements OnInit {
   /** Estado que lee la plantilla: signals (la app no usa zone.js). */
   readonly isNew = signal(true);
   readonly activeTab = signal<TruckTab>('general');
+  /** Unidad de un transportista contratado: sin datos SCT; la carta porte la emite el transportista. */
+  readonly isExternal = signal(false);
   readonly truckId = signal<string | null>(null);
   readonly photoUrl = signal<string | null>(null);
   readonly cartaPorteMissing = signal<string[]>([]);
@@ -81,7 +83,12 @@ export class TruckFormModalComponent implements OnInit {
   /** Fotos se habilita cuando el camión ya existe (tiene id). */
   readonly tabs = computed<TruckTabItem[]>(() => [
     { id: 'general', title: 'General' },
-    { id: 'carta', title: 'Carta porte', badge: this.cartaPorteMissing().length || null },
+    {
+      id: 'carta',
+      title: 'Carta porte',
+      badge: this.isExternal() ? null : this.cartaPorteMissing().length || null,
+      disabled: this.isExternal(),
+    },
     { id: 'fotos', title: 'Fotos', disabled: !this.truckId() },
   ]);
 
@@ -112,10 +119,26 @@ export class TruckFormModalComponent implements OnInit {
       placa_remolque1: [''],
       gps_unit_uid: [''],
       default_billing_branch_id: [''],
+      is_external: [false],
+      external_carrier_name: ['', [Validators.maxLength(150)]],
+      external_carrier_rfc: ['', [Validators.maxLength(13)]],
     });
+    this.form.get('is_external')!.valueChanges.subscribe((value) => this.onExternalChange(!!value));
     this.form.get('tipo_auto_transporte')!.valueChanges.subscribe((value) =>
       this.configNoTrailer.set(['C2', 'C3'].includes(String(value ?? '').trim().toUpperCase()))
     );
+  }
+
+  private onExternalChange(external: boolean): void {
+    this.isExternal.set(external);
+    const carrier = this.form.get('external_carrier_name')!;
+    carrier.setValidators(external ? [Validators.required, Validators.maxLength(150)] : [Validators.maxLength(150)]);
+    carrier.updateValueAndValidity({ emitEvent: false });
+    // El transportista puede mandar distintos camiones: la placa es opcional.
+    const placa = this.form.get('placa')!;
+    placa.setValidators(external ? null : [Validators.required, Validators.minLength(3)]);
+    placa.updateValueAndValidity({ emitEvent: false });
+    if (external && this.activeTab() === 'carta') this.activeTab.set('general');
   }
 
   ngOnInit(): void {
@@ -293,6 +316,9 @@ export class TruckFormModalComponent implements OnInit {
       placa_remolque1: truck.placa_remolque1 ?? '',
       gps_unit_uid: truck.gps_unit_uid ?? '',
       default_billing_branch_id: truck.default_billing_branch_id ?? '',
+      is_external: isExternalTruck(truck),
+      external_carrier_name: truck.external_carrier_name ?? '',
+      external_carrier_rfc: truck.external_carrier_rfc ?? '',
     });
     this.photoUrl.set(truck.photo?.trim() || null);
     this.cartaPorteMissing.set(truck.carta_porte_ready ? [] : (truck.carta_porte_missing ?? []));
@@ -303,8 +329,11 @@ export class TruckFormModalComponent implements OnInit {
     const serial = String(raw.serial_number ?? '').trim();
     const payload: CreateTruckDto = {
       name: String(raw.name).trim(),
-      placa: String(raw.placa).trim().toUpperCase(),
+      placa: String(raw.placa ?? '').trim().toUpperCase(),
       serial_number: serial || null,
+      is_external: !!raw.is_external,
+      external_carrier_name: raw.is_external ? String(raw.external_carrier_name ?? '').trim() : null,
+      external_carrier_rfc: raw.is_external ? String(raw.external_carrier_rfc ?? '').trim().toUpperCase() || null : null,
     };
 
     payload.default_billing_branch_id =

@@ -1,5 +1,6 @@
 import {
   Component,
+  ElementRef,
   EventEmitter,
   Input,
   OnChanges,
@@ -24,6 +25,7 @@ import { ArrowRight, ArrowRightLeft, Check, CircleAlert, Locate, LucideAngularMo
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
+import { ApiDatePipe } from '../../../../core/pipes/api-date.pipe';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ConfirmDialogComponent } from '../../../rbac-tenant-ui/components/confirm-dialog/confirm-dialog.component';
 import {
@@ -79,6 +81,7 @@ import { StampingEnvironmentBadgeComponent } from '../../../settings/components/
     MatTooltipModule,
     ShippingMapComponent,
     SpinnerComponent,
+    ApiDatePipe,
   ],
   templateUrl: './shipping-view.component.html',
   styleUrl: './shipping-view.component.scss',
@@ -216,8 +219,6 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   }
 
   canReassignCrew(shipping: Shipping): boolean {
-    // Transportista externo: no hay chofer ni camión que cambiar aquí.
-    if (shipping.is_external_carrier) return false;
     if (shipping.status !== 'Creado' && shipping.status !== 'En Ruta') return false;
     return !(shipping.carta_porte_uuid && shipping.carta_porte_environment !== 'demo');
   }
@@ -1122,6 +1123,87 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
     });
   }
 
+  // ---------- Carta porte del transportista (unidad externa) ----------
+  readonly externalKinds = ['pdf', 'xml'] as const;
+  readonly externalBusy = signal(false);
+  @ViewChild('externalPdf') private externalPdfInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('externalXml') private externalXmlInput?: ElementRef<HTMLInputElement>;
+
+  externalKey(shipping: Shipping, kind: 'pdf' | 'xml'): string | null | undefined {
+    return kind === 'pdf' ? shipping.external_carta_porte_pdf : shipping.external_carta_porte_xml;
+  }
+
+  pickExternal(kind: 'pdf' | 'xml'): void {
+    const input = (kind === 'pdf' ? this.externalPdfInput : this.externalXmlInput)?.nativeElement;
+    if (!input) return;
+    input.value = '';
+    input.click();
+  }
+
+  uploadExternal(kind: 'pdf' | 'xml', event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      this.toast('El archivo pasa de 10 MB', 'error');
+      return;
+    }
+    this.externalBusy.set(true);
+    this.shippingService.uploadExternalCartaPorte(this.shippingId, { [kind]: file }).subscribe({
+      next: (shipping) => {
+        this.externalBusy.set(false);
+        this.applyShipping(shipping);
+        this.shippingUpdated.emit(this.shipping() ?? shipping);
+        this.toast(kind === 'pdf' ? 'PDF de la carta porte guardado' : 'XML de la carta porte guardado', 'success');
+      },
+      error: (err) => {
+        this.externalBusy.set(false);
+        this.toast(this.apiMessage(err, 'No se pudo subir el archivo'), 'error');
+      },
+    });
+  }
+
+  openExternalCartaPorte(kind: 'pdf' | 'xml'): void {
+    this.externalBusy.set(true);
+    this.shippingService.externalCartaPorteUrl(this.shippingId, kind).subscribe({
+      next: (url) => {
+        this.externalBusy.set(false);
+        window.open(url, '_blank', 'noopener');
+      },
+      error: (err) => {
+        this.externalBusy.set(false);
+        this.toast(this.apiMessage(err, 'No se pudo abrir el archivo'), 'error');
+      },
+    });
+  }
+
+  removeExternalCartaPorte(kind: 'pdf' | 'xml'): void {
+    const ref = this.dialog.open(ConfirmDialogComponent, {
+      width: '420px',
+      data: {
+        title: 'Quitar archivo',
+        message: `¿Quitar el ${kind.toUpperCase()} de la carta porte del transportista?`,
+        confirmText: 'Quitar',
+        cancelText: 'Cancelar',
+        isDangerous: true,
+      },
+    });
+    ref.afterClosed().subscribe((ok) => {
+      if (!ok) return;
+      this.externalBusy.set(true);
+      this.shippingService.removeExternalCartaPorte(this.shippingId, kind).subscribe({
+        next: (shipping) => {
+          this.externalBusy.set(false);
+          this.applyShipping(shipping);
+          this.shippingUpdated.emit(this.shipping() ?? shipping);
+        },
+        error: (err) => {
+          this.externalBusy.set(false);
+          this.toast(this.apiMessage(err, 'No se pudo quitar el archivo'), 'error');
+        },
+      });
+    });
+  }
+
   downloadCartaPorte(): void {
     const current = this.shipping();
     if (!current?.id) return;
@@ -1336,7 +1418,9 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   }
 
   cartaLabel(shipping: Shipping): string {
-    if (shipping.is_external_carrier) return 'No aplica';
+    if (shipping.is_external_carrier) {
+      return shipping.external_carta_porte_pdf || shipping.external_carta_porte_xml ? 'Del transportista' : 'Falta subir';
+    }
     if (this.cartaPorteIsFinal(shipping)) return 'Timbrada';
     if (shipping.carta_porte_uuid) return 'Demo';
     if (shipping.driver_carta_porte_ready && shipping.truck_carta_porte_ready) return 'Lista para timbrar';
@@ -1344,14 +1428,20 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   }
 
   cartaTone(shipping: Shipping): 'success' | 'info' | 'warning' {
-    if (shipping.is_external_carrier) return 'info';
+    if (shipping.is_external_carrier) {
+      return shipping.external_carta_porte_pdf || shipping.external_carta_porte_xml ? 'success' : 'warning';
+    }
     if (this.cartaPorteIsFinal(shipping)) return 'success';
     if (!shipping.carta_porte_uuid && shipping.driver_carta_porte_ready && shipping.truck_carta_porte_ready) return 'info';
     return 'warning';
   }
 
   cartaHint(shipping: Shipping): string {
-    if (shipping.is_external_carrier) return 'La emite el transportista';
+    if (shipping.is_external_carrier) {
+      return shipping.external_carta_porte_pdf || shipping.external_carta_porte_xml
+        ? 'Ver archivos'
+        : 'Subir la del transportista';
+    }
     if (this.cartaPorteIsFinal(shipping)) return 'Ver y descargar';
     const missing = [
       shipping.driver_carta_porte_ready ? '' : 'chofer',

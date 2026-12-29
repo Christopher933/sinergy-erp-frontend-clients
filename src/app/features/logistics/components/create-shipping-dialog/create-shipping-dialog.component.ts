@@ -24,7 +24,7 @@ import {
   StopAddressPickerDialogComponent,
   StopAddressPickerResult,
 } from '../stop-address-picker-dialog/stop-address-picker-dialog.component';
-import { Truck, truckBusyLabel, truckSelectLabel } from '../../models/truck.model';
+import { Truck, isExternalTruck, truckBusyLabel, truckSelectLabel } from '../../models/truck.model';
 import { UserDetailModalComponent } from '../../../rbac-tenant-ui/components/user-detail-modal/user-detail-modal.component';
 import { TruckFormModalComponent } from '../truck-form-modal/truck-form-modal.component';
 import {
@@ -81,8 +81,8 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
   form: FormGroup;
   step = signal<WizardStep>('info');
   infoTried = signal(false);
-  /** Transportista contratado: sin camión ni chofer propios. */
-  externalCarrier = signal(false);
+  /** Unidad externa elegida: chofer opcional, carta porte la emite el transportista. */
+  externalTruck = signal(false);
   fiscalConfigurations = signal<FiscalConfiguration[]>([]);
   branches = signal<Branch[]>([]);
   trucks = signal<Truck[]>([]);
@@ -126,9 +126,6 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
       shipping_date: [data?.shippingDate || today, Validators.required],
       truck_id: ['', Validators.required],
       driver_id: ['', Validators.required],
-      is_external_carrier: [false],
-      external_carrier_name: [''],
-      external_carrier_rfc: [''],
       notes: [''],
       cargo_kind: ['order_delivery'],
     });
@@ -145,22 +142,17 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
       ?.valueChanges.pipe(takeUntil(this.destroy$))
       .subscribe(() => this.onBranchChange());
     this.form
-      .get('is_external_carrier')
+      .get('truck_id')
       ?.valueChanges.pipe(takeUntil(this.destroy$))
-      .subscribe((external: boolean) => this.onExternalCarrierChange(!!external));
+      .subscribe(() => this.onTruckChange());
   }
 
-  /** Con transportista externo no se piden camión ni chofer, sino el nombre del transportista. */
-  private onExternalCarrierChange(external: boolean): void {
-    this.externalCarrier.set(external);
-    const crew = ['truck_id', 'driver_id'].map((name) => this.form.get(name)!);
-    const carrierName = this.form.get('external_carrier_name')!;
-    for (const control of crew) {
-      control.setValidators(external ? null : Validators.required);
-      control.updateValueAndValidity({ emitEvent: false });
-    }
-    carrierName.setValidators(external ? Validators.required : null);
-    carrierName.updateValueAndValidity({ emitEvent: false });
+  private onTruckChange(): void {
+    const external = isExternalTruck(this.selectedTruck());
+    this.externalTruck.set(external);
+    const driver = this.form.get('driver_id')!;
+    driver.setValidators(external ? null : Validators.required);
+    driver.updateValueAndValidity({ emitEvent: false });
   }
 
   ngOnDestroy(): void {
@@ -261,7 +253,7 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
         return;
       }
       const truck = this.selectedTruck();
-      if (truck?.active_shipping_id) {
+      if (truck?.active_shipping_id && !isExternalTruck(truck)) {
         this.notify(`Esa unidad está ${truckBusyLabel(truck)}. Elige otra.`);
         return;
       }
@@ -784,7 +776,7 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
   selectedDriverName(): string {
     const id = this.form.get('driver_id')?.value;
     const user = this.drivers().find((d) => d.id === id);
-    return user ? this.driverLabel(user) : '—';
+    return user ? this.driverLabel(user) : this.externalTruck() ? 'Del transportista' : '—';
   }
 
   selectedTruckName(): string {
@@ -880,13 +872,8 @@ export class CreateShippingDialogComponent implements OnInit, OnDestroy {
     const value = this.form.getRawValue();
     const body: CreateShippingDto = {
       shipping_date: value.shipping_date,
-      ...(value.is_external_carrier
-        ? {
-            is_external_carrier: true,
-            external_carrier_name: (value.external_carrier_name || '').trim(),
-            external_carrier_rfc: (value.external_carrier_rfc || '').trim() || undefined,
-          }
-        : { driver_id: value.driver_id, truck_id: value.truck_id }),
+      driver_id: value.driver_id || null,
+      truck_id: value.truck_id,
       billing_branch_id: value.billing_branch_id,
       notes: value.notes?.trim() || undefined,
       orders: this.cargoKind() === 'inventory_transfer' ? [] : this.buildOrdersPayloadFromPreview(),

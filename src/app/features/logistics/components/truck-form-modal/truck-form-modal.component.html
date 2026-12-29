@@ -55,8 +55,32 @@
           }
         </div>
 
+        <div class="lgm-grid__full">
+          <label class="tm-check">
+            <input type="checkbox" formControlName="is_external" />
+            <span>Unidad externa (transportista contratado)</span>
+          </label>
+          @if (isExternal()) {
+            <p class="tm-hint">No pide datos de carta porte: la emite el transportista y se sube en el viaje. El chofer es opcional al crear el envío.</p>
+          }
+        </div>
+
+        @if (isExternal()) {
+          <div>
+            <label class="lgm-label" for="tm-carrier">Transportista <span class="tm-req">*</span></label>
+            <input id="tm-carrier" type="text" formControlName="external_carrier_name" maxlength="150" placeholder="Nombre o razón social" />
+            @if (form.get('external_carrier_name')?.invalid && form.get('external_carrier_name')?.touched) {
+              <p class="tm-error">Nombre del transportista requerido</p>
+            }
+          </div>
+          <div>
+            <label class="lgm-label" for="tm-carrier-rfc">RFC del transportista</label>
+            <input id="tm-carrier-rfc" type="text" formControlName="external_carrier_rfc" class="tm-upper" maxlength="13" placeholder="Opcional" />
+          </div>
+        }
+
         <div>
-          <label class="lgm-label" for="tm-placa">Placa <span class="tm-req">*</span></label>
+          <label class="lgm-label" for="tm-placa">Placa @if (!isExternal()) {<span class="tm-req">*</span>}</label>
           <input id="tm-placa" type="text" formControlName="placa" class="tm-upper" placeholder="ABC-123-XY" />
           @if (form.get('placa')?.invalid && form.get('placa')?.touched) {
             <p class="tm-error">Placa requerida</p>

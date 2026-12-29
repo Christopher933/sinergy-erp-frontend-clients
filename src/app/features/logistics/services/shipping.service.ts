@@ -243,6 +243,28 @@ export class ShippingService {
       );
   }
 
+  /** Carta porte que emitió el transportista externo (PDF y/o XML). */
+  uploadExternalCartaPorte(id: string, files: { pdf?: File; xml?: File }): Observable<Shipping> {
+    const form = new FormData();
+    if (files.pdf) form.append('pdf', files.pdf);
+    if (files.xml) form.append('xml', files.xml);
+    return this.http
+      .post<any>(`${this.baseUrl}/${id}/external-carta-porte`, form)
+      .pipe(map((response) => normalizeShipping(response?.data ?? response)));
+  }
+
+  externalCartaPorteUrl(id: string, kind: 'pdf' | 'xml'): Observable<string> {
+    return this.http
+      .get<{ url: string }>(`${this.baseUrl}/${id}/external-carta-porte/${kind}`)
+      .pipe(map((response) => response.url));
+  }
+
+  removeExternalCartaPorte(id: string, kind: 'pdf' | 'xml'): Observable<Shipping> {
+    return this.http
+      .delete<any>(`${this.baseUrl}/${id}/external-carta-porte/${kind}`)
+      .pipe(map((response) => normalizeShipping(response?.data ?? response)));
+  }
+
   downloadCartaPortePdf(id: string): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/${id}/carta-porte/pdf`, { responseType: 'blob' });
   }
