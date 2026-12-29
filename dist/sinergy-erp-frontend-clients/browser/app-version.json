@@ -1,14 +1,14 @@
 {
-  "version": "0.0.536",
-  "buildId": "0.0.536-1798572662344",
-  "builtAt": "2026-12-29T19:31:02.344Z",
+  "version": "0.0.537",
+  "buildId": "0.0.537-1798574325452",
+  "builtAt": "2026-12-29T19:58:45.452Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "La guía de Contabilidad y el cierre se explican en lenguaje sencillo, con ejemplos de los impuestos y las fechas del SAT",
-      "module": "general-ledger",
-      "moduleLabel": "Contabilidad"
+      "message": "Las unidades de un producto aceptan equivalencias con decimales: una caja puede traer 9.4 kg. Antes solo se podían números enteros.",
+      "module": "products",
+      "moduleLabel": "Productos"
     }
   ]
 }

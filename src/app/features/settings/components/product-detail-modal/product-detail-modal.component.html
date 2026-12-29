@@ -307,7 +307,7 @@
               </div>
             </div>
             <p class="pdm-hint">Catálogo de unidades crea o edita la unidad general. Agregar UOM solo la asigna a este producto.
-              Factor = cuántas unidades base contiene (p. ej. Caja = 9 si la base es Kilo). Una unidad que ya se usó en compras, ventas o inventario no cambia de unidad ni de factor, ni se puede quitar.</p>
+              Factor = cuántas unidades base contiene (p. ej. Caja = 9.4 si la base es Kilo). Una unidad que ya se usó en compras, ventas o inventario no cambia de unidad ni de factor, ni se puede quitar.</p>
 
             @if (loadingUoms && (!product.uoms || product.uoms.length === 0)) {
               <div class="pdm-loader"><app-spinner></app-spinner></div>
@@ -343,7 +343,7 @@
                         </select>
                       </td>
                       <td data-label="Factor" class="pdm-col-num">
-                        <input type="number" class="pdm-input pdm-input--row form-input" [(ngModel)]="uom.factor" [disabled]="uom.is_base" placeholder="1" step="1" min="1" aria-label="Factor">
+                        <input type="number" class="pdm-input pdm-input--row form-input" [(ngModel)]="uom.factor" [disabled]="uom.is_base" placeholder="1" step="any" min="0" aria-label="Factor">
                       </td>
                       <td data-label="Base">
                         <label class="pdm-check" [for]="'is-base-' + i">

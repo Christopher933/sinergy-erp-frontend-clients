@@ -3,6 +3,10 @@
 Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
 
 
+## 2026-12-29 — Factor con decimales
+
+- La tabla de unidades acepta factores con decimales (p. ej. 9.4) y ya no exige un entero. Pedido por el catálogo único de Verdulería.
+
 ## 2026-12-22 — Pestañas siempre visibles
 - Con Tamaños y Flete, la pestaña Fotos quedaba cortada y sin barra para desplazarse. El modal mide hasta 900px (antes 760) y las pestañas que no caben pasan a otra fila, también en celular.
 
