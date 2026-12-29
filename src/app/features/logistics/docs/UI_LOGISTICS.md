@@ -1,5 +1,10 @@
 # UI — Logística (lista y calendario)
 
+## 2026-12-29 — Unidad externa (reemplaza la casilla de transportista externo)
+- Pedido de Rodolfo: lo externo se marca en la unidad, no en el envío. En **Unidades** la casilla «Unidad externa (transportista contratado)» pide transportista y RFC (opcional); la placa deja de ser obligatoria y la pestaña Carta porte se desactiva.
+- «Crear viaje»: se elige la unidad como siempre; si es externa el chofer es opcional y aparece la leyenda de carta porte. Las unidades externas salen como «… · Externa» y nunca se marcan ocupadas.
+- Vista del viaje: «Transportista externo» junto a Chofer/Camión. El panel Carta porte permite **subir el PDF y el XML** que emitió el transportista (ver, reemplazar, quitar); el XML debe traer el complemento Carta Porte y se muestra su folio fiscal. Estado: «Falta subir» / «Del transportista».
+
 ## 2026-12-28 — Transportista externo
 - «Crear viaje» tiene la casilla «Transportista externo (contratado)»: en lugar de camión y chofer pide el nombre del transportista y su RFC (opcional).
 - En la vista del viaje, Chofer y Camión se reemplazan por «Transportista externo» y la carta porte dice «No aplica · La emite el transportista». En las listas la unidad sale como «Externo: <nombre>».

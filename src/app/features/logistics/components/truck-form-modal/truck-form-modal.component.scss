@@ -107,6 +107,14 @@ $accent: #4f46e5;
   font-size: 12px;
 }
 
+.tm-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
 .tm-hint {
   margin: 4px 0 0;
   color: $muted;

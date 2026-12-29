@@ -19,6 +19,10 @@ export interface Truck {
   /** URL firmada (~15 min); null si no hay foto */
   photo?: string | null;
   status: TruckStatus;
+  /** Unidad de un transportista contratado: la carta porte la emite él. */
+  is_external?: boolean | number;
+  external_carrier_name?: string | null;
+  external_carrier_rfc?: string | null;
   gps_unit_uid?: string | null;
   gps_unit_name?: string | null;
   default_billing_branch_id?: string | null;
@@ -54,6 +58,9 @@ export interface CreateTruckDto {
   gps_unit_uid?: string | null;
   gps_unit_name?: string | null;
   default_billing_branch_id?: string | null;
+  is_external?: boolean;
+  external_carrier_name?: string | null;
+  external_carrier_rfc?: string | null;
 }
 
 export type UpdateTruckDto = Partial<CreateTruckDto>;
@@ -83,11 +90,16 @@ export interface ApiEnvelope<T> {
   data: T;
 }
 
-export function truckSelectLabel(truck: Pick<Truck, 'name' | 'placa'>): string {
+/** Unidad de un transportista contratado (MySQL puede regresar 1/0). */
+export function isExternalTruck(truck: Pick<Truck, 'is_external'> | null | undefined): boolean {
+  return !!truck && (truck.is_external === true || truck.is_external === 1);
+}
+
+export function truckSelectLabel(truck: Pick<Truck, 'name' | 'placa'> & Partial<Pick<Truck, 'is_external'>>): string {
   const name = truck.name?.trim();
   const placa = truck.placa?.trim();
-  if (name && placa) return `${name} · ${placa}`;
-  return name || placa || 'Camión';
+  const label = name && placa ? `${name} · ${placa}` : name || placa || 'Camión';
+  return isExternalTruck(truck) ? `${label} · Externa` : label;
 }
 
 /** Folio del viaje activo (NOV926-LUN-1); sin folio, los primeros 8 del id. */
