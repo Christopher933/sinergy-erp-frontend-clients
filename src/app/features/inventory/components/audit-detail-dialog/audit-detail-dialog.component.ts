@@ -2,7 +2,7 @@ import { Component, DestroyRef, Inject, OnInit, computed, inject, signal } from 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { ClipboardCheck, Plus, Search, X } from 'lucide-angular';
+import { ClipboardCheck, PackagePlus, Plus, Search, X } from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
 import { InventoryAuditService } from '../../services/inventory-audit.service';
 import {
@@ -13,6 +13,8 @@ import {
 } from '../../models/inventory-audit.model';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PERMISSIONS } from '../../../../core/config/permissions.config';
+import { INVENTORY_ADJUSTMENT_PERMISSIONS } from '../../config/permissions.config';
+import { ADJUSTMENT_DIALOG_OPTIONS } from '../../config/adjustment-dialog.config';
 import { ToastService } from '../../../../core/services/toast.service';
 import { RemoveTrailingZerosPipe } from '../../../../core/pipes/remove-trailing-zeros.pipe';
 import { formatBusinessDateTime, formatCompactBusinessDate } from '../../../../core/utils/api-datetime.util';
@@ -58,6 +60,7 @@ type ActionPanel = 'authorize' | 'reject' | 'cancel' | null;
 export class AuditDetailDialogComponent implements OnInit {
   readonly X = X;
   readonly Plus = Plus;
+  readonly PackagePlus = PackagePlus;
   readonly ClipboardCheck = ClipboardCheck;
   readonly Search = Search;
 
@@ -436,6 +439,24 @@ export class AuditDetailDialogComponent implements OnInit {
       .subscribe((added) => {
         if (added) this.reloadAfterAction();
       });
+  }
+
+  get canCreateAdjustment(): boolean {
+    return (
+      !this.isReadonly &&
+      (this.authService.hasAdminRole() || this.authService.hasPermission(INVENTORY_ADJUSTMENT_PERMISSIONS.create))
+    );
+  }
+
+  /** Atajo: producto que físicamente existe pero no tiene lote en el sistema → ajuste de inventario. */
+  async openAdjustment(): Promise<void> {
+    const audit = this.audit();
+    if (!audit?.warehouse?.id) return;
+    const { AdjustmentDialogComponent } = await import('../adjustment-dialog/adjustment-dialog.component');
+    this.dialog.open(AdjustmentDialogComponent, {
+      ...ADJUSTMENT_DIALOG_OPTIONS,
+      data: { warehouseId: audit.warehouse.id },
+    });
   }
 
   openBatch(batchId: string | undefined): void {

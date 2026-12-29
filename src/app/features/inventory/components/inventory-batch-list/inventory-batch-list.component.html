@@ -61,6 +61,12 @@
       <lucide-icon [img]="ClipboardCheck" [size]="13"></lucide-icon>
       <span class="inv-btn-label">Auditorías</span>
     </a>
+    @if (canViewAdjustments) {
+      <a pageActions routerLink="/inventory/adjustments" class="lp-btn" aria-label="Ajustes de inventario" data-tip="Ajustes de inventario">
+        <lucide-icon [img]="PackagePlus" [size]="13"></lucide-icon>
+        <span class="inv-btn-label">Ajustes</span>
+      </a>
+    }
   </app-page-header>
 
   <div class="list-body">

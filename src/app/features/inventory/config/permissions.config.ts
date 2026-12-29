@@ -43,6 +43,13 @@ export const INVENTORY_PERMISSIONS = {
   manageWarehouse: 'inventory:ManageWarehouse'
 } as const;
 
+/** Ajustes de inventario (entidad InventoryAdjustment). Authorize solo lo tienen administradores. */
+export const INVENTORY_ADJUSTMENT_PERMISSIONS = {
+  read: 'InventoryAdjustment:Read',
+  create: 'InventoryAdjustment:Create',
+  authorize: 'InventoryAdjustment:Authorize',
+} as const;
+
 export const TRANSFER_PERMISSIONS = {
   viewMenu: 'transfer:ViewMenu',
   viewList: 'transfer:Read',

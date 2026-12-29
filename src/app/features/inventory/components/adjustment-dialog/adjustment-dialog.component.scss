@@ -1,0 +1,393 @@
+// Ajuste de inventario con el estándar de modal (styles/_audit-modal.scss).
+// Aquí solo va lo propio: resumen, formulario de renglón y tarjetas de renglón.
+@use '../../styles/audit-modal' as modal;
+
+@include modal.panel;
+@include modal.chrome;
+
+$border: #e5e7eb;
+$soft: #f8fafc;
+$muted: #64748b;
+$ink: #0f172a;
+$accent: #4f46e5;
+
+.cell-main { display: block; font-weight: 600; color: $ink; }
+.cell-ink { display: block; color: #334155; }
+.cell-sub { display: block; font-size: 0.72rem; color: $muted; }
+.cell-uom { margin-left: 0.2rem; font-size: 0.72rem; color: #94a3b8; }
+
+// ---------- Ubicación y trazabilidad ----------
+.adj-info {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.adj-info__label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: $muted;
+}
+
+.adj-info__value {
+  font-size: 0.85rem;
+  color: $ink;
+}
+
+.adj-trace {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+
+  dt {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: $muted;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.8rem;
+    color: $ink;
+
+    span {
+      display: block;
+      font-size: 0.72rem;
+      color: $muted;
+    }
+  }
+}
+
+.adj-notes {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.adj-notes__item {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  background: $soft;
+  font-size: 0.8rem;
+  color: #334155;
+
+  &--warn {
+    background: #fffbeb;
+    color: #92400e;
+  }
+}
+
+// ---------- Resumen ----------
+.adj-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.adj-summary__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid $border;
+  border-radius: 10px;
+}
+
+.adj-summary__label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: $muted;
+}
+
+.adj-summary__value {
+  font-size: 1.05rem;
+  color: $ink;
+  font-variant-numeric: tabular-nums;
+}
+
+.adj-summary__meta {
+  font-size: 0.72rem;
+  color: $muted;
+}
+
+// ---------- Barra de renglones ----------
+.adj-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  .aud-section__title {
+    margin: 0;
+  }
+}
+
+.adj-toolbar__actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+// ---------- Formulario de renglón ----------
+.adj-form {
+  display: grid;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+  padding: 0.85rem;
+  border: 1px solid #c7d2fe;
+  border-radius: 12px;
+  background: #fafaff;
+}
+
+.adj-form__types {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.adj-type {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+
+  strong { font-size: 0.82rem; color: $ink; }
+  span { font-size: 0.72rem; color: $muted; }
+
+  &.is-active {
+    border-color: $accent;
+    box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15);
+  }
+}
+
+.adj-form__block {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.adj-form__step {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: $accent;
+}
+
+.adj-search {
+  display: flex;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.adj-search__field {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.adj-search__icon {
+  position: absolute;
+  top: 50%;
+  left: 0.6rem;
+  z-index: 1;
+  color: #94a3b8;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.adj-search__input:not(#aud-none) {
+  padding-left: 1.85rem !important;
+}
+
+.adj-candidates {
+  max-height: 220px;
+}
+
+.adj-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid $border;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.adj-pick__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong { font-size: 0.82rem; color: $ink; }
+  span { font-size: 0.72rem; color: $muted; }
+}
+
+.adj-inherited {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: $ink;
+}
+
+.adj-form__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.adj-form__error {
+  font-size: 0.75rem;
+  color: #b45309;
+}
+
+// ---------- Renglones ----------
+.adj-lines {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.adj-line {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid $border;
+  border-radius: 12px;
+}
+
+.adj-line__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.adj-chip {
+  flex-shrink: 0;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: #eef2ff;
+  color: #4338ca;
+
+  &[data-type='manual_entry'] {
+    background: #ecfdf5;
+    color: #047857;
+  }
+}
+
+.adj-line__reason {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: $muted;
+}
+
+.adj-line__tools {
+  display: flex;
+  gap: 0.2rem;
+}
+
+.adj-line__flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.5rem 0.9rem;
+  margin-top: 0.5rem;
+}
+
+.adj-line__side,
+.adj-line__cost {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  font-size: 0.78rem;
+  color: #334155;
+
+  strong {
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.adj-line__side {
+  flex: 1 1 200px;
+}
+
+.adj-line__side--out strong { color: #b91c1c; }
+.adj-line__side--in strong { color: #047857; }
+
+.adj-line__cost {
+  flex: 0 0 auto;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.adj-line__label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: $muted;
+}
+
+.adj-line__arrow {
+  align-self: center;
+  color: #94a3b8;
+}
+
+.adj-line__evidence {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed $border;
+  color: $muted;
+}
+
+// ---------- Panel de acción ----------
+.adj-action {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem 1rem;
+  border-top: 1px solid $border;
+  background: $soft;
+}
+
+@media (max-width: 639px) {
+  .adj-summary,
+  .adj-form__types {
+    grid-template-columns: 1fr;
+  }
+
+  .adj-line__cost {
+    align-items: flex-start;
+    text-align: left;
+  }
+}

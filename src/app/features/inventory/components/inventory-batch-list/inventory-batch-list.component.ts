@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { MatDialog } from '@angular/material/dialog';
-import { LucideAngularModule, AlertTriangle, ArrowRightLeft, ClipboardCheck, ChartColumn, Download, Search, X } from 'lucide-angular';
+import { LucideAngularModule, AlertTriangle, ArrowRightLeft, ClipboardCheck, ChartColumn, Download, PackagePlus, Search, X } from 'lucide-angular';
 import { InventoryService } from '../../services/inventory.service';
 import { InventoryListState } from '../../services/inventory-list-state.service';
 import { InventoryLocationFiscal } from '../../models/inventory-location.model';
@@ -20,7 +20,7 @@ import {
 import { ToastService } from '../../../../core/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
-import { INVENTORY_PERMISSIONS } from '../../config/permissions.config';
+import { INVENTORY_ADJUSTMENT_PERMISSIONS, INVENTORY_PERMISSIONS } from '../../config/permissions.config';
 import { canViewInventoryMargin } from '../../utils/inventory-margin-access.util';
 import {
   INVENTORY_ALL_FISCAL,
@@ -64,6 +64,11 @@ export class InventoryBatchListComponent implements OnInit {
   readonly ArrowRightLeft = ArrowRightLeft;
   readonly ClipboardCheck = ClipboardCheck;
   readonly ChartColumn = ChartColumn;
+  readonly PackagePlus = PackagePlus;
+  readonly canViewAdjustments =
+    this.auth.hasAdminRole() ||
+    this.auth.hasPermission(INVENTORY_ADJUSTMENT_PERMISSIONS.read) ||
+    this.auth.hasPermission(INVENTORY_ADJUSTMENT_PERMISSIONS.create);
   readonly X = X;
   readonly AlertTriangle = AlertTriangle;
   readonly Download = Download;

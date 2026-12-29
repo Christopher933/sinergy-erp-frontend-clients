@@ -552,7 +552,19 @@ export class BatchDetailDialogComponent implements OnInit {
       this.openAuditById(event.id);
       return;
     }
+    if (event.kind === 'adjustment') {
+      void this.openAdjustment(event.id);
+      return;
+    }
     this.openRelatedBatch(event.id);
+  }
+
+  private async openAdjustment(adjustmentId: string): Promise<void> {
+    const [{ AdjustmentDialogComponent }, { ADJUSTMENT_DIALOG_OPTIONS }] = await Promise.all([
+      import('../adjustment-dialog/adjustment-dialog.component'),
+      import('../../config/adjustment-dialog.config'),
+    ]);
+    this.dialog.open(AdjustmentDialogComponent, { ...ADJUSTMENT_DIALOG_OPTIONS, data: { adjustmentId } });
   }
 
   onMovementsLoaded(event: BatchMovementsLoadedEvent): void {

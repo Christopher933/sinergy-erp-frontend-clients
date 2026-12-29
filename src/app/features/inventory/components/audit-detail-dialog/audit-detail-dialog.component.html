@@ -138,6 +138,14 @@
             Quitar {{ pendingCount() }} sin contar
           </button>
         }
+        @if (canCreateAdjustment) {
+          <button type="button" class="aud-btn aud-btn--sm toolbar__add"
+            title="Producto que sí está físicamente pero no tiene lote: se da de alta con un ajuste de inventario"
+            (click)="openAdjustment()">
+            <lucide-icon [img]="PackagePlus" [size]="14"></lucide-icon>
+            Producto sin lote
+          </button>
+        }
         @if (canEditLines) {
           <button type="button" class="aud-btn aud-btn--sm toolbar__add" (click)="addLine()">
             <lucide-icon [img]="Plus" [size]="14"></lucide-icon>
