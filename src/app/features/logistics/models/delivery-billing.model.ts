@@ -25,6 +25,8 @@ export interface OrderDocument {
 export interface BillingOrder {
   id: string;
   folio: string;
+  /** Entrega de lo que faltó: sale con su propia N. */
+  is_redelivery: boolean;
   sequence: number;
   customer_name: string;
   fiscal_name: string | null;

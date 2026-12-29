@@ -2,6 +2,9 @@
 
 Etapa entre Mesa de control e «Iniciar viaje». Proceso completo y reglas: backend `src/api/delivery-billing/docs/PROCESS_DELIVERY_PIPELINE.md`.
 
+## 2026-12-29 — Reposiciones con su N
+- La orden que se repone dice «Reposición», con folio `-R{n}` y su N ya generada; no ofrece cancelarla ni facturar otra vez. Se imprime el documento de ese envío.
+
 ## 2026-12-28 — Cambiar el documento en cada venta
 - El diálogo ofrece Factura, Factura público, Remisión y Notificación; abre con el default del cliente. Un cliente con RFC de público en general no ofrece «Factura».
 

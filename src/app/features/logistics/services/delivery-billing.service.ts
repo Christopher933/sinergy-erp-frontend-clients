@@ -48,8 +48,9 @@ export class DeliveryBillingService {
     return this.http.put<DocumentSeries>(`${this.billing}/series`, { kind, next_number: nextNumber });
   }
 
-  documentPdf(orderId: string): Observable<Blob> {
-    return this.pdf(`${this.billing}/orders/${orderId}/pdf`);
+  /** El documento con el que la orden sale en ese envío. */
+  documentPdf(orderId: string, shippingId: string): Observable<Blob> {
+    return this.pdf(`${this.billing}/orders/${orderId}/pdf`, { shipping_id: shippingId });
   }
 
   driverSheet(shippingId: string): Observable<Blob> {

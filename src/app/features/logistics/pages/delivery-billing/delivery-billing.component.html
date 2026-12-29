@@ -85,16 +85,16 @@
                   <span class="db-order__seq" aria-hidden="true">{{ order.sequence }}</span>
                   <div class="db-order__who">
                     <b>{{ order.customer_name }}</b>
-                    <small><span class="db-class" [class.is-none]="!order.billing_class">{{ order.billing_class ? classLabels[order.billing_class] : 'Sin clasificar' }}</span> · {{ order.folio }}@if (order.fiscal_name && order.fiscal_name !== order.customer_name) { · {{ order.fiscal_name }} }</small>
+                    <small><span class="db-class" [class.is-none]="!order.billing_class">{{ order.billing_class ? classLabels[order.billing_class] : 'Sin clasificar' }}</span> · {{ order.folio }}@if (order.fiscal_name && order.fiscal_name !== order.customer_name) { · {{ order.fiscal_name }} }@if (order.is_redelivery) { · Reposición }</small>
                   </div>
                   <span class="db-order__total lp-num">${{ order.total | number: '1.2-2' }}@if (order.currency !== 'MXN') { <small>{{ order.currency }}</small> }</span>
                   <div class="db-order__do">
                     @if (order.document; as doc) {
-                      <button type="button" class="db-doc" [attr.data-kind]="doc.kind" [attr.aria-label]="'Ver ' + doc.folio" [disabled]="!!opening.id()" [attr.aria-busy]="opening.id() === order.id" (click)="view(order)">
+                      <button type="button" class="db-doc" [attr.data-kind]="doc.kind" [attr.aria-label]="'Ver ' + doc.folio" [disabled]="!!opening.id()" [attr.aria-busy]="opening.id() === order.id" (click)="view(order, s.id)">
                         <b>{{ doc.folio }}</b>
                         <small>{{ kindLabels[doc.kind] }}@if (doc.collects_cash) { · efectivo }</small>
                       </button>
-                      @if (canCreate && s.status === 'Creado' && (doc.kind === 'RE' || doc.kind === 'N')) {
+                      @if (canCreate && s.status === 'Creado' && !order.is_redelivery && (doc.kind === 'RE' || doc.kind === 'N')) {
                         <button type="button" class="db-x" [attr.aria-label]="'Cancelar ' + doc.folio" title="Cancelar documento" (click)="cancel(order)">
                           <lucide-icon [img]="X" [size]="15"></lucide-icon>
                         </button>

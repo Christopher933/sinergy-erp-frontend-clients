@@ -572,7 +572,7 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
     try {
       const files = [await firstValueFrom(this.deliveryBilling.driverSheet(this.shippingId))];
       for (const id of new Set(this.stops().map((stop) => stop.sales_order_id))) {
-        files.push(await firstValueFrom(this.deliveryBilling.documentPdf(id)));
+        files.push(await firstValueFrom(this.deliveryBilling.documentPdf(id, this.shippingId)));
       }
       await printPdfs(files);
     } catch (error) {

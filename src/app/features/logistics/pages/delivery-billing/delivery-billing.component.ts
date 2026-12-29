@@ -229,9 +229,9 @@ export class DeliveryBillingComponent {
       });
   }
 
-  view(order: BillingOrder): void {
+  view(order: BillingOrder, shippingId: string): void {
     const folio = order.document?.folio ?? order.folio;
-    this.opening.run(order.id, this.api.documentPdf(order.id)).subscribe({
+    this.opening.run(order.id, this.api.documentPdf(order.id, shippingId)).subscribe({
       next: (blob) => openInvoicePdfViewer(this.dialog, URL.createObjectURL(blob), folio, `${folio}.pdf`),
       error: (error) => this.fail(error, 'No se pudo abrir el documento'),
     });
@@ -247,7 +247,7 @@ export class DeliveryBillingComponent {
       const files = [await firstValueFrom(this.api.driverSheet(shipment.id))];
       for (const [index, order] of shipment.orders.entries()) {
         step(index + 2);
-        files.push(await firstValueFrom(this.api.documentPdf(order.id)));
+        files.push(await firstValueFrom(this.api.documentPdf(order.id, shipment.id)));
       }
       await printPdfs(files);
     } catch (error) {
