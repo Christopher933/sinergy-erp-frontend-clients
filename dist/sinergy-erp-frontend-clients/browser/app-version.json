@@ -1,14 +1,17 @@
 {
-  "version": "0.0.537",
-  "buildId": "0.0.537-1798574325452",
-  "builtAt": "2026-12-29T19:58:45.452Z",
+  "version": "0.0.538",
+  "buildId": "0.0.538-1798574499727",
+  "builtAt": "2026-12-29T20:01:39.727Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Las unidades de un producto aceptan equivalencias con decimales: una caja puede traer 9.4 kg. Antes solo se podían números enteros.",
-      "module": "products",
-      "moduleLabel": "Productos"
+      "message": "Punto de venta: al activar el flete en un producto, el botón «Agregar flete» ya sale sin tener que salir y volver a entrar",
+      "module": "pos",
+      "moduleLabel": "POS Ventas",
+      "requires": [
+        "product_freight"
+      ]
     }
   ]
 }
