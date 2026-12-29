@@ -1428,3 +1428,52 @@ $warn-line: #fde68a;
     width: 48px;
   }
 }
+
+// Carta porte del transportista (unidad externa)
+.sv-ext {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 8px;
+  }
+
+  &__kind {
+    min-width: 2.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--color-text-secondary, #64748b);
+  }
+
+  &__none {
+    flex: 1;
+    font-size: 0.8125rem;
+    color: var(--color-text-secondary, #64748b);
+  }
+
+  &__link {
+    border: 0;
+    background: none;
+    padding: 0;
+    font-size: 0.8125rem;
+    color: var(--color-primary, #2563eb);
+    cursor: pointer;
+
+    &:first-of-type { margin-left: auto; }
+    &:disabled { opacity: 0.5; cursor: default; }
+    &--danger { color: #b91c1c; }
+  }
+
+  &__meta {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--color-text-secondary, #64748b);
+  }
+}

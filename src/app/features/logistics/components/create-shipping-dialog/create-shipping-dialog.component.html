@@ -63,26 +63,12 @@
           <div class="field-label"><label class="lgm-label" for="cs-date">Fecha *</label></div>
           <input id="cs-date" class="trip-date" type="date" formControlName="shipping_date" />
         </div>
-        <label class="trip-field trip-field--third trip-check">
-          <input type="checkbox" formControlName="is_external_carrier" />
-          <span>Transportista externo (contratado)</span>
-        </label>
-        @if (externalCarrier()) {
-        <div class="trip-field trip-field--half">
-          <div class="field-label"><label class="lgm-label" for="cs-carrier">Transportista *</label></div>
-          <input id="cs-carrier" formControlName="external_carrier_name" maxlength="150" placeholder="Nombre o razón social" />
-        </div>
-        <div class="trip-field trip-field--half">
-          <div class="field-label"><label class="lgm-label" for="cs-carrier-rfc">RFC del transportista</label></div>
-          <input id="cs-carrier-rfc" formControlName="external_carrier_rfc" maxlength="13" placeholder="Opcional" />
-        </div>
-        <p class="cp-hint trip-field--full">Sin camión ni chofer propios. La carta porte la emite el transportista.</p>
-        } @else {
         <div class="trip-field trip-field--third">
           <div class="field-label">
             <label class="lgm-label" for="cs-truck">Camión *</label>
             <span class="field-actions">
               @if (selectedTruck(); as truck) {
+                @if (!externalTruck()) {
                 <span
                   class="cp-mark"
                   [class.is-bad]="!truck.carta_porte_ready"
@@ -91,6 +77,7 @@
                 >
                   <lucide-icon [img]="truck.carta_porte_ready ? Check : CircleAlert" [size]="14"></lucide-icon>
                 </span>
+                }
               }
               <button type="button" class="field-edit" [disabled]="!selectedTruck()" (click)="editSelectedTruck()">
                 Editar
@@ -113,7 +100,7 @@
         </div>
         <div class="trip-field trip-field--third">
           <div class="field-label">
-            <label class="lgm-label" for="cs-driver">Chofer *</label>
+            <label class="lgm-label" for="cs-driver">{{ externalTruck() ? 'Chofer (opcional)' : 'Chofer *' }}</label>
             <span class="field-actions">
               @if (selectedDriver(); as driver) {
                 <span
@@ -137,13 +124,17 @@
             }
           </select>
         </div>
+        @if (externalTruck()) {
+          <p class="cp-hint trip-field--full">
+            Unidad externa ({{ selectedTruck()?.external_carrier_name || 'transportista contratado' }}): la carta porte la emite el transportista y se sube en el viaje.
+          </p>
         }
         <div class="trip-field trip-field--full">
           <div class="field-label"><label class="lgm-label" for="cs-notes">Notas</label></div>
           <textarea id="cs-notes" formControlName="notes" rows="2" placeholder="Ruta matutina…"></textarea>
         </div>
         @if (infoTried() && form.invalid) {
-          <p class="cp-warn trip-field--full">Completa razón social, sucursal, fecha y {{ externalCarrier() ? 'el transportista' : 'camión y chofer' }}.</p>
+          <p class="cp-warn trip-field--full">Completa razón social, sucursal, fecha, camión{{ externalTruck() ? '' : ' y chofer' }}.</p>
         }
       </form>
       }

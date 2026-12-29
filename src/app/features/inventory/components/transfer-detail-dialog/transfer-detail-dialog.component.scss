@@ -537,15 +537,3 @@
     }
   }
 }
-
-/* Casilla «Transportista externo»: ocupa el renglón junto a la fecha. */
-.trf-check {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  align-self: end;
-  min-height: 34px;
-  font-size: 0.85rem;
-  color: #0f172a;
-  cursor: pointer;
-}

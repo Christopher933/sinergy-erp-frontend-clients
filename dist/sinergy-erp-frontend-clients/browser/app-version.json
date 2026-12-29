@@ -1,14 +1,7 @@
 {
-  "version": "0.0.531",
-  "buildId": "0.0.531-1798509067960",
-  "builtAt": "2026-12-29T01:51:07.960Z",
+  "version": "0.0.532",
+  "buildId": "0.0.532-1798510633623",
+  "builtAt": "2026-12-29T02:17:13.623Z",
   "channel": "frontend",
-  "changes": [
-    {
-      "scope": "frontend",
-      "message": "Al abrir una remisión, factura o complemento, el botón queda en espera: varios clics ya no abren varios recuadros.",
-      "module": "accounting",
-      "moduleLabel": "Cobranza y pagos"
-    }
-  ]
+  "changes": []
 }

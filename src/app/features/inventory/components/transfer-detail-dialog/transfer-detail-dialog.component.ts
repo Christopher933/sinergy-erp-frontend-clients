@@ -29,7 +29,7 @@ import {
 import { transferStatusLabel, transferStatusLpTone, transferStatusTone } from '../../utils/transfer-status.util';
 import { SHIPPING_PERMISSIONS } from '../../../logistics/config/permissions.config';
 import { Shipping } from '../../../logistics/models/shipping.model';
-import { Truck, truckBusyLabel, truckSelectLabel } from '../../../logistics/models/truck.model';
+import { Truck, isExternalTruck, truckBusyLabel, truckSelectLabel } from '../../../logistics/models/truck.model';
 import { TruckService } from '../../../logistics/services/truck.service';
 import { operatorTruckQuery, userHasAssignedBranches } from '../../../logistics/utils/truck-branch-scope.util';
 import { ShippingService } from '../../../logistics/services/shipping.service';
@@ -92,9 +92,7 @@ export class TransferDetailDialogComponent implements OnInit {
   truckId = signal('');
   driverId = signal('');
   /** Transportista contratado: no lleva unidad ni chofer propios. */
-  externalCarrier = signal(false);
-  carrierName = signal('');
-  carrierRfc = signal('');
+  readonly externalTruck = computed(() => isExternalTruck(this.selectedTruck()));
   notes = signal('');
   existingShippingId = signal('');
 
@@ -491,17 +489,13 @@ export class TransferDetailDialogComponent implements OnInit {
       this.toast.error('La transferencia no tiene sucursal de origen');
       return;
     }
-    const external = this.externalCarrier();
+    const external = this.externalTruck();
     if (!this.shippingDate()) {
       this.toast.error('Indica la fecha');
       return;
     }
-    if (external && !this.carrierName().trim()) {
-      this.toast.error('Indica el nombre del transportista');
-      return;
-    }
-    if (!external && (!this.truckId() || !this.driverId())) {
-      this.toast.error('Indica unidad y chofer, o marca transportista externo');
+    if (!this.truckId() || (!external && !this.driverId())) {
+      this.toast.error('Indica unidad y chofer');
       return;
     }
     const truck = this.selectedTruck();
@@ -513,13 +507,8 @@ export class TransferDetailDialogComponent implements OnInit {
     this.shippingService
       .createShipping({
         shipping_date: this.shippingDate(),
-        ...(external
-          ? {
-              is_external_carrier: true,
-              external_carrier_name: this.carrierName().trim(),
-              external_carrier_rfc: this.carrierRfc().trim() || undefined,
-            }
-          : { driver_id: this.driverId(), truck_id: this.truckId() }),
+        truck_id: this.truckId(),
+        driver_id: this.driverId() || null,
         billing_branch_id: branchId,
         notes: this.notes().trim() || undefined,
         orders: [],

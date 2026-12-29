@@ -12,11 +12,9 @@ export interface ShippingOrderInput {
 export interface CreateShippingDto {
   shipping_date: string;
   /** Sin unidad ni chofer cuando es transportista externo. */
-  driver_id?: string;
-  truck_id?: string;
-  is_external_carrier?: boolean;
-  external_carrier_name?: string;
-  external_carrier_rfc?: string;
+  /** Con unidad externa el chofer es opcional. */
+  driver_id?: string | null;
+  truck_id: string;
   billing_branch_id: string;
   notes?: string;
   orders?: ShippingOrderInput[];
@@ -150,6 +148,11 @@ export interface Shipping {
   is_external_carrier?: boolean;
   external_carrier_name?: string | null;
   external_carrier_rfc?: string | null;
+  /** Carta porte del transportista externo (claves S3; se descarga con liga temporal). */
+  external_carta_porte_pdf?: string | null;
+  external_carta_porte_xml?: string | null;
+  external_carta_porte_uuid?: string | null;
+  external_carta_porte_uploaded_at?: string | null;
   driver_id?: string;
   driver_name?: string;
   truck_id?: string;

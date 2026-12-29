@@ -171,32 +171,19 @@
                     <span class="trf-field__label">Fecha</span>
                     <input type="date" class="trf-input" [ngModel]="shippingDate()" (ngModelChange)="shippingDate.set($event)" />
                   </label>
-                  <label class="trf-field trf-check">
-                    <input type="checkbox" [ngModel]="externalCarrier()" (ngModelChange)="externalCarrier.set($event)" />
-                    <span>Transportista externo (contratado)</span>
-                  </label>
-                  @if (externalCarrier()) {
-                    <label class="trf-field">
-                      <span class="trf-field__label">Transportista</span>
-                      <input class="trf-input" maxlength="150" [ngModel]="carrierName()" (ngModelChange)="carrierName.set($event)" placeholder="Nombre o razón social" />
-                    </label>
-                    <label class="trf-field">
-                      <span class="trf-field__label">RFC del transportista (opcional)</span>
-                      <input class="trf-input" maxlength="13" [ngModel]="carrierRfc()" (ngModelChange)="carrierRfc.set($event)" placeholder="Ej. FPA010101AB1" />
-                    </label>
-                    <p class="ship-panel__hint trf-field--full">Sin unidad ni chofer propios. La carta porte la emite el transportista.</p>
-                  } @else {
                     <div class="trf-field">
                       <span class="trf-field__label">
                         <span>Unidad</span>
                         <span class="ship-panel__actions">
                           @if (selectedTruck(); as truck) {
+                            @if (!externalTruck()) {
                             <span
                               class="ship-panel__mark"
                               [class.is-bad]="!truck.carta_porte_ready"
                               [title]="markTitle(truck.carta_porte_ready, truck.carta_porte_missing)">
                               <lucide-icon [img]="truck.carta_porte_ready ? Check : CircleAlert" [size]="15"></lucide-icon>
                             </span>
+                            }
                           }
                           <button type="button" class="trf-link" [disabled]="!truckId()" (click)="editTruck()">Editar</button>
                         </span>
@@ -217,7 +204,7 @@
                     </div>
                     <div class="trf-field">
                       <span class="trf-field__label">
-                        <span>Chofer</span>
+                        <span>{{ externalTruck() ? 'Chofer (opcional)' : 'Chofer' }}</span>
                         <span class="ship-panel__actions">
                           @if (selectedDriver(); as driver) {
                             <span
@@ -237,6 +224,8 @@
                         }
                       </select>
                     </div>
+                  @if (externalTruck()) {
+                    <p class="ship-panel__hint trf-field--full">Unidad externa ({{ selectedTruck()?.external_carrier_name || 'transportista contratado' }}): la carta porte la emite el transportista y se sube en el viaje.</p>
                   }
                   <label class="trf-field trf-field--full">
                     <span class="trf-field__label">Notas</span>
