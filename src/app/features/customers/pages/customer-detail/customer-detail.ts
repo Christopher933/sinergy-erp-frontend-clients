@@ -12,6 +12,8 @@ import { CustomerService, CustomerSalesStats } from '../../../../core/services/c
 import { PropertyService } from '../../../properties/services/property.service';
 import { CustomerEditModalComponent } from '../../components/customer-edit-modal/customer-edit-modal.component';
 import { CustomerDocumentsComponent } from '../../components/customer-documents/customer-documents.component';
+import { CustomerScheduleComponent } from '../../../accounting/components/customer-schedule/customer-schedule.component';
+import { ACCOUNTING_PERMISSIONS } from '../../../accounting/config/permissions.config';
 import { CustomerSalesOrdersComponent } from '../../components/customer-sales-orders/customer-sales-orders.component';
 import { CustomerPurchaseTrendComponent } from '../../components/customer-purchase-trend/customer-purchase-trend.component';
 import { CustomerProductInsightsComponent } from '../../components/customer-product-insights/customer-product-insights.component';
@@ -66,6 +68,7 @@ import { CustomerSubscriptionsComponent } from '../../components/customer-subscr
   schemas: [NO_ERRORS_SCHEMA],
   imports: [
     CommonModule,
+    CustomerScheduleComponent,
     RouterLink,
     ApiDatePipe,
     FormsModule,
@@ -303,6 +306,11 @@ export class CustomerDetail implements OnInit, OnDestroy {
 
   get canUpdateCustomer(): boolean {
     return this.authService.hasEntityPermission('customers', 'Update');
+  }
+
+  /** Cada cuándo se le envía su estado de cuenta: solo cobranza. */
+  get canSeeCollection(): boolean {
+    return this.authService.hasPermission(ACCOUNTING_PERMISSIONS.manageReceivables);
   }
 
   get canEditStatus(): boolean {

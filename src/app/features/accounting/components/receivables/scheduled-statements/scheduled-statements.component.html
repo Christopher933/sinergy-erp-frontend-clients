@@ -1,0 +1,72 @@
+<div class="list-filters">
+  <div class="list-filters__fields">
+    <input type="search" class="rc-control rc-search" placeholder="Cliente, RFC o agente" aria-label="Buscar cliente" (input)="search.set($any($event.target).value)" />
+    <div class="rc-seg" role="group" aria-label="Qué clientes ver">
+      @for (item of views(); track item.id) {
+        <button type="button" [class.is-on]="view() === item.id" (click)="view.set(item.id)">{{ item.label }}</button>
+      }
+    </div>
+  </div>
+</div>
+
+@if (error()) {
+  <p class="rc-empty" role="alert">{{ error() }} <button type="button" class="rc-link" (click)="load()">Reintentar</button></p>
+} @else if (!rows()) {
+  <p class="rc-empty">Cargando…</p>
+} @else if (!visible().length) {
+  <p class="rc-empty">
+    {{ !rows()!.length ? 'Ningún cliente tiene envío programado. Abre un cliente en Antigüedad de saldos y usa «Programar».' : view() === 'due' && !search() ? 'Hoy no toca enviar ninguno.' : 'Nada coincide con los filtros.' }}
+  </p>
+} @else {
+  <div class="rc-table-wrap lp-desktop-only">
+    <table class="rc-table">
+      <thead>
+        <tr><th>Cliente</th><th>Frecuencia</th><th>Siguiente</th><th>Agente</th><th class="rc-num">Vencido</th><th class="rc-num">Saldo</th><th>Último envío</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (row of visible(); track row.party_key) {
+          <tr>
+            <td>
+              <button type="button" class="rc-link" title="Ver estado de cuenta" (click)="customer.emit(row.customer_id)">{{ row.customer }}</button>
+              @if (row.note) { <span class="lp-cell__sub">{{ row.note }}</span> }
+            </td>
+            <td>{{ label(row.frequency, row.next_date) }}</td>
+            <td class="ss-day" [class.ss-due]="row.due">{{ row.next_date | date: 'MMM d yy' }}</td>
+            <td>{{ row.agent || 'Sin agente' }}</td>
+            <td class="rc-num" [class.rc-late]="row.overdue">{{ row.overdue | number: '1.2-2' }}</td>
+            <td class="rc-num rc-strong">{{ row.balance | number: '1.2-2' }}</td>
+            <td class="ss-day">{{ row.last_done_at ? (row.last_done_at | date: 'MMM d yy') : '–' }}</td>
+            <td><span class="ss-actions">
+              <button type="button" class="rc-link" [disabled]="busy() === row.party_key" (click)="pdf(row)">PDF</button>
+              @if (row.can_edit) {
+                @if (row.email) { <button type="button" class="rc-link" [disabled]="busy() === row.party_key" [title]="row.email" (click)="send(row)">Enviar por correo</button> }
+                <button type="button" class="rc-link" [disabled]="busy() === row.party_key" (click)="done(row)">Ya se envió</button>
+              }
+            </span></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="lp-cards lp-mobile-only">
+    @for (row of visible(); track row.party_key) {
+      <div class="lp-card lp-card--static">
+        <span class="lp-card__row">
+          <button type="button" class="lp-card__title" (click)="customer.emit(row.customer_id)">{{ row.customer }}</button>
+          <span class="lp-card__amount">${{ row.balance | number: '1.2-2' }}</span>
+        </span>
+        <span class="lp-card__row">
+          <span class="lp-card__meta">{{ label(row.frequency, row.next_date) }} · {{ row.agent || 'Sin agente' }}</span>
+          <span class="lp-card__side" [class.ss-due]="row.due">{{ row.next_date | date: 'MMM d yy' }}</span>
+        </span>
+        <span class="ss-actions">
+          <button type="button" class="rc-link" [disabled]="busy() === row.party_key" (click)="pdf(row)">PDF</button>
+          @if (row.can_edit) {
+            @if (row.email) { <button type="button" class="rc-link" [disabled]="busy() === row.party_key" [title]="row.email" (click)="send(row)">Enviar por correo</button> }
+            <button type="button" class="rc-link" [disabled]="busy() === row.party_key" (click)="done(row)">Ya se envió</button>
+          }
+        </span>
+      </div>
+    }
+  </div>
+}

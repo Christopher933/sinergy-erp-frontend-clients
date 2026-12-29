@@ -1,0 +1,43 @@
+@use '../../../styles/receivables' as rc;
+
+@include rc.base;
+
+.ss-day {
+  white-space: nowrap;
+}
+
+.ss-due {
+  color: #92400e !important;
+  font-weight: 600;
+}
+
+.ss-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 0.76rem;
+
+  button:disabled {
+    opacity: 0.5;
+  }
+}
+
+@media (max-width: 1023px) {
+  .ss-actions button {
+    min-height: 34px;
+  }
+}
+
+// El dato secundario va debajo del enlace.
+td > button {
+  display: block;
+}
+
+.lp-card__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.lp-card__amount {
+  flex-shrink: 0;
+}

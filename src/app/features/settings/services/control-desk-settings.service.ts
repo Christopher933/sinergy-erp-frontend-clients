@@ -42,6 +42,7 @@ export class ControlDeskSettingsService {
       redelivery_on_return: data['redelivery_on_return'] === true,
       billing_before_departure: data['billing_before_departure'] === true,
       cash_return: data['cash_return'] === true,
+      credit_hold: data['credit_hold'] === true,
     };
   }
 }

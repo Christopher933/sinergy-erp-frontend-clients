@@ -20,6 +20,9 @@ import { ReceivablesTabComponent } from '../../components/receivables/receivable
 import { AverageCostReportTabComponent } from '../../components/average-cost-report-tab/average-cost-report-tab.component';
 import { PaymentApplicationComponent } from '../../components/payment-application/payment-application.component';
 import { PaymentComplementsComponent } from '../../components/payment-complements/payment-complements.component';
+import { RemissionBillingComponent } from '../../components/remission-billing/remission-billing.component';
+import { CreditApprovalsComponent } from '../../components/credit-approvals/credit-approvals.component';
+import { CreditApprovalService } from '../../services/credit-approval.service';
 import { ELECTRONIC_INVOICING_PERMISSIONS } from '../../../sales-orders/config/electronic-invoicing-permissions.config';
 import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
 import { GlobalInvoicesTabComponent } from '../../components/global-invoices-tab/global-invoices-tab.component';
@@ -38,6 +41,8 @@ export type AccountingTab =
   | 'average-cost'
   | 'global-invoices'
   | 'apply-payments'
+  | 'remissions'
+  | 'credit-approvals'
   | 'complements';
 
 @Component({
@@ -57,6 +62,8 @@ export type AccountingTab =
     GlobalInvoicesTabComponent,
     PaymentApplicationComponent,
     PaymentComplementsComponent,
+    RemissionBillingComponent,
+    CreditApprovalsComponent,
   ],
   templateUrl: './accounting-page.component.html',
   styleUrl: './accounting-page.component.scss',
@@ -159,10 +166,23 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
     id: 'apply-payments',
     title: 'Aplicar pagos',
     hint: {
-      summary: 'Un pago del cliente para varias facturas y remisiones.',
-      points: ['Junta todas las sucursales de la razón social.', 'Las remisiones también se facturan desde aquí.'],
+      summary: 'Un pago del cliente para varias facturas.',
+      points: ['Junta todas las sucursales de la razón social.', 'Solo las PPD generan complemento de pago.'],
     },
   };
+  private readonly remissionsTab: TabItem = {
+    id: 'remissions',
+    title: 'Facturar remisiones',
+    hint: { summary: 'Remisiones sin factura de todos los clientes y a quién le toca.', points: [] },
+  };
+  /** Regla «Crédito con autorización» y cuántas esperan. */
+  readonly creditHoldEnabled = signal(false);
+  readonly creditPending = signal(0);
+  private readonly creditTab = computed<TabItem>(() => ({
+    id: 'credit-approvals',
+    title: `Autorizar crédito${this.creditPending() ? ` (${this.creditPending()})` : ''}`,
+    hint: { summary: 'Órdenes a crédito con saldo vencido o sobre el límite, y acuerdos de pago.', points: [] },
+  }));
   private readonly complementsTab: TabItem = {
     id: 'complements',
     title: 'Complementos (CEP)',
@@ -176,7 +196,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
   readonly visibleTabs = computed(() =>
     this.menuTabs.flatMap((tab) =>
       tab.id === 'receivable'
-        ? [tab, ...(this.applyPaymentsEnabled() ? [this.applyPaymentsTab] : []), ...(this.canSeeComplements() ? [this.complementsTab] : [])]
+        ? [tab, ...(this.applyPaymentsEnabled() ? [this.applyPaymentsTab, this.remissionsTab] : []), ...(this.creditHoldEnabled() ? [this.creditTab()] : []), ...(this.canSeeComplements() ? [this.complementsTab] : [])]
         : [tab],
     ),
   );
@@ -186,6 +206,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
     private inventoryService: InventoryService,
     private authService: AuthService,
     private salesOrders: SalesOrderService,
+    private creditApprovals: CreditApprovalService,
     private route: ActivatedRoute,
     private router: Router,
     private destroyRef: DestroyRef,
@@ -208,7 +229,10 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
     this.loadFiscalOptions();
     this.salesOrders.getCreationSettings().subscribe((settings) => {
       this.applyPaymentsEnabled.set(settings.rules.remissions);
-      if (!settings.rules.remissions && this.activeTab() === 'apply-payments') this.onTabChange('pos');
+      this.creditHoldEnabled.set(settings.credit_hold === true);
+      const hidden = [...(settings.rules.remissions ? [] : ['apply-payments', 'remissions']), ...(settings.credit_hold ? [] : ['credit-approvals'])];
+      if (hidden.includes(this.activeTab())) this.onTabChange('pos');
+      if (settings.credit_hold) this.creditApprovals.count().subscribe({ next: ({ pending }) => this.creditPending.set(pending), error: () => undefined });
     });
   }
 
@@ -226,7 +250,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
 
   showPeriodFilters(): boolean {
     const tab = this.activeTab();
-    return tab !== 'receivable' && tab !== 'global-invoices' && tab !== 'apply-payments' && tab !== 'complements';
+    return !['receivable', 'global-invoices', 'apply-payments', 'remissions', 'credit-approvals', 'complements'].includes(tab);
   }
 
   posDayOnlyFilters(): boolean {
@@ -573,8 +597,8 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
       period: withPeriod ? this.period() : null,
       from: ranged ? this.dateFrom() || null : null,
       to: ranged ? this.dateTo() || null : null,
-      // El cliente abierto se conserva entre Cuentas por cobrar y Aplicar pagos.
-      ...(['receivable', 'apply-payments'].includes(this.activeTab()) ? {} : { cliente: null, cobranza: null }),
+      // El cliente abierto se conserva entre Cuentas por cobrar, Aplicar pagos y Facturar remisiones.
+      ...(['receivable', 'apply-payments', 'remissions'].includes(this.activeTab()) ? {} : { cliente: null, cobranza: null }),
     };
   }
 
@@ -588,7 +612,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
 
   private isAccountingTab(tabId: string): tabId is AccountingTab {
     if (tabId === this.complementsTab.id) return this.canSeeComplements();
-    return tabId === this.applyPaymentsTab.id || this.menuTabs.some((tab) => tab.id === tabId);
+    return [this.applyPaymentsTab.id, this.remissionsTab.id, 'credit-approvals'].includes(tabId) || this.menuTabs.some((tab) => tab.id === tabId);
   }
 
   private emptyPosSummary(): PosDaySummary {

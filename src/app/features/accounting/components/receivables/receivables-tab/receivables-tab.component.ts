@@ -27,12 +27,17 @@ import { AgingSort, filterAging, localDay, sortAging, sumAging } from '../../../
 import { BankAccountsDialogComponent } from '../bank-accounts-dialog/bank-accounts-dialog.component';
 import { CustomerStatementComponent } from '../customer-statement/customer-statement.component';
 import { ReceivedPaymentsComponent } from '../received-payments/received-payments.component';
+import { ScheduledStatementsComponent } from '../scheduled-statements/scheduled-statements.component';
+
+type Section = 'aging' | 'payments' | 'statements';
+/** Valor de `cobranza` en la dirección. */
+const SECTIONS: Record<string, Section> = { pagos: 'payments', envios: 'statements' };
 
 /** Cuentas por cobrar: quién debe, desde cuándo y cuánto está por vencer. El clic abre su estado de cuenta. */
 @Component({
   selector: 'app-receivables-tab',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, LucideAngularModule, StatStripComponent, CustomerStatementComponent, ReceivedPaymentsComponent],
+  imports: [DatePipe, DecimalPipe, LucideAngularModule, StatStripComponent, CustomerStatementComponent, ReceivedPaymentsComponent, ScheduledStatementsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './receivables-tab.component.html',
   styleUrl: './receivables-tab.component.scss',
@@ -55,7 +60,7 @@ export class ReceivablesTabComponent implements OnInit {
   readonly editingAgent = signal<string | null>(null);
 
   readonly today = localDay();
-  readonly section = signal<'aging' | 'payments'>('aging');
+  readonly section = signal<Section>('aging');
   /** Cliente abierto; `null` muestra la lista. */
   readonly customerId = signal<number | null>(null);
 
@@ -137,7 +142,7 @@ export class ReceivablesTabComponent implements OnInit {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const id = Number(params.get('cliente'));
       this.customerId.set(Number.isInteger(id) && id > 0 ? id : null);
-      this.section.set(params.get('cobranza') === 'pagos' ? 'payments' : 'aging');
+      this.section.set(SECTIONS[params.get('cobranza') ?? ''] ?? 'aging');
     });
   }
 
@@ -186,8 +191,9 @@ export class ReceivablesTabComponent implements OnInit {
     return this.descending() ? ' ↓' : ' ↑';
   }
 
-  showSection(section: 'aging' | 'payments'): void {
-    void replaceQuery(this.router, this.route, { cobranza: section === 'payments' ? 'pagos' : null, cliente: null });
+  showSection(section: Section): void {
+    const cobranza = Object.keys(SECTIONS).find((key) => SECTIONS[key] === section) ?? null;
+    void replaceQuery(this.router, this.route, { cobranza, cliente: null });
   }
 
   openCustomer(id: number): void {

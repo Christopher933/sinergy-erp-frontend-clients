@@ -2,6 +2,14 @@
 
 Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
 
+## 2026-12-28 — Remisiones aparte, crédito y estados de cuenta programados
+- Por qué: Cobranza no cobra remisiones, solo facturas; y pidió programar envíos y bloquear crédito.
+- **Aplicar pagos**: solo facturas con saldo, con su folio CN o CR y filtro por serie. El importe total se reparte solo, primero lo que vence antes. Solo las PPD llevan complemento.
+- **Facturar remisiones** (`components/remission-billing`, `?tab=remissions`): remisiones sin factura de todos los clientes. «Toca facturar» junta a quienes ya les toca según su fecha; el folio abre la orden para corregirla antes.
+- **Autorizar crédito** (`components/credit-approvals`, `?tab=credit-approvals`): visible con la regla `credit_hold`. Autorizar la orden, autorizar con acuerdo de pago o no autorizar. El número de la pestaña son las que esperan.
+- **Cuentas por cobrar › Por enviar** (`?cobranza=envios`): a quién le toca estado de cuenta. PDF, enviar por correo (pide confirmar) o «Ya se envió».
+- `components/customer-schedule`: renglón para programar; sale en el estado de cuenta, en el perfil del cliente (Crédito) y en Facturar remisiones.
+
 ## 2026-12-28 — Aplicar pagos: importe y cuenta de depósito
 - «Importe recibido» se llena con el total de lo marcado y se puede corregir: al cambiarlo se reparte entre lo marcado. Vacío, vuelve a la suma.
 - «Cuenta donde cayó» pasa a **Cuenta de depósito**.

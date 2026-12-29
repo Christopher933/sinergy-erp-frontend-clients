@@ -14,7 +14,9 @@ export function buildApplicationRows(documents: ApplicationDocument[]): Applicat
       rows.set(key, {
         key,
         kind: document.invoice_id ? 'invoice' : 'remission',
-        folio: document.invoice ?? document.folio,
+        folio: document.document_folio ?? document.invoice ?? document.folio,
+        invoice: document.invoice,
+        document_kind: document.document_kind,
         invoice_id: document.invoice_id,
         payment_method: document.payment_method,
         orders: [document],

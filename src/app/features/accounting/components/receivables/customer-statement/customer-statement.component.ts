@@ -15,13 +15,14 @@ import { CollectionAgent, StatementQuery, StatementReport, StatementRow, Stateme
 import { CustomerProfilePromptService } from '../../../services/customer-profile-prompt.service';
 import { ReceivablesService } from '../../../services/receivables.service';
 import { roundMoney, statementConcept } from '../../../utils/receivables.util';
+import { CustomerScheduleComponent } from '../../customer-schedule/customer-schedule.component';
 import { ReceivablePaymentDialogComponent } from '../receivable-payment-dialog/receivable-payment-dialog.component';
 
 /** Estado de cuenta de una razón social (todas sus sucursales) o de una sola. Aquí se eligen las ventas a cobrar. */
 @Component({
   selector: 'app-customer-statement',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, StatStripComponent, ReportPeriodSelectorComponent],
+  imports: [DatePipe, DecimalPipe, CustomerScheduleComponent, StatStripComponent, ReportPeriodSelectorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './customer-statement.component.html',
   styleUrl: './customer-statement.component.scss',

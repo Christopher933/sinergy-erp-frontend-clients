@@ -1,0 +1,36 @@
+// Lo propio de Remisiones; lo demás viene de Aplicar pagos.
+.rb-due {
+  color: #92400e;
+  font-weight: 600;
+}
+
+.rb-schedule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+  padding: 8px 14px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 0.76rem;
+}
+
+.rb-list .pa-row {
+  grid-template-columns: 20px minmax(170px, 1.5fr) minmax(90px, 1fr) 74px 100px 28px;
+}
+
+@container pa-main (max-width: 700px) {
+  .rb-list .pa-row {
+    grid-template-columns: 24px minmax(0, 1fr) auto 32px;
+    grid-template-areas:
+      'check doc balance pdf'
+      'check branch date pdf';
+  }
+
+  .rb-c-date {
+    grid-area: date;
+    color: #64748b;
+    text-align: right;
+  }
+}

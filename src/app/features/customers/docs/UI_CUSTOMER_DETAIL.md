@@ -1,5 +1,8 @@
 # UI — Ficha de cliente
 
+## 2026-12-28 — Envío de estado de cuenta
+- Pestaña Crédito: cada cuándo se le envía su estado de cuenta. Lo ve cobranza; lo cambia su agente o el administrador de cobranza.
+
 ## 2026-12-23 — Productos del cliente y remisión
 
 - Pestaña Productos (`customer_products`): lo que el cliente suele pedir; se busca, se agrega y se quita.

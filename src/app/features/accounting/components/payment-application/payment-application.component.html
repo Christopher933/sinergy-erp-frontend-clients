@@ -2,11 +2,6 @@
   <aside class="pa-side" aria-label="Razones sociales">
     <div class="pa-side__top">
       <input type="search" class="rc-control pa-search" placeholder="Razón social, RFC, sucursal o folio" aria-label="Buscar razón social" [value]="search()" (input)="onSearch($any($event.target).value)" />
-      <div class="rc-seg pa-seg" role="group" aria-label="Qué deben">
-        @for (item of kinds; track item.id) {
-          <button type="button" [class.is-on]="companyKind() === item.id" (click)="companyKind.set(item.id)">{{ item.label }}</button>
-        }
-      </div>
     </div>
     @if (companiesError()) {
       <p class="rc-empty" role="alert">{{ companiesError() }}</p>
@@ -14,7 +9,7 @@
       <p class="rc-empty">Cargando…</p>
     } @else {
       <ul class="pa-companies">
-        @for (company of visibleCompanies(); track company.key) {
+        @for (company of companies(); track company.key) {
           <li>
             <button type="button" class="pa-company" [class.is-on]="isOpen(company)" (click)="open(company)">
               <span class="pa-company__name">{{ company.name }}</span>
@@ -27,18 +22,16 @@
                 @if (company.branches > 1) { · {{ company.branches }} sucursales }
               </span>
               <span class="pa-company__meta pa-company__docs">
-                @if (company.invoices) { {{ company.invoices }} fact. }
-                @if (company.invoices && company.remissions) { · }
-                @if (company.remissions) { {{ company.remissions }} rem. }
+                {{ plural(company.invoices, 'factura', 'facturas') }}
               </span>
             </button>
           </li>
         } @empty {
-          <li class="rc-empty">{{ search() ? 'Nada coincide con la búsqueda.' : 'Nadie debe por ahora.' }}</li>
+          <li class="rc-empty">{{ search() ? 'Nada coincide con la búsqueda.' : 'Nadie debe facturas por ahora.' }}</li>
         }
       </ul>
       <p class="pa-side__total">
-        <span>{{ plural(visibleCompanies().length, 'razón social', 'razones sociales') }}</span>
+        <span>{{ plural(companies()!.length, 'razón social', 'razones sociales') }}</span>
         <strong>${{ companiesTotal() | number: '1.2-2' }}</strong>
       </p>
     }
@@ -48,13 +41,13 @@
     @if (!customerId()) {
       <div class="pa-start">
         <h2>Elige una razón social</h2>
-        <p>Verás juntas las facturas y remisiones de todas sus sucursales para aplicarles el pago.</p>
+        <p>Verás juntas las facturas de todas sus sucursales. Escribe el total que pagó y se reparte solo.</p>
       </div>
     } @else if (detailError()) {
       <button type="button" class="rc-link pa-back" (click)="close()">Volver a la lista</button>
       <p class="rc-empty" role="alert">{{ detailError() }}</p>
     } @else if (!detail()) {
-      <p class="rc-empty">Cargando facturas y remisiones…</p>
+      <p class="rc-empty">Cargando facturas…</p>
     } @else {
       <header class="pa-head">
         <button type="button" class="pa-icon pa-only-small" aria-label="Volver a la lista" (click)="close()">
@@ -65,7 +58,7 @@
           <p>
             {{ detail()!.customer.rfc || 'Sin RFC' }}
             @if (branches().length > 1) { · {{ branches().length }} sucursales }
-            · {{ plural(summary().invoices, 'factura', 'facturas') }} · {{ plural(summary().remissions, 'remisión', 'remisiones') }}
+            · {{ plural(summary().invoices, 'factura', 'facturas') }}
           </p>
         </div>
         <dl class="pa-head__sums">
@@ -133,7 +126,7 @@
       </div>
 
       <div class="pa-filters">
-        <div class="rc-seg" role="group" aria-label="Tipo de documento">
+        <div class="rc-seg" role="group" aria-label="Serie de la factura">
           @for (item of kinds; track item.id) {
             <button type="button" [class.is-on]="kind() === item.id" (click)="kind.set(item.id)">{{ item.label }}</button>
           }
@@ -155,7 +148,7 @@
       <div class="pa-list" [class.is-loading]="loadingDetail()">
         <div class="pa-row pa-row--head">
           <input type="checkbox" aria-label="Marcar todo lo que se ve" [checked]="allPicked()" [disabled]="!payableRows().length" (change)="toggleAll()" />
-          <span>Documento</span><span>Sucursal</span><span>Fecha</span><span>Vence</span>
+          <span>Factura</span><span>Sucursal</span><span>Fecha</span><span>Vence</span>
           <span class="rc-num">Total</span><span class="rc-num">Saldo</span><span class="rc-num">Aplicar</span><span></span>
         </div>
         @for (row of visibleRows(); track row.key) {
@@ -163,36 +156,32 @@
             <input type="checkbox" class="pa-c-check" [attr.aria-label]="'Marcar ' + row.folio" [checked]="picked().has(row.key)" [disabled]="!canPick(row)" (change)="toggle(row)" />
             <span class="pa-c-doc">
               <button type="button" class="rc-link" (click)="openOrder(row)">{{ row.folio }}</button>
-              @if (row.kind === 'invoice') {
-                <span class="pa-tag" [class.pa-tag--ppd]="row.payment_method === 'PPD'">{{ row.payment_method }}</span>
-                @if (row.orders.length > 1) { <small>{{ row.orders.length }} remisiones</small> }
-              } @else {
-                <span class="pa-tag pa-tag--rem">Remisión</span>
-                @if (row.orders[0].to_weigh) { <small>Por pesar</small> }
+              @if (!row.folio.startsWith(row.document_kind + '-')) {
+                <span class="pa-tag" [title]="row.document_kind === 'CR' ? 'Factura a crédito' : 'Factura de contado'">{{ row.document_kind }}</span>
               }
+              <span class="pa-tag" [class.pa-tag--ppd]="row.payment_method === 'PPD'" [title]="row.payment_method === 'PPD' ? 'Al pagarla se timbra su complemento' : 'No lleva complemento de pago'">{{ row.payment_method }}</span>
+              <small>{{ row.orders.length > 1 ? row.orders.length + ' remisiones' : row.orders[0].folio }}</small>
             </span>
             <span class="pa-c-branch" [title]="row.branches.join(', ')">{{ row.branches.length > 1 ? row.branches.length + ' sucursales' : row.branches[0] }}</span>
             <span class="pa-c-date">{{ row.date | date: 'MMM d yy' }}</span>
             <span class="pa-c-due" [class.rc-late]="row.balance > 0 && row.due_date < today"><i>Vence </i>{{ row.due_date | date: 'MMM d yy' }}</span>
             <span class="rc-num pa-c-total">{{ row.total | number: '1.2-2' }}</span>
             <span class="rc-num pa-c-balance">
-              @if (row.balance > 0.009) { {{ row.balance | number: '1.2-2' }}{{ row.currency === 'USD' ? ' USD' : '' }} } @else { Pagada }
+              {{ row.balance | number: '1.2-2' }}{{ row.currency === 'USD' ? ' USD' : '' }}
             </span>
             <span class="pa-c-apply">
               @if (row.currency === 'USD') {
                 <small>Desde la orden</small>
-              } @else if (row.balance > 0.009) {
-                <input #field type="number" inputmode="decimal" min="0" step="0.01" [max]="row.balance" [attr.aria-label]="'Aplicar a ' + row.folio" [value]="picked().get(row.key) || ''" placeholder="0.00" (change)="setAmount(row, field)" (focus)="field.select()" />
               } @else {
-                <small>Falta facturar</small>
+                <input #field type="number" inputmode="decimal" min="0" step="0.01" [max]="row.balance" [attr.aria-label]="'Aplicar a ' + row.folio" [value]="picked().get(row.key) || ''" placeholder="0.00" (change)="setAmount(row, field)" (focus)="field.select()" />
               }
             </span>
-            <button type="button" class="pa-icon pa-c-pdf" [attr.aria-label]="(row.invoice_id ? 'Ver factura ' : 'Ver remisión ') + row.folio" [title]="row.invoice_id ? 'Ver factura' : 'Ver remisión'" (click)="openPdf(row)">
+            <button type="button" class="pa-icon pa-c-pdf" [attr.aria-label]="'Ver factura ' + row.folio" title="Ver factura" (click)="openPdf(row)">
               <lucide-icon [img]="PdfIcon" [size]="16" />
             </button>
           </div>
         } @empty {
-          <p class="rc-empty">{{ rows().length ? 'Nada coincide con los filtros.' : 'No debe nada ni tiene remisiones por facturar.' }}</p>
+          <p class="rc-empty">{{ rows().length ? 'Nada coincide con los filtros.' : 'No debe ninguna factura.' }}</p>
         }
       </div>
 
@@ -206,15 +195,10 @@
             @if (error()) { {{ error() }}
             } @else if (payBlock()) { {{ payBlock() }}
             } @else if (complements()) { Se timbra el complemento de {{ plural(complements(), 'factura PPD', 'facturas PPD') }}.
-            } @else { No lleva complemento: no hay facturas PPD. }
+            } @else { Son facturas PUE: no llevan complemento. }
           </p>
         </div>
         <div class="pa-foot__actions">
-          @if (pickedRemissions().length) {
-            <button type="button" class="lp-btn" [disabled]="!!invoiceBlock() || saving()" [title]="invoiceBlock()" (click)="invoiceRemissions()">
-              Facturar {{ plural(pickedRemissions().length, 'remisión', 'remisiones') }}
-            </button>
-          }
           <button type="button" class="lp-btn lp-btn--primary" [disabled]="!!payBlock() || saving()" (click)="apply()">
             {{ saving() ? 'Aplicando…' : 'Aplicar pago' }}
           </button>

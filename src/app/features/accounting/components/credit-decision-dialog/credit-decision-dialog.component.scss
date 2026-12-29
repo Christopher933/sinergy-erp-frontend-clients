@@ -1,0 +1,102 @@
+@use '../../../sales-orders/styles/dialog-sheet' as sheet;
+
+@include sheet.so-modal('app-credit-decision-dialog', 460px);
+
+.cdd-sums {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 16px;
+  margin: 0 0 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e5e7eb;
+
+  dt {
+    color: #64748b;
+    font-size: 12px;
+  }
+
+  dd {
+    margin: 0;
+    color: #0f172a;
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .is-late dd {
+    color: #be123c;
+  }
+}
+
+.cdd-options {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+
+  label {
+    display: flex;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .is-on {
+    border-color: #4f46e5;
+    background: #eef2ff;
+  }
+
+  input {
+    margin-top: 2px;
+    accent-color: #4f46e5;
+  }
+
+  strong {
+    display: block;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 560;
+  }
+
+  small {
+    color: #64748b;
+    font-size: 12px;
+  }
+}
+
+.cdd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 10px;
+}
+
+.cdd-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin-bottom: 12px;
+
+  span {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  input,
+  textarea {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.cdd-hint,
+.cdd-error {
+  margin: 0 0 10px;
+  color: #64748b;
+  font-size: 12.5px;
+}
+
+.cdd-error {
+  color: #b91c1c;
+}

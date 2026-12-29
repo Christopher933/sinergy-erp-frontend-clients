@@ -1,0 +1,93 @@
+<div class="list-filters">
+  <div class="list-filters__fields">
+    <input type="search" class="rc-control rc-search" placeholder="Cliente, folio o vendedor" aria-label="Buscar" (input)="search.set($any($event.target).value)" />
+    <div class="rc-seg" role="group" aria-label="Qué mostrar">
+      @for (item of views(); track item.id) {
+        <button type="button" [class.is-on]="view() === item.id" (click)="view.set(item.id)">{{ item.label }}</button>
+      }
+    </div>
+  </div>
+</div>
+
+@if (error()) {
+  <p class="rc-empty" role="alert">{{ error() }} <button type="button" class="rc-link" (click)="load()">Reintentar</button></p>
+} @else if (!data()) {
+  <p class="rc-empty">Revisando saldos…</p>
+} @else if (view() === 'agreements') {
+  @if (agreements().length) {
+    <div class="lp-cards ca-cards">
+      @for (row of agreements(); track row.id) {
+        <div class="lp-card lp-card--static">
+          <span class="lp-card__row">
+            <button type="button" class="lp-card__title" (click)="profile.ask(row.customer_id, row.customer)">{{ row.customer }}</button>
+            <span class="lp-card__side">Vence {{ row.promised_date | date: 'MMM d yy' }}</span>
+          </span>
+          <span class="ca-note">{{ row.note }}</span>
+          <span class="lp-card__row">
+            <span class="lp-card__meta">Hasta ${{ row.max_debt | number: '1.2-2' }} de adeudo · {{ row.created_by }}</span>
+            @if (canApprove) { <button type="button" class="rc-link" (click)="cancelAgreement(row)">Terminar</button> }
+          </span>
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="rc-empty">{{ search() ? 'Nada coincide con la búsqueda.' : 'No hay acuerdos de pago vigentes.' }}</p>
+  }
+} @else if (!orders().length) {
+  <p class="rc-empty">{{ search() ? 'Nada coincide con la búsqueda.' : view() === 'pending' ? 'No hay órdenes esperando autorización.' : 'Sin decisiones en los últimos 30 días.' }}</p>
+} @else {
+  <div class="rc-table-wrap lp-desktop-only">
+    <table class="rc-table">
+      <thead>
+        <tr>
+          <th>Orden</th><th>Cliente</th><th>Motivo</th><th class="rc-num">Importe</th><th class="rc-num">Vencido</th>
+          <th class="rc-num">Adeudo con esta orden</th><th class="rc-num">Límite</th><th>{{ view() === 'pending' ? 'Entrega' : 'Decisión' }}</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of orders(); track row.sales_order_id) {
+          <tr>
+            <td>
+              <button type="button" class="rc-link" (click)="openOrder(row)">{{ row.folio }}</button>
+              <span class="lp-cell__sub">{{ row.seller }}</span>
+            </td>
+            <td>
+              <button type="button" class="ca-name" (click)="profile.ask(row.customer_id, row.customer)">{{ row.customer }}</button>
+              @if (row.branch !== row.customer) { <span class="lp-cell__sub">{{ row.branch }}</span> }
+            </td>
+            <td><span class="ca-reasons">@for (item of row.reasons; track item) { <span class="ca-tag" [class.ca-tag--late]="item === 'overdue'">{{ reason(item) }}</span> }</span></td>
+            <td class="rc-num rc-strong">{{ row.order_total | number: '1.2-2' }}</td>
+            <td class="rc-num" [class.rc-late]="row.overdue">{{ row.overdue | number: '1.2-2' }}</td>
+            <td class="rc-num">{{ row.debt | number: '1.2-2' }}</td>
+            <td class="rc-num">{{ row.credit_limit === null ? '–' : (row.credit_limit | number: '1.2-2') }}</td>
+            <td>
+              @if (row.status === 'pending') { {{ row.delivery_date | date: 'MMM d yy' }} } @else {
+                <span class="lp-status" [attr.data-tone]="row.status === 'approved' ? 'good' : 'bad'">{{ row.status === 'approved' ? (row.by_agreement ? 'Por acuerdo' : 'Autorizada') : 'No autorizada' }}</span>
+                <span class="lp-cell__sub" [title]="row.note || ''">{{ row.decided_by }} · {{ row.decided_at | date: 'MMM d yy' }}</span>
+              }
+            </td>
+            <td class="ca-action">
+              @if (canApprove && row.status !== 'approved') { <button type="button" class="lp-btn" [class.lp-btn--primary]="row.status === 'pending'" (click)="decide(row)">{{ row.status === 'pending' ? 'Decidir' : 'Autorizar' }}</button> }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="lp-cards lp-mobile-only">
+    @for (row of orders(); track row.sales_order_id) {
+      <div class="lp-card lp-card--static">
+        <span class="lp-card__row">
+          <button type="button" class="lp-card__title" (click)="openOrder(row)">{{ row.folio }} · {{ row.customer }}</button>
+          <span class="lp-card__amount">${{ row.order_total | number: '1.2-2' }}</span>
+        </span>
+        <span class="ca-reasons">@for (item of row.reasons; track item) { <span class="ca-tag" [class.ca-tag--late]="item === 'overdue'">{{ reason(item) }}</span> }</span>
+        <span class="lp-card__row">
+          <span class="lp-card__meta">Vencido ${{ row.overdue | number: '1.2-2' }} · debe ${{ row.debt | number: '1.2-2' }}</span>
+          @if (canApprove && row.status !== 'approved') { <button type="button" class="lp-btn lp-btn--primary" (click)="decide(row)">{{ row.status === 'pending' ? 'Decidir' : 'Autorizar' }}</button> }
+          @else if (row.status === 'approved') { <span class="lp-status" data-tone="good">{{ row.by_agreement ? 'Por acuerdo' : 'Autorizada' }}</span> }
+        </span>
+      </div>
+    }
+  </div>
+}

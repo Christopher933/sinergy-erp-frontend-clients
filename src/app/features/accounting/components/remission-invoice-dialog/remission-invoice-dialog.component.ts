@@ -25,7 +25,7 @@ const METHODS = [
   { id: '04', label: 'Tarjeta' },
 ];
 
-/** Una factura para las remisiones marcadas. El pago se aplica después, en la misma pantalla. */
+/** Una factura para las remisiones marcadas. El pago se aplica después, en Aplicar pagos. */
 @Component({
   selector: 'app-remission-invoice-dialog',
   standalone: true,

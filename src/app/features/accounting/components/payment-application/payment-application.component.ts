@@ -13,7 +13,6 @@ import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-messa
 import { InventoryLocationFiscal } from '../../../inventory/models/inventory-location.model';
 import { BankAccountsDialogComponent } from '../receivables/bank-accounts-dialog/bank-accounts-dialog.component';
 import { SalesOrderDetailDialogComponent } from '../../../sales-orders/components/sales-order-detail-dialog/sales-order-detail-dialog.component';
-import { ELECTRONIC_INVOICING_PERMISSIONS } from '../../../sales-orders/config/electronic-invoicing-permissions.config';
 import { StampingEnvironmentService } from '../../../settings/services/stamping-environment.service';
 import { ACCOUNTING_PERMISSIONS } from '../../config/permissions.config';
 import { ApplicationCompany, ApplicationDetail, ApplicationRow } from '../../models/payment-application.model';
@@ -21,17 +20,12 @@ import { BankAccount, ReceivablePaymentMethod, ReceivablePaymentResult } from '.
 import { AccountingService } from '../../services/accounting.service';
 import { CustomerProfilePromptService } from '../../services/customer-profile-prompt.service';
 import { ReceivablesService } from '../../services/receivables.service';
-import { RemissionService } from '../../services/remission.service';
 import { replaceQuery } from '../../utils/accounting-view-query.util';
 import { buildApplicationRows, distribute, orderAmounts } from '../../utils/payment-application.util';
 import { localDay, roundMoney } from '../../utils/receivables.util';
 import { openInvoicePdfViewer } from '../invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
-import {
-  RemissionInvoiceData,
-  RemissionInvoiceDialogComponent,
-} from '../remission-invoice-dialog/remission-invoice-dialog.component';
 
-type Kind = 'all' | 'invoice' | 'remission';
+type Kind = 'all' | 'CN' | 'CR';
 const ACCOUNT_KEY = 'receivables.bank-account';
 const MAX_ORDERS = 200;
 
@@ -39,7 +33,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 /**
  * Aplicar pagos: se elige la razón social (junta sus sucursales por RFC), se captura lo que pagó y se
- * reparte entre sus facturas y remisiones. Las remisiones también se facturan juntas desde aquí.
+ * reparte entre sus facturas. Las remisiones no se cobran aquí: primero se facturan en su sección.
  */
 @Component({
   selector: 'app-payment-application',
@@ -53,7 +47,6 @@ export class PaymentApplicationComponent {
   readonly fiscalOptions = input<InventoryLocationFiscal[]>([]);
 
   private readonly api = inject(ReceivablesService);
-  private readonly remissions = inject(RemissionService);
   private readonly accounting = inject(AccountingService);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
@@ -63,7 +56,6 @@ export class PaymentApplicationComponent {
   private readonly auth = inject(AuthService);
   readonly profile = inject(CustomerProfilePromptService);
   readonly canPay = this.auth.hasPermission(ACCOUNTING_PERMISSIONS.manageReceivables);
-  readonly canStamp = this.auth.hasPermission(ELECTRONIC_INVOICING_PERMISSIONS.stamp);
   readonly environment = this.stamping.environment;
   readonly BackIcon = ArrowLeft;
   readonly PdfIcon = FileText;
@@ -77,21 +69,16 @@ export class PaymentApplicationComponent {
   ];
   readonly kinds: Array<{ id: Kind; label: string }> = [
     { id: 'all', label: 'Todo' },
-    { id: 'invoice', label: 'Facturas' },
-    { id: 'remission', label: 'Remisiones' },
+    { id: 'CN', label: 'CN contado' },
+    { id: 'CR', label: 'CR crédito' },
   ];
 
   // --- Razones sociales ---
   private readonly loadCompanies$ = new Subject<void>();
   readonly search = signal('');
-  readonly companyKind = signal<Kind>('all');
   readonly companies = signal<ApplicationCompany[] | null>(null);
   readonly companiesError = signal('');
-  readonly visibleCompanies = computed(() => {
-    const kind = this.companyKind();
-    return (this.companies() ?? []).filter((row) => kind === 'all' || (kind === 'invoice' ? row.invoices : row.remissions) > 0);
-  });
-  readonly companiesTotal = computed(() => roundMoney(this.visibleCompanies().reduce((total, row) => total + row.pending, 0)));
+  readonly companiesTotal = computed(() => roundMoney((this.companies() ?? []).reduce((total, row) => total + row.pending, 0)));
 
   // --- Documentos de la razón social ---
   private readonly loadDetail$ = new Subject<number>();
@@ -117,9 +104,9 @@ export class PaymentApplicationComponent {
     const term = this.folio().trim().toLowerCase();
     return this.rows().filter(
       (row) =>
-        (this.kind() === 'all' || row.kind === this.kind()) &&
+        (this.kind() === 'all' || row.document_kind === this.kind()) &&
         (!this.branch() || row.branches.includes(this.branch())) &&
-        (!term || row.folio.toLowerCase().includes(term) || row.orders.some((order) => order.folio.toLowerCase().includes(term))),
+        (!term || [row.folio, row.invoice].some((folio) => folio?.toLowerCase().includes(term)) || row.orders.some((order) => order.folio.toLowerCase().includes(term))),
     );
   });
   readonly payableRows = computed(() => this.visibleRows().filter((row) => row.currency === 'MXN' && row.balance > 0.009));
@@ -129,8 +116,7 @@ export class PaymentApplicationComponent {
     return {
       pending: add(rows),
       overdue: add(rows.filter((row) => row.due_date < this.today)),
-      invoices: rows.filter((row) => row.kind === 'invoice').length,
-      remissions: rows.filter((row) => row.kind === 'remission').length,
+      invoices: rows.length,
     };
   });
 
@@ -149,7 +135,9 @@ export class PaymentApplicationComponent {
     this.accounts().length || !this.issuerId() ? null : (this.allAccounts().find((row) => row.is_active) ?? null),
   );
   readonly accountId = signal('');
-  /** Renglón → lo que se le aplica. Una remisión ya pagada se marca con 0 solo para facturarla. */
+  /** El reparto lo hizo el sistema: al corregir el importe se vuelve a repartir entre todas. */
+  private readonly spread = signal(false);
+  /** Factura → lo que se le aplica. */
   readonly picked = signal<ReadonlyMap<string, number>>(new Map());
   readonly saving = signal(false);
   readonly error = signal('');
@@ -165,27 +153,18 @@ export class PaymentApplicationComponent {
     return amount ? amount.toFixed(2) : '';
   });
   readonly complements = computed(() => this.paidRows().filter((row) => row.payment_method === 'PPD').length);
-  readonly pickedRemissions = computed(() => this.pickedRows().filter((row) => row.kind === 'remission'));
   readonly allPicked = computed(() => this.payableRows().length > 0 && this.payableRows().every((row) => this.picked().has(row.key)));
 
   /** Por qué no se puede aplicar todavía; vacío si ya está listo. */
   readonly payBlock = computed(() => {
     if (!this.canPay) return 'No tienes permiso para aplicar pagos.';
-    if (!this.applied()) return this.received() ? 'Marca a qué se aplica o usa «Repartir».' : 'Marca las facturas o remisiones que pagó.';
+    if (!this.applied()) return 'Escribe el importe o marca las facturas que pagó.';
     if (this.unapplied() < 0) return 'Aplicaste más de lo recibido.';
-    if (this.unapplied() > 0) return 'Falta aplicar parte del importe recibido.';
+    if (this.unapplied() > 0) return this.allPicked() ? 'El importe es mayor que lo que debe.' : 'Falta aplicar parte del importe: usa «Repartir».';
     if (!this.date() || this.date() > this.today) return 'Revisa la fecha del pago.';
     if (['transfer', 'check'].includes(this.method()) && !this.reference().trim()) return 'Escribe la referencia.';
     if (orderAmounts(this.rows(), this.picked()).length > MAX_ORDERS) return `Un pago cubre hasta ${MAX_ORDERS} ventas.`;
     return '';
-  });
-  readonly invoiceBlock = computed(() => {
-    const rows = this.pickedRemissions();
-    if (!this.canStamp) return 'No tienes permiso para facturar.';
-    const toWeigh = rows.flatMap((row) => row.orders).find((order) => order.to_weigh);
-    if (toWeigh) return `${toWeigh.folio} tiene productos por pesar.`;
-    if (rows.some((row) => row.currency !== 'MXN')) return 'Las remisiones en dólares se facturan desde la orden.';
-    return rows.length > 100 ? 'Se facturan hasta 100 remisiones juntas.' : '';
   });
 
   constructor() {
@@ -195,7 +174,7 @@ export class PaymentApplicationComponent {
         debounceTime(250),
         switchMap(() => {
           this.companiesError.set('');
-          return this.api.applicationCompanies(this.search().trim()).pipe(
+          return this.api.applicationCompanies(this.search().trim(), 'invoice').pipe(
             catchError((error) => {
               this.companiesError.set(resolveHttpErrorMessage(error, 'No se pudieron cargar las razones sociales'));
               return of(null);
@@ -212,9 +191,9 @@ export class PaymentApplicationComponent {
         switchMap((id) => {
           this.loadingDetail.set(true);
           this.detailError.set('');
-          return this.api.applicationDetail(id).pipe(
+          return this.api.applicationDetail(id, 'invoice').pipe(
             catchError((error) => {
-              this.detailError.set(resolveHttpErrorMessage(error, 'No se pudieron cargar sus facturas y remisiones'));
+              this.detailError.set(resolveHttpErrorMessage(error, 'No se pudieron cargar sus facturas'));
               return of(null);
             }),
           );
@@ -270,12 +249,14 @@ export class PaymentApplicationComponent {
     this.pickAccount();
   }
 
-  /** Al corregir el importe con documentos marcados, se vuelve a repartir entre ellos. */
+  /** Un monto total se reparte solo, primero lo que vence antes. Si ya se marcaron facturas a mano, solo entre ellas. */
   onReceived(field: HTMLInputElement): void {
     const amount = roundMoney(Number(field.value));
     this.received.set(field.value.trim() && amount > 0 ? amount : null);
-    const rows = this.pickedRows().filter((row) => row.currency === 'MXN' && row.balance > 0.009);
-    if (this.received() !== null && rows.length) this.picked.set(this.withPaid(distribute(rows, this.received()!)));
+    if (this.received() !== null) {
+      if (!this.picked().size) this.spread.set(true);
+      this.picked.set(distribute(this.spread() ? this.payableRows() : this.pickedRows(), this.received()!));
+    } else if (this.spread()) this.picked.set(new Map());
     field.value = this.amountText();
   }
 
@@ -285,16 +266,19 @@ export class PaymentApplicationComponent {
 
   /** Reparte lo recibido entre lo que se ve, primero lo que vence antes. */
   autoApply(): void {
-    if (this.received()) this.picked.set(distribute(this.payableRows(), this.received()!));
+    if (!this.received()) return;
+    this.spread.set(true);
+    this.picked.set(distribute(this.payableRows(), this.received()!));
   }
 
   toggle(row: ApplicationRow): void {
+    this.spread.set(false);
     const next = new Map(this.picked());
     if (!next.delete(row.key)) {
       // Si el importe ya está completo, marcar otro documento lo suma al total.
-      if (row.balance > 0.009 && this.unapplied() <= 0) this.received.set(null);
+      if (this.unapplied() <= 0) this.received.set(null);
       const free = this.received() === null ? row.balance : this.unapplied();
-      next.set(row.key, row.currency === 'MXN' ? roundMoney(Math.min(row.balance, free)) : 0);
+      next.set(row.key, roundMoney(Math.min(row.balance, free)));
     }
     this.picked.set(next);
   }
@@ -306,6 +290,7 @@ export class PaymentApplicationComponent {
   }
 
   setAmount(row: ApplicationRow, field: HTMLInputElement): void {
+    this.spread.set(false);
     const amount = roundMoney(Math.min(Math.max(Number(field.value) || 0, 0), row.balance));
     field.value = amount ? String(amount) : '';
     const next = new Map(this.picked());
@@ -315,15 +300,8 @@ export class PaymentApplicationComponent {
     if (this.unapplied() < 0) this.received.set(null);
   }
 
-  /** Conserva las remisiones ya pagadas que se marcaron solo para facturar. */
-  private withPaid(amounts: Map<string, number>): Map<string, number> {
-    for (const [key, amount] of this.picked()) if (!amount && !amounts.has(key)) amounts.set(key, 0);
-    return amounts;
-  }
-
-  /** Remisiones pagadas o en dólares solo se marcan para facturar. */
   canPick(row: ApplicationRow): boolean {
-    return row.currency === 'MXN' && (row.balance > 0.009 || row.kind === 'remission');
+    return row.currency === 'MXN' && row.balance > 0.009;
   }
 
   openOrder(row: ApplicationRow): void {
@@ -334,12 +312,8 @@ export class PaymentApplicationComponent {
   }
 
   openPdf(row: ApplicationRow): void {
-    const [order] = row.orders;
-    const source = row.invoice_id
-      ? this.accounting.getElectronicInvoicePdfUrl(row.invoice_id)
-      : this.remissions.pdfUrl(order.sales_order_id);
-    source.subscribe({
-      next: (url) => openInvoicePdfViewer(this.dialog, url, row.invoice_id ? row.folio : `Remisión ${row.folio}`),
+    this.accounting.getElectronicInvoicePdfUrl(row.invoice_id!).subscribe({
+      next: (url) => openInvoicePdfViewer(this.dialog, url, row.folio),
       error: (error) => this.toast.error(resolveHttpErrorMessage(error, 'No se pudo abrir el documento')),
     });
   }
@@ -351,36 +325,12 @@ export class PaymentApplicationComponent {
     });
   }
 
-  invoiceRemissions(): void {
-    const detail = this.detail();
-    if (!detail || !this.pickedRemissions().length || this.invoiceBlock()) return;
-    const data: RemissionInvoiceData = { customer: detail.customer, rows: this.pickedRemissions() };
-    this.dialog
-      .open<RemissionInvoiceDialogComponent, RemissionInvoiceData, boolean>(RemissionInvoiceDialogComponent, {
-        width: '480px',
-        maxWidth: '95vw',
-        autoFocus: false,
-        data,
-      })
-      .afterClosed()
-      .subscribe((done) => {
-        if (!done) return;
-        this.picked.set(new Map());
-        this.reload();
-      });
-  }
-
   apply(): void {
     if (this.payBlock() || this.saving()) return;
-    const invoices = this.paidRows().filter((row) => row.kind === 'invoice').length;
-    const remissions = this.paidRows().length - invoices;
-    const covers = [
-      invoices && plural(invoices, 'factura', 'facturas'),
-      remissions && plural(remissions, 'remisión', 'remisiones'),
-    ].filter(Boolean).join(' y ');
+    const covers = plural(this.paidRows().length, 'factura', 'facturas');
     const stamp = this.complements()
       ? ` Se timbra el complemento de ${plural(this.complements(), 'factura PPD', 'facturas PPD')}${this.environment() === 'demo' ? ' en modo Demo, sin validez fiscal' : ''}.`
-      : ' No lleva complemento.';
+      : ' Son PUE: no llevan complemento.';
     const data: AlertDialogData = {
       type: 'question',
       title: `¿Aplicar el pago de ${this.money(this.applied())}?`,
@@ -434,8 +384,7 @@ export class PaymentApplicationComponent {
     this.loadCompanies$.next();
   }
 
-  /** Las mismas cuentas de Cuentas por cobrar › Configurar. */
-  /** Las cuentas nuevas entran en la razón social que cobra; `editId` abre una para moverla a ella. */
+  /** Las mismas cuentas de Cuentas por cobrar › Configurar. Las cuentas nuevas entran en la razón social que cobra; `editId` abre una para moverla a ella. */
   openBankAccounts(editId?: string): void {
     this.dialog
       .open(BankAccountsDialogComponent, {
@@ -458,6 +407,7 @@ export class PaymentApplicationComponent {
 
   private resetPayment(): void {
     this.picked.set(new Map());
+    this.spread.set(false);
     this.received.set(null);
     this.reference.set('');
     this.error.set('');

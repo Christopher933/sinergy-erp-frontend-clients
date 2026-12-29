@@ -1,0 +1,134 @@
+<div class="pa" [class.has-customer]="customerId()">
+  <aside class="pa-side" aria-label="Clientes con remisiones">
+    <div class="pa-side__top">
+      <input type="search" class="rc-control pa-search" placeholder="Razón social o RFC" aria-label="Buscar cliente" [value]="search()" (input)="search.set($any($event.target).value)" />
+      <div class="rc-seg pa-seg" role="group" aria-label="Qué clientes ver">
+        @for (item of views(); track item.id) {
+          <button type="button" [class.is-on]="view() === item.id" (click)="view.set(item.id)">{{ item.label }}</button>
+        }
+      </div>
+    </div>
+    @if (companiesError()) {
+      <p class="rc-empty" role="alert">{{ companiesError() }}</p>
+    } @else if (!companies()) {
+      <p class="rc-empty">Cargando…</p>
+    } @else {
+      <ul class="pa-companies">
+        @for (company of visibleCompanies(); track company.key) {
+          <li>
+            <button type="button" class="pa-company" [class.is-on]="isOpen(company)" (click)="open(company)">
+              <span class="pa-company__name">{{ company.name }}</span>
+              <span class="pa-company__sum">
+                {{ company.pending | number: '1.2-2' }}
+                @if (company.pending_usd) { <small>{{ company.pending_usd | number: '1.2-2' }} USD</small> }
+              </span>
+              <span class="pa-company__meta">
+                @if (company.schedule; as schedule) {
+                  @if (schedule.due) { <b class="rb-due">Toca desde {{ schedule.next_date | date: 'MMM d yy' }}</b> }
+                  @else { {{ label(schedule.frequency, schedule.next_date) }} · {{ schedule.next_date | date: 'MMM d yy' }} }
+                } @else { {{ company.rfc || 'Sin RFC' }} }
+              </span>
+              <span class="pa-company__meta pa-company__docs">{{ company.remissions ? plural(company.remissions, 'remisión', 'remisiones') : 'Sin remisiones' }}</span>
+            </button>
+          </li>
+        } @empty {
+          <li class="rc-empty">
+            {{ search() ? 'Nada coincide con la búsqueda.' : view() === 'all' ? 'No hay remisiones por facturar.' : view() === 'due' ? 'Hoy no toca facturar a nadie.' : 'Ningún cliente tiene fecha programada.' }}
+          </li>
+        }
+      </ul>
+      <p class="pa-side__total">
+        <span>{{ plural(visibleCompanies().length, 'cliente', 'clientes') }}</span>
+        <strong>${{ companiesTotal() | number: '1.2-2' }}</strong>
+      </p>
+    }
+  </aside>
+
+  <section class="pa-main" aria-label="Remisiones del cliente">
+    @if (!customerId()) {
+      <div class="pa-start">
+        <h2>Elige un cliente</h2>
+        <p>Verás sus remisiones sin factura para juntarlas en una sola, y podrás programar cada cuándo pide que le factures.</p>
+      </div>
+    } @else if (detailError()) {
+      <button type="button" class="rc-link pa-back" (click)="close()">Volver a la lista</button>
+      <p class="rc-empty" role="alert">{{ detailError() }}</p>
+    } @else if (!detail()) {
+      <p class="rc-empty">Cargando remisiones…</p>
+    } @else {
+      <header class="pa-head">
+        <button type="button" class="pa-icon pa-only-small" aria-label="Volver a la lista" (click)="close()">
+          <lucide-icon [img]="BackIcon" [size]="18" />
+        </button>
+        <div class="pa-head__name">
+          <button type="button" (click)="profile.ask(detail()!.customer.id, detail()!.customer.name)">{{ detail()!.customer.name }}</button>
+          <p>
+            {{ detail()!.customer.rfc || 'Sin RFC' }}
+            @if (branches().length > 1) { · {{ branches().length }} sucursales }
+            · {{ plural(rows().length, 'remisión', 'remisiones') }}
+          </p>
+        </div>
+        <dl class="pa-head__sums">
+          <div><dt>Por facturar</dt><dd>${{ pending() | number: '1.2-2' }}</dd></div>
+        </dl>
+      </header>
+
+      <div class="rb-schedule">
+        <app-customer-schedule kind="invoicing" [customerId]="customerId()!" [customer]="detail()!.customer.name" [reloadToken]="version()" (changed)="reload()" />
+        @if (openIsDue() && canStamp) { <button type="button" class="rc-link" (click)="skip()">Pasar a la siguiente fecha</button> }
+      </div>
+
+      <div class="pa-filters">
+        @if (branches().length > 1) {
+          <select class="rc-control" aria-label="Sucursal del cliente" (change)="branch.set($any($event.target).value)">
+            <option value="" [selected]="!branch()">Todas las sucursales</option>
+            @for (item of branches(); track item) { <option [value]="item" [selected]="branch() === item">{{ item }}</option> }
+          </select>
+        }
+        @if (issuers().length > 1) {
+          <select class="rc-control" aria-label="Razón social que factura" (change)="setIssuer($any($event.target).value)">
+            @for (item of issuers(); track item.id) { <option [value]="item.id" [selected]="issuerId() === item.id">Factura {{ item.name }}</option> }
+          </select>
+        }
+        <input type="search" class="rc-control pa-folio" placeholder="Folio" aria-label="Buscar folio" [value]="folio()" (input)="folio.set($any($event.target).value)" />
+      </div>
+
+      <div class="pa-list rb-list" [class.is-loading]="loadingDetail()">
+        <div class="pa-row pa-row--head">
+          <input type="checkbox" aria-label="Marcar todas las que se ven" [checked]="allPicked()" [disabled]="!billableRows().length" (change)="toggleAll()" />
+          <span>Remisión</span><span>Sucursal</span><span>Fecha</span><span class="rc-num">Total</span><span></span>
+        </div>
+        @for (row of visibleRows(); track row.key) {
+          <div class="pa-row" [class.is-on]="picked().has(row.key)">
+            <input type="checkbox" class="pa-c-check" [attr.aria-label]="'Marcar ' + row.folio" [checked]="picked().has(row.key)" [disabled]="!canPick(row)" (change)="toggle(row)" />
+            <span class="pa-c-doc">
+              <button type="button" class="rc-link" title="Ver o modificar la orden" (click)="openOrder(row)">{{ row.folio }}</button>
+              @if (row.folio !== row.orders[0].folio) { <small>{{ row.orders[0].folio }}</small> }
+              @if (row.orders[0].to_weigh) { <span class="pa-tag pa-tag--rem">Por pesar</span> }
+              @if (row.balance <= 0.009) { <span class="pa-tag">Pagada</span> }
+              @if (row.currency === 'USD') { <small>Se factura desde la orden</small> }
+            </span>
+            <span class="pa-c-branch" [title]="row.branches[0]">{{ row.branches[0] }}</span>
+            <span class="rb-c-date">{{ row.date | date: 'MMM d yy' }}</span>
+            <span class="rc-num pa-c-balance">{{ row.total | number: '1.2-2' }}{{ row.currency === 'USD' ? ' USD' : '' }}</span>
+            <button type="button" class="pa-icon pa-c-pdf" [attr.aria-label]="'Ver remisión ' + row.folio" title="Ver remisión" (click)="openPdf(row)">
+              <lucide-icon [img]="PdfIcon" [size]="16" />
+            </button>
+          </div>
+        } @empty {
+          <p class="rc-empty">{{ rows().length ? 'Nada coincide con los filtros.' : 'No tiene remisiones por facturar.' }}</p>
+        }
+      </div>
+
+      <footer class="pa-foot">
+        <div class="pa-foot__sums">
+          <p>{{ plural(pickedRows().length, 'remisión', 'remisiones') }} <strong>${{ pickedTotal() | number: '1.2-2' }}</strong></p>
+          <p class="pa-foot__hint">{{ block() || 'Todas salen en una sola factura.' }}</p>
+        </div>
+        <div class="pa-foot__actions">
+          <button type="button" class="lp-btn lp-btn--primary" [disabled]="!!block()" (click)="invoice()">Facturar</button>
+        </div>
+      </footer>
+    }
+  </section>
+</div>

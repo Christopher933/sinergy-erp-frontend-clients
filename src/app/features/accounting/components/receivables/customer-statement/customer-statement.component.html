@@ -8,6 +8,7 @@
         @if (data.customer.credit_days) { · {{ data.customer.credit_days }} días de crédito }
         @if (data.customer_ids.length > 1) { · {{ data.customer_ids.length }} sucursales }
       </p>
+      <app-customer-schedule kind="statement" [customerId]="customerId()" [customer]="data.customer.company" [reloadToken]="data.customer.agent_id" />
     </div>
     @if (canManage) {
       <label class="cs-agent">

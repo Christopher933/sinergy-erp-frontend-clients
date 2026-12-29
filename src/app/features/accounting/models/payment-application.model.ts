@@ -1,5 +1,7 @@
 import { ReceivableCurrency } from './receivables.model';
 
+export type ApplicationKind = 'invoice' | 'remission';
+
 export interface ApplicationCompany {
   key: string;
   customer_id: number;
@@ -22,6 +24,9 @@ export interface ApplicationDocument {
   invoice: string | null;
   invoice_id: string | null;
   payment_method: 'PUE' | 'PPD' | null;
+  /** CN contado · CR crédito · RE remisión. Sin folio propio: factura anterior a las series. */
+  document_kind: 'CN' | 'CR' | 'RE' | null;
+  document_folio: string | null;
   status: string;
   currency: ReceivableCurrency;
   date: string;
@@ -52,6 +57,9 @@ export interface ApplicationRow {
   key: string;
   kind: 'invoice' | 'remission';
   folio: string;
+  /** Serie y folio del CFDI. */
+  invoice: string | null;
+  document_kind: 'CN' | 'CR' | 'RE' | null;
   invoice_id: string | null;
   payment_method: 'PUE' | 'PPD' | null;
   orders: ApplicationDocument[];

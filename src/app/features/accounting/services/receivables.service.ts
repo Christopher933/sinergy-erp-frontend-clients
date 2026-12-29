@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { from, Observable, throwError } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
-import { ApplicationCompany, ApplicationDetail } from '../models/payment-application.model';
+import { ApplicationCompany, ApplicationDetail, ApplicationKind } from '../models/payment-application.model';
 import { ComplementContent, ComplementQuery, PaymentComplement } from '../models/payment-complement.model';
 import {
   AgingDetail,
@@ -33,14 +33,14 @@ export class ReceivablesService {
   }
 
   /** Razones sociales con facturas o remisiones abiertas. */
-  applicationCompanies(search: string): Observable<ApplicationCompany[]> {
+  applicationCompanies(search: string, kind: ApplicationKind): Observable<ApplicationCompany[]> {
     return this.http
-      .get<{ companies: ApplicationCompany[] }>(`${this.api}/application`, { params: toParams({ search }) })
+      .get<{ companies: ApplicationCompany[] }>(`${this.api}/application`, { params: toParams({ search, kind }) })
       .pipe(map((result) => result.companies));
   }
 
-  applicationDetail(customerId: number): Observable<ApplicationDetail> {
-    return this.http.get<ApplicationDetail>(`${this.api}/application/${customerId}`);
+  applicationDetail(customerId: number, kind: ApplicationKind): Observable<ApplicationDetail> {
+    return this.http.get<ApplicationDetail>(`${this.api}/application/${customerId}`, { params: { kind } });
   }
 
   payments(query: { date_from: string; date_to: string; fiscal_configuration_id?: string; search?: string }) {

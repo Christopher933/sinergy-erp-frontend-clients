@@ -1,0 +1,35 @@
+<div class="so-modal">
+  <div class="so-modal__header">
+    <div class="so-modal__heading">
+      <h2 class="so-modal__title">{{ statement ? 'Envío de estado de cuenta' : 'Fecha para facturar' }}</h2>
+      <p class="so-modal__subtitle">{{ data.customer }}</p>
+    </div>
+    <button type="button" class="so-modal__close" aria-label="Cerrar" [disabled]="saving()" (click)="close()">×</button>
+  </div>
+  <div class="so-modal__body">
+    <div class="csd-seg" role="group" aria-label="Frecuencia">
+      @for (item of frequencies; track item.id) {
+        <button type="button" [class.is-on]="frequency() === item.id" [attr.aria-pressed]="frequency() === item.id" (click)="frequency.set(item.id)">{{ item.label }}</button>
+      }
+    </div>
+    <label class="csd-field">
+      <span>{{ frequency() === 'once' ? 'Fecha' : 'Primera fecha' }}</span>
+      <input type="date" [min]="today" [value]="date()" (input)="date.set($any($event.target).value)" />
+      <small>{{ preview() }}</small>
+    </label>
+    <label class="csd-field">
+      <span>Nota (opcional)</span>
+      <input type="text" maxlength="200" autocomplete="off" [placeholder]="statement ? 'A quién se envía o con qué detalle' : 'Cómo pide su factura'" [value]="note()" (input)="note.set($any($event.target).value)" />
+    </label>
+    <p class="csd-hint">{{ statement ? 'Ese día aparece en Cuentas por cobrar › Por enviar. No se envía solo.' : 'Ese día aparece primero en la lista. No se factura solo.' }}</p>
+    @if (error()) { <p class="csd-error" role="alert">{{ error() }}</p> }
+  </div>
+  <div class="so-modal__footer">
+    @if (data.schedule) {
+      <button type="button" class="so-modal__btn so-modal__btn--ghost" [disabled]="saving()" (click)="remove()">Quitar</button>
+    } @else {
+      <button type="button" class="so-modal__btn so-modal__btn--ghost" [disabled]="saving()" (click)="close()">Cancelar</button>
+    }
+    <button type="button" class="so-modal__btn so-modal__btn--primary" [disabled]="!canSave()" (click)="save()">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>
+  </div>
+</div>

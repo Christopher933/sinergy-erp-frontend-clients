@@ -489,6 +489,9 @@
               [canEdit]="canEditStatus"
               [walkIn]="isWalkInCustomer(customer()!)">
             </app-customer-fiscal-credits>
+            @if (!isWalkInCustomer(customer()!) && canSeeCollection) {
+              <app-customer-schedule kind="statement" [customerId]="+customer()!.id" [customer]="customer()!.fiscal_razon_social || customer()!.name" />
+            }
           }
 
           @if (infoTab === 'price-lists' && customerId) {

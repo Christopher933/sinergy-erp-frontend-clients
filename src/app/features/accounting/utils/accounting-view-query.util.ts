@@ -14,6 +14,8 @@ export const ACCOUNTING_TAB_IDS = [
   'average-cost',
   'global-invoices',
   'apply-payments',
+  'remissions',
+  'credit-approvals',
   'complements',
 ] as const;
 
@@ -30,7 +32,6 @@ export function accountingTabFromQuery(raw: string | null | undefined): Accounti
   const value = raw?.trim() || '';
   // «Flujo de deuda» se juntó con Cuentas por cobrar; los enlaces viejos siguen sirviendo.
   if (value === 'debt-flow') return 'receivable';
-  if (value === 'remissions') return 'apply-payments';
   return ACCOUNTING_TAB_IDS.includes(value as AccountingTabId) ? (value as AccountingTabId) : null;
 }
 

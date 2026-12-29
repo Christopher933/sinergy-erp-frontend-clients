@@ -9,6 +9,7 @@
     <div class="rc-seg" role="group" aria-label="Sección de cuentas por cobrar">
       <button type="button" [class.is-on]="section() === 'aging'" (click)="showSection('aging')">Antigüedad de saldos</button>
       <button type="button" [class.is-on]="section() === 'payments'" (click)="showSection('payments')">Pagos recibidos</button>
+      <button type="button" [class.is-on]="section() === 'statements'" title="Estados de cuenta por enviar" (click)="showSection('statements')">Por enviar</button>
     </div>
     <div class="rt-actions">
       @if (section() === 'aging') {
@@ -39,6 +40,8 @@
 
   @if (section() === 'payments') {
     <app-received-payments [fiscalOptions]="fiscalOptions()" (customer)="openCustomer($event)" />
+  } @else if (section() === 'statements') {
+    <app-scheduled-statements (customer)="openCustomer($event)" />
   } @else {
     <app-stat-strip class="rt-stats" [items]="stats()" [activeKey]="status()" [loading]="loading()" (select)="status.set($any($event))" />
 

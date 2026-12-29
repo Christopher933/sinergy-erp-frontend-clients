@@ -1,0 +1,50 @@
+<div class="so-modal">
+  <div class="so-modal__header">
+    <div class="so-modal__heading">
+      <h2 class="so-modal__title">Crédito de {{ row.folio }}</h2>
+      <p class="so-modal__subtitle">{{ row.customer }}</p>
+    </div>
+    <button type="button" class="so-modal__close" aria-label="Cerrar" [disabled]="saving()" (click)="close()">×</button>
+  </div>
+  <div class="so-modal__body">
+    <dl class="cdd-sums">
+      <div><dt>Esta orden</dt><dd>${{ row.order_total | number: '1.2-2' }}</dd></div>
+      <div [class.is-late]="row.overdue"><dt>Vencido</dt><dd>${{ row.overdue | number: '1.2-2' }}</dd></div>
+      <div><dt>Debe con esta orden</dt><dd>${{ row.debt | number: '1.2-2' }}</dd></div>
+      <div><dt>Límite</dt><dd>{{ row.credit_limit === null ? 'Sin crédito' : '$' + (row.credit_limit | number: '1.2-2') }}</dd></div>
+    </dl>
+    @if (retry && row.note) { <p class="cdd-hint">No se autorizó por: {{ row.note }}</p> }
+    <div class="cdd-options" role="radiogroup" aria-label="Decisión">
+      @for (option of options; track option.id) {
+        <label [class.is-on]="decision() === option.id">
+          <input type="radio" name="decision" [checked]="decision() === option.id" (change)="decision.set(option.id)" />
+          <span><strong>{{ option.label }}</strong><small>{{ option.hint }}</small></span>
+        </label>
+      }
+    </div>
+    @if (decision() === 'agreement') {
+      <div class="cdd-grid">
+        <label class="cdd-field">
+          <span>Pagará el</span>
+          <input type="date" [min]="today" [value]="date()" (input)="date.set($any($event.target).value)" />
+        </label>
+        <label class="cdd-field">
+          <span>Adeudo máximo</span>
+          <input type="number" inputmode="decimal" step="0.01" [min]="row.debt" [value]="maxDebt()" (input)="maxDebt.set(+$any($event.target).value || 0)" />
+        </label>
+      </div>
+    }
+    <label class="cdd-field">
+      <span>{{ decision() === 'agreement' ? 'En qué quedaron' : decision() === 'reject' ? 'Motivo' : 'Nota (opcional)' }}</span>
+      <textarea rows="2" maxlength="500" [value]="note()" (input)="note.set($any($event.target).value)"></textarea>
+    </label>
+    @if (error()) { <p class="cdd-error" role="alert">{{ error() }}</p> }
+    @else if (block()) { <p class="cdd-hint">{{ block() }}</p> }
+  </div>
+  <div class="so-modal__footer">
+    <button type="button" class="so-modal__btn so-modal__btn--ghost" [disabled]="saving()" (click)="close()">Cancelar</button>
+    <button type="button" class="so-modal__btn so-modal__btn--primary" [disabled]="!!block() || saving()" (click)="save()">
+      {{ saving() ? 'Guardando…' : decision() === 'reject' ? 'No autorizar' : 'Autorizar' }}
+    </button>
+  </div>
+</div>

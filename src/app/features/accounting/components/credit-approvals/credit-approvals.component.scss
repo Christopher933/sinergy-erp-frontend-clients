@@ -1,0 +1,74 @@
+@use '../../styles/receivables' as rc;
+
+@include rc.base;
+
+.ca-name {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rc.$ink;
+  font: inherit;
+  font-weight: 560;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: rc.$accent;
+  }
+}
+
+.ca-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ca-tag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ca-tag--late {
+  background: #ffe4e6;
+  color: rc.$late;
+}
+
+.ca-action {
+  text-align: right;
+}
+
+.ca-note {
+  color: rc.$body;
+  font-size: 0.8rem;
+}
+
+.ca-cards {
+  max-width: 760px;
+}
+
+// El dato secundario va debajo del enlace.
+td > button:not(.lp-btn) {
+  display: block;
+}
+
+.lp-card__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.lp-card__amount {
+  flex-shrink: 0;
+}
+
+td .lp-status + .lp-cell__sub {
+  display: block;
+}
+
+.ca-cards .rc-link {
+  font-size: 0.78rem;
+}

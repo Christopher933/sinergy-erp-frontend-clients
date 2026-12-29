@@ -131,6 +131,8 @@ export interface ControlDeskSettings {
   billing_before_departure: boolean;
   /** Caja recibe documentos y efectivo del chofer antes de liberar la unidad. */
   cash_return: boolean;
+  /** Crédito vencido o sobre el límite: Cobranza autoriza antes de surtir y salir. */
+  credit_hold: boolean;
 }
 
 export const DEFAULT_CONTROL_DESK_SETTINGS: ControlDeskSettings = {
@@ -142,6 +144,7 @@ export const DEFAULT_CONTROL_DESK_SETTINGS: ControlDeskSettings = {
   redelivery_on_return: false,
   billing_before_departure: false,
   cash_return: false,
+  credit_hold: false,
 };
 
 /** Envío planeado del Planificador (agrupa órdenes de un día). */
@@ -174,6 +177,8 @@ export interface WarehouseControlJob {
   sales_order_id?: string;
   /** Reposición en curso (el folio ya trae -R1). */
   redelivery_number?: number | null;
+  /** Falta (o se negó) la autorización de crédito: no se puede iniciar. */
+  credit_hold?: 'pending' | 'rejected';
   sales_order?: { id?: string; general_status?: string; folio?: string; total?: number | string | null };
   expected_delivery_date?: string | null;
   /** Día del planificador: placement, o la fecha tentativa si no está acomodada. */
