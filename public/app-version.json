@@ -1,20 +1,14 @@
 {
-  "version": "0.0.527",
-  "buildId": "0.0.527-1798506733829",
-  "builtAt": "2026-12-29T01:12:13.829Z",
+  "version": "0.0.528",
+  "buildId": "0.0.528-1798507195398",
+  "builtAt": "2026-12-29T01:19:55.398Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "La clasificación del cliente queda en cuatro: factura crédito, factura contado, remisión y factura público",
-      "module": "customers",
-      "moduleLabel": "Clientes"
-    },
-    {
-      "scope": "frontend",
-      "message": "Al facturar se puede cambiar en cada venta entre factura, factura público, remisión y notificación",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "message": "Se quitó Autorizar crédito: las órdenes a crédito ya no se detienen ni esperan aprobación.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
     }
   ]
 }
