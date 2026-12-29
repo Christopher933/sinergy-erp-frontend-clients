@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router, Routes } from '@angular/router';
+import { CanActivateFn, CanMatchFn, Router, Routes } from '@angular/router';
 import { permissionGuard } from '../../core/guards/permission.guard';
 import { AuthService } from '../../core/services/auth.service';
 import { INVENTORY_PERMISSIONS, TRANSFER_PERMISSIONS } from '../inventory/config/permissions.config';
@@ -23,6 +23,9 @@ export const logisticsHomeGuard: CanActivateFn = () => {
   const router = inject(Router);
   return router.parseUrl(logisticsHomePath(auth));
 };
+
+/** Donde Caja también recibe al chofer, el retorno se trabaja por día y en dos pasos. */
+const returnsWithCash: CanMatchFn = () => inject(AuthService).hasPermission(DRIVER_RETURN_PERMISSIONS.read);
 
 export const LOGISTICS_ROUTES: Routes = [
   {
@@ -111,6 +114,14 @@ export const LOGISTICS_ROUTES: Routes = [
       },
       {
         path: 'returns',
+        canMatch: [returnsWithCash],
+        loadComponent: () =>
+          import('./pages/driver-returns/driver-returns.component').then((m) => m.DriverReturnsComponent),
+        canActivate: [permissionGuard],
+        data: { permissions: [DRIVER_RETURN_PERMISSIONS.read], title: 'Retorno de unidad' },
+      },
+      {
+        path: 'returns',
         loadComponent: () =>
           import('./pages/unit-returns/unit-returns.component').then((m) => m.UnitReturnsComponent),
         canActivate: [permissionGuard],
@@ -132,15 +143,10 @@ export const LOGISTICS_ROUTES: Routes = [
         },
       },
       {
+        // Era una sección aparte; ahora es un paso de Retorno de unidad.
         path: 'cash-returns',
-        loadComponent: () =>
-          import('./pages/driver-returns/driver-returns.component').then((m) => m.DriverReturnsComponent),
-        canActivate: [permissionGuard],
-        data: {
-          permissions: [DRIVER_RETURN_PERMISSIONS.viewMenu, DRIVER_RETURN_PERMISSIONS.read],
-          permissionMode: 'any',
-          title: 'Recepción de choferes',
-        },
+        redirectTo: 'returns',
+        pathMatch: 'full',
       },
       {
         path: 'trucks',

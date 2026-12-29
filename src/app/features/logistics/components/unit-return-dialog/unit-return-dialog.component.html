@@ -1,5 +1,5 @@
 <!-- Retorno de unidad: lista de órdenes a la izquierda, la orden abierta a la derecha (en celular, una pantalla a la vez). -->
-<div class="ur" [class.is-detail]="detailOpen()">
+<div class="ur" [class.is-detail]="detailOpen()" [class.is-embedded]="embedded()">
   <header class="ur-head">
     @if (detailOpen()) {
       <button type="button" class="ur-back" aria-label="Volver a las órdenes" (click)="detailOpen.set(false)">‹</button>
@@ -13,7 +13,7 @@
         </span>
       }
     </div>
-    <button type="button" class="ur-x" aria-label="Cerrar" (click)="dismiss()">✕</button>
+    @if (!embedded()) { <button type="button" class="ur-x" aria-label="Cerrar" (click)="dismiss()">✕</button> }
   </header>
 
   @if (loading()) {
@@ -204,7 +204,7 @@
 
       @if (isOpen() && pendingCount() === 0 && s.cash_return_pending) {
         <footer class="ur-close">
-          <span>La mercancía ya está revisada. La unidad se libera cuando Caja reciba los documentos y el efectivo del chofer.</span>
+          <span>La mercancía ya está revisada. Falta recibir las facturas y el efectivo del chofer para liberar la unidad.</span>
         </footer>
       } @else if (isOpen() && canUpdate() && pendingCount() === 0) {
         <footer class="ur-close">

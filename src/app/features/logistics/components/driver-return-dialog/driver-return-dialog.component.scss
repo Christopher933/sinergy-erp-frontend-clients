@@ -1,4 +1,4 @@
-// Recepción del chofer en Caja. Plano: línea #e5e7eb, radio 10px, sin sombras, táctil ≥44px en celular.
+// Paso «Facturas y efectivo» del retorno. Plano: línea #e5e7eb, radio 10px, sin sombras, táctil ≥44px en celular.
 $border: #e5e7eb;
 $ink: #0f172a;
 $body: #334155;
@@ -13,46 +13,9 @@ $accent: #2563eb;
 .dr {
   display: flex;
   flex-direction: column;
-  height: min(720px, 92dvh);
+  height: 100%;
   background: #fff;
   color: $ink;
-}
-
-.dr-head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  min-height: 56px;
-  padding: 0 8px 0 16px;
-  border-bottom: 1px solid $border;
-}
-
-.dr-head__title {
-  flex: 1 1 auto;
-  min-width: 0;
-
-  strong,
-  span {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  strong { font-size: 0.98rem; font-weight: 600; }
-  span { color: $muted; font-size: 0.78rem; }
-}
-
-.dr-x {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  background: none;
-  color: $muted;
-  cursor: pointer;
 }
 
 .dr-sum {
@@ -212,8 +175,6 @@ input {
 .dr-empty { margin: auto; color: $muted; font-size: 0.86rem; }
 
 @media (max-width: 767.98px) {
-  .dr { height: 100dvh; }
-
   .dr-sum {
     > div { padding: 8px 10px; }
     strong { font-size: 1rem; }

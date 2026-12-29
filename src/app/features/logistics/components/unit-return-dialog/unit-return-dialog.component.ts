@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -64,6 +64,10 @@ export class UnitReturnDialogComponent {
   private readonly dialogRef = inject(MatDialogRef<UnitReturnDialogComponent>);
   readonly data = inject<UnitReturnDialogData>(MAT_DIALOG_DATA);
 
+  /** Dentro del retorno en dos pasos: el encabezado lo pone la ventana. */
+  readonly embedded = input(false);
+  readonly changed = output<void>();
+
   readonly statusLabels = DELIVERY_STATUS_LABELS;
   readonly statusTones = DELIVERY_STATUS_TONES;
   readonly results: { value: StopDeliveryStatus; label: string; hint: string }[] = [
@@ -91,7 +95,7 @@ export class UnitReturnDialogComponent {
   readonly detailOpen = signal(false);
   /** Producto que se está contestando; `index` null = toda la orden. */
   readonly editing = signal<{ index: number | null; data: ReturnLineSheetData } | null>(null);
-  private changed = false;
+  private edited = false;
 
   readonly isOpen = computed(() => {
     const status = this.shipment()?.status;
@@ -340,8 +344,9 @@ export class UnitReturnDialogComponent {
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (data) => {
         this.busy.set(false);
-        this.changed = true;
+        this.edited = true;
         done(data);
+        this.changed.emit();
       },
       error: (err) => {
         this.busy.set(false);
@@ -351,7 +356,7 @@ export class UnitReturnDialogComponent {
   }
 
   dismiss(): void {
-    this.dialogRef.close(this.changed ? { updated: true } : undefined);
+    this.dialogRef.close(this.edited ? { updated: true } : undefined);
   }
 
   private notify(message: string, type: 'success' | 'error'): void {

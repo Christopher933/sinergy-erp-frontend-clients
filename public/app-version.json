@@ -1,20 +1,18 @@
 {
-  "version": "0.0.523",
-  "buildId": "0.0.523-1798500330516",
-  "builtAt": "2026-12-28T23:25:30.516Z",
+  "version": "0.0.524",
+  "buildId": "0.0.524-1798503435119",
+  "builtAt": "2026-12-29T00:17:15.119Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Nuevo filtro Cliente que busca por razón social, nombre, teléfono o RFC. Se puede elegir un cliente o todos los que comparten la razón social.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
-    },
-    {
-      "scope": "frontend",
-      "message": "Aplicar pagos: el importe recibido se llena con el total seleccionado y se puede editar. Las cuentas de depósito nuevas ya aparecen en la razón social que cobra.",
-      "module": "accounting",
-      "moduleLabel": "Cobranza y pagos"
+      "message": "Retorno de unidad queda en una sola sección, por día y por envío: paso 1 mercancía, paso 2 facturas y efectivo, con un solo inicio. Ya no existen Recepción de choferes ni Recepción en Caja por separado.",
+      "module": "logistics",
+      "moduleLabel": "Logística",
+      "requires": [
+        "shippings",
+        "trucks"
+      ]
     }
   ]
 }

@@ -1,0 +1,37 @@
+<div class="rp">
+  <header class="rp-head">
+    <div class="rp-head__title">
+      <strong>Retorno de unidad</strong>
+      @if (view(); as v) {
+        <span>{{ v.unit || 'Sin unidad' }} · {{ v.driver_name || 'Sin chofer' }} · {{ v.folio }} · {{ v.date | date: 'MMM d yy' : 'UTC' : 'en-US' }}</span>
+      }
+    </div>
+    <button type="button" class="rp-x" aria-label="Cerrar" (click)="dismiss()">✕</button>
+  </header>
+
+  @if (view()) {
+    <nav class="rp-steps" aria-label="Pasos del retorno">
+      @for (item of steps(); track item.key; let i = $index) {
+        <button
+          type="button"
+          class="rp-step"
+          [class.is-on]="step() === item.key"
+          [class.is-done]="item.done"
+          [attr.aria-current]="step() === item.key ? 'step' : null"
+          [disabled]="item.disabled"
+          (click)="step.set(item.key)"
+        >
+          <span class="rp-step__mark" aria-hidden="true">{{ item.done ? '✓' : i + 1 }}</span>
+          <span class="rp-step__text"><b>{{ item.label }}</b><small>{{ item.state }}</small></span>
+        </button>
+      }
+    </nav>
+    @if (step() === 'goods') {
+      <app-unit-return-dialog class="rp-body" [embedded]="true" (changed)="refresh(true)" />
+    } @else {
+      <app-driver-return-dialog class="rp-body" (changed)="view.set($event)" />
+    }
+  } @else {
+    <p class="rp-empty">{{ failed() || 'Cargando…' }}</p>
+  }
+</div>

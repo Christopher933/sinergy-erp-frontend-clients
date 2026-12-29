@@ -621,3 +621,14 @@ $accent: #2563eb;
     font-size: 16px;
   }
 }
+
+// Dentro del retorno en dos pasos: el encabezado solo sale en celular, para volver a las órdenes.
+.ur.is-embedded {
+  height: 100%;
+
+  .ur-head { display: none; }
+
+  @media (max-width: 899.98px) {
+    &.is-detail .ur-head { display: flex; }
+  }
+}

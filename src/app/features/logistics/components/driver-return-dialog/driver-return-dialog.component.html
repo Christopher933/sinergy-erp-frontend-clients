@@ -1,15 +1,4 @@
 <div class="dr">
-  <header class="dr-head">
-    <div class="dr-head__title">
-      <strong>{{ view()?.driver_name || 'Recepción de chofer' }}</strong>
-      @if (view(); as v) {
-        <span>{{ v.folio }}@if (v.unit) { · {{ v.unit }} }@if (v.route) { · {{ v.route }} } · {{ v.date | date: 'MMM d yy' : 'UTC' : 'en-US' }}</span>
-      }
-    </div>
-    @if (view()?.started_at) { <button type="button" class="dr-second" (click)="receipt()">Recibo</button> }
-    <button type="button" class="dr-x" aria-label="Cerrar" (click)="dismiss()">✕</button>
-  </header>
-
   @if (view(); as v) {
     <section class="dr-sum">
       <div><span>Documentos</span><strong>{{ v.received }} de {{ v.documents.length }}</strong><small>{{ summary() }}</small></div>
@@ -27,7 +16,7 @@
     @if (!v.started_at && !v.closed_at) {
       <section class="dr-start">
         <p>¿Ya llegó el chofer? Ten a la mano su hoja: debe traer {{ summary() || 'sus documentos' }}@if (v.cash_expected) { y ${{ v.cash_expected | number: '1.2-2' }} en efectivo }.</p>
-        @if (canUpdate) { <button type="button" class="dr-main" [disabled]="busy()" (click)="start()">{{ busy() ? 'Iniciando…' : 'Ya llegó, recibir' }}</button> }
+        @if (canUpdate) { <button type="button" class="dr-main" [disabled]="busy()" (click)="start()">{{ busy() ? 'Iniciando…' : 'Iniciar retorno' }}</button> }
       </section>
     }
 
@@ -91,8 +80,9 @@
     @if (v.closed_at) {
       <footer class="dr-foot">
         <p>Recibido {{ v.closed_at | date: 'MMM d yy, h:mm a' : undefined : 'en-US' }}@if (v.cashier_name) { por {{ v.cashier_name }} }@if (v.notes) { · {{ v.notes }} }
-          @if (!v.returned_at) { <br />Falta que Almacén revise la mercancía para liberar la unidad. }
+          @if (!v.returned_at) { <br />Falta revisar la mercancía para liberar la unidad. }
         </p>
+        <button type="button" class="dr-second" (click)="receipt()">Ver recibo</button>
       </footer>
     } @else if (editable()) {
       <footer class="dr-foot">

@@ -1,0 +1,129 @@
+// Retorno de unidad en dos pasos. Plano: línea #e5e7eb, sin sombras, táctil ≥44px.
+$border: #e5e7eb;
+$ink: #0f172a;
+$muted: #64748b;
+$accent: #2563eb;
+
+:host {
+  display: block;
+  color-scheme: light;
+}
+
+.rp {
+  display: flex;
+  flex-direction: column;
+  height: min(760px, 94dvh);
+  background: #fff;
+  color: $ink;
+}
+
+.rp-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 8px 0 16px;
+}
+
+.rp-head__title {
+  flex: 1 1 auto;
+  min-width: 0;
+
+  strong,
+  span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong { font-size: 0.98rem; font-weight: 600; }
+  span { color: $muted; font-size: 0.78rem; }
+}
+
+.rp-x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: $muted;
+  cursor: pointer;
+}
+
+.rp-steps {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid $border;
+  border-bottom: 1px solid $border;
+}
+
+.rp-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: #f8fafc;
+  color: $ink;
+  text-align: left;
+  cursor: pointer;
+
+  + .rp-step { border-left: 1px solid $border; }
+
+  &:disabled { cursor: default; }
+  &:focus-visible { outline: 2px solid #a5b4fc; outline-offset: -2px; }
+
+  &.is-on {
+    border-bottom-color: $accent;
+    background: #fff;
+  }
+}
+
+.rp-step__mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #cbd5e1;
+  border-radius: 50%;
+  background: #fff;
+  color: $muted;
+  font-size: 0.8rem;
+  font-weight: 600;
+
+  .is-on & { border-color: $accent; color: $accent; }
+  .is-done & { border-color: #15803d; background: #15803d; color: #fff; }
+}
+
+.rp-step__text {
+  min-width: 0;
+
+  b { display: block; font-size: 0.86rem; font-weight: 600; }
+  small { display: block; color: $muted; font-size: 0.76rem; }
+}
+
+.rp-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.rp-empty {
+  margin: auto;
+  padding: 16px;
+  color: $muted;
+  font-size: 0.86rem;
+}
+
+@media (max-width: 767.98px) {
+  .rp { height: var(--app-h, 100dvh); }
+  .rp-step { padding: 6px 10px; }
+}
