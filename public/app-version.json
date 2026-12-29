@@ -1,17 +1,46 @@
 {
-  "version": "0.0.524",
-  "buildId": "0.0.524-1798503435119",
-  "builtAt": "2026-12-29T00:17:15.119Z",
+  "version": "0.0.525",
+  "buildId": "0.0.525-1798504439199",
+  "builtAt": "2026-12-29T00:33:59.199Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Retorno de unidad queda en una sola sección, por día y por envío: paso 1 mercancía, paso 2 facturas y efectivo, con un solo inicio. Ya no existen Recepción de choferes ni Recepción en Caja por separado.",
-      "module": "logistics",
-      "moduleLabel": "Logística",
+      "message": "Aplicar pagos muestra solo facturas, con su folio CN o CR. Escribe el total recibido y se reparte solo; solo las PPD llevan complemento.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
+    },
+    {
+      "scope": "frontend",
+      "message": "Facturar remisiones: sección propia con las remisiones de todos los clientes y fechas programadas para saber a quién le toca.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
+    },
+    {
+      "scope": "frontend",
+      "message": "Autorizar crédito: la orden a crédito con saldo vencido o sobre el límite espera a Cobranza, que la autoriza sola o con un acuerdo de pago. Se enciende por empresa.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
+    },
+    {
+      "scope": "frontend",
+      "message": "Estados de cuenta programados: cada cuándo se envía el de cada cliente y lista de los que tocan hoy.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
+    },
+    {
+      "scope": "frontend",
+      "message": "El perfil del cliente, en Crédito, muestra cada cuándo se le envía su estado de cuenta.",
+      "module": "customers",
+      "moduleLabel": "Clientes"
+    },
+    {
+      "scope": "frontend",
+      "message": "Las órdenes que esperan autorización de crédito se marcan en la lista, en el detalle y en Mesa de Control.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta",
       "requires": [
-        "shippings",
-        "trucks"
+        "sales_orders"
       ]
     }
   ]
