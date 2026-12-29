@@ -1,12 +1,12 @@
 {
-  "version": "0.0.528",
-  "buildId": "0.0.528-1798507195398",
-  "builtAt": "2026-12-29T01:19:55.398Z",
+  "version": "0.0.529",
+  "buildId": "0.0.529-1798507572104",
+  "builtAt": "2026-12-29T01:26:12.104Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Se quitó Autorizar crédito: las órdenes a crédito ya no se detienen ni esperan aprobación.",
+      "message": "Facturar remisiones: toda remisión entregada lleva su folio RE consecutivo, en la lista y en el PDF. Las que siguen preparándose dicen «Aún no sale».",
       "module": "accounting",
       "moduleLabel": "Cobranza y pagos"
     }
