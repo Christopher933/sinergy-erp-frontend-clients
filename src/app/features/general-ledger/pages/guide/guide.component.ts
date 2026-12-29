@@ -9,8 +9,9 @@ const SLIDES = [
   'Facturas de proveedores',
   'Borradores',
   'Cierre del mes',
-  'Qué se presenta',
+  'Qué se entrega y cuándo',
   'El IVA',
+  'Impuesto sobre la renta',
   'Qué significa cada aviso',
   'Palabras que vas a ver',
 ];

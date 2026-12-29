@@ -5,7 +5,7 @@
         <section class="split">
           <div>
             <h2 class="big">Así funciona tu contabilidad</h2>
-            <p class="lead">Qué hace solo el sistema, qué te toca revisar y qué se presenta cada mes ante el SAT.</p>
+            <p class="lead">Qué hace el sistema, qué haces tú y qué se le manda al SAT.</p>
             <button type="button" class="start" (click)="go(1)">Empezar</button>
           </div>
           <svg viewBox="0 0 480 360" role="img" aria-label="Libro de contabilidad con una factura y monedas">
@@ -23,8 +23,8 @@
       @case (1) {
         <section class="split">
           <div>
-            <h2>Una póliza dice qué entró y de dónde salió</h2>
-            <p class="lead">Cada operación se anota en dos lados que siempre suman lo mismo. Si no suman igual, algo está mal.</p>
+            <h2>Cada anotación se llama póliza</h2>
+            <p class="lead">Siempre contesta dos preguntas: en qué se fue el dinero y de dónde salió. Los dos lados tienen que sumar lo mismo.</p>
             <dl class="rows">
               <div><dt>Ingresos</dt><dd>Entra dinero: un cliente te paga.</dd></div>
               <div><dt>Egresos</dt><dd>Sale dinero: pagas la renta o a un proveedor.</dd></div>
@@ -32,13 +32,13 @@
             </dl>
           </div>
           <table class="entry">
-            <caption>Pagas $1,160 de gasolina</caption>
-            <thead><tr><th>Cuenta</th><th>Cargo</th><th>Abono</th></tr></thead>
+            <caption>Pagaste $1,160 de gasolina</caption>
             <tbody>
-              <tr><td>Combustible</td><td>$1,000</td><td></td></tr>
-              <tr><td>IVA pagado</td><td>$160</td><td></td></tr>
-              <tr><td>Banco</td><td></td><td>$1,160</td></tr>
-              <tr><td>Suma</td><td>$1,160</td><td>$1,160</td></tr>
+              <tr class="ask"><th colspan="2">¿En qué se fue?</th></tr>
+              <tr><td>Gasolina</td><td>$1,000</td></tr>
+              <tr><td>IVA de la gasolina</td><td>$160</td></tr>
+              <tr class="ask"><th colspan="2">¿De dónde salió?</th></tr>
+              <tr><td>Del banco</td><td>$1,160</td></tr>
             </tbody>
           </table>
         </section>
@@ -46,32 +46,32 @@
       @case (2) {
         <section>
           <h2>Lo que ya capturaste no se vuelve a escribir</h2>
-          <p class="lead">Las pólizas salen de la operación. Tú las revisas antes de que cuenten.</p>
+          <p class="lead">El sistema lo anota por ti. Tú le das el visto bueno antes de que cuente.</p>
           <div class="flow">
             <ul class="sources">
               <li><strong>Ventas y cobros</strong>De tus órdenes y pagos</li>
               <li><strong>Compras y pagos</strong>De tus órdenes de compra</li>
               <li><strong>Salidas de caja</strong>De la caja de cada sucursal</li>
-              <li><strong>Gastos</strong>De las facturas que da el SAT</li>
+              <li><strong>Gastos</strong>De las facturas que tiene el SAT</li>
             </ul>
             <span class="arrow" aria-hidden="true"></span>
-            <div class="stop is-draft"><strong>Borrador</strong>El sistema la prepara. Todavía se puede cambiar o eliminar.</div>
+            <div class="stop is-draft"><strong>Borrador</strong>Ya está anotado, pero todavía no cuenta. Se puede cambiar o eliminar.</div>
             <span class="arrow" aria-hidden="true"></span>
-            <div class="stop is-posted"><strong>Contabilizada</strong>Alguien la revisó. Ya cuenta para reportes e impuestos.</div>
+            <div class="stop is-posted"><strong>Contabilizada</strong>Alguien lo aprobó. Ya cuenta para los reportes y los impuestos.</div>
           </div>
-          <p class="foot">Los movimientos fijos, como la renta, se capturan una vez y se repiten cada mes.</p>
+          <p class="foot">Lo que es igual cada mes, como la renta, se escribe una vez y se repite solo.</p>
           <a class="jump" routerLink="../polizas">Ir a Pólizas</a>
         </section>
       }
       @case (3) {
         <section class="split">
           <div>
-            <h2>Las facturas de proveedores llegan solas</h2>
-            <p class="lead">El sistema las pide cada día al SAT. No hay que buscarlas en el correo.</p>
+            <h2>Las facturas de tus gastos llegan solas</h2>
+            <p class="lead">Cuando un proveedor te factura, el SAT ya la tiene. El sistema se la pide cada día.</p>
             <ol class="steps">
-              <li>Conecta la empresa una sola vez con su e.firma.</li>
+              <li>Conecta la empresa una sola vez con su e.firma, que es su firma electrónica del SAT.</li>
               <li>Abre «Facturas recibidas» y elige las que faltan.</li>
-              <li>Confirma la cuenta y la fecha de pago. La próxima vez ya se acuerda.</li>
+              <li>Di de qué fue el gasto y qué día se pagó. A la siguiente ya se acuerda.</li>
             </ol>
             <p class="foot">También puedes subir el XML a mano, por ejemplo si te urge una de hoy.</p>
             <a class="jump" routerLink="../facturas-recibidas">Ir a Facturas recibidas</a>
@@ -90,13 +90,13 @@
       @case (4) {
         <section>
           <h2>Un borrador espera tu visto bueno</h2>
-          <p class="lead">«2 borradores por contabilizar» quiere decir que hay dos pólizas listas que nadie ha revisado.</p>
+          <p class="lead">«2 borradores por contabilizar» quiere decir que hay dos anotaciones listas que nadie ha aprobado.</p>
           <div class="pair">
-            <div class="card is-draft"><h3>Mientras es borrador</h3><ul><li>La puedes editar o eliminar.</li><li>No tiene número.</li><li>El mes no se puede cerrar.</li></ul></div>
-            <div class="card is-posted"><h3>Cuando la contabilizas</h3><ul><li>Toma su número.</li><li>Cuenta para los archivos del SAT.</li><li>Para corregirla, se cancela y se hace otra.</li></ul></div>
+            <div class="card is-draft"><h3>Mientras es borrador</h3><ul><li>La puedes editar o eliminar.</li><li>Todavía no cuenta para el SAT.</li><li>No te deja cerrar el mes.</li></ul></div>
+            <div class="card is-posted"><h3>Cuando la contabilizas</h3><ul><li>Toma su número.</li><li>Ya cuenta para el SAT.</li><li>Para corregirla, se cancela y se hace otra.</li></ul></div>
           </div>
           <h3>Qué revisar</h3>
-          <p class="text">Que la cuenta sea la correcta, que la fecha sea del mes y que el importe coincida con la factura o el pago.</p>
+          <p class="text">Que diga bien de qué fue el gasto, que la fecha sea la correcta y que el importe sea el de la factura o el pago.</p>
           <a class="jump" routerLink="../polizas">Ver los borradores</a>
         </section>
       }
@@ -108,36 +108,64 @@
             <a class="jump" routerLink="../cierre">Ir a Cierre del mes</a>
           </div>
           <ol class="steps">
-            <li><strong>Corrige los avisos</strong>«Antes de declarar» dice qué falta y dónde se arregla.</li>
-            <li><strong>Contabiliza los borradores</strong>Hasta entonces los números pueden cambiar.</li>
-            <li><strong>Compara con tu contador</strong>IVA, impuesto sobre la renta y retenciones.</li>
-            <li><strong>Declara en el portal del SAT</strong>El sistema prepara importes y archivos; no los envía.</li>
-            <li><strong>Anota el acuse</strong>Con «Ya la presenté» queda la fecha y el folio.</li>
+            <li><strong>Corrige lo que esté marcado</strong>Cada aviso dice qué falta y cómo se arregla.</li>
+            <li><strong>Aprueba los borradores</strong>Con el botón «Contabilizar».</li>
+            <li><strong>Revisa con tu contador</strong>Cuánto toca pagar este mes.</li>
+            <li><strong>Declara y paga en la página del SAT</strong>El sistema te da los números y los archivos, pero no los envía.</li>
+            <li><strong>Anota el comprobante</strong>Usa «Ya la presenté» y escribe el número que te dio el SAT.</li>
             <li><strong>Cierra el mes</strong>Así nadie cambia lo que ya declaraste.</li>
           </ol>
         </section>
       }
       @case (6) {
         <section>
-          <h2>Qué se presenta y cuándo</h2>
-          <p class="lead">Fechas de una persona moral. Lo de enero, por ejemplo, se presenta en febrero.</p>
-          <ul class="dates">
-            <li><b>Día 17</b><strong>IVA, impuesto sobre la renta y retenciones</strong>Del mes siguiente. Se declara y se paga.</li>
-            <li><b>Fin de mes</b><strong>Declaración Informativa de Operaciones con Terceros</strong>Del mes siguiente. Dice a qué proveedor le pagaste y con cuánto IVA.</li>
-            <li><b>Día 3</b><strong>Balanza de comprobación</strong>Del segundo mes siguiente. El catálogo de cuentas va solo la primera vez o si cambia.</li>
-            <li><b>31 mar</b><strong>Declaración anual</strong>Junta todo el año. La prepara tu contador.</li>
-          </ul>
-          <p class="foot"><strong>Las pólizas no se mandan cada mes.</strong> El SAT las pide solo en una revisión, una devolución o una compensación. Si pasa, se descargan en XML desde «Cierre del mes».</p>
+          <h2>¿Qué se entrega y hasta cuándo?</h2>
+          <p class="lead">Ejemplo con diciembre. Cada fecha es el último día para hacerlo.</p>
+          <div class="due">
+            <div>
+              <h3>Por el mes de diciembre</h3>
+              <p>Estas tres se repiten cada mes.</p>
+              <ol>
+              <li>
+                <b>17<small>enero</small></b>
+                <div><strong>Pagas los impuestos del mes</strong>El IVA, el adelanto del impuesto sobre la renta y lo que les descontaste a otros, como a tus empleados. <em class="is-pay">Se paga</em></div>
+              </li>
+              <li>
+                <b>31<small>enero</small></b>
+                <div><strong>Dices a qué proveedores les pagaste</strong>Se llama Declaración Informativa de Operaciones con Terceros. <em>Solo informas</em></div>
+              </li>
+              <li>
+                <b>3<small>febrero</small></b>
+                <div><strong>Mandas el resumen de tu contabilidad</strong>Cuánto se movió en cada cuenta. Se llama balanza. <em>Solo informas</em></div>
+              </li>
+              </ol>
+            </div>
+            <div>
+              <h3>Por todo el año</h3>
+              <p>Estas dos son una sola vez.</p>
+              <ol>
+              <li>
+                <b>31<small>marzo</small></b>
+                <div><strong>Haces la cuenta final del año</strong>Se ve cuánto ganaste de verdad y se resta lo que ya adelantaste. Es la declaración anual. <em class="is-pay">Pagas si falta</em></div>
+              </li>
+              <li>
+                <b>20<small>abril</small></b>
+                <div><strong>Mandas el resumen final</strong>La balanza otra vez, con las correcciones que hizo el contador. <em>Solo informas</em></div>
+              </li>
+              </ol>
+            </div>
+          </div>
+          <p class="foot">Son las fechas de una empresa (persona moral). <strong>Las pólizas no se mandan cada mes:</strong> se guardan, y se descargan solo si el SAT las pide.</p>
         </section>
       }
       @case (7) {
         <section class="split">
           <div>
-            <h2>IVA: lo que cobraste menos lo que pagaste</h2>
-            <p class="lead">Cuenta cuando se mueve el dinero, no cuando se factura.</p>
+            <h2>El IVA no es tuyo: lo cobras y lo entregas</h2>
+            <p class="lead">El cliente te da un 16% extra que es del SAT. Le restas el IVA que tú pagaste en tus compras y gastos. Cuenta cuando se mueve el dinero.</p>
             <dl class="rows">
-              <div><dt>Si cobraste más</dt><dd>La diferencia se paga al SAT.</dd></div>
-              <div><dt>Si pagaste más</dt><dd>Queda a tu favor y baja el IVA de los siguientes meses.</dd></div>
+              <div><dt>Si cobraste más</dt><dd>Le pagas la diferencia al SAT.</dd></div>
+              <div><dt>Si pagaste más</dt><dd>Te sobra a favor y se descuenta en los meses que siguen.</dd></div>
               <div><dt>Si falta la factura</dt><dd>Ese IVA no lo puedes restar, aunque sí lo hayas pagado.</dd></div>
             </dl>
           </div>
@@ -149,32 +177,55 @@
         </section>
       }
       @case (8) {
+        <section class="split">
+          <div>
+            <h2>Impuesto sobre la renta: lo que pagas por ganar</h2>
+            <p class="lead">El SAT se queda con $30 de cada $100 de ganancia. Pero cuánto ganaste de verdad solo se sabe al terminar el año. Por eso cada mes le das un adelanto.</p>
+            <dl class="rows">
+              <div><dt>¿Cómo se calcula si no se sabe la ganancia?</dt><dd>Se supone que ganas igual que el año pasado. Si de cada $100 vendidos te quedaron $8.50, se usa eso.</dd></div>
+              <div><dt>¿De dónde saco ese $8.50?</dt><dd>Te lo da el contador una vez al año. Él le dice coeficiente de utilidad y se escribe 0.0850.</dd></div>
+              <div><dt>¿Y si adelantas de más o de menos?</dt><dd>Se arregla en marzo, en la cuenta final del año.</dd></div>
+            </dl>
+          </div>
+          <table class="entry">
+            <caption>Un ejemplo</caption>
+            <tbody>
+              <tr><td>Has vendido en el año</td><td>$700,000</td></tr>
+              <tr><td>Se supone que ganaste</td><td>$59,500</td></tr>
+              <tr><td>El 30% de eso</td><td>$17,850</td></tr>
+              <tr><td>Menos lo que ya adelantaste</td><td>−$10,000</td></tr>
+              <tr class="is-total"><td>Pagas este mes</td><td>$7,850</td></tr>
+            </tbody>
+          </table>
+        </section>
+      }
+      @case (9) {
         <section>
-          <h2>Qué significa cada aviso</h2>
-          <p class="lead">Así aparecen en «Cierre del mes» y esto es lo que hay que hacer.</p>
+          <h2>Si ves un aviso, esto quiere decir</h2>
+          <p class="lead">Salen en «Cierre del mes». Cada uno se arregla así.</p>
           <dl class="notices">
-            <div><dt>Facturas del SAT sin registrar</dt><dd>Un proveedor te facturó y el gasto no está en contabilidad. Regístralo o descártalo.</dd></div>
-            <div><dt>Documentos sin póliza</dt><dd>Hay ventas, compras o pagos que no han pasado. Usa «Generar pólizas».</dd></div>
-            <div><dt>Borradores por contabilizar</dt><dd>Pólizas listas que falta revisar. Ábrelas y usa «Contabilizar».</dd></div>
-            <div><dt>IVA pagado sin factura</dt><dd>Alguien escribió el gasto a mano. Regístralo desde su factura y elimina la póliza escrita a mano.</dd></div>
-            <div><dt>Proveedor sin RFC válido</dt><dd>Su pago no entra en la declaración de proveedores. Captura el RFC en Proveedores.</dd></div>
-            <div><dt>Cuenta sin código válido</dt><dd>El SAT no aceptaría el catálogo. Elige su código en Cuentas.</dd></div>
+            <div><dt>Facturas del SAT sin registrar</dt><dd>Un proveedor te facturó y ese gasto no está anotado. Di de qué fue, o descártala si no es tuya.</dd></div>
+            <div><dt>Documentos sin póliza</dt><dd>Hay ventas, compras o pagos sin anotar. Usa «Generar pólizas».</dd></div>
+            <div><dt>Borradores por contabilizar</dt><dd>Anotaciones que nadie ha aprobado. Ábrelas y, si están bien, usa «Contabilizar».</dd></div>
+            <div><dt>IVA pagado sin factura</dt><dd>Alguien escribió el gasto a mano y ese IVA no se puede restar. Regístralo desde su factura y elimina el escrito a mano.</dd></div>
+            <div><dt>Proveedor sin RFC válido</dt><dd>Su pago no sale en la lista que se le manda al SAT. Escribe su RFC en Proveedores.</dd></div>
+            <div><dt>Cuenta sin código válido</dt><dd>El SAT no aceptaría tu lista de cuentas. Elige su código en Cuentas.</dd></div>
           </dl>
         </section>
       }
       @default {
         <section>
           <h2>Palabras que vas a ver</h2>
-          <p class="lead">Lo que quieren decir, sin tecnicismos.</p>
+          <p class="lead">Y lo que quieren decir.</p>
           <dl class="notices">
-            <div><dt>Conciliar</dt><dd>Comparar el estado de cuenta del banco con lo que dice la contabilidad, para ver que no falte ni sobre nada. Por ahora se hace a mano.</dd></div>
-            <div><dt>Balanza</dt><dd>La lista de todas las cuentas: con cuánto empezaron, qué se movió y con cuánto terminaron.</dd></div>
+            <div><dt>Conciliar</dt><dd>Comparar el estado de cuenta del banco con lo que anotaste, para ver que no falte ni sobre nada. Por ahora se hace a mano.</dd></div>
+            <div><dt>Balanza</dt><dd>El resumen del mes: cuánto había en cada cuenta, cuánto se movió y cuánto quedó.</dd></div>
             <div><dt>Acuse</dt><dd>El comprobante que da el SAT cuando recibe una declaración.</dd></div>
-            <div><dt>Buzón Tributario</dt><dd>La bandeja de la empresa en el portal del SAT. Ahí se envían el catálogo y la balanza.</dd></div>
+            <div><dt>Buzón Tributario</dt><dd>La bandeja de la empresa en la página del SAT. Ahí se suben la lista de cuentas y la balanza.</dd></div>
             <div><dt>e.firma</dt><dd>La firma electrónica de la empresa: dos archivos y una contraseña. Es distinta del sello con el que se factura.</dd></div>
             <div><dt>Complemento de pago</dt><dd>El comprobante que avisa que ya se pagó una factura a crédito.</dd></div>
-            <div><dt>Retenciones</dt><dd>Impuesto que le descuentas a otro, como sueldos u honorarios, y que tú le entregas al SAT.</dd></div>
-            <div><dt>Coeficiente de utilidad</dt><dd>La parte de tus ingresos que fue ganancia el año pasado. Lo da el contador y sirve para calcular el pago del mes.</dd></div>
+            <div><dt>Retenciones</dt><dd>Impuesto que le descuentas a otro, como a tus empleados, y que tú le entregas al SAT.</dd></div>
+            <div><dt>Coeficiente de utilidad</dt><dd>Cuánto ganaste de cada peso vendido el año pasado. Si fueron $8.50 de cada $100, es 0.0850. Lo da el contador.</dd></div>
           </dl>
         </section>
       }

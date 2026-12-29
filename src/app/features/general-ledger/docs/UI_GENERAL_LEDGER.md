@@ -8,7 +8,7 @@ Menú Finanzas → Contabilidad (`/general-ledger`). Una razón social a la vez,
 - **Conexión con el SAT** (`components/sat-connection-dialog`): e.firma de la empresa, desde qué día y si deja borradores. Solo con permiso Configurar.
 - **Cierre del mes**: instrucciones arriba (se pueden ocultar) y cada aviso dice qué significa y qué hacer.
 - **Pólizas para el SAT** (`components/sat-entries-dialog`): XML con el número de la solicitud. Solo cuando el SAT las pide.
-- **Cómo funciona** (`pages/guide`): guía de 10 láminas; se avanza con botones o flechas.
+- **Cómo funciona** (`pages/guide`): guía de 11 láminas en lenguaje sencillo (sin dar por sabido ningún término contable); se avanza con botones o flechas.
 - Los textos usan el nombre completo: «Declaración Informativa de Operaciones con Terceros», «impuesto sobre la renta», «complemento de pago». Se quedan IVA, SAT, RFC y XML.
 
 ## 2026-12-29 — Cierre del mes y gastos por XML

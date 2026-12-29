@@ -213,6 +213,16 @@ svg {
 
   tr:last-child td {
     border: 0;
+  }
+
+  .ask th {
+    background: $tint;
+    color: $blue;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .is-total td {
     font-weight: 700;
   }
 }
@@ -243,7 +253,7 @@ svg {
 .sources strong,
 .stop strong,
 .steps strong,
-.dates strong {
+.due strong {
   display: block;
   color: $ink;
   font-size: 1.05rem;
@@ -340,34 +350,75 @@ svg {
   }
 }
 
-.dates {
+.due {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
   gap: 1.2rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+
+  > div {
+    padding: 1.1rem 1.3rem;
+    border-radius: 16px;
+    background: $tint;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+
+  p {
+    margin: 0 0 0.5rem;
+    color: $body;
+    font-size: 0.96rem;
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
 
   li {
-    padding-top: 0.9rem;
-    border-top: 5px solid $blue;
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr);
+    gap: 0.9rem;
+    padding: 0.55rem 0;
+    border-top: 1px solid #d3ddf5;
     color: $body;
     font-size: 0.96rem;
     line-height: 1.45;
   }
 
   b {
-    display: block;
-    margin-bottom: 0.4rem;
-    color: $orange;
-    font-size: 1.6rem;
+    color: $blue;
+    font-size: 1.9rem;
     font-weight: 700;
-    line-height: 1.1;
+    line-height: 1;
   }
 
-  strong {
-    margin-bottom: 0.25rem;
-    line-height: 1.3;
+  small {
+    display: block;
+    margin-top: 0.2rem;
+    color: $body;
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  em {
+    display: block;
+    color: $body;
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  .is-pay {
+    color: $orange;
+  }
+
+  + .foot {
+    max-width: none;
+    margin-top: 0.8rem;
   }
 }
 
@@ -502,10 +553,6 @@ nav {
     margin: 0 auto;
   }
 
-  .dates {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .flow {
     grid-template-columns: minmax(0, 1fr);
     justify-items: stretch;
@@ -525,7 +572,7 @@ nav {
   }
 
   .pair,
-  .dates {
+  .due {
     grid-template-columns: minmax(0, 1fr);
   }
 

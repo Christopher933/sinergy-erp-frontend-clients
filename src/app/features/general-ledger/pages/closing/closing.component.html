@@ -138,17 +138,17 @@
           @if (data.taxes.income_tax; as tax) {
             <dl class="sum">
               <div><dt>Ingresos de enero a {{ monthName(+context.period().slice(5) - 1).toLowerCase() }}</dt><dd>{{ formatMoney(tax.income) }}</dd></div>
-              <div><dt>Por coeficiente de utilidad</dt><dd>{{ tax.coefficient }}</dd></div>
+              <div><dt>Ganancia por cada peso (coeficiente de utilidad)</dt><dd>{{ tax.coefficient }}</dd></div>
               @if (tax.losses) {
                 <div><dt>Menos pérdidas de otros años</dt><dd>{{ formatMoney(-tax.losses) }}</dd></div>
               }
-              <div><dt>Utilidad estimada</dt><dd>{{ formatMoney(tax.base) }}</dd></div>
-              <div><dt>30% de impuesto</dt><dd>{{ formatMoney(tax.tax) }}</dd></div>
-              <div><dt>Menos pagos de meses anteriores</dt><dd>{{ formatMoney(-tax.previous_payments) }}</dd></div>
-              <div class="is-total"><dt>Por pagar</dt><dd>{{ formatMoney(tax.payable) }}</dd></div>
+              <div><dt>Se supone que ganaste</dt><dd>{{ formatMoney(tax.base) }}</dd></div>
+              <div><dt>El 30% de eso</dt><dd>{{ formatMoney(tax.tax) }}</dd></div>
+              <div><dt>Menos lo que ya adelantaste</dt><dd>{{ formatMoney(-tax.previous_payments) }}</dd></div>
+              <div class="is-total"><dt>Pagas este mes</dt><dd>{{ formatMoney(tax.payable) }}</dd></div>
             </dl>
           } @else if (data.taxes.income_tax_supported) {
-            <p class="empty">Falta el coeficiente de utilidad de {{ year() }}. Tu contador lo saca de la última declaración anual.</p>
+            <p class="empty">Falta cuánto ganaste por cada peso vendido el año pasado. Lo da el contador (coeficiente de utilidad) y se escribe en «Datos de {{ year() }}».</p>
           } @else {
             <p class="empty">El régimen de esta empresa usa otro cálculo. Lo prepara tu contador con el estado de resultados.</p>
           }

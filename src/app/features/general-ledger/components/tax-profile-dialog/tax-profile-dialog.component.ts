@@ -29,17 +29,17 @@ export interface TaxProfileData {
         <label>
           <span>Coeficiente de utilidad</span>
           <input type="number" min="0" max="1" step="0.0001" inputmode="decimal" placeholder="0.0850" [value]="coefficient()" (input)="coefficient.set($any($event.target).value)" />
-          <small>Qué parte de lo que vendes es utilidad, según la última declaración anual. Va con 4 decimales.</small>
+          <small>Cuánto ganaste de cada peso vendido el año pasado. Si fueron $8.50 de cada $100, escribe 0.0850.</small>
         </label>
         <label>
-          <span>Pérdidas fiscales por aplicar</span>
+          <span>Pérdidas de años anteriores</span>
           <input type="number" min="0" step="0.01" inputmode="decimal" [value]="losses()" (input)="losses.set($any($event.target).value)" />
-          <small>De años anteriores. Bajan el impuesto sobre la renta. Si no hay, déjalo en 0.</small>
+          <small>Si un año se perdió dinero, se resta y pagas menos. Si no hay, déjalo en 0.</small>
         </label>
         <label>
           <span>IVA a favor al empezar {{ data.year }}</span>
           <input type="number" min="0" step="0.01" inputmode="decimal" [value]="credit()" (input)="credit.set($any($event.target).value)" />
-          <small>El saldo que quedó de diciembre de {{ data.year - 1 }}.</small>
+          <small>El IVA que te sobró en diciembre de {{ data.year - 1 }}.</small>
         </label>
       </div>
       <div class="acc-modal__foot">

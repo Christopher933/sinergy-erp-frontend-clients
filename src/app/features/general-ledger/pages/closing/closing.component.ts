@@ -80,7 +80,7 @@ export class ClosingComponent {
         key: 'income_tax',
         label: 'Impuesto sobre la renta',
         amount: incomeTax ? formatMoney(incomeTax.payable) : '—',
-        meta: incomeTax ? 'Estimado' : data?.taxes.income_tax_supported ? 'Falta el coeficiente' : 'Lo calcula tu contador',
+        meta: incomeTax ? 'Estimado' : data?.taxes.income_tax_supported ? 'Falta un dato del contador' : 'Lo calcula tu contador',
         clickable: false,
       },
       {
@@ -259,7 +259,7 @@ function checkView(check: ClosingCheck): CheckView {
     received: {
       good: 'Las facturas de proveedores están registradas',
       bad: many('factura del SAT sin registrar', 'facturas del SAT sin registrar'),
-      help: 'Un proveedor te facturó y ese gasto todavía no tiene póliza. Regístralo o descártalo.',
+      help: 'Un proveedor te facturó y ese gasto no está anotado. Di de qué fue, o descártala si no es tuya.',
       link: 'facturas-recibidas',
     },
     pending: {
@@ -277,7 +277,7 @@ function checkView(check: ClosingCheck): CheckView {
     drafts: {
       good: 'Sin borradores pendientes',
       bad: many('borrador por contabilizar', 'borradores por contabilizar'),
-      help: 'Un borrador es una póliza lista que nadie ha revisado. Ábrela y, si está bien, usa «Contabilizar» para dejarla firme.',
+      help: 'Son anotaciones listas que nadie ha aprobado. Ábrelas y, si están bien, usa «Contabilizar».',
       link: 'polizas',
     },
     balanced: {
