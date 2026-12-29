@@ -1,0 +1,419 @@
+<div class="aud-modal">
+  <header class="aud-modal__head">
+    <div class="aud-modal__heading">
+      <h2 class="aud-modal__title">{{ adjustment()?.folio || 'Nuevo ajuste' }}</h2>
+      @if (adjustment(); as a) {
+        <span class="aud-status" [attr.data-status]="a.status">{{ a.status_label }}</span>
+      } @else {
+        <span class="aud-modal__sub">Entrada manual o reclasificación. Mueve existencia solo cuando un administrador lo autoriza.</span>
+      }
+    </div>
+    <button type="button" class="aud-modal__close" (click)="close()" aria-label="Cerrar">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </header>
+
+  <input #evidenceInput type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onEvidenceSelected($event)" />
+
+  @if (loading()) {
+    <div class="aud-modal__loading"><app-spinner></app-spinner></div>
+  } @else if (!adjustment()) {
+    <!-- Nuevo ajuste: almacén y notas -->
+    <div class="aud-modal__body">
+      <section class="aud-section">
+        <h3 class="aud-section__title">Almacén</h3>
+        <p class="aud-hint">Todo el ajuste es de un almacén: de ahí sale (reclasificación) y ahí entra la existencia.</p>
+        <div class="aud-grid">
+          <div class="aud-field">
+            <label class="aud-field__label" for="adjFiscal">Razón social</label>
+            <select id="adjFiscal" class="aud-input" [ngModel]="fiscalId()" (ngModelChange)="onFiscalChange($event)">
+              <option value="">Seleccionar razón social…</option>
+              @for (fiscal of locations(); track fiscal.id) {
+                <option [value]="fiscal.id">{{ fiscalLabel(fiscal) }}</option>
+              }
+            </select>
+          </div>
+          <div class="aud-field">
+            <label class="aud-field__label" for="adjBranch">Sucursal</label>
+            <select id="adjBranch" class="aud-input" [ngModel]="branchId()" (ngModelChange)="onBranchChange($event)" [disabled]="!fiscalId()">
+              <option value="">{{ fiscalId() ? 'Seleccionar sucursal…' : 'Elige una razón social primero' }}</option>
+              @for (branch of branches(); track branch.id) {
+                <option [value]="branch.id">{{ branch.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="aud-field">
+            <label class="aud-field__label" for="adjWarehouse">Almacén</label>
+            <select id="adjWarehouse" class="aud-input" [ngModel]="warehouseId()" (ngModelChange)="warehouseId.set($event)" [disabled]="!branchId()">
+              <option value="">{{ branchId() ? 'Seleccionar almacén…' : 'Elige una sucursal primero' }}</option>
+              @for (wh of warehouses(); track wh.id) {
+                <option [value]="wh.id">{{ wh.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="aud-field aud-field--full">
+            <label class="aud-field__label" for="adjNotes">Notas</label>
+            <textarea id="adjNotes" class="aud-input" rows="2" placeholder="Opcional" [ngModel]="newNotes()" (ngModelChange)="newNotes.set($event)"></textarea>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer class="aud-modal__foot">
+      <span class="aud-modal__foot-hint">Después agregas los renglones.</span>
+      <div class="aud-modal__foot-actions">
+        <button type="button" class="aud-btn" (click)="close()">Cancelar</button>
+        <button type="button" class="aud-btn aud-btn--primary" (click)="createDraft()" [disabled]="!warehouseId() || saving() || !canCreate">
+          {{ saving() ? 'Creando…' : 'Crear borrador' }}
+        </button>
+      </div>
+    </footer>
+  } @else {
+    @let a = adjustment()!;
+    <div class="aud-modal__body">
+      <section class="adj-info">
+        <div>
+          <span class="adj-info__label">Almacén</span>
+          <span class="adj-info__value">{{ warehouseLabel(a) }}</span>
+        </div>
+        <dl class="adj-trace">
+          <div><dt>Creado</dt><dd>{{ userName(a.created_by_user) }}<span>{{ formatDate(a.created_at) }}</span></dd></div>
+          @if (a.submitted_at) {
+            <div><dt>Enviado</dt><dd>{{ userName(a.submitted_by_user) }}<span>{{ formatDate(a.submitted_at) }}</span></dd></div>
+          }
+          @if (a.authorized_at) {
+            <div><dt>Autorizado</dt><dd>{{ userName(a.authorized_by_user) }}<span>{{ formatDate(a.authorized_at) }}</span></dd></div>
+          }
+          @if (a.cancelled_at) {
+            <div><dt>Cancelado</dt><dd>{{ userName(a.cancelled_by_user) }}<span>{{ formatDate(a.cancelled_at) }}</span></dd></div>
+          }
+        </dl>
+      </section>
+
+      @if ((a.rejection_reason && a.status === 'draft') || a.notes || a.authorization_notes || a.cancellation_reason) {
+        <div class="adj-notes">
+          @if (a.rejection_reason && a.status === 'draft') {
+            <p class="adj-notes__item adj-notes__item--warn">
+              <strong>Rechazado por {{ userName(a.rejected_by_user) }}:</strong> {{ a.rejection_reason }}
+            </p>
+          }
+          @if (a.notes) { <p class="adj-notes__item"><strong>Notas:</strong> {{ a.notes }}</p> }
+          @if (a.authorization_notes) { <p class="adj-notes__item"><strong>Autorización:</strong> {{ a.authorization_notes }}</p> }
+          @if (a.cancellation_reason) { <p class="adj-notes__item"><strong>Cancelación:</strong> {{ a.cancellation_reason }}</p> }
+        </div>
+      }
+
+      <div class="adj-summary">
+        <div class="adj-summary__cell">
+          <span class="adj-summary__label">Renglones</span>
+          <strong class="adj-summary__value">{{ a.totals.lines }}</strong>
+          <span class="adj-summary__meta">{{ a.totals.reclassification_lines }} reclasif. · {{ a.totals.manual_entry_lines }} manuales</span>
+        </div>
+        <div class="adj-summary__cell">
+          <span class="adj-summary__label">Valor que entra</span>
+          <strong class="adj-summary__value">{{ money(a.totals.value_in_mxn) }}</strong>
+          <span class="adj-summary__meta">{{ a.status === 'posted' ? 'aplicado' : 'estimado' }}</span>
+        </div>
+        <div class="adj-summary__cell">
+          <span class="adj-summary__label">Valor que sale</span>
+          <strong class="adj-summary__value">{{ money(a.totals.value_out_mxn) }}</strong>
+          <span class="adj-summary__meta">reclasificaciones (igual al que entra)</span>
+        </div>
+      </div>
+
+      <div class="adj-toolbar">
+        <h3 class="aud-section__title">Renglones</h3>
+        @if (canEdit && !draft()) {
+          <div class="adj-toolbar__actions">
+            <button type="button" class="aud-btn aud-btn--sm" (click)="startLine('reclassification')">
+              <lucide-icon [img]="Plus" [size]="14"></lucide-icon> Reclasificar
+            </button>
+            <button type="button" class="aud-btn aud-btn--sm" (click)="startLine('manual_entry')">
+              <lucide-icon [img]="Plus" [size]="14"></lucide-icon> Entrada manual
+            </button>
+          </div>
+        }
+      </div>
+
+      @if (draft(); as d) {
+        <!-- Formulario de renglón -->
+        <section class="adj-form" aria-label="Renglón del ajuste">
+          <div class="adj-form__types" role="radiogroup" aria-label="Tipo de renglón">
+            <button type="button" class="adj-type" [class.is-active]="d.line_type === 'reclassification'" (click)="setLineType('reclassification')">
+              <strong>Reclasificación</strong>
+              <span>Pasa existencia de un código mal capturado al correcto</span>
+            </button>
+            <button type="button" class="adj-type" [class.is-active]="d.line_type === 'manual_entry'" (click)="setLineType('manual_entry')">
+              <strong>Entrada manual</strong>
+              <span>Mercancía que no estaba registrada</span>
+            </button>
+          </div>
+
+          @if (d.line_type === 'reclassification') {
+            <div class="adj-form__block">
+              <span class="adj-form__step">Sale</span>
+              @if (d.source; as s) {
+                <div class="adj-pick">
+                  <div class="adj-pick__text">
+                    <strong>{{ s.product_name }}</strong>
+                    <span>{{ s.product_sku }} · lote {{ s.batch_number }} · disponible {{ s.available_quantity | removeTrailingZeros }} {{ s.uom_name }} · costo {{ money(s.unit_cost_mxn) }}</span>
+                  </div>
+                  <button type="button" class="aud-link" (click)="patchDraft({ source: null })">Cambiar</button>
+                </div>
+                <div class="aud-grid">
+                  <div class="aud-field">
+                    <label class="aud-field__label" for="adjSourceQty">Cantidad que sale ({{ s.uom_name }})</label>
+                    <input id="adjSourceQty" type="number" min="0" step="0.001" class="aud-input" [ngModel]="d.source_quantity" (ngModelChange)="patchDraft({ source_quantity: $event })" />
+                  </div>
+                </div>
+              } @else {
+                <div class="adj-search">
+                  <div class="adj-search__field">
+                    <lucide-icon [img]="Search" [size]="14" class="adj-search__icon"></lucide-icon>
+                    <input type="text" class="aud-input adj-search__input" placeholder="Lote, producto o SKU del código mal capturado" [ngModel]="sourceSearch()" (ngModelChange)="sourceSearch.set($event)" (keyup.enter)="searchSources()" />
+                  </div>
+                  <button type="button" class="aud-btn" (click)="searchSources()" [disabled]="searchingSource()">{{ searchingSource() ? 'Buscando…' : 'Buscar' }}</button>
+                </div>
+                @if (sourceCandidates().length) {
+                  <div class="aud-table-wrap adj-candidates">
+                    <table class="aud-table">
+                      <thead><tr><th>Lote</th><th>Producto</th><th class="num">Disponible</th><th class="num">Costo</th><th></th></tr></thead>
+                      <tbody>
+                        @for (batch of sourceCandidates(); track batch.id) {
+                          <tr>
+                            <td class="cell-main">{{ batch.batch_number }}</td>
+                            <td><span class="cell-ink">{{ batch.product_name }}</span><span class="cell-sub">{{ batch.product_sku }}</span></td>
+                            <td class="num">{{ batch.available_quantity | removeTrailingZeros }} <span class="cell-uom">{{ batch.uom_name }}</span></td>
+                            <td class="num">{{ money(batch.unit_cost_mxn) }}</td>
+                            <td class="num"><button type="button" class="aud-btn aud-btn--sm" (click)="pickSource(batch)">Usar</button></td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              }
+            </div>
+          }
+
+          <div class="adj-form__block">
+            <span class="adj-form__step">Entra</span>
+            @if (d.product; as p) {
+              <div class="adj-pick">
+                <div class="adj-pick__text">
+                  <strong>{{ p.name }}</strong>
+                  <span>{{ p.sku }}</span>
+                </div>
+                <button type="button" class="aud-link" (click)="patchDraft({ product: null, uom_id: '' })">Cambiar</button>
+              </div>
+            } @else {
+              <div class="adj-search">
+                <div class="adj-search__field">
+                  <lucide-icon [img]="Search" [size]="14" class="adj-search__icon"></lucide-icon>
+                  <input type="text" class="aud-input adj-search__input" placeholder="Producto correcto: nombre o SKU (aunque no tenga existencia)" [ngModel]="productSearch()" (ngModelChange)="productSearch.set($event)" (keyup.enter)="searchProducts()" />
+                </div>
+                <button type="button" class="aud-btn" (click)="searchProducts()" [disabled]="searchingProduct()">{{ searchingProduct() ? 'Buscando…' : 'Buscar' }}</button>
+              </div>
+              @if (productCandidates().length) {
+                <div class="aud-table-wrap adj-candidates">
+                  <table class="aud-table">
+                    <thead><tr><th>Producto</th><th>Unidades</th><th></th></tr></thead>
+                    <tbody>
+                      @for (product of productCandidates(); track product.id) {
+                        <tr>
+                          <td><span class="cell-ink">{{ product.name }}</span><span class="cell-sub">{{ product.sku }}</span></td>
+                          <td class="cell-sub">{{ uomNames(product) }}</td>
+                          <td class="num"><button type="button" class="aud-btn aud-btn--sm" (click)="pickProduct(product)">Usar</button></td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            }
+
+            <div class="aud-grid">
+              <div class="aud-field">
+                <label class="aud-field__label" for="adjUom">Unidad</label>
+                <select id="adjUom" class="aud-input" [ngModel]="d.uom_id" (ngModelChange)="patchDraft({ uom_id: $event })" [disabled]="!d.product || draftUoms().length < 2">
+                  @if (!draftUoms().length) { <option value="">—</option> }
+                  @for (uom of draftUoms(); track uom.uom_id) {
+                    <option [value]="uom.uom_id">{{ uom.name }}{{ uom.is_base ? ' (base)' : '' }}</option>
+                  }
+                </select>
+              </div>
+              <div class="aud-field">
+                <label class="aud-field__label" for="adjQty">Cantidad que entra{{ draftUomName() ? ' (' + draftUomName() + ')' : '' }}</label>
+                <input id="adjQty" type="number" min="0" step="0.001" class="aud-input" [ngModel]="d.quantity" (ngModelChange)="patchDraft({ quantity: $event })" />
+              </div>
+              @if (d.line_type === 'manual_entry') {
+                <div class="aud-field">
+                  <label class="aud-field__label" for="adjCost">Costo unitario (MXN)</label>
+                  <input id="adjCost" type="number" min="0" step="0.0001" class="aud-input" [ngModel]="d.unit_cost_mxn" (ngModelChange)="patchDraft({ unit_cost_mxn: $event })" />
+                </div>
+              } @else {
+                <div class="aud-field">
+                  <span class="aud-field__label">Costo que hereda</span>
+                  <span class="adj-inherited">
+                    @if (draftInheritedCost() !== null) {
+                      {{ money(draftInheritedCost()) }} por {{ draftUomName() || 'unidad' }}
+                    } @else {
+                      —
+                    }
+                  </span>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="aud-grid">
+            <div class="aud-field">
+              <label class="aud-field__label" for="adjReason">Motivo</label>
+              <select id="adjReason" class="aud-input" [ngModel]="d.reason" (ngModelChange)="patchDraft({ reason: $event })">
+                @for (reason of reasons; track reason.value) {
+                  <option [value]="reason.value">{{ reason.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="aud-field">
+              <label class="aud-field__label" for="adjLineNotes">Nota{{ d.reason === 'other' ? '' : ' (opcional)' }}</label>
+              <input id="adjLineNotes" type="text" maxlength="500" class="aud-input" placeholder="Ej. se capturó como HPL 4925-01" [ngModel]="d.notes" (ngModelChange)="patchDraft({ notes: $event })" />
+            </div>
+          </div>
+
+          <div class="adj-form__foot">
+            <span class="adj-form__error">{{ draftError() || (d.line_type === 'manual_entry' ? 'La foto de evidencia (opcional) se sube después de guardar el renglón.' : '') }}</span>
+            <div class="aud-modal__foot-actions">
+              <button type="button" class="aud-btn" (click)="cancelLine()">Cancelar</button>
+              <button type="button" class="aud-btn aud-btn--primary" (click)="saveLine()" [disabled]="!!draftError() || saving()">
+                {{ saving() ? 'Guardando…' : 'Guardar renglón' }}
+              </button>
+            </div>
+          </div>
+        </section>
+      }
+
+      @if (lines().length) {
+        <div class="adj-lines">
+          @for (line of lines(); track line.id) {
+            <article class="adj-line">
+              <header class="adj-line__head">
+                <span class="adj-chip" [attr.data-type]="line.line_type">{{ line.line_type_label }}</span>
+                <span class="adj-line__reason">{{ line.reason_label }}{{ line.notes ? ' · ' + line.notes : '' }}</span>
+                @if (canEdit) {
+                  <span class="adj-line__tools">
+                    <button type="button" class="aud-btn aud-btn--ghost aud-btn--sm" (click)="editLine(line)" [disabled]="saving() || !!draft()" aria-label="Editar renglón">
+                      <lucide-icon [img]="Pencil" [size]="14"></lucide-icon>
+                    </button>
+                    <button type="button" class="aud-btn aud-btn--ghost aud-btn--sm" (click)="removeLine(line)" [disabled]="saving()" aria-label="Quitar renglón">
+                      <lucide-icon [img]="Trash2" [size]="14"></lucide-icon>
+                    </button>
+                  </span>
+                }
+              </header>
+              <div class="adj-line__flow">
+                @if (line.source_batch; as s) {
+                  <div class="adj-line__side adj-line__side--out">
+                    <span class="adj-line__label">Sale</span>
+                    <strong>−{{ line.source_quantity | removeTrailingZeros }} {{ s.uom_name }}</strong>
+                    <span>{{ s.product_name }} · {{ s.product_sku }}</span>
+                    <button type="button" class="aud-link" (click)="openBatch(s.id)">Lote {{ s.batch_number }}</button>
+                    @if (line.source_quantity_before_post !== null) {
+                      <span class="cell-sub">{{ line.source_quantity_before_post | removeTrailingZeros }} → {{ line.source_quantity_after_post | removeTrailingZeros }}</span>
+                    }
+                  </div>
+                  <span class="adj-line__arrow" aria-hidden="true">→</span>
+                }
+                <div class="adj-line__side adj-line__side--in">
+                  <span class="adj-line__label">Entra</span>
+                  <strong>+{{ line.quantity | removeTrailingZeros }} {{ line.uom_name }}</strong>
+                  <span>{{ line.product_name }} · {{ line.product_sku }}</span>
+                  @if (line.created_batch; as b) {
+                    <button type="button" class="aud-link" (click)="openBatch(b.id)">Lote nuevo {{ b.batch_number }}</button>
+                  }
+                </div>
+                <div class="adj-line__cost">
+                  <span class="adj-line__label">Costo unit.{{ line.unit_cost_estimated ? ' (estimado)' : '' }}</span>
+                  <strong>{{ money(line.unit_cost_mxn) }}</strong>
+                  <span>Valor {{ money(line.value_in_mxn) }}</span>
+                </div>
+              </div>
+              @if (line.has_evidence || canEdit) {
+                <footer class="adj-line__evidence">
+                  <lucide-icon [img]="Camera" [size]="14"></lucide-icon>
+                  @if (line.has_evidence) {
+                    <button type="button" class="aud-link" (click)="openEvidence(line)">Ver foto</button>
+                    @if (canEdit) {
+                      <button type="button" class="aud-link" (click)="pickEvidence(line)" [disabled]="saving()">Cambiar</button>
+                      <button type="button" class="aud-link" (click)="removeEvidence(line)" [disabled]="saving()">Quitar</button>
+                    }
+                  } @else {
+                    <button type="button" class="aud-link" (click)="pickEvidence(line)" [disabled]="saving()">Subir foto de evidencia (opcional)</button>
+                  }
+                </footer>
+              }
+            </article>
+          }
+        </div>
+      } @else if (!draft()) {
+        <p class="aud-empty">
+          Sin renglones.
+          @if (canEdit) { Usa «Reclasificar» o «Entrada manual». }
+        </p>
+      }
+    </div>
+
+    @if (actionPanel(); as panel) {
+      <div class="adj-action">
+        <div class="aud-field">
+          <label class="aud-field__label" for="adjActionNotes">
+            @if (panel === 'authorize') { Notas de autorización (opcional) }
+            @else if (panel === 'reject') { Motivo del rechazo }
+            @else { Motivo de cancelación (opcional) }
+          </label>
+          <textarea id="adjActionNotes" class="aud-input" rows="2" [ngModel]="actionNotes()" (ngModelChange)="actionNotes.set($event)"></textarea>
+        </div>
+        @if (panel === 'authorize') {
+          <p class="aud-hint">Se aplica en este momento: baja los lotes de origen, crea los lotes nuevos y deja el registro en el kardex.</p>
+        }
+        <div class="aud-modal__foot-actions">
+          <button type="button" class="aud-btn" (click)="closeAction()">Volver</button>
+          <button
+            type="button"
+            class="aud-btn"
+            [class.aud-btn--primary]="panel === 'authorize'"
+            [class.aud-btn--danger]="panel !== 'authorize'"
+            (click)="confirmAction()"
+            [disabled]="acting()">
+            @if (panel === 'authorize') { Autorizar y aplicar }
+            @else if (panel === 'reject') { Rechazar }
+            @else { Cancelar ajuste }
+          </button>
+        </div>
+      </div>
+    } @else {
+      <footer class="aud-modal__foot">
+        <span class="aud-modal__foot-hint">
+          @if (a.status === 'draft' && draft()) { Guarda o cancela el renglón antes de enviar }
+          @else if (a.status === 'submitted' && !canAuthorize) { Espera la autorización de un administrador }
+        </span>
+        <div class="aud-modal__foot-actions">
+          @if ((a.status === 'draft' || a.status === 'submitted') && canCreate) {
+            <button type="button" class="aud-btn aud-btn--ghost" (click)="openAction('cancel')" [disabled]="acting()">Cancelar ajuste</button>
+          }
+          @if (canEdit) {
+            <button type="button" class="aud-btn aud-btn--primary" (click)="submit()" [disabled]="acting() || !!draft() || !a.lines.length">
+              Enviar a autorización
+            </button>
+          }
+          @if (a.status === 'submitted' && canAuthorize) {
+            <button type="button" class="aud-btn aud-btn--danger" (click)="openAction('reject')" [disabled]="acting()">Rechazar</button>
+            <button type="button" class="aud-btn aud-btn--primary" (click)="openAction('authorize')" [disabled]="acting()">Autorizar</button>
+          }
+          @if (a.status === 'posted' || a.status === 'cancelled') {
+            <button type="button" class="aud-btn" (click)="close()">Cerrar</button>
+          }
+        </div>
+      </footer>
+    }
+  }
+</div>

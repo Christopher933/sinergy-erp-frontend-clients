@@ -1,17 +1,7 @@
 {
-  "version": "0.0.538",
-  "buildId": "0.0.538-1798574499727",
-  "builtAt": "2026-12-29T20:01:39.727Z",
+  "version": "0.0.539",
+  "buildId": "0.0.539-1798578449991",
+  "builtAt": "2026-12-29T21:07:29.991Z",
   "channel": "frontend",
-  "changes": [
-    {
-      "scope": "frontend",
-      "message": "Punto de venta: al activar el flete en un producto, el botón «Agregar flete» ya sale sin tener que salir y volver a entrar",
-      "module": "pos",
-      "moduleLabel": "POS Ventas",
-      "requires": [
-        "product_freight"
-      ]
-    }
-  ]
+  "changes": []
 }

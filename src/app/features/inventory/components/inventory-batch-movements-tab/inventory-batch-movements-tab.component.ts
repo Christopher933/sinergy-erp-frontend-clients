@@ -14,7 +14,7 @@ import {
 } from '../../models/inventory-batch-movement.model';
 import { InventoryBatchService } from '../../services/inventory-batch.service';
 
-export type BatchMovementReferenceKind = 'sales' | 'purchase' | 'transfer' | 'audit' | 'batch';
+export type BatchMovementReferenceKind = 'sales' | 'purchase' | 'transfer' | 'audit' | 'adjustment' | 'batch';
 
 export interface BatchMovementsLoadedEvent {
   data: InventoryBatchMovement[];
@@ -172,6 +172,11 @@ export class InventoryBatchMovementsTabComponent implements OnChanges {
     const auditFolio = metadataString(meta, 'audit_folio');
     if (auditId) {
       links.push({ kind: 'audit', id: auditId, label: auditFolio || 'Auditoría' });
+    }
+    const adjustmentId = metadataString(meta, 'adjustment_id');
+    const adjustmentFolio = metadataString(meta, 'adjustment_folio');
+    if (adjustmentId) {
+      links.push({ kind: 'adjustment', id: adjustmentId, label: adjustmentFolio || 'Ajuste de inventario' });
     }
     const relatedBatchId = metadataString(meta, 'related_batch_id');
     const relatedBatchNumber = metadataString(meta, 'related_batch_number');

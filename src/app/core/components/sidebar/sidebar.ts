@@ -22,6 +22,7 @@ import {
   LandPlot,
   ShoppingCart,
   Package,
+  PackagePlus,
   ShoppingBag,
   Monitor,
   ChevronLeft,
@@ -158,7 +159,7 @@ const MENU_SECTIONS: MenuSection[] = [
     title: 'Operación',
     entries: [
       // Almacén: lo que pasa dentro de la bodega (inventario, transferencias, mermas y surtido en Mesa de Control).
-      { group: 'warehouse', label: 'Almacén', icon: Warehouse, itemIds: ['menu-inventory', 'menu-transfers', 'menu-waste', 'menu-warehouse-control'] },
+      { group: 'warehouse', label: 'Almacén', icon: Warehouse, itemIds: ['menu-inventory', 'menu-inventory-adjustments', 'menu-transfers', 'menu-waste', 'menu-warehouse-control'] },
       {
         group: 'logistics',
         label: 'Logística',
@@ -482,6 +483,16 @@ export class Sidebar implements OnInit, OnDestroy {
       id: 'menu-inventory',
       permission: PERMISSIONS.inventory.viewMenu,
       exact: false,
+      hiddenForOrganizationIds: DIVINO_SUITE_ORGANIZATION_IDS,
+      hiddenWithFeature: SUBMODULES.posNoInventory,
+    },
+    {
+      // Entradas manuales y reclasificaciones (AJI); autorizan solo administradores.
+      label: 'Ajustes de inventario',
+      route: '/inventory/adjustments',
+      icon: PackagePlus,
+      id: 'menu-inventory-adjustments',
+      permissions: ['InventoryAdjustment:Read', 'InventoryAdjustment:Create'],
       hiddenForOrganizationIds: DIVINO_SUITE_ORGANIZATION_IDS,
       hiddenWithFeature: SUBMODULES.posNoInventory,
     },

@@ -545,12 +545,14 @@ export class InventoryStockFlowComponent implements OnInit {
       case 'import':
       case 'transfer_in':
       case 'sale_reversal':
+      case 'manual_entry':
         return 'good';
       case 'sale':
       case 'transfer_out':
       case 'purchase_reversal':
         return 'bad';
       case 'audit_adjustment':
+      case 'reclassification':
         return 'warn';
       case 'opening_balance':
         return 'neutral';
