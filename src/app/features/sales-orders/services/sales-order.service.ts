@@ -458,7 +458,6 @@ export class SalesOrderService {
       manual_caja: manualCaja,
       allow_out_of_stock: body?.allow_out_of_stock === true,
       delivery_billing: body?.delivery_billing === true,
-      credit_hold: body?.credit_hold === true,
     };
   }
 

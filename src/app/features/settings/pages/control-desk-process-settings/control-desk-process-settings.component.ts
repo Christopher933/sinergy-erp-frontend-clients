@@ -70,11 +70,6 @@ export class ControlDeskProcessSettingsComponent implements OnInit {
       label: 'Caja recibe al chofer',
       hint: 'La unidad se libera cuando Caja recibe todos los documentos y el efectivo. Necesita Facturación antes de salir.',
     },
-    {
-      key: 'credit_hold',
-      label: 'Crédito con autorización',
-      hint: 'Una orden a crédito con saldo vencido o sobre el límite del cliente no se surte ni sale hasta que Cobranza la autorice, sola o con un acuerdo de pago.',
-    },
   ];
 
   readonly settings = signal<ControlDeskSettings>({ ...DEFAULT_CONTROL_DESK_SETTINGS });

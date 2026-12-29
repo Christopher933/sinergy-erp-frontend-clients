@@ -21,8 +21,6 @@ import { AverageCostReportTabComponent } from '../../components/average-cost-rep
 import { PaymentApplicationComponent } from '../../components/payment-application/payment-application.component';
 import { PaymentComplementsComponent } from '../../components/payment-complements/payment-complements.component';
 import { RemissionBillingComponent } from '../../components/remission-billing/remission-billing.component';
-import { CreditApprovalsComponent } from '../../components/credit-approvals/credit-approvals.component';
-import { CreditApprovalService } from '../../services/credit-approval.service';
 import { ELECTRONIC_INVOICING_PERMISSIONS } from '../../../sales-orders/config/electronic-invoicing-permissions.config';
 import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
 import { GlobalInvoicesTabComponent } from '../../components/global-invoices-tab/global-invoices-tab.component';
@@ -42,7 +40,6 @@ export type AccountingTab =
   | 'global-invoices'
   | 'apply-payments'
   | 'remissions'
-  | 'credit-approvals'
   | 'complements';
 
 @Component({
@@ -63,7 +60,6 @@ export type AccountingTab =
     PaymentApplicationComponent,
     PaymentComplementsComponent,
     RemissionBillingComponent,
-    CreditApprovalsComponent,
   ],
   templateUrl: './accounting-page.component.html',
   styleUrl: './accounting-page.component.scss',
@@ -175,14 +171,6 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
     title: 'Facturar remisiones',
     hint: { summary: 'Remisiones sin factura de todos los clientes y a quién le toca.', points: [] },
   };
-  /** Regla «Crédito con autorización» y cuántas esperan. */
-  readonly creditHoldEnabled = signal(false);
-  readonly creditPending = signal(0);
-  private readonly creditTab = computed<TabItem>(() => ({
-    id: 'credit-approvals',
-    title: `Autorizar crédito${this.creditPending() ? ` (${this.creditPending()})` : ''}`,
-    hint: { summary: 'Órdenes a crédito con saldo vencido o sobre el límite, y acuerdos de pago.', points: [] },
-  }));
   private readonly complementsTab: TabItem = {
     id: 'complements',
     title: 'Complementos (CEP)',
@@ -196,7 +184,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
   readonly visibleTabs = computed(() =>
     this.menuTabs.flatMap((tab) =>
       tab.id === 'receivable'
-        ? [tab, ...(this.applyPaymentsEnabled() ? [this.applyPaymentsTab, this.remissionsTab] : []), ...(this.creditHoldEnabled() ? [this.creditTab()] : []), ...(this.canSeeComplements() ? [this.complementsTab] : [])]
+        ? [tab, ...(this.applyPaymentsEnabled() ? [this.applyPaymentsTab, this.remissionsTab] : []), ...(this.canSeeComplements() ? [this.complementsTab] : [])]
         : [tab],
     ),
   );
@@ -206,7 +194,6 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
     private inventoryService: InventoryService,
     private authService: AuthService,
     private salesOrders: SalesOrderService,
-    private creditApprovals: CreditApprovalService,
     private route: ActivatedRoute,
     private router: Router,
     private destroyRef: DestroyRef,
@@ -229,10 +216,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
     this.loadFiscalOptions();
     this.salesOrders.getCreationSettings().subscribe((settings) => {
       this.applyPaymentsEnabled.set(settings.rules.remissions);
-      this.creditHoldEnabled.set(settings.credit_hold === true);
-      const hidden = [...(settings.rules.remissions ? [] : ['apply-payments', 'remissions']), ...(settings.credit_hold ? [] : ['credit-approvals'])];
-      if (hidden.includes(this.activeTab())) this.onTabChange('pos');
-      if (settings.credit_hold) this.creditApprovals.count().subscribe({ next: ({ pending }) => this.creditPending.set(pending), error: () => undefined });
+      if (!settings.rules.remissions && ['apply-payments', 'remissions'].includes(this.activeTab())) this.onTabChange('pos');
     });
   }
 
@@ -250,7 +234,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
 
   showPeriodFilters(): boolean {
     const tab = this.activeTab();
-    return !['receivable', 'global-invoices', 'apply-payments', 'remissions', 'credit-approvals', 'complements'].includes(tab);
+    return !['receivable', 'global-invoices', 'apply-payments', 'remissions', 'complements'].includes(tab);
   }
 
   posDayOnlyFilters(): boolean {
@@ -612,7 +596,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
 
   private isAccountingTab(tabId: string): tabId is AccountingTab {
     if (tabId === this.complementsTab.id) return this.canSeeComplements();
-    return [this.applyPaymentsTab.id, this.remissionsTab.id, 'credit-approvals'].includes(tabId) || this.menuTabs.some((tab) => tab.id === tabId);
+    return [this.applyPaymentsTab.id, this.remissionsTab.id].includes(tabId) || this.menuTabs.some((tab) => tab.id === tabId);
   }
 
   private emptyPosSummary(): PosDaySummary {

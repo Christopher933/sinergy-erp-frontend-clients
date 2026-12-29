@@ -15,7 +15,6 @@ export const ACCOUNTING_TAB_IDS = [
   'global-invoices',
   'apply-payments',
   'remissions',
-  'credit-approvals',
   'complements',
 ] as const;
 

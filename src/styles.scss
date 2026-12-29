@@ -1315,21 +1315,3 @@ body.has-app-chrome {
     min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px)));
   }
 }
-
-// Orden a crédito que espera (o no obtuvo) la autorización de Cobranza.
-.credit-hold-tag {
-  display: inline-block;
-  width: fit-content;
-  padding: 1px 7px;
-  border-radius: 5px;
-  background: #fef3c7;
-  color: #92400e;
-  font-size: 0.7rem;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.credit-hold-tag--no {
-  background: #ffe4e6;
-  color: #be123c;
-}

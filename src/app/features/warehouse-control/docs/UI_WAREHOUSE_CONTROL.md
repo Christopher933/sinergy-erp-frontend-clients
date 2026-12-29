@@ -8,9 +8,6 @@ Menú: **Mesa de Control** (`WarehouseControl` + `ViewMenu`).
 
 POS no entra. OV sin checkbox siguen `Creada` → fulfill.
 
-## 2026-12-28 — Crédito por autorizar
-- La orden detenida se marca en la cola y no se puede iniciar hasta que Cobranza la autorice.
-
 ## 2026-12-23 — Cambios de Ventas y productos por pesar
 
 - Si Ventas modifica una orden en armado, la tarjeta muestra «Ventas cambió la orden» con el detalle. Lo que no cambió sigue marcado como puesto.

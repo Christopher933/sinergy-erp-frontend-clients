@@ -534,9 +534,6 @@
                       </div>
                       <div class="wc-qrow__sub">
                         <span class="wc-qrow__folio">{{ job.folio || job.id.slice(0, 8) }}</span>
-                        @if (job.credit_hold) {
-                          <span class="credit-hold-tag" [class.credit-hold-tag--no]="job.credit_hold === 'rejected'">{{ job.credit_hold === 'rejected' ? 'Crédito no autorizado' : 'Crédito por autorizar' }}</span>
-                        }
                         @for (task of jobTasks(job); track task.id) {
                           <span [class]="warehouseKindClass(task)">{{ taskChip(task) }}</span>
                         }
@@ -549,14 +546,13 @@
                       <button
                         type="button"
                         class="wc-qcard__next"
-                        [title]="job.credit_hold ? 'Cobranza debe autorizar el crédito primero' : ''"
-                        [disabled]="acting() || !!job.credit_hold || !freePositions().length"
+                        [disabled]="acting() || !freePositions().length"
                         (click)="assignNextFree(job.id, $event)">
                         {{ settings().confirm_assembly_start ? 'Iniciar' : 'Siguiente' }}
                       </button>
                       <select
                         class="wc-qcard__assign"
-                        [disabled]="acting() || !!job.credit_hold || !freePositions().length"
+                        [disabled]="acting() || !freePositions().length"
                         [attr.aria-label]="'Tarima para ' + (job.folio || '')"
                         (change)="assignPosition(job.id, $any($event.target).value, $event); $any($event.target).value = ''">
                         <option value="">Tarima…</option>

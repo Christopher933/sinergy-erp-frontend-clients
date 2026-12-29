@@ -6,9 +6,6 @@ Permisos: ver la entrada y la página con `WarehouseControl:Read`; guardar con `
 
 Relacionado: Mesa de Control › Configurar posiciones (`warehouse-control/pages/warehouse-control-positions/`), tipo de posición y frío/seco de almacenes.
 
-## 2026-12-28 — Crédito con autorización
-- Interruptor nuevo `credit_hold`: la orden a crédito con saldo vencido o sobre el límite espera a Cobranza.
-
 ## 2026-12-28 — Facturación antes de salir y Caja recibe al chofer
 - Interruptores `billing_before_departure` y `cash_return`, apagados por defecto. El segundo necesita el primero: apagar uno apaga el otro.
 

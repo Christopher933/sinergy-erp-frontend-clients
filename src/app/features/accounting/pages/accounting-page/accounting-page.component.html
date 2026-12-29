@@ -147,10 +147,6 @@
         <app-remission-billing [fiscalOptions]="fiscalOptions()" />
       }
 
-      @if (activeTab() === 'credit-approvals' && creditHoldEnabled()) {
-        <app-credit-approvals (pending)="creditPending.set($event)" />
-      }
-
       @if (activeTab() === 'complements') {
         <app-payment-complements [fiscalOptions]="fiscalOptions()" />
       }

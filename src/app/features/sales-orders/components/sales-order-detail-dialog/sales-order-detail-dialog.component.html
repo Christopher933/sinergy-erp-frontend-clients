@@ -77,7 +77,6 @@
           <span class="order-type-badge">PRODUCTOS Y SERVICIOS</span>
         }
         @if (order()!.is_special_order) { <span class="special-order-tag" title="Productos Sobre pedido: Compras los consigue">Sobre pedido</span> }
-        @if (order()!.credit_hold; as hold) { @if (hold.status !== 'approved') { <span class="credit-hold-tag" [class.credit-hold-tag--no]="hold.status === 'rejected'" [title]="hold.status === 'rejected' ? 'Cobranza no la autorizó: ' + (hold.note || '') : 'No se surte ni sale hasta que Cobranza la autorice'">{{ hold.status === 'rejected' ? 'Crédito no autorizado' : 'Crédito por autorizar' }}</span> } }
         <!-- Relación por faltante (verificación de Mesa de Control) -->
         @if (backorderLinks()?.parent; as parent) {
           <button type="button" class="backorder-tag" title="Esta orden lleva lo que faltó en la original" (click)="openRelatedOrder(parent.id)">

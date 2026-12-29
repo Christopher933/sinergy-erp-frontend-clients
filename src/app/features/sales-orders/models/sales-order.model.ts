@@ -209,18 +209,10 @@ export interface PosUserSummary {
 /** RE remisión · CN factura contado · CR factura crédito · N notificación. */
 export type OrderDocumentKind = 'RE' | 'CN' | 'CR' | 'N';
 
-export interface OrderCreditHold {
-  status: 'pending' | 'approved' | 'rejected';
-  reasons: Array<'overdue' | 'limit' | 'no_credit' | 'unchecked'>;
-  note: string | null;
-}
-
 export interface SalesOrder {
   id: string;
   /** Folios de sus documentos («RE-12», «CR-201202»). Solo con Facturación antes de salir. */
   document_folios?: string[];
-  /** Autorización de crédito. Solo con la regla encendida y si la orden la necesitó. */
-  credit_hold?: OrderCreditHold | null;
   tenant_id?: string;
   /** Orden por faltante con fecha de entrega por definir (la pone Ventas). */
   delivery_date_pending?: boolean;

@@ -112,8 +112,6 @@ export interface SalesOrderCreationSettings {
   allow_out_of_stock?: boolean;
   /** Facturación antes de salir: cada orden dice con qué documento sale y cómo se cobra. */
   delivery_billing?: boolean;
-  /** Órdenes a crédito que esperan a Cobranza. */
-  credit_hold?: boolean;
 }
 
 export function defaultSalesOrderCreationSettings(): SalesOrderCreationSettings {

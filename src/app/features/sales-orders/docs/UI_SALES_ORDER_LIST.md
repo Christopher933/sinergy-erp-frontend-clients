@@ -1,8 +1,5 @@
 # UI — Listado de órdenes de venta
 
-## 2026-12-28 — Crédito por autorizar
-- Etiqueta «Crédito por autorizar» o «Crédito no autorizado» en la lista y en el detalle.
-
 ## 2026-12-28 — Filtro Cliente
 - En Filtros, un campo busca por razón social, nombre, teléfono, RFC o correo (`components/customer-filter/`). Se elige un cliente o la razón social completa, con todos los clientes que la comparten.
 - Por qué: varios clientes tienen la misma razón social y la búsqueda por texto los mezclaba.
