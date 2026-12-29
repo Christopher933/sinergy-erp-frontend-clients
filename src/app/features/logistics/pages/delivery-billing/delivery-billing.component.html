@@ -90,7 +90,7 @@
                   <span class="db-order__total lp-num">${{ order.total | number: '1.2-2' }}@if (order.currency !== 'MXN') { <small>{{ order.currency }}</small> }</span>
                   <div class="db-order__do">
                     @if (order.document; as doc) {
-                      <button type="button" class="db-doc" [attr.data-kind]="doc.kind" [attr.aria-label]="'Ver ' + doc.folio" (click)="view(order)">
+                      <button type="button" class="db-doc" [attr.data-kind]="doc.kind" [attr.aria-label]="'Ver ' + doc.folio" [disabled]="!!opening.id()" [attr.aria-busy]="opening.id() === order.id" (click)="view(order)">
                         <b>{{ doc.folio }}</b>
                         <small>{{ kindLabels[doc.kind] }}@if (doc.collects_cash) { · efectivo }</small>
                       </button>

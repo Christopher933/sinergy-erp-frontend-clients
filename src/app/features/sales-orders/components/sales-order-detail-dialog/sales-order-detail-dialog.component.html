@@ -1283,7 +1283,7 @@
             <div class="tab-content-wrapper">
               <div class="tab-header">
                 @if (orderRules().remissions) {
-                  <button class="btn-secondary" (click)="openRemission()">
+                  <button class="btn-secondary" [disabled]="!!opening.id()" (click)="openRemission()">
                     <i class="fi fi-rr-file-pdf"></i>
                     Remisión
                   </button>

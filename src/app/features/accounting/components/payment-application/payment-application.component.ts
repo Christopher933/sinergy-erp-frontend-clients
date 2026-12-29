@@ -4,11 +4,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, debounceTime, of, Subject, switchMap } from 'rxjs';
-import { ArrowLeft, FileText, LucideAngularModule } from 'lucide-angular';
+import { ArrowLeft, FileText, LoaderCircle, LucideAngularModule } from 'lucide-angular';
 import { AlertDialogComponent, AlertDialogData } from '../../../../core/components/alert-dialog/alert-dialog.component';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { PdfOpening } from '../../../../core/utils/pdf-opening.util';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { InventoryLocationFiscal } from '../../../inventory/models/inventory-location.model';
 import { BankAccountsDialogComponent } from '../receivables/bank-accounts-dialog/bank-accounts-dialog.component';
@@ -44,6 +45,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
   styleUrl: './payment-application.component.scss',
 })
 export class PaymentApplicationComponent {
+  readonly opening = new PdfOpening();
   readonly fiscalOptions = input<InventoryLocationFiscal[]>([]);
 
   private readonly api = inject(ReceivablesService);
@@ -59,6 +61,7 @@ export class PaymentApplicationComponent {
   readonly environment = this.stamping.environment;
   readonly BackIcon = ArrowLeft;
   readonly PdfIcon = FileText;
+  readonly WaitIcon = LoaderCircle;
   readonly plural = plural;
   readonly today = localDay();
   readonly methods: Array<{ id: ReceivablePaymentMethod; label: string }> = [
@@ -312,14 +315,14 @@ export class PaymentApplicationComponent {
   }
 
   openPdf(row: ApplicationRow): void {
-    this.accounting.getElectronicInvoicePdfUrl(row.invoice_id!).subscribe({
+    this.opening.run(row.key, this.accounting.getElectronicInvoicePdfUrl(row.invoice_id!)).subscribe({
       next: (url) => openInvoicePdfViewer(this.dialog, url, row.folio),
       error: (error) => this.toast.error(resolveHttpErrorMessage(error, 'No se pudo abrir el documento')),
     });
   }
 
   openComplement(id: string): void {
-    this.accounting.getElectronicInvoicePdfUrl(id).subscribe({
+    this.opening.run(id, this.accounting.getElectronicInvoicePdfUrl(id)).subscribe({
       next: (url) => openInvoicePdfViewer(this.dialog, url, 'Complemento de pago'),
       error: (error) => this.toast.error(resolveHttpErrorMessage(error, 'No se pudo abrir el complemento')),
     });

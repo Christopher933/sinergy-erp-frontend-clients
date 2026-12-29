@@ -75,7 +75,7 @@
             @if (done.complement.status === 'failed') { Falta el complemento: {{ done.complement.message }} }
           </p>
           @for (id of done.complement.invoice_ids; track id) {
-            <button type="button" class="rc-link" (click)="openComplement(id)">Ver complemento</button>
+            <button type="button" class="rc-link" [disabled]="!!opening.id()" (click)="openComplement(id)">{{ opening.id() === id ? 'Abriendo…' : 'Ver complemento' }}</button>
           }
           <button type="button" class="rc-link" (click)="last.set(null)">Cerrar</button>
         </div>
@@ -176,8 +176,8 @@
                 <input #field type="number" inputmode="decimal" min="0" step="0.01" [max]="row.balance" [attr.aria-label]="'Aplicar a ' + row.folio" [value]="picked().get(row.key) || ''" placeholder="0.00" (change)="setAmount(row, field)" (focus)="field.select()" />
               }
             </span>
-            <button type="button" class="pa-icon pa-c-pdf" [attr.aria-label]="'Ver factura ' + row.folio" title="Ver factura" (click)="openPdf(row)">
-              <lucide-icon [img]="PdfIcon" [size]="16" />
+            <button type="button" class="pa-icon pa-c-pdf" [attr.aria-label]="'Ver factura ' + row.folio" title="Ver factura" [disabled]="!!opening.id()" [attr.aria-busy]="opening.id() === row.key" (click)="openPdf(row)">
+              <lucide-icon [img]="opening.id() === row.key ? WaitIcon : PdfIcon" [size]="16" />
             </button>
           </div>
         } @empty {

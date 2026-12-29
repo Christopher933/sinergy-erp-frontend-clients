@@ -111,8 +111,8 @@
             <span class="pa-c-branch" [title]="row.branches[0]">{{ row.branches[0] }}</span>
             <span class="rb-c-date">{{ row.date | date: 'MMM d yy' }}</span>
             <span class="rc-num pa-c-balance">{{ row.total | number: '1.2-2' }}{{ row.currency === 'USD' ? ' USD' : '' }}</span>
-            <button type="button" class="pa-icon pa-c-pdf" [attr.aria-label]="'Ver remisión ' + row.folio" title="Ver remisión" (click)="openPdf(row)">
-              <lucide-icon [img]="PdfIcon" [size]="16" />
+            <button type="button" class="pa-icon pa-c-pdf" [attr.aria-label]="'Ver remisión ' + row.folio" title="Ver remisión" [disabled]="!!opening.id()" [attr.aria-busy]="opening.id() === row.key" (click)="openPdf(row)">
+              <lucide-icon [img]="opening.id() === row.key ? WaitIcon : PdfIcon" [size]="16" />
             </button>
           </div>
         } @empty {

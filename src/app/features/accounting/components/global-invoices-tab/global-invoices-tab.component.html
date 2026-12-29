@@ -106,7 +106,7 @@
         </div>
         <div class="gi-invoice__actions">
           @if (canReadInvoice() && invoice.electronic_invoice_id && invoice.stamp_status) {
-            <button type="button" class="lp-btn" (click)="openPdf()">PDF</button>
+            <button type="button" class="lp-btn" [disabled]="!!opening.id()" (click)="openPdf()">{{ opening.id() ? 'Abriendo…' : 'PDF' }}</button>
           }
           @if (canCancel() && invoice.can_cancel) {
             <button type="button" class="lp-btn gi-btn--danger" [disabled]="cancelling()" (click)="askCancel()">

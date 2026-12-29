@@ -97,7 +97,7 @@
             </td>
             <td><span class="lp-status" [attr.data-tone]="status(row).tone">{{ status(row).text }}</span></td>
             <td class="pc-actions" (click)="$event.stopPropagation()">
-              <button type="button" class="rc-link" (click)="openPdf(row)">PDF</button>
+              <button type="button" class="rc-link" [disabled]="!!opening.id()" (click)="openPdf(row)">{{ opening.id() === row.id ? 'Abriendo…' : 'PDF' }}</button>
               <button type="button" class="rc-link" (click)="downloadXml(row)">XML</button>
             </td>
           </tr>
@@ -120,7 +120,7 @@
           </span>
           <span class="lp-card__meta">{{ folios(row) }}</span>
           <span class="pc-card__actions">
-            <button type="button" class="lp-btn" (click)="openPdf(row)">Ver PDF</button>
+            <button type="button" class="lp-btn" [disabled]="!!opening.id()" (click)="openPdf(row)">{{ opening.id() === row.id ? 'Abriendo…' : 'Ver PDF' }}</button>
             <button type="button" class="lp-btn" (click)="downloadXml(row)">XML</button>
           </span>
         </div>

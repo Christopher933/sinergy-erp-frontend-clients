@@ -7,6 +7,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angu
 import { ToastService } from '../../../../core/services/toast.service';
 import { AssignClientRouteModalComponent } from '../../../customers/components/assign-client-route-modal/assign-client-route-modal.component';
 import { isFiscalFlagOn } from '../../../settings/utils/fiscal-tax-flags.util';
+import { PdfOpening } from '../../../../core/utils/pdf-opening.util';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { ApiDatePipe } from '../../../../core/pipes/api-date.pipe';
 import { formatApiDate, formatCompactBusinessDate } from '../../../../core/utils/api-datetime.util';
@@ -217,6 +218,7 @@ import { formatTime12 } from '../../../../core/utils/time-input.util';
   }
 })
 export class SalesOrderDetailDialogComponent {
+  readonly opening = new PdfOpening();
   order = signal<SalesOrder | null>(null);
   loadError = signal<string | null>(null);
   lineItems = signal<SalesOrderLineItem[]>([]);
@@ -2284,7 +2286,7 @@ export class SalesOrderDetailDialogComponent {
   openRemission(): void {
     const order = this.order();
     if (!order) return;
-    this.remissions.pdfUrl(order.id).subscribe({
+    this.opening.run(order.id, this.remissions.pdfUrl(order.id)).subscribe({
       next: (url) => openInvoicePdfViewer(this.dialog, url, `Remisión ${order.folio}`, `Remision-${order.folio}.pdf`),
       error: (error) => this.toast.error(resolveHttpErrorMessage(error, 'No se pudo abrir la remisión')),
     });

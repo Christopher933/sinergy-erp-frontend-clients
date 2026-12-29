@@ -21,6 +21,11 @@ export function openInvoicePdfViewer(
   fileName?: string | null,
   size: InvoicePdfViewerSize = 'page',
 ): void {
+  // Varios clics seguidos piden el PDF varias veces: solo se abre un visor.
+  if (dialog.openDialogs.some((ref) => ref.componentInstance instanceof InvoicePdfViewerDialogComponent)) {
+    if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+    return;
+  }
   // El ticket mide 80 mm: en un visor ancho el PDF se estira a lo ancho y se ve gigante.
   const width = size === 'ticket' ? 'min(460px, 96vw)' : 'min(1200px, 96vw)';
   const panelClass = ['invoice-pdf-dialog-panel', 'acc-modal-panel'];

@@ -4,10 +4,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, debounceTime, forkJoin, of, Subject, switchMap } from 'rxjs';
-import { ArrowLeft, FileText, LucideAngularModule } from 'lucide-angular';
+import { ArrowLeft, FileText, LoaderCircle, LucideAngularModule } from 'lucide-angular';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { PdfOpening } from '../../../../core/utils/pdf-opening.util';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { InventoryLocationFiscal } from '../../../inventory/models/inventory-location.model';
 import { SalesOrderDetailDialogComponent } from '../../../sales-orders/components/sales-order-detail-dialog/sales-order-detail-dialog.component';
@@ -43,6 +44,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
   styleUrls: ['../payment-application/payment-application.component.scss', './remission-billing.component.scss'],
 })
 export class RemissionBillingComponent {
+  readonly opening = new PdfOpening();
   readonly fiscalOptions = input<InventoryLocationFiscal[]>([]);
 
   private readonly api = inject(ReceivablesService);
@@ -56,6 +58,7 @@ export class RemissionBillingComponent {
   readonly canStamp = inject(AuthService).hasPermission(ELECTRONIC_INVOICING_PERMISSIONS.stamp);
   readonly BackIcon = ArrowLeft;
   readonly PdfIcon = FileText;
+  readonly WaitIcon = LoaderCircle;
   readonly plural = plural;
   readonly label = scheduleLabel;
 
@@ -218,7 +221,7 @@ export class RemissionBillingComponent {
   }
 
   openPdf(row: ApplicationRow): void {
-    this.remissions.pdfUrl(row.orders[0].sales_order_id).subscribe({
+    this.opening.run(row.key, this.remissions.pdfUrl(row.orders[0].sales_order_id)).subscribe({
       next: (url) => openInvoicePdfViewer(this.dialog, url, `Remisión ${row.folio}`),
       error: (error) => this.toast.error(resolveHttpErrorMessage(error, 'No se pudo abrir la remisión')),
     });

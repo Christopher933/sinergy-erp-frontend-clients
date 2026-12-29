@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { catchError, of, Subject, switchMap } from 'rxjs';
 import { ToastService } from '../../../../core/services/toast.service';
+import { PdfOpening } from '../../../../core/utils/pdf-opening.util';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { InventoryLocationFiscal } from '../../../inventory/models/inventory-location.model';
 import { ComplementContent, ComplementQuery, PaymentComplement } from '../../models/payment-complement.model';
@@ -30,6 +31,7 @@ const METHODS: Record<string, string> = {
   styleUrl: './payment-complements.component.scss',
 })
 export class PaymentComplementsComponent {
+  readonly opening = new PdfOpening();
   readonly fiscalOptions = input<InventoryLocationFiscal[]>([]);
 
   private readonly api = inject(ReceivablesService);
@@ -149,7 +151,7 @@ export class PaymentComplementsComponent {
   }
 
   openPdf(row: PaymentComplement): void {
-    this.accounting.getElectronicInvoicePdfUrl(row.id).subscribe({
+    this.opening.run(row.id, this.accounting.getElectronicInvoicePdfUrl(row.id)).subscribe({
       next: (url) => openInvoicePdfViewer(this.dialog, url, `Complemento ${row.folio}`, `${row.folio} - ${row.customer}.pdf`),
       error: (error) => this.toast.error(resolveHttpErrorMessage(error, 'No se pudo abrir el complemento')),
     });

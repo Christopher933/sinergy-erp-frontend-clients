@@ -8,6 +8,7 @@ import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detai
 import { SalesOrderDetailDialogComponent } from '../../../sales-orders/components/sales-order-detail-dialog/sales-order-detail-dialog.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { PdfOpening } from '../../../../core/utils/pdf-opening.util';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { ELECTRONIC_INVOICING_PERMISSIONS } from '../../../sales-orders/config/electronic-invoicing-permissions.config';
 import { AccountingService } from '../../services/accounting.service';
@@ -31,6 +32,7 @@ import { SalesOrderService } from '../../../sales-orders/services/sales-order.se
   styleUrl: './global-invoices-tab.component.scss',
 })
 export class GlobalInvoicesTabComponent implements OnInit, OnChanges {
+  readonly opening = new PdfOpening();
   @Input() billingBranchId = '';
   @Output() billingBranchChange = new EventEmitter<string>();
 
@@ -286,7 +288,7 @@ export class GlobalInvoicesTabComponent implements OnInit, OnChanges {
   openPdf(): void {
     const invoiceId = this.page()?.invoice?.electronic_invoice_id;
     if (!invoiceId) return;
-    this.accounting.getElectronicInvoicePdfUrl(invoiceId).subscribe({
+    this.opening.run(invoiceId, this.accounting.getElectronicInvoicePdfUrl(invoiceId)).subscribe({
       next: (url) => {
         if (!url) {
           this.toast.error('No hay PDF de esta factura');

@@ -65,7 +65,7 @@
             </td>
             <td>
               @if (row.complement_id) {
-                <button type="button" class="rc-link" (click)="openComplement($event, row)">Ver complemento</button>
+                <button type="button" class="rc-link" [disabled]="!!opening.id()" (click)="openComplement($event, row)">{{ opening.id() === row.complement_id ? 'Abriendo…' : 'Ver complemento' }}</button>
               } @else if (complement(row); as state) {
                 <span class="lp-status" [attr.data-tone]="state.tone" [title]="row.complement_message || ''">{{ state.text }}</span>
               }

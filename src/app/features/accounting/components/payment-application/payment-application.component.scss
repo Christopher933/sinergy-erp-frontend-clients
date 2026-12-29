@@ -166,6 +166,20 @@ $columns: 20px minmax(170px, 1.5fr) minmax(90px, 1fr) 68px 68px 88px 88px 104px 
     background: rc.$soft;
     color: rc.$ink;
   }
+
+  &:disabled {
+    cursor: wait;
+  }
+
+  &[aria-busy='true'] lucide-icon {
+    animation: pa-wait 0.8s linear infinite;
+  }
+}
+
+@keyframes pa-wait {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .pa-head {

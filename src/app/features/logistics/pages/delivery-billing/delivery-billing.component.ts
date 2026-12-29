@@ -10,6 +10,7 @@ import { PageHeaderComponent, StatStripComponent, StatStripItem } from '../../..
 import { AuthService } from '../../../../core/services/auth.service';
 import { RealtimeService } from '../../../../core/services/realtime.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { PdfOpening } from '../../../../core/utils/pdf-opening.util';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import { ConfirmDialogComponent } from '../../../rbac-tenant-ui/components/confirm-dialog/confirm-dialog.component';
@@ -52,6 +53,7 @@ const stageOf = (order: BillingOrder): Exclude<OrderFilter, 'all'> =>
   styleUrl: './delivery-billing.component.scss',
 })
 export class DeliveryBillingComponent {
+  readonly opening = new PdfOpening();
   private readonly api = inject(DeliveryBillingService);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
@@ -229,7 +231,7 @@ export class DeliveryBillingComponent {
 
   view(order: BillingOrder): void {
     const folio = order.document?.folio ?? order.folio;
-    this.api.documentPdf(order.id).subscribe({
+    this.opening.run(order.id, this.api.documentPdf(order.id)).subscribe({
       next: (blob) => openInvoicePdfViewer(this.dialog, URL.createObjectURL(blob), folio, `${folio}.pdf`),
       error: (error) => this.fail(error, 'No se pudo abrir el documento'),
     });
