@@ -102,7 +102,7 @@ export class RemissionBillingComponent {
   });
   readonly rows = computed(() =>
     buildApplicationRows((this.detail()?.documents ?? []).filter((document) => document.fiscal_configuration_id === this.issuerId())).sort(
-      (a, b) => a.date.localeCompare(b.date) || a.folio.localeCompare(b.folio),
+      (a, b) => a.date.localeCompare(b.date) || a.folio.localeCompare(b.folio, 'es', { numeric: true }),
     ),
   );
   readonly branches = computed(() => [...new Set(this.rows().flatMap((row) => row.branches))].sort((a, b) => a.localeCompare(b, 'es')));

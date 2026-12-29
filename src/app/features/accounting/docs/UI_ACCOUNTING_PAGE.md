@@ -2,6 +2,9 @@
 
 Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
 
+## 2026-12-28 — Folio RE en Facturar remisiones
+- El renglón muestra el folio RE y debajo la orden. Sin RE dice «Aún no sale»: lo recibe al salir o entregarse. El diálogo de facturar también usa el RE.
+
 ## 2026-12-28 — Remisiones aparte y estados de cuenta programados
 - Por qué: Cobranza no cobra remisiones, solo facturas; y pidió programar envíos.
 - **Aplicar pagos**: solo facturas con saldo, con su folio CN o CR y filtro por serie. El importe total se reparte solo, primero lo que vence antes. Solo las PPD llevan complemento.

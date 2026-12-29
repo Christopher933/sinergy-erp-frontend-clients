@@ -11,7 +11,7 @@
     <div class="rad-sum">
       <span>{{ orders.length }} {{ orders.length === 1 ? 'remisión' : 'remisiones' }} en una factura</span>
       <strong>${{ total | number: '1.2-2' }}</strong>
-      <p>@for (order of orders; track order.sales_order_id) {{{ $first ? '' : ', ' }}{{ order.folio }}}</p>
+      <p>@for (order of orders; track order.sales_order_id) {{{ $first ? '' : ', ' }}{{ order.document_folio || order.folio }}}</p>
     </div>
 
     @if (missing) {

@@ -49,7 +49,7 @@ export class RemissionInvoiceDialogComponent {
   readonly total = roundMoney(this.orders.reduce((sum, order) => sum + order.total, 0));
   /** Ya pagadas: la factura solo puede salir de contado. */
   readonly settled = this.orders.every((order) => order.balance <= 0.009);
-  readonly partial = this.orders.filter((order) => order.paid > 0.009).map((order) => order.folio);
+  readonly partial = this.orders.filter((order) => order.paid > 0.009).map((order) => order.document_folio ?? order.folio);
   readonly needsRegimen = !this.data.customer.regimen;
   readonly missing = [
     !this.data.customer.rfc && 'RFC',
