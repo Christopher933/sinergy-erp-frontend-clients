@@ -1902,10 +1902,10 @@ export class ProductDetailModalComponent implements OnInit {
       return;
     }
     const invalidFactors = rows.filter(
-      (u) => !u.is_base && (!Number.isInteger(Number(u.factor)) || Number(u.factor) < 1),
+      (u) => !u.is_base && !(Number(u.factor) >= 0.0001),
     );
     if (invalidFactors.length > 0) {
-      this.toast.warning('El factor debe ser un número entero mayor o igual a 1');
+      this.toast.warning('El factor debe ser mayor a 0 (acepta decimales, p. ej. 9.4)');
       return;
     }
 
